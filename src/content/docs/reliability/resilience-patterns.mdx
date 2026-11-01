@@ -136,7 +136,7 @@ A timeout does not tell you whether the server acted. Was the payment taken befo
 4. if the original is still running, tells the client to retry later (typically `409 Conflict`);
 5. expires keys after a retention period. Stripe allows keys to be pruned after 24 hours.
 
-Store the key in the same database transaction as the effect, or the guarantee has a gap. An IETF draft tried to standardise the `Idempotency-Key` header, but it expired in 2026 without becoming an RFC. The convention is still widely used.
+Store the key in the same database transaction as the effect, or the guarantee has a gap. An IETF draft standardises the `Idempotency-Key` header; it lapsed in April 2026 but was revived with a new revision (-08) in October 2026 and is still not an RFC. The convention is widely used either way.
 
 ## Circuit breaker
 
