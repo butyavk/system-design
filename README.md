@@ -2,11 +2,10 @@
 
 **English** · [Русский](README.ru.md)
 
-Learn how to design large-scale systems and prepare for system design interviews.
-This is a 2026 rewrite of Donne Martin's
-[The System Design Primer](https://github.com/donnemartin/system-design-primer) as a site:
-61 pages in English and Russian, a skill map of every topic, study plans, calculators and
-flashcards. It runs in the browser; there is nothing to install.
+Donne Martin's [The System Design Primer](https://github.com/donnemartin/system-design-primer),
+rewritten and updated for 2026 as a site for system design interviews: 61 pages in English and
+Russian, a skill map of every topic, study plans, calculators and flashcards. It runs in the
+browser; there is nothing to install. The table below shows what changed.
 
 ### [Open the site](https://butyavk.github.io/system-design/) · [Skill map](https://butyavk.github.io/system-design/start/skill-map/) · [Study plan](https://butyavk.github.io/system-design/start/study-plan/)
 
@@ -14,6 +13,21 @@ flashcards. It runs in the browser; there is nothing to install.
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/skill-map-en-dark.png">
   <img src=".github/readme/skill-map-en-light.png" alt="The skill map: every topic in a tree that reads left to right, from the basics to practice problems, with lines from each topic to the topics it builds on.">
 </picture>
+
+## What's different from the original
+
+| | Original | This site |
+|---|---|---|
+| Format | One long README | 61 pages: 13 sections plus About, sidebar, full-text search, dark mode |
+| Languages | English (+ community translations) | English and Russian, kept in sync page by page |
+| Currency | Mostly 2017–2019 | Updated: HTTP/3, Kafka-style logs, distributed SQL, Valkey/Redis 8, SLOs, edge compute, OWASP Top 10:2025… |
+| New topics | — | Object storage, event streaming, rate limiting, resilience patterns, observability, API styles, service meshes, consistent hashing, consensus and coordination, LLM-powered systems |
+| Navigation | Table of contents | A skill map of every topic with its prerequisites, your progress, skipped topics and what to read next, shared with a study plan for 1–2 weeks, 3–6 weeks or 2–3 months |
+| Numbers | Static 2012 latency table | 2026 latency numbers with sources, interactive explorer, availability and estimation calculators |
+| Flashcards | Anki decks to download | 150 on-site flashcards with spaced repetition, plus Anki decks in English and Russian exported from the same cards |
+| Diagrams | PNG images | Mermaid diagrams that follow the light/dark theme, stay readable on phones and open full-screen with zoom |
+| Case studies | 8 system design + 6 OOD | Same problems, recomputed estimates, fixed code (Python 3.12), "what's different in 2026" sections |
+| Links | Many dead | External links checked during the rewrite (October 2026); dead ones replaced or removed |
 
 ## How to learn
 
@@ -50,21 +64,6 @@ Six stages; each one builds on the previous ones.
 | 4. Architecture & operations | [Application architecture](https://butyavk.github.io/system-design/architecture/monolith-and-microservices/), [Reliability & security](https://butyavk.github.io/system-design/reliability/rate-limiting/) | You can split a system into services and keep it running: limits, retries, monitoring, security |
 | 5. Practice | [System design](https://butyavk.github.io/system-design/practice/url-shortener-pastebin/), [Object-oriented design](https://butyavk.github.io/system-design/ood/hash-map/) | You can run a 45-minute design interview from requirements to bottlenecks |
 | 6. Real-world systems | [Papers, company architectures, engineering blogs](https://butyavk.github.io/system-design/real-world/foundational-papers/) | You can back your answers with how real companies built their systems |
-
-## What's different from the original
-
-| | Original | This site |
-|---|---|---|
-| Format | One long README | 61 pages: 13 sections plus About, sidebar, full-text search, dark mode |
-| Languages | English (+ community translations) | English and Russian, kept in sync page by page |
-| Currency | Mostly 2017–2019 | Updated: HTTP/3, Kafka-style logs, distributed SQL, Valkey/Redis 8, SLOs, edge compute, OWASP Top 10:2025… |
-| New topics | — | Object storage, event streaming, rate limiting, resilience patterns, observability, API styles, service meshes, consistent hashing, consensus and coordination, LLM-powered systems |
-| Navigation | Table of contents | A skill map of every topic with its prerequisites, your progress, skipped topics and what to read next, shared with a study plan for 1–2 weeks, 3–6 weeks or 2–3 months |
-| Numbers | Static 2012 latency table | 2026 latency numbers with sources, interactive explorer, availability and estimation calculators |
-| Flashcards | Anki decks to download | 150 on-site flashcards with spaced repetition, plus Anki decks in English and Russian exported from the same cards |
-| Diagrams | PNG images | Mermaid diagrams that follow the light/dark theme, stay readable on phones and open full-screen with zoom |
-| Case studies | 8 system design + 6 OOD | Same problems, recomputed estimates, fixed code (Python 3.12), "what's different in 2026" sections |
-| Links | Many dead | Every external link checked; dead ones replaced or removed |
 
 ## Edit or run locally
 
@@ -122,6 +121,7 @@ same address, so it shares the same progress.
 Based on [The System Design Primer](https://github.com/donnemartin/system-design-primer)
 © Donne Martin, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 This adaptation restructures, rewrites, translates and updates the material and adds
-interactive tools; it is not endorsed by the original author.
+interactive tools; it is not endorsed by the original author. The adaptation is by
+[Ivan Rykov](https://www.linkedin.com/in/rykovia/).
 
 The content of this repository is licensed under [CC BY 4.0](LICENSE).
