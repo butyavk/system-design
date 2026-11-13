@@ -5,3 +5,13 @@ dist/
 *.log
 # Progress files downloaded from the skill map (personal; the repository is public)
 progress/
+
+# Secrets are never committed (Ivan, 13.11.2026): only *.example files without real values
+.env
+.env.*
+!.env.example
+*.pem
+*.p8
+*.p12
+secrets.*
+credentials*.json
