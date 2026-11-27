@@ -66,6 +66,7 @@ export const studyPhases: StudyPhase[] = [
     steps: [
       { id: 'intro', path: 'start/introduction/', timelines: ALL, task: { en: 'Read how this guide is organised and what a design interview tests', ru: 'Узнать, как устроен этот курс и что проверяют на собеседовании по дизайну' } },
       { id: 'framework', path: 'start/interview-framework/', timelines: ALL, task: { en: 'Learn the step-by-step framework for answering a design question', ru: 'Освоить пошаговую схему ответа на задачу по дизайну' } },
+      { id: 'blocks', path: 'start/building-blocks/', timelines: ALL, task: { en: 'Learn the building blocks: what calls for each one and what it costs', ru: 'Разобрать кирпичики: что требует каждый и чем за него платим' } },
       { id: 'latency', path: 'reference/latency-numbers/', timelines: ALL, task: { en: 'Memorise the latency numbers (orders of magnitude, not digits)', ru: 'Запомнить задержки (порядки величин, а не точные цифры)' } },
       { id: 'estimation', path: 'start/estimation/', timelines: ALL, task: { en: 'Work through both estimation examples by hand', ru: 'Решить оба примера прикидочного расчёта вручную' } },
       { id: 'powers', path: 'reference/powers-of-two/', timelines: ML, task: { en: 'Learn the key powers of two and KiB vs KB', ru: 'Выучить ключевые степени двойки и разницу между КиБ и КБ' } },
@@ -143,6 +144,7 @@ export const studyPhases: StudyPhase[] = [
       { id: 'p-graph', path: 'practice/social-graph/', timelines: ML, task: { en: 'Design social graph data structures', ru: 'Спроектировать структуры данных социального графа' } },
       { id: 'p-rank', path: 'practice/sales-rank/', timelines: LONG, task: { en: 'Design sales rank by category', ru: 'Спроектировать рейтинг продаж по категориям' } },
       { id: 'p-mint', path: 'practice/personal-finance-mint/', timelines: LONG, task: { en: 'Design a personal finance service', ru: 'Спроектировать сервис личных финансов' } },
+      { id: 'p-sandbox', path: 'practice/sandbox/', timelines: ALL, task: { en: 'Build, break and explain designs in the sandbox until every round is clean', ru: 'Собирать, ломать и объяснять дизайны в песочнице, пока раунды не пойдут без ошибок' } },
       { id: 'p-more', path: 'practice/more-questions/', timelines: ML, task: { en: 'Pick extra questions from the list and solve them timed', ru: 'Выбрать дополнительные задачи из списка и решить их на время' } },
     ],
   },

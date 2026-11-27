@@ -1,0 +1,601 @@
+---
+// Design sandbox (/practice/sandbox/): pick a design, build it from blocks, break it with
+// failures, say the key decisions out loud and check yourself point by point. Results and
+// weak spots are kept in this browser only (localStorage, every access guarded).
+import { getCollection } from 'astro:content';
+import { blocks, designs } from '~/data/sandbox';
+
+const locale = Astro.locals.starlightRoute?.locale === 'ru' ? 'ru' : 'en';
+const rawBase = import.meta.env.BASE_URL;
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+const href = (path: string) => `${base}${locale === 'ru' ? 'ru/' : ''}${path}`;
+const docs = await getCollection('docs');
+const titleOf = (path: string) => {
+  const docId = (locale === 'ru' ? 'ru/' : '') + path.replace(/\/$/, '');
+  const d = docs.find((x) => x.id === docId);
+  if (!d) throw new Error(`DesignSandbox: page ${docId} not found`);
+  return d.data.title;
+};
+
+const T = {
+  en: {
+    pick: 'Choose a design',
+    steps: ['Build', 'Break', 'Say', 'Result'],
+    task: 'Task',
+    hints: 'Hints in slots',
+    tray: 'Blocks',
+    kinds: { route: 'Entry and edge', logic: 'Logic', store: 'Storage', flow: 'Async' },
+    howBuild: 'Choose an empty slot, then the block that belongs there. Or pick a block first, then a slot.',
+    slotEmpty: 'empty',
+    reveal: 'Show the answer for this slot',
+    toBreak: 'Next: break it',
+    toSay: 'Next: say it',
+    toResult: 'See the result',
+    nextFail: 'Next failure',
+    wrong: 'Not here',
+    needs: 'This slot needs',
+    right: 'Right',
+    failOf: 'Failure',
+    of: 'of',
+    pickFix: 'What saves the design?',
+    sayWhat: 'Say it out loud in 30 seconds, then open the reference and tick only what you said.',
+    start: 'Start 30 s',
+    stop: 'Stop',
+    showRef: 'Show the reference',
+    ref: 'Reference',
+    said: 'I said it',
+    tiles: ['built on the first try', 'failures fixed on the first try', 'points said'],
+    weak: 'Work on these',
+    weakNone: 'Clean round: nothing to work on.',
+    weakAll: 'Weak spots across rounds',
+    weakAllNone: 'Finish a round to see your weak spots here.',
+    again: 'Same design again',
+    next: 'Next design',
+    read: 'Read more',
+    last: 'last',
+    answer: 'Answer',
+    saved: 'Results are saved in this browser only.',
+    reset: 'Clear my results',
+    confirm: 'Clear all sandbox results in this browser?',
+    noscript: 'The sandbox needs JavaScript. The building blocks and case studies work without it.',
+    guard: 'protected by',
+    blocks: 'Building blocks',
+  },
+  ru: {
+    pick: 'Выберите дизайн',
+    steps: ['Собрать', 'Сломать', 'Сказать', 'Итог'],
+    task: 'Задача',
+    hints: 'Подсказки в слотах',
+    tray: 'Блоки',
+    kinds: { route: 'Вход и край сети', logic: 'Логика', store: 'Хранение', flow: 'Асинхронность' },
+    howBuild: 'Выберите пустой слот, потом блок, который туда подходит. Или сначала блок, потом слот.',
+    slotEmpty: 'пусто',
+    reveal: 'Показать ответ для этого слота',
+    toBreak: 'Дальше: сломать',
+    toSay: 'Дальше: сказать',
+    toResult: 'Посмотреть итог',
+    nextFail: 'Следующий сбой',
+    wrong: 'Не сюда',
+    needs: 'Этому слоту нужно',
+    right: 'Верно',
+    failOf: 'Сбой',
+    of: 'из',
+    pickFix: 'Что спасает дизайн?',
+    sayWhat: 'Скажите вслух за 30 секунд, потом откройте эталон и отметьте только то, что сказали.',
+    start: 'Старт 30 с',
+    stop: 'Стоп',
+    showRef: 'Показать эталон',
+    ref: 'Эталон',
+    said: 'Сказал',
+    tiles: ['собрано с первого раза', 'сбоев исправлено с первого раза', 'пунктов сказано'],
+    weak: 'Что подтянуть',
+    weakNone: 'Чистый раунд: подтягивать нечего.',
+    weakAll: 'Слабые места по всем раундам',
+    weakAllNone: 'Пройдите раунд, и здесь появятся слабые места.',
+    again: 'Этот дизайн ещё раз',
+    next: 'Следующий дизайн',
+    read: 'Подробнее',
+    last: 'прошлый',
+    answer: 'Ответ',
+    saved: 'Результаты хранятся только в этом браузере.',
+    reset: 'Стереть мои результаты',
+    confirm: 'Стереть все результаты песочницы в этом браузере?',
+    noscript: 'Песочнице нужен JavaScript. Кирпичики и разборы работают и без него.',
+    guard: 'защита',
+    blocks: 'Кирпичики',
+  },
+}[locale];
+
+// Only this locale's strings go to the client.
+const pick = <V,>(x: { en: V; ru: V }) => x[locale];
+const clientData = {
+  t: T,
+  blocks: blocks.map((b) => ({ id: b.id, kind: b.kind, name: pick(b.name), what: pick(b.what) })),
+  designs: designs.map((d) => ({
+    id: d.id,
+    title: pick(d.title),
+    prompt: pick(d.prompt),
+    lanes: d.lanes.map((ln) => ({ title: pick(ln.title), start: ln.start ? pick(ln.start) : null, slots: ln.slots.map((s) => ({ id: s.id, role: pick(s.role), answer: s.answer, accept: s.accept ?? [] })) })),
+    distractors: d.distractors,
+    failures: d.failures.map((f) => ({ id: f.id, title: pick(f.title), slot: f.slot, guard: pick(f.guard), options: f.options.map((o) => ({ t: pick(o.t), ok: !!o.ok, why: pick(o.why) })) })),
+    say: d.say.map((s) => ({ what: pick(s.what), ref: pick(s.ref), points: s.points.map(pick) })),
+    links: d.links.map((p) => ({ href: href(p), title: titleOf(p) })),
+  })),
+  blocksHref: href('start/building-blocks/'),
+};
+// Every slot answer, accepted block and distractor must exist in the catalogue.
+const known = new Set(blocks.map((b) => b.id));
+for (const d of designs) {
+  for (const ln of d.lanes) for (const s of ln.slots) for (const id of [s.answer, ...(s.accept ?? [])]) if (!known.has(id)) throw new Error(`Sandbox ${d.id}: unknown block ${id}`);
+  for (const id of d.distractors) if (!known.has(id)) throw new Error(`Sandbox ${d.id}: unknown distractor ${id}`);
+  const slotIds = new Set(d.lanes.flatMap((ln) => ln.slots.map((s) => s.id)));
+  for (const f of d.failures) {
+    if (!slotIds.has(f.slot)) throw new Error(`Sandbox ${d.id}: failure ${f.id} points to unknown slot ${f.slot}`);
+    if (f.options.filter((o) => o.ok).length !== 1) throw new Error(`Sandbox ${d.id}: failure ${f.id} needs exactly one right option`);
+  }
+}
+---
+
+<div class="sbx not-content" data-sbx>
+  <script type="application/json" data-sbx-json set:html={JSON.stringify(clientData)} />
+
+  <noscript><p class="sbx-noscript">{T.noscript}</p></noscript>
+
+  <div class="sbx-pick" role="group" aria-label={T.pick} data-picker>
+    {designs.map((d, i) => (
+      <button type="button" class="sbx-dchip" data-design={d.id} aria-pressed={i === 0 ? 'true' : 'false'}>
+        <b>{d.title[locale]}</b><span class="sbx-last" data-last={d.id}></span>
+      </button>
+    ))}
+  </div>
+
+  <ol class="sbx-steps" data-steps>
+    {T.steps.map((s, i) => <li data-step={i}>{s}</li>)}
+  </ol>
+
+  <section class="sbx-task">
+    <div class="sbx-task-top"><span class="sbx-eyebrow">{T.task}</span>
+      <label class="sbx-switch"><input type="checkbox" checked data-hints /> {T.hints}</label>
+    </div>
+    <p class="sbx-prompt" data-prompt>{designs[0].prompt[locale]}</p>
+  </section>
+
+  <div class="sbx-board" data-board aria-live="off"></div>
+
+  <div class="sbx-stage" data-stage></div>
+
+  <p class="sbx-live" aria-live="polite" data-live></p>
+
+  <section class="sbx-weak">
+    <h3 class="sbx-h">{T.weakAll}</h3>
+    <div data-weakall><p class="sbx-muted">{T.weakAllNone}</p></div>
+    <p class="sbx-muted sbx-small">{T.saved} <button type="button" class="sbx-link" data-reset>{T.reset}</button></p>
+  </section>
+</div>
+
+<script>
+  type BlockKind = 'route' | 'logic' | 'store' | 'flow';
+  interface CBlock { id: string; kind: BlockKind; name: string; what: string }
+  interface CSlot { id: string; role: string; answer: string; accept: string[] }
+  interface CLane { title: string; start: string | null; slots: CSlot[] }
+  interface COpt { t: string; ok: boolean; why: string }
+  interface CFail { id: string; title: string; slot: string; guard: string; options: COpt[] }
+  interface CSay { what: string; ref: string; points: string[] }
+  interface CDesign { id: string; title: string; prompt: string; lanes: CLane[]; distractors: string[]; failures: CFail[]; say: CSay[]; links: { href: string; title: string }[] }
+  interface Data { t: Record<string, any>; blocks: CBlock[]; designs: CDesign[]; blocksHref: string }
+
+  const KEY = 'sdp-sandbox';
+  interface Store { v: 1; rounds: Record<string, { at: number; b: [number, number]; f: [number, number]; s: [number, number] }[]>; miss: Record<string, number>; fmiss: Record<string, number> }
+  let memory: Store | null = null;
+  const empty = (): Store => ({ v: 1, rounds: {}, miss: {}, fmiss: {} });
+  function load(): Store {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) { const v = JSON.parse(raw); if (v && v.v === 1) return { ...empty(), ...v }; }
+    } catch { /* storage blocked */ }
+    return memory ? structuredClone(memory) : empty();
+  }
+  function save(s: Store) {
+    memory = structuredClone(s);
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* keep in memory */ }
+  }
+
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  function shuffle<X>(a: X[]): X[] { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; }
+
+  for (const root of document.querySelectorAll<HTMLElement>('[data-sbx]')) {
+    const data: Data = JSON.parse(root.querySelector('[data-sbx-json]')!.textContent!);
+    const t = data.t;
+    const blockById = new Map(data.blocks.map((b) => [b.id, b]));
+    const $ = <E extends Element>(sel: string) => root.querySelector<E>(sel)!;
+    const board = $<HTMLElement>('[data-board]');
+    const stage = $<HTMLElement>('[data-stage]');
+    const live = $<HTMLElement>('[data-live]');
+    const hintsBox = $<HTMLInputElement>('[data-hints]');
+
+    let d: CDesign = data.designs[0];
+    let step = 0;
+    // build state
+    let filled: Record<string, string> = {};
+    let missed = new Set<string>();
+    let selSlot: string | null = null;
+    let selBlock: string | null = null;
+    let feedback = '';
+    let tray: string[] = [];
+    // break state
+    let fi = 0;
+    let fPicked: number | null = null;
+    let fMissed = new Set<string>();
+    let guards: Record<string, string[]> = {};
+    let fOrder: number[][] = [];
+    // say state
+    let ticks: boolean[][] = [];
+    let shown: boolean[] = [];
+    let timer: { i: number; left: number; h: number } | null = null;
+
+    const allSlots = () => d.lanes.flatMap((ln) => ln.slots);
+    const fits = (s: CSlot, b: string) => s.answer === b || s.accept.includes(b);
+
+    function startRound(id: string) {
+      d = data.designs.find((x) => x.id === id) ?? data.designs[0];
+      step = 0; filled = {}; missed = new Set(); selSlot = null; selBlock = null; feedback = '';
+      tray = shuffle([...new Set([...allSlots().map((s) => s.answer), ...d.distractors])]);
+      fi = 0; fPicked = null; fMissed = new Set(); guards = {};
+      fOrder = d.failures.map((f) => shuffle(f.options.map((_, i) => i)));
+      ticks = d.say.map((s) => s.points.map(() => false)); shown = d.say.map(() => false);
+      stopTimer();
+      for (const b of root.querySelectorAll<HTMLButtonElement>('[data-design]')) b.setAttribute('aria-pressed', String(b.dataset.design === d.id));
+      $<HTMLElement>('[data-prompt]').textContent = d.prompt;
+      render();
+    }
+
+    function renderSteps() {
+      for (const li of root.querySelectorAll<HTMLElement>('[data-step]')) {
+        const i = Number(li.dataset.step);
+        li.className = i === step ? 'now' : i < step ? 'past' : '';
+        if (i === step) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+      }
+    }
+
+    function renderBoard() {
+      const hints = hintsBox.checked;
+      board.innerHTML = d.lanes.map((ln) => {
+        const items: string[] = [];
+        if (ln.start) items.push(`<div class="sbx-node fixed"><span class="sbx-nm">${esc(ln.start)}</span></div>`);
+        for (const s of ln.slots) {
+          const b = filled[s.id] ? blockById.get(filled[s.id])! : null;
+          const g = (guards[s.id] ?? []).map((x) => `<span class="sbx-guard">⛨ ${esc(x)}</span>`).join('');
+          const role = hints || b ? `<span class="sbx-role">${esc(s.role)}</span>` : '';
+          if (b) items.push(`<div class="sbx-node ok"><span class="sbx-chip k-${b.kind}">${esc(b.name)}</span>${role}${g}</div>`);
+          else items.push(`<button type="button" class="sbx-node slot${selSlot === s.id ? ' sel' : ''}" data-slot="${s.id}" aria-pressed="${selSlot === s.id}" ${step > 0 ? 'disabled' : ''}><span class="sbx-ph">${esc(t.slotEmpty)}</span>${role}</button>`);
+        }
+        return `<div class="sbx-lane"><div class="sbx-lane-t">${esc(ln.title)}</div><div class="sbx-chain">${items.join('<span class="sbx-arrow" aria-hidden="true">→</span>')}</div></div>`;
+      }).join('');
+    }
+
+    function renderBuild() {
+      const used = new Set(Object.values(filled));
+      const left = tray.filter((id) => !used.has(id));
+      const groups: BlockKind[] = ['route', 'logic', 'store', 'flow'];
+      const done = allSlots().every((s) => filled[s.id]);
+      stage.innerHTML = `
+        <div class="sbx-panel">
+          <p class="sbx-muted">${esc(t.howBuild)}</p>
+          ${feedback}
+          <div class="sbx-tray" role="group" aria-label="${esc(t.tray)}">
+            ${groups.map((k) => {
+              const ids = left.filter((id) => blockById.get(id)!.kind === k);
+              if (!ids.length) return '';
+              return `<div class="sbx-tg"><div class="sbx-eyebrow">${esc(t.kinds[k])}</div><div class="sbx-chips">${ids.map((id) => {
+                const b = blockById.get(id)!;
+                return `<button type="button" class="sbx-chip k-${b.kind}${selBlock === id ? ' sel' : ''}" data-block="${id}" aria-pressed="${selBlock === id}">${esc(b.name)}</button>`;
+              }).join('')}</div></div>`;
+            }).join('')}
+          </div>
+          <div class="sbx-actions">
+            ${selSlot && !done ? `<button type="button" class="sbx-btn" data-reveal>${esc(t.reveal)}</button>` : ''}
+            ${done ? `<button type="button" class="sbx-btn primary" data-go="1">${esc(t.toBreak)}</button>` : ''}
+            <a class="sbx-link" href="${data.blocksHref}">${esc(t.blocks)}</a>
+          </div>
+        </div>`;
+    }
+
+    function tryPlace(slotId: string, blockId: string) {
+      const s = allSlots().find((x) => x.id === slotId)!;
+      const b = blockById.get(blockId)!;
+      if (fits(s, blockId)) {
+        filled[slotId] = blockId; selSlot = null; selBlock = null;
+        feedback = `<p class="sbx-fb ok"><b>✓ ${esc(t.right)}:</b> ${esc(b.name)} — ${esc(s.role.charAt(0).toLowerCase() + s.role.slice(1))}.</p>`;
+        live.textContent = `${t.right}: ${b.name}`;
+      } else {
+        missed.add(slotId);
+        feedback = `<p class="sbx-fb bad"><b>✗ ${esc(t.wrong)}:</b> ${esc(b.name)} — ${esc(b.what)}. ${esc(t.needs)}: ${esc(s.role.charAt(0).toLowerCase() + s.role.slice(1))}.</p>`;
+        live.textContent = `${t.wrong}: ${b.name}`;
+        selBlock = null;
+      }
+      render();
+    }
+
+    function renderBreak() {
+      const f = d.failures[fi];
+      const order = fOrder[fi];
+      const picked = fPicked;
+      const okIdx = f.options.findIndex((o) => o.ok);
+      stage.innerHTML = `
+        <div class="sbx-panel sbx-chaos">
+          <div class="sbx-eyebrow">${esc(t.failOf)} ${fi + 1} ${esc(t.of)} ${d.failures.length}</div>
+          <p class="sbx-ftitle">⚡ ${esc(f.title)}</p>
+          <p class="sbx-muted">${esc(t.pickFix)}</p>
+          <div class="sbx-opts">
+            ${order.map((i) => {
+              const o = f.options[i];
+              const cls = picked === null ? '' : i === okIdx ? ' pick-ok' : i === picked ? ' pick-bad' : ' dim';
+              return `<button type="button" class="sbx-opt${cls}" data-opt="${i}" ${picked !== null ? 'disabled' : ''}>${esc(o.t)}</button>`;
+            }).join('')}
+          </div>
+          ${picked !== null ? `<div class="sbx-verdict ${picked === okIdx ? 'ok' : 'bad'}">
+              ${picked !== okIdx ? `<p><b>✗</b> ${esc(f.options[picked].why)}</p>` : ''}
+              <p><b>✓ ${esc(t.answer)}:</b> ${esc(f.options[okIdx].t)}. ${esc(f.options[okIdx].why)}</p>
+            </div>
+            <div class="sbx-actions"><button type="button" class="sbx-btn primary" data-${fi + 1 < d.failures.length ? 'nextfail' : 'go="2"'}>${esc(fi + 1 < d.failures.length ? t.nextFail : t.toSay)}</button></div>` : ''}
+        </div>`;
+    }
+
+    function stopTimer() { if (timer) { clearInterval(timer.h); timer = null; } }
+
+    function renderSay() {
+      stage.innerHTML = `
+        <div class="sbx-panel">
+          <p class="sbx-muted">${esc(t.sayWhat)}</p>
+          ${d.say.map((s, i) => `
+            <div class="sbx-say">
+              <p class="sbx-what">${i + 1}. ${esc(s.what)}</p>
+              <div class="sbx-actions">
+                <button type="button" class="sbx-btn" data-timer="${i}">${timer && timer.i === i ? esc(t.stop) : esc(t.start)}</button>
+                <span class="sbx-time${timer && timer.i === i && timer.left <= 0 ? ' over' : ''}" data-time="${i}">${timer && timer.i === i ? `${timer.left} s` : ''}</span>
+                ${shown[i] ? '' : `<button type="button" class="sbx-btn" data-show="${i}">${esc(t.showRef)}</button>`}
+              </div>
+              ${shown[i] ? `<blockquote class="sbx-ref"><b>${esc(t.ref)}:</b> ${esc(s.ref)}</blockquote>
+                <ul class="sbx-check">${s.points.map((p, j) => `<li><label><input type="checkbox" data-tick="${i}:${j}" ${ticks[i][j] ? 'checked' : ''}/> ${esc(p)}</label></li>`).join('')}</ul>` : ''}
+            </div>`).join('')}
+          <div class="sbx-actions">${shown.every(Boolean) ? `<button type="button" class="sbx-btn primary" data-go="3">${esc(t.toResult)}</button>` : ''}</div>
+        </div>`;
+    }
+
+    function finish() {
+      const slots = allSlots();
+      const b: [number, number] = [slots.filter((s) => !missed.has(s.id)).length, slots.length];
+      const f: [number, number] = [d.failures.filter((x) => !fMissed.has(x.id)).length, d.failures.length];
+      const sp = ticks.flat();
+      const s: [number, number] = [sp.filter(Boolean).length, sp.length];
+      const st = load();
+      (st.rounds[d.id] ??= []).push({ at: Date.now(), b, f, s });
+      for (const id of missed) st.miss[`${d.id}:${id}`] = (st.miss[`${d.id}:${id}`] ?? 0) + 1;
+      for (const id of fMissed) st.fmiss[id] = (st.fmiss[id] ?? 0) + 1;
+      save(st);
+      return { b, f, s };
+    }
+
+    let result: { b: [number, number]; f: [number, number]; s: [number, number] } | null = null;
+
+    function renderResult() {
+      const r = result!;
+      const weak: string[] = [];
+      for (const s of allSlots()) if (missed.has(s.id)) weak.push(`<li>${esc(s.role)} → <b>${esc(blockById.get(s.answer)!.name)}</b></li>`);
+      for (const f of d.failures) if (fMissed.has(f.id)) weak.push(`<li>⚡ ${esc(f.title)} → <b>${esc(f.options.find((o) => o.ok)!.t)}</b></li>`);
+      d.say.forEach((s, i) => s.points.forEach((p, j) => { if (!ticks[i][j]) weak.push(`<li>🗣 ${esc(s.what)}: <b>${esc(p)}</b></li>`); }));
+      const idx = data.designs.findIndex((x) => x.id === d.id);
+      const nextId = data.designs[(idx + 1) % data.designs.length].id;
+      stage.innerHTML = `
+        <div class="sbx-panel">
+          <div class="sbx-tiles">
+            ${[r.b, r.f, r.s].map((x, i) => `<div class="sbx-tile"><b>${x[0]}/${x[1]}</b><span>${esc(t.tiles[i])}</span></div>`).join('')}
+          </div>
+          <h3 class="sbx-h">${esc(t.weak)}</h3>
+          ${weak.length ? `<ul class="sbx-weaklist">${weak.join('')}</ul>` : `<p>${esc(t.weakNone)}</p>`}
+          <div class="sbx-actions">
+            <button type="button" class="sbx-btn primary" data-again>${esc(t.again)}</button>
+            <button type="button" class="sbx-btn" data-next="${nextId}">${esc(t.next)}</button>
+          </div>
+          <p class="sbx-muted sbx-small">${esc(t.read)}: ${d.links.map((l) => `<a href="${l.href}">${esc(l.title)}</a>`).join(' · ')}</p>
+        </div>`;
+    }
+
+    function renderLast() {
+      const st = load();
+      for (const el of root.querySelectorAll<HTMLElement>('[data-last]')) {
+        const rs = st.rounds[el.dataset.last!];
+        if (!rs?.length) { el.textContent = ''; continue; }
+        const r = rs[rs.length - 1];
+        const ok = r.b[0] + r.f[0] + r.s[0], all = r.b[1] + r.f[1] + r.s[1];
+        el.textContent = `${t.last}: ${ok}/${all}`;
+      }
+      const rows: { label: string; n: number }[] = [];
+      for (const [k, n] of Object.entries(st.miss)) {
+        const [did, sid] = k.split(':');
+        const dd = data.designs.find((x) => x.id === did);
+        const s = dd?.lanes.flatMap((ln) => ln.slots).find((x) => x.id === sid);
+        if (dd && s) rows.push({ label: `${dd.title}: ${s.role} → ${blockById.get(s.answer)!.name}`, n });
+      }
+      for (const [fid, n] of Object.entries(st.fmiss)) {
+        for (const dd of data.designs) { const f = dd.failures.find((x) => x.id === fid); if (f) rows.push({ label: `${dd.title}: ${f.title} → ${f.options.find((o) => o.ok)!.t}`, n }); }
+      }
+      rows.sort((a, b) => b.n - a.n);
+      const box = $<HTMLElement>('[data-weakall]');
+      box.innerHTML = rows.length ? `<ul class="sbx-weaklist">${rows.slice(0, 6).map((r) => `<li><span class="sbx-n">×${r.n}</span> ${esc(r.label)}</li>`).join('')}</ul>` : `<p class="sbx-muted">${esc(t.weakAllNone)}</p>`;
+    }
+
+    function render() {
+      renderSteps();
+      renderBoard();
+      stage.classList.toggle('sbx-sticky', step === 0);
+      if (step === 0) renderBuild();
+      else if (step === 1) renderBreak();
+      else if (step === 2) renderSay();
+      else renderResult();
+      renderLast();
+    }
+
+    root.addEventListener('click', (ev) => {
+      const el = (ev.target as HTMLElement).closest<HTMLElement>('button, a');
+      if (!el || !root.contains(el)) return;
+      const ds = el.dataset;
+      if (ds.design) { startRound(ds.design); return; }
+      if (ds.slot) {
+        if (selBlock) tryPlace(ds.slot, selBlock);
+        else { selSlot = selSlot === ds.slot ? null : ds.slot; feedback = ''; render(); }
+        return;
+      }
+      if (ds.block) {
+        if (selSlot) tryPlace(selSlot, ds.block);
+        else { selBlock = selBlock === ds.block ? null : ds.block; render(); }
+        return;
+      }
+      if ('reveal' in ds && selSlot) {
+        missed.add(selSlot);
+        const s = allSlots().find((x) => x.id === selSlot)!;
+        filled[selSlot] = s.answer; selSlot = null;
+        feedback = `<p class="sbx-fb bad"><b>${esc(t.answer)}:</b> ${esc(blockById.get(s.answer)!.name)}.</p>`;
+        render(); return;
+      }
+      if (ds.opt !== undefined && fPicked === null) {
+        fPicked = Number(ds.opt);
+        const f = d.failures[fi];
+        if (!f.options[fPicked].ok) fMissed.add(f.id);
+        (guards[f.slot] ??= []).push(f.guard);
+        live.textContent = f.options[fPicked].ok ? t.right : t.wrong;
+        render(); return;
+      }
+      if ('nextfail' in ds) { fi++; fPicked = null; render(); return; }
+      if (ds.go) {
+        step = Number(ds.go);
+        if (step === 3) { stopTimer(); result = finish(); }
+        render();
+        stage.scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      if (ds.timer !== undefined) {
+        const i = Number(ds.timer);
+        if (timer && timer.i === i) { stopTimer(); renderSay(); return; }
+        stopTimer();
+        timer = { i, left: 30, h: 0 };
+        timer.h = window.setInterval(() => {
+          if (!timer) return;
+          timer.left--;
+          const span = root.querySelector<HTMLElement>(`[data-time="${timer.i}"]`);
+          if (span) { span.textContent = `${timer.left} s`; span.classList.toggle('over', timer.left <= 0); }
+          if (timer.left <= -30) { stopTimer(); renderSay(); }
+        }, 1000);
+        renderSay(); return;
+      }
+      if (ds.show !== undefined) { shown[Number(ds.show)] = true; stopTimer(); renderSay(); return; }
+      if ('again' in ds) { startRound(d.id); return; }
+      if (ds.next) { startRound(ds.next); root.scrollIntoView({ block: 'start' }); return; }
+      if ('reset' in ds) { if (confirm(t.confirm)) { save(empty()); renderLast(); } return; }
+    });
+
+    root.addEventListener('change', (ev) => {
+      const el = ev.target as HTMLInputElement;
+      if (el.matches('[data-hints]')) { renderBoard(); return; }
+      const tk = el.dataset.tick;
+      if (tk) { const [i, j] = tk.split(':').map(Number); ticks[i][j] = el.checked; }
+    });
+
+    startRound(data.designs[0].id);
+  }
+</script>
+
+<style is:global>
+  /* Global on purpose: the board, tray and steps are rendered by the script, which scoped styles do not reach. Every class is prefixed with sbx-. */
+  .sbx { display: grid; gap: 1rem; margin-top: 1rem; }
+  .sbx-noscript { padding: 0.75rem 1rem; border: 1px solid var(--sl-color-gray-5); border-radius: 0.5rem; }
+  .sbx-muted { color: var(--sl-color-gray-3); }
+  .sbx-small { font-size: var(--sl-text-xs); }
+  .sbx-eyebrow { font-size: var(--sl-text-xs); font-weight: 600; color: var(--sl-color-gray-3); }
+  .sbx-h { font-size: var(--sl-text-base); margin: 0 0 0.5rem; color: var(--sl-color-white); }
+  .sbx-pick { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .sbx-dchip { border: 1px solid var(--sl-color-gray-5); background: var(--sl-color-black); color: var(--sl-color-white); border-radius: 999px; padding: 0.35rem 0.9rem; cursor: pointer; display: inline-flex; gap: 0.5rem; align-items: baseline; font: inherit; font-size: var(--sl-text-sm); }
+  .sbx-dchip[aria-pressed='true'] { border-color: var(--sl-color-accent); background: var(--sl-color-accent-low); }
+  .sbx-last { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+  .sbx-steps { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; margin: 0; padding: 0; counter-reset: st; }
+  .sbx-steps li { margin: 0; display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.2rem 0.75rem 0.2rem 0.3rem; border-radius: 999px; border: 1px solid var(--sl-color-gray-5); font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+  .sbx-steps li::before { counter-increment: st; content: counter(st); width: 1.4rem; height: 1.4rem; border-radius: 50%; display: inline-grid; place-items: center; font-size: var(--sl-text-xs); border: 1px solid var(--sl-color-gray-5); }
+  .sbx-steps li.now { color: var(--sl-color-white); border-color: var(--sl-color-accent); font-weight: 600; }
+  .sbx-steps li.now::before { background: var(--sl-color-accent); border-color: var(--sl-color-accent); color: var(--sl-color-black); }
+  .sbx-steps li.past::before { content: '✓'; color: var(--sl-color-accent); border-color: var(--sl-color-accent); }
+  .sbx-task { border: 1px solid var(--sl-color-gray-5); border-radius: 0.6rem; padding: 0.75rem 1rem; display: grid; gap: 0.35rem; }
+  .sbx-task-top { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+  .sbx-prompt { margin: 0; font-size: var(--sl-text-lg); line-height: 1.45; color: var(--sl-color-white); }
+  .sbx-switch { display: inline-flex; gap: 0.4rem; align-items: center; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); cursor: pointer; }
+  .sbx-board { border: 1px solid var(--sl-color-gray-5); border-radius: 0.6rem; padding: 0.9rem; display: grid; gap: 1rem; background-color: var(--sl-color-gray-7); background-image: radial-gradient(var(--sl-color-gray-5) 1px, transparent 1.2px); background-size: 18px 18px; }
+  .sbx-lane-t { font-size: var(--sl-text-xs); font-weight: 600; color: var(--sl-color-gray-3); margin-bottom: 0.4rem; }
+  .sbx-chain { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: stretch; }
+  .sbx-arrow { align-self: center; color: var(--sl-color-gray-3); }
+  .sbx-node { width: 11.5rem; min-height: 4.2rem; border-radius: 0.55rem; border: 1.5px solid var(--sl-color-gray-4); background: var(--sl-color-black); padding: 0.45rem 0.55rem; display: grid; gap: 0.3rem; align-content: start; text-align: left; font: inherit; color: inherit; }
+  .sbx-node.fixed { border-style: solid; background: var(--sl-color-gray-6); align-content: center; }
+  .sbx-node.slot { border-style: dashed; cursor: pointer; }
+  .sbx-node.slot:hover:not(:disabled), .sbx-node.slot.sel { border-color: var(--sl-color-accent); background: var(--sl-color-accent-low); }
+  .sbx-node.slot.sel { border-style: solid; box-shadow: 0 0 0 2px var(--sl-color-accent); }
+  .sbx-node.ok { border-color: var(--sl-color-accent); }
+  .sbx-nm { font-weight: 600; color: var(--sl-color-white); font-size: var(--sl-text-sm); }
+  .sbx-ph { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+  .sbx-role { font-size: var(--sl-text-xs); color: var(--sl-color-gray-2); line-height: 1.35; }
+  .sbx-guard { font-size: var(--sl-text-xs); font-weight: 600; color: var(--sdp-signal); }
+  .sbx-chip { display: inline-flex; align-items: center; gap: 0.4rem; border-radius: 0.4rem; padding: 0.25rem 0.55rem; border: 1.5px solid; font: inherit; font-size: var(--sl-text-sm); line-height: 1.25; background: var(--sl-color-black); color: var(--sl-color-white); cursor: pointer; text-align: left; }
+  .sbx-node .sbx-chip { cursor: default; }
+  .sbx-chip::before { content: ''; width: 0.55rem; height: 0.55rem; flex: none; }
+  .sbx-chip.k-route { border-color: var(--sdp-note); } .sbx-chip.k-route::before { background: var(--sdp-note); border-radius: 50%; }
+  .sbx-chip.k-logic { border-color: var(--sl-color-accent); } .sbx-chip.k-logic::before { background: var(--sl-color-accent); }
+  .sbx-chip.k-store { border-color: var(--sdp-signal); } .sbx-chip.k-store::before { background: var(--sdp-signal); border-radius: 2px 2px 50% 50%; }
+  .sbx-chip.k-flow { border-color: var(--sl-color-gray-2); border-style: dashed; } .sbx-chip.k-flow::before { border: 2px solid var(--sl-color-gray-2); transform: rotate(45deg); width: 0.45rem; height: 0.45rem; }
+  .sbx-chip.sel { outline: 2px solid var(--sl-color-accent); outline-offset: 2px; }
+  .sbx-panel { border: 1px solid var(--sl-color-gray-5); border-radius: 0.6rem; padding: 0.9rem 1rem; display: grid; gap: 0.75rem; }
+  .sbx-panel p { margin: 0; }
+  /* While building, the tray stays in reach at the bottom of the screen. */
+  .sbx-stage.sbx-sticky { position: sticky; bottom: 0.5rem; z-index: 5; max-height: 55vh; overflow: auto; background: var(--sl-color-black); border-radius: 0.6rem; box-shadow: 0 8px 28px rgb(0 0 0 / 0.25); }
+  .sbx-tray { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.75rem 1rem; }
+  .sbx-tg { display: grid; gap: 0.35rem; align-content: start; }
+  .sbx-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .sbx-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .sbx-btn { border: 1px solid var(--sl-color-gray-4); background: var(--sl-color-black); color: var(--sl-color-white); border-radius: 0.45rem; padding: 0.35rem 0.85rem; cursor: pointer; font: inherit; font-size: var(--sl-text-sm); }
+  .sbx-btn:hover { border-color: var(--sl-color-accent); }
+  .sbx-btn.primary { background: var(--sl-color-accent); border-color: var(--sl-color-accent); color: var(--sl-color-black); font-weight: 600; }
+  .sbx-link { background: none; border: 0; padding: 0; color: var(--sl-color-accent); text-decoration: underline; cursor: pointer; font: inherit; font-size: inherit; }
+  .sbx-fb { padding: 0.45rem 0.7rem; border-radius: 0.45rem; border: 1px solid var(--sl-color-gray-5); font-size: var(--sl-text-sm); }
+  .sbx-fb.ok { border-color: var(--sl-color-accent); background: var(--sl-color-accent-low); }
+  .sbx-fb.bad { border-color: var(--sdp-signal); background: var(--sdp-signal-low); }
+  .sbx-ftitle { font-size: var(--sl-text-lg); font-weight: 600; color: var(--sl-color-white); }
+  .sbx-opts { display: grid; gap: 0.4rem; }
+  .sbx-opt { text-align: left; border: 1px solid var(--sl-color-gray-4); background: var(--sl-color-black); color: var(--sl-color-white); border-radius: 0.45rem; padding: 0.5rem 0.75rem; cursor: pointer; font: inherit; font-size: var(--sl-text-sm); line-height: 1.4; }
+  .sbx-opt:hover:not(:disabled) { border-color: var(--sl-color-accent); }
+  .sbx-opt:disabled { cursor: default; }
+  .sbx-opt.pick-ok { border: 2px solid var(--sl-color-accent); background: var(--sl-color-accent-low); }
+  .sbx-opt.pick-ok::before { content: '✓ '; font-weight: 700; }
+  .sbx-opt.pick-bad { border: 2px solid var(--sdp-signal); background: var(--sdp-signal-low); text-decoration: line-through; }
+  .sbx-opt.pick-bad::before { content: '✗ '; font-weight: 700; }
+  .sbx-opt.dim { opacity: 0.55; }
+  .sbx-verdict { display: grid; gap: 0.35rem; font-size: var(--sl-text-sm); }
+  .sbx-say { display: grid; gap: 0.5rem; padding-top: 0.75rem; border-top: 1px solid var(--sl-color-gray-5); }
+  .sbx-what { font-weight: 600; color: var(--sl-color-white); }
+  .sbx-time { font-variant-numeric: tabular-nums; font-size: var(--sl-text-sm); min-width: 3rem; }
+  .sbx-time.over { color: var(--sdp-signal); font-weight: 600; }
+  .sbx-ref { margin: 0; padding: 0.5rem 0.75rem; border-left: 3px solid var(--sl-color-accent); background: var(--sl-color-gray-6); font-size: var(--sl-text-sm); }
+  .sbx-check { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; font-size: var(--sl-text-sm); }
+  .sbx-check li { margin: 0; }
+  .sbx-check label { display: flex; gap: 0.5rem; align-items: flex-start; cursor: pointer; }
+  .sbx-check input { margin-top: 0.3rem; accent-color: var(--sl-color-accent); }
+  .sbx-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 0.6rem; }
+  .sbx-tile { border: 1px solid var(--sl-color-gray-5); border-radius: 0.5rem; padding: 0.6rem 0.8rem; display: grid; gap: 0.1rem; }
+  .sbx-tile b { font-size: var(--sl-text-2xl); color: var(--sl-color-white); font-variant-numeric: tabular-nums; }
+  .sbx-tile span { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+  .sbx-weaklist { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.3rem; font-size: var(--sl-text-sm); }
+  .sbx-weaklist li { margin: 0; }
+  .sbx-n { font-variant-numeric: tabular-nums; color: var(--sdp-signal); font-weight: 600; }
+  .sbx-weak { border-top: 1px solid var(--sl-color-gray-5); padding-top: 0.75rem; }
+  .sbx-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  @media (max-width: 40rem) {
+    .sbx-chain { flex-direction: column; flex-wrap: nowrap; }
+    .sbx-arrow { transform: rotate(90deg); align-self: flex-start; margin-left: 1rem; }
+    .sbx-node { width: 100%; }
+  }
+</style>

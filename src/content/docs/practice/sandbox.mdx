@@ -1,0 +1,25 @@
+---
+title: Design sandbox
+description: 'Practise system design by doing: build a design from blocks, break it with realistic failures, then say the key decisions out loud and check yourself point by point. Six designs, results kept in your browser.'
+sidebar:
+  order: 0.5
+  badge:
+    text: New
+    variant: tip
+---
+import { Aside } from '@astrojs/starlight/components';
+import DesignSandbox from '~/components/DesignSandbox.astro';
+
+Reading about designs is not the same as producing one under time pressure. The sandbox trains the three moves an interviewer watches for, one design at a time:
+
+1. **Build.** Put the right [building block](/start/building-blocks/) into each slot of the design. A wrong block comes back with what it is for and what the slot needs.
+2. **Break.** A failure hits the design: bots, a cold cache, a lost phone, a timeout from a provider. Pick what saves it; the fix is pinned to the board.
+3. **Say.** Explain two or three key decisions out loud in 30 seconds each, then open the reference and tick only the points you actually said.
+
+A round takes about ten minutes. The result shows what to work on, and weak spots from all your rounds collect at the bottom.
+
+<Aside type="tip" title="Make it harder">
+Turn off the hints in the slots, say each failure's fix before you look at the options, and keep the 30-second limit. When a design goes clean, open its case study and sketch it from scratch on paper.
+</Aside>
+
+<DesignSandbox />

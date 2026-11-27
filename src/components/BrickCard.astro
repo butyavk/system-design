@@ -1,0 +1,165 @@
+---
+// One building block for /start/building-blocks/: a small diagram (the base design in grey,
+// what the block adds in the accent colour) and the five things to say about it.
+// Server-rendered SVG; no JavaScript.
+import { getCollection } from 'astro:content';
+import { BASE, BASE_EDGES, bricks, type BrickBox } from '~/data/building-blocks';
+
+interface Props {
+  id: string;
+}
+
+const { id } = Astro.props;
+const brick = bricks.find((b) => b.id === id);
+if (!brick) throw new Error(`BrickCard: no building block "${id}"`);
+
+const locale = Astro.locals.starlightRoute?.locale === 'ru' ? 'ru' : 'en';
+const rawBase = import.meta.env.BASE_URL;
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+const href = (path: string) => `${base}${locale === 'ru' ? 'ru/' : ''}${path}`;
+
+const T = {
+  en: { when: 'If', draw: 'Draw', where: 'Where', price: 'Price', say: 'Say', more: 'Read more', fig: 'Diagram', legendBase: 'base design', legendNew: 'what this block adds' },
+  ru: { when: 'Если', draw: 'Рисую', where: 'Где', price: 'Цена', say: 'Вслух', more: 'Подробнее', fig: 'Схема', legendBase: 'каркас', legendNew: 'что добавляет кирпичик' },
+}[locale];
+
+// Page titles for the "read more" links.
+const docs = await getCollection('docs');
+const titleOf = (path: string) => {
+  const docId = (locale === 'ru' ? 'ru/' : '') + path.replace(/\/$/, '');
+  const d = docs.find((x) => x.id === docId);
+  if (!d) throw new Error(`BrickCard: page ${docId} not found`);
+  return d.data.title;
+};
+
+// ---- diagram geometry: 3 columns × 4 rows ----
+const W = 220, H = 72, GX = 104, GY = 46, PAD = 18;
+const cx = (col: number) => PAD + col * (W + GX) + W / 2;
+const cy = (row: number) => PAD + row * (H + GY) + H / 2;
+
+const baseIds = brick.base ?? BASE.map((b) => b.id);
+const boxes: BrickBox[] = [
+  ...BASE.filter((b) => baseIds.includes(b.id)).map((b) => ({ ...b, ...brick.rename?.[b.id] })),
+  ...brick.boxes,
+];
+// A new box may take a base slot (e.g. shard 1 sits where the database was).
+const byId = new Map(boxes.map((b) => [b.id, b]));
+const usedRows = Math.max(...boxes.map((b) => b.row)) + 1;
+const usedCols = 3; // fixed width so every diagram is drawn at the same scale
+const vw = PAD * 2 + usedCols * W + (usedCols - 1) * GX;
+const vh = PAD * 2 + usedRows * H + (usedRows - 1) * GY;
+
+const hidden = new Set(brick.hide ?? []);
+const baseEdges = BASE_EDGES.filter((e) => byId.has(e.a) && byId.has(e.b) && !hidden.has(`${e.a}-${e.b}`)).map((e) => ({ ...e, isNew: false }));
+const edges = [...baseEdges, ...brick.edges.map((e) => ({ ...e, isNew: true }))];
+
+/** Point where the segment from the box centre towards (tx, ty) leaves the box. */
+function exitPoint(b: BrickBox, tx: number, ty: number, gap = 4) {
+  const x0 = cx(b.col), y0 = cy(b.row);
+  const dx = tx - x0, dy = ty - y0;
+  const hw = W / 2 + gap, hh = H / 2 + gap;
+  const s = Math.min(dx === 0 ? Infinity : hw / Math.abs(dx), dy === 0 ? Infinity : hh / Math.abs(dy));
+  return [x0 + dx * s, y0 + dy * s];
+}
+
+const lines = edges.map((e) => {
+  const a = byId.get(e.a), b = byId.get(e.b);
+  if (!a || !b) throw new Error(`BrickCard ${id}: edge ${e.a} → ${e.b} has no box`);
+  const [x1, y1] = exitPoint(a, cx(b.col), cy(b.row));
+  const [x2, y2] = exitPoint(b, cx(a.col), cy(a.row), 7);
+  return { x1, y1, x2, y2, mx: (x1 + x2) / 2 + (e.dx ?? 0), my: (y1 + y2) / 2 + (e.dy ?? 0), t: e.t?.[locale], dash: e.dash, isNew: e.isNew };
+});
+
+const fit = (s: string, max: number) => (s.length > max ? 11 : 12.5);
+const label = `${T.fig}: ${brick.title[locale]}`;
+const linkList = brick.links.map((p) => ({ href: href(p), title: titleOf(p) }));
+---
+
+<figure class="bk not-content">
+  <svg class="bk-svg" viewBox={`0 0 ${vw} ${vh}`} role="img" aria-label={label} style={`max-width:${vw}px`}>
+    <defs>
+      <marker id={`bk-a-${id}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M1 1L9 5L1 9z" class="bk-head" />
+      </marker>
+      <marker id={`bk-an-${id}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M1 1L9 5L1 9z" class="bk-head new" />
+      </marker>
+    </defs>
+    {lines.map((l) => (
+      <line x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} class:list={['bk-edge', { new: l.isNew, dash: l.dash }]} marker-end={`url(#${l.isNew ? 'bk-an' : 'bk-a'}-${id})`} />
+    ))}
+    {boxes.map((b) => {
+      const x = cx(b.col) - W / 2, y = cy(b.row) - H / 2;
+      const sub = b.s?.[locale] ?? '';
+      return (
+        <g class:list={['bk-box', b.kind]}>
+          {b.db ? (
+            <>
+              <path d={`M${x} ${y + 9} a${W / 2} 9 0 0 1 ${W} 0 v${H - 18} a${W / 2} 9 0 0 1 ${-W} 0 z`} class="bk-shape" />
+              <path d={`M${x} ${y + 9} a${W / 2} 9 0 0 0 ${W} 0`} class="bk-rim" />
+            </>
+          ) : (
+            <rect x={x} y={y} width={W} height={H} rx="10" class="bk-shape" />
+          )}
+          <text x={cx(b.col)} y={cy(b.row) + (sub ? -3 : 5) + (b.db ? 4 : 0)} class="bk-t">{b.t[locale]}</text>
+          {sub && <text x={cx(b.col)} y={cy(b.row) + 16 + (b.db ? 4 : 0)} class="bk-s" style={`font-size:${fit(sub, 30)}px`}>{sub}</text>}
+        </g>
+      );
+    })}
+    {lines.filter((l) => l.t).map((l) => (
+      <text x={l.mx} y={l.my} class:list={['bk-el', { new: l.isNew }]}>{l.t}</text>
+    ))}
+  </svg>
+  <figcaption class="bk-legend">
+    <span><i class="sw base"></i>{T.legendBase}</span>
+    <span><i class="sw new"></i>{T.legendNew}</span>
+  </figcaption>
+</figure>
+
+<dl class="bk-dl not-content">
+  <div><dt>{T.when}</dt><dd>{brick.when[locale]}</dd></div>
+  <div><dt>{T.draw}</dt><dd>{brick.draw[locale]}</dd></div>
+  <div><dt>{T.where}</dt><dd>{brick.where[locale]}</dd></div>
+  <div><dt>{T.price}</dt><dd>{brick.price[locale]}</dd></div>
+  <div class="say"><dt>{T.say}</dt><dd>{brick.say[locale]}</dd></div>
+</dl>
+
+<ul class="bk-notes">
+  {brick.notes.map((n) => <li>{n[locale]}</li>)}
+</ul>
+
+<p class="bk-more">
+  {T.more}: {linkList.map((x, i) => (<>{i > 0 && ' · '}<a href={x.href}>{x.title}</a></>))}
+</p>
+
+<style>
+  .bk { margin: 1rem 0 0.75rem; }
+  .bk-svg { width: 100%; height: auto; display: block; }
+  .bk-shape { fill: var(--sl-color-gray-6); stroke: var(--sl-color-gray-4); stroke-width: 1.5; }
+  .bk-rim { fill: none; stroke: var(--sl-color-gray-4); stroke-width: 1.5; }
+  .bk-box.new .bk-shape { fill: var(--sl-color-accent-low); stroke: var(--sl-color-accent); stroke-width: 2.2; }
+  .bk-box.new .bk-rim { stroke: var(--sl-color-accent); stroke-width: 2.2; }
+  .bk-t { font: 600 15px var(--sl-font); fill: var(--sl-color-white); text-anchor: middle; }
+  .bk-s { font: 400 12.5px var(--sl-font); fill: var(--sl-color-gray-2); text-anchor: middle; }
+  .bk-edge { stroke: var(--sl-color-gray-3); stroke-width: 1.6; }
+  .bk-edge.new { stroke: var(--sl-color-accent); stroke-width: 2.2; }
+  .bk-edge.dash { stroke-dasharray: 6 5; }
+  .bk-head { fill: var(--sl-color-gray-3); }
+  .bk-head.new { fill: var(--sl-color-accent); }
+  .bk-el { font: 500 12.5px var(--sl-font); fill: var(--sl-color-gray-2); text-anchor: middle; paint-order: stroke; stroke: var(--sl-color-black); stroke-width: 4px; stroke-linejoin: round; }
+  .bk-el.new { fill: var(--sl-color-accent-high); }
+  .bk-legend { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); margin-top: 0.4rem; }
+  .bk-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+  .sw { display: inline-block; width: 1.1rem; height: 0.75rem; border-radius: 3px; border: 1.5px solid var(--sl-color-gray-4); background: var(--sl-color-gray-6); }
+  .sw.new { border: 2px solid var(--sl-color-accent); background: var(--sl-color-accent-low); }
+  .bk-dl { display: grid; gap: 0; margin: 1rem 0; border-top: 1px solid var(--sl-color-gray-5); }
+  .bk-dl > div { display: grid; grid-template-columns: 5.5rem 1fr; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--sl-color-gray-5); }
+  .bk-dl dt { font-weight: 600; color: var(--sl-color-white); }
+  .bk-dl dd { margin: 0; }
+  .bk-dl .say dd { font-style: italic; }
+  .bk-notes { margin-top: 0.5rem; }
+  .bk-more { font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+  @media (max-width: 34rem) {
+    .bk-dl > div { grid-template-columns: 1fr; gap: 0.15rem; }
+  }
+</style>

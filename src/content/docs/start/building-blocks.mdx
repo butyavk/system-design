@@ -1,0 +1,116 @@
+---
+title: 'Building blocks: if this, draw that'
+description: Sixteen building blocks for any system design interview. For each one — the number or failure that calls for it, what to draw and where, the price to name out loud, and a sentence to say.
+sidebar:
+  order: 3.5
+  badge:
+    text: New
+    variant: tip
+---
+import { Aside } from '@astrojs/starlight/components';
+import BrickCard from '~/components/BrickCard.astro';
+
+Most system design answers are built from the same few blocks. What separates a strong answer from a list of buzzwords is the reason: every block appears because a number, an answer from the interviewer or a failure asked for it, and it comes with a price. This page gives each block in the same shape: **if** (what calls for it), **draw** (what it looks like), **where** (its place on the board), **price** (what it costs) and **say** (one sentence you can use as is).
+
+Start every design with the [base design](#the-base-design) on the left of the board, then add blocks on the right only when you can finish the sentence "this changes X, so I add Y". The steps around this — questions, numbers, deep dive, wrap-up — are in the [interview framework](/start/interview-framework/). To practise putting blocks together against the clock, use the [design sandbox](/practice/sandbox/).
+
+<Aside type="tip" title="How to use the diagrams">
+Grey boxes are the base design: client, entry, service, database. Boxes in the accent colour are what the block adds. Dashed lines are background or optional paths. Draw the block where it is on the diagram, and the board stays readable to the end of the interview.
+</Aside>
+
+## The blocks at a glance
+
+| If… | Draw |
+|---|---|
+| any task, first ten minutes | [the base design](#the-base-design) |
+| the same data is read again and again | [cache](#cache) |
+| more requests than one copy can serve | [scaling the service](#scaling-the-service) |
+| the database is busy with reads | [read replicas](#read-replicas) |
+| one database cannot hold the writes or the data | [shards](#shards) |
+| the work is slow, can wait or comes in bursts | [queue and workers](#queue-and-workers) |
+| a write must also reach other systems | [outbox](#outbox) |
+| the system moves money | [money](#money) |
+| there are users, sessions or a second factor | [authentication](#authentication) |
+| one client could take all the capacity | [rate limits](#rate-limits) |
+| heavy content or users far away | [CDN and file storage](#cdn-and-file-storage) |
+| the server must push changes as they happen | [live connections](#live-connections) |
+| several systems need the same events | [event stream and read models](#event-stream-and-read-models) |
+| search is not by key | [special indexes](#special-indexes) |
+| "how will you know it broke?" | [monitoring](#monitoring) |
+| you depend on someone else's API | [external provider](#external-provider) |
+
+## The base design
+
+<BrickCard id="base" />
+
+## Cache
+
+<BrickCard id="cache" />
+
+## Scaling the service
+
+<BrickCard id="scale" />
+
+## Read replicas
+
+<BrickCard id="replicas" />
+
+## Shards
+
+<BrickCard id="shards" />
+
+## Queue and workers
+
+<BrickCard id="queue" />
+
+## Outbox
+
+<BrickCard id="outbox" />
+
+## Money
+
+<BrickCard id="money" />
+
+## Authentication
+
+<BrickCard id="auth" />
+
+## Rate limits
+
+<BrickCard id="limits" />
+
+## CDN and file storage
+
+<BrickCard id="cdn" />
+
+## Live connections
+
+<BrickCard id="live" />
+
+## Event stream and read models
+
+<BrickCard id="events" />
+
+## Special indexes
+
+<BrickCard id="indexes" />
+
+## Monitoring
+
+<BrickCard id="monitoring" />
+
+## External provider
+
+<BrickCard id="provider" />
+
+## Putting blocks together
+
+A real design is the base plus two or three blocks, chosen by the numbers. A few common combinations:
+
+- **Video streaming:** CDN and file storage, queue and workers for encoding, an event stream for viewing data.
+- **Chat:** live connections, a sequence number per chat, mobile push for offline users.
+- **News feed:** cache of ready feeds, an event stream for fan-out, CDN for media.
+- **Payments or withdrawals:** money, outbox, queue and workers, external provider.
+- **Ride-hailing:** special indexes (geo), live connections, money.
+
+Try these combinations in the [design sandbox](/practice/sandbox/): build the design from blocks, break it with failures, then say the key decisions out loud.
