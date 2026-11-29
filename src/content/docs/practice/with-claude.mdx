@@ -1,0 +1,78 @@
+---
+title: Study with Claude
+description: A free system design coach for Claude, built from this course. It plans your preparation, quizzes you, runs design drills and mock interviews, checks your answers and remembers your progress across sessions and devices.
+sidebar:
+  order: 0.6
+  badge:
+    text: New
+    variant: tip
+---
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+The site keeps your progress in one browser. To prepare seriously across a laptop, a phone and a second computer, and to have someone check your answers, use **System Design Map Coach**: a plugin for [Claude](https://claude.ai) built from the same content as this site. It runs in your own Claude account, so nothing goes through this site and your progress stays with you.
+
+## What the coach does
+
+- **Plans your preparation.** It asks when the interview is, your role and how much time you have, picks the [study plan](/start/study-plan/) that fits and tells you what to do today.
+- **Quizzes you.** It asks the [flashcards](/reference/flashcards/) one by one, grades your answer honestly and repeats the cards you missed more often.
+- **Runs design drills.** The same rounds as the [sandbox](/practice/sandbox/), in conversation: you name the blocks, it breaks the design with failures and asks you to explain the key decisions out loud.
+- **Runs mock interviews.** It plays the interviewer for 45 minutes, keeps time, answers only what you ask and ends with strengths, gaps and a verdict.
+- **Explains** any topic briefly and points you to the page to read.
+- **Keeps your progress**: plan, cards, drills, mocks and weak spots, so the next session starts where you stopped.
+
+It answers in the language you write in, English or Russian.
+
+## Install
+
+<Tabs>
+<TabItem label="Claude app">
+
+<Steps>
+
+1. Open **Customize → Plugins**, choose **Add marketplace** and enter `butyavk/system-design`.
+
+2. Find **System Design Map Coach** and press **Install**.
+
+3. Start a session and write: *"Let's prepare for a system design interview."*
+
+</Steps>
+
+</TabItem>
+<TabItem label="Claude Code">
+
+Inside Claude Code (version 2.1.275 or later):
+
+```text
+/plugin install system-design-map-coach --marketplace butyavk/system-design
+```
+
+Then open Claude Code in the folder where you want to keep your progress and write: *"Let's prepare for a system design interview."*
+
+</TabItem>
+</Tabs>
+
+To get a new version, press **Update** on the marketplace in **Customize → Plugins**, or run `claude plugin update system-design-map-coach@system-design-map` in Claude Code.
+
+## Where your progress lives
+
+- **Where Claude can write files** (Claude Code, or the Claude app working in a folder), the coach keeps `system-design-progress.md` in that folder and updates it after every activity. To continue on another computer, keep the folder in a **private** git repository or a synced folder.
+- **In a chat without files**, the coach prints a short progress block that starts with `SDM-PROGRESS` after every activity. Keep your sessions in one project: Claude then finds the latest block through past-chat search, on any device. If that search is off in your settings, paste your last block at the start of a session.
+
+<Aside type="caution" title="Keep progress private">
+Do not commit your progress file to a public repository or a public fork of this one.
+</Aside>
+
+## Things to ask
+
+- "Make me a plan: the interview is in two weeks, backend, senior, one hour a day."
+- "Quiz me on ten cards about caching."
+- "Let's do the chat drill. Do not show the options until I answer."
+- "Mock interview: design a news feed. Be strict."
+- "What is the outbox and when do I need it?"
+- "What are my weak spots, and what should I do today?"
+
+## How it stays current
+
+The coach is built from the same data as this site: the [building blocks](/start/building-blocks/), the sandbox designs, the flashcards and the study plan. When the site changes, the coach is rebuilt with it; update the plugin to get the new version.
+
+The coach is part of this course and shares its license; see [Credits and license](/about/credits-and-license/).

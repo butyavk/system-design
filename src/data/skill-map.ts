@@ -170,6 +170,7 @@ export const skillNodes: SkillNode[] = [
   n('reliability/security/', ['communication/http/', 'traffic/reverse-proxy-and-api-gateway/']),
   // Practice: system design
   n('practice/sandbox/', ['start/building-blocks/', 'start/estimation/'], { en: 'Design sandbox', ru: 'Песочница' }),
+  n('practice/with-claude/', ['practice/sandbox/'], { en: 'Study with Claude', ru: 'Заниматься с Claude' }),
   n('practice/url-shortener-pastebin/', ['start/estimation/', 'data/sql-or-nosql/', 'caching/caching-layers/'], { en: 'URL shortener / Pastebin', ru: 'Сокращатель ссылок / Pastebin' }),
   n('practice/twitter-timeline/', ['start/estimation/', 'caching/cache-strategies/', 'async/queues-and-back-pressure/', 'data/partitioning-and-sharding/'], { en: 'Twitter timeline', ru: 'Лента Twitter' }),
   n('practice/web-crawler/', ['start/estimation/', 'async/queues-and-back-pressure/', 'data/nosql/', 'traffic/dns/'], { en: 'Web crawler', ru: 'Веб-краулер' }),

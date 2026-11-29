@@ -1,0 +1,15 @@
+{
+  "name": "system-design-map",
+  "description": "Plugins from System Design Map, a free system design course in English and Russian.",
+  "owner": {
+    "name": "Ivan Rykov",
+    "url": "https://github.com/butyavk"
+  },
+  "plugins": [
+    {
+      "name": "system-design-map-coach",
+      "source": "./plugins/system-design-map-coach",
+      "description": "A system design interview coach: study plan, flashcard quizzes, build-break-say drills and mock interviews, with progress kept between sessions."
+    }
+  ]
+}

@@ -4,7 +4,8 @@
   "description": "System Design Map: a restructured, updated and interactive edition of The System Design Primer (EN/RU).",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "node scripts/build-coach.mjs --check && astro build",
+    "coach": "node scripts/build-coach.mjs",
     "preview": "astro preview",
     "flashcards": "node scripts/export-flashcards.mjs",
     "check:links": "python3 scripts/check_links.py dist",

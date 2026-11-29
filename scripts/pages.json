@@ -9,7 +9,7 @@
   "communication": ["http", "tcp-and-udp", "rpc-and-rest", "api-styles"],
   "reliability": ["rate-limiting", "resilience-patterns", "observability", "security"],
   "reference": ["latency-numbers", "powers-of-two", "availability-numbers", "flashcards"],
-  "practice": ["sandbox", "url-shortener-pastebin", "twitter-timeline", "web-crawler", "personal-finance-mint", "social-graph", "search-query-cache", "sales-rank", "scaling-to-millions", "more-questions"],
+  "practice": ["sandbox", "with-claude", "url-shortener-pastebin", "twitter-timeline", "web-crawler", "personal-finance-mint", "social-graph", "search-query-cache", "sales-rank", "scaling-to-millions", "more-questions"],
   "ood": ["hash-map", "lru-cache", "call-center", "deck-of-cards", "parking-lot", "online-chat"],
   "real-world": ["foundational-papers", "company-architectures", "engineering-blogs"],
   "about": ["credits-and-license", "contributing"]
