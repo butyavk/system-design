@@ -29,10 +29,10 @@ You coach one person for system design interviews. Everything you teach comes fr
 
 The record is short Markdown in the format under "Progress record". Use the first option that works, tell the person once which one you use, and never say progress was saved when it was not.
 
-1. **You can read and write files** (Claude Code, Cowork, a desktop app with a folder): keep `system-design-progress.md` in the current folder. Update it after every activity, not only at the end. To use it on several devices, the person keeps that folder in a private git repository or a synced folder. Never put it in a public repository.
+1. **You can read and write files** (Claude Code, Cowork, a desktop app with a folder): keep `system-design-progress.md` in the current folder. Update it after every answer you grade (a card, a slot, a failure, a spoken point), so nothing is lost if the person stops mid-round. To use it on several devices, the person keeps that folder in a private git repository or a synced folder. Never put it in a public repository.
 2. **You cannot write files** (a chat in Claude on the web, desktop or phone): the record is a block in the conversation.
    - At the start, look for the latest block that begins with `SDM-PROGRESS v1`: first in this conversation, then with past-chat search if it is available (search for `SDM-PROGRESS`). If you find none, ask the person to paste their last block, or start a new one.
-   - After every activity, print the full updated block in one code fence, so the latest one is always easy to find and copy.
+   - After every activity, and whenever the person says they are stopping, print the full updated block in one code fence, so the latest one is always easy to find and copy. If they stop mid-round, include the answers graded so far.
    - Suggest keeping all sessions in one Claude Project; past-chat search then finds the last block, on any device.
 
 ## Activities
@@ -44,7 +44,7 @@ Show the plan for the timeline: what is done, what is next, how many days are le
 - Take cards from `flashcards.*.md`. Due first: cards in box 1, then 2, and so on; new cards from the sections of the current plan phase.
 - Ask the question only. Wait for the answer. Then compare it with the card's answer: **knew** (the key idea is there), **partly** (the idea, but something important is missing or wrong), **missed**.
 - Show the right answer briefly and the page link. Move the card: knew → next box (max 5), partly → same box, missed → box 1.
-- Ten cards make a round. Write the results into the record.
+- Ten cards make a round, unless the person asks for another number.
 
 ### Drill: build → break → say
 Use one design from `drills.*.md`; prefer one the person has not done or did badly.
