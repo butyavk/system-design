@@ -2,7 +2,7 @@
 
 <!-- Generated from the System Design Map site data by scripts/build-coach.mjs. Do not edit by hand. -->
 
-Six designs. Build: the user names the block for each slot from its role. Break: one failure at a time, exactly one right fix. Say: the reference answer and the points to check.
+Seven designs. Build: the user names the block for each slot from its role. Break: one failure at a time, exactly one right fix. Say: the reference answer and the points to check.
 
 ## Block catalogue
 
@@ -414,3 +414,88 @@ Reference: A timeout from the provider means unknown, not failed. I keep the mon
 Points: unknown, not failed; money stays reserved; status by our reference id; no blind retry
 
 Read more: [Resilience patterns](https://butyavk.github.io/system-design/reliability/resilience-patterns/) · [Design a personal finance tracker (Mint.com)](https://butyavk.github.io/system-design/practice/personal-finance-mint/)
+
+## Booking through a partner (`booking`)
+
+**Task:** Design apartment booking inside a fintech app, in partnership with an external booking provider. 10 million monthly users, up to 2,000 searches a second at peak, 20,000 bookings a day. The provider's API answers in 1–3 seconds and allows at most 200 requests a second. Users pay from their in-app balance; no booking may be paid twice, and no money may be lost.
+
+### Search (starts at: App)
+
+- Slot `gw` — role: Checks the token and limits each user, so one client cannot spend the provider's quota → answer: **API gateway**
+- Slot `cat` — role: Our copy of the provider's catalogue: apartments by city, dates and filters, synced daily → answer: **Search index**
+- Slot `avail` — role: Prices and availability from the provider, kept for a few minutes → answer: **Cache (Redis)**
+
+### Booking
+
+- Slot `svc` — role: Booking service: records the booking with our reference id before calling the provider, then moves it through statuses → answer: **App service**
+- Slot `led` — role: Holds and debits on the balance, double-entry → answer: **Ledger + balances**; also accept: Relational database
+- Slot `ad` — role: Calls the provider to hold, confirm and cancel, with timeouts, a rate limit and our reference id → answer: **Provider adapter**
+
+### After booking
+
+- Slot `hook` — role: Provider webhooks and status checks, off the request path and retried safely → answer: **Queue**; also accept: Event log (Kafka)
+- Slot `rec` — role: Finds bookings stuck in "unknown", asks the provider by reference id, reconciles daily → answer: **Workers**
+
+Distractor blocks (do not belong): WebSocket gateway, Fan-out workers, Encoding workers, Feed cache
+
+### Failure 1 (`book-price`): Between search and Pay, the nightly price went from €120 to €135.
+
+- **RIGHT**: Re-check price and availability with the provider when the booking starts; if they changed, show the new price and ask — Money is taken at the price the provider confirmed, and the user sees it before paying.
+- wrong: Charge the search price and absorb the difference — At 20,000 bookings a day that is a steady loss, and the apartment may already be gone.
+- wrong: Drop the cache and always ask the provider live — 2,000 searches a second against a limit of 200: the provider starts refusing everyone.
+- pinned to slot `svc`: re-quote
+
+### Failure 2 (`book-limit`): A sale starts: 5,000 searches a second, and the provider answers 429.
+
+- **RIGHT**: Serve search from the catalogue and the cache, coalesce identical requests, and keep the provider quota for bookings — Bookings are money; their quota must not be spent on search.
+- wrong: Retry every 429 right away — Retries multiply the load, and the provider blocks you for longer.
+- wrong: Wait for the provider to raise the limit — The sale is happening now.
+- pinned to slot `avail`: budget for bookings
+
+### Failure 3 (`book-double`): On a bad network the user taps Pay twice.
+
+- **RIGHT**: The app sends one key per booking attempt; the service returns the first result and passes the provider the same reference id — One key means one booking and one debit, however many requests arrive.
+- wrong: Disable the button for two seconds — Helps a little, but networks and proxies retry too.
+- wrong: Look for a booking with the same apartment and dates — Two checks at the same moment both find nothing.
+- pinned to slot `svc`: idempotency key
+
+### Failure 4 (`book-timeout`): The confirm call times out: nobody knows whether the apartment is booked.
+
+- **RIGHT**: Mark the booking unknown, keep the money on hold and ask the provider for the status by our reference id — The money stays reserved until the real outcome is known.
+- wrong: Send a new confirm request — If the first one went through, the apartment is booked twice.
+- wrong: Mark it failed and return the money — If the booking went through, the guest stays for free and we pay the provider.
+- pinned to slot `ad`: status by reference
+
+### Failure 5 (`book-lost`): The provider confirmed, but our write failed: the user sees an error, the host expects a guest.
+
+- **RIGHT**: The booking was stored as pending with its reference id; the webhook or the reconciliation worker finds it and completes it — No provider call happens without our record of it, so every booking can be found.
+- wrong: Wrap the provider call and our write in one transaction — Our database transaction does not reach someone else's API.
+- wrong: Book again at the provider — That makes two bookings and possibly two debits.
+- pinned to slot `rec`: pending first + reconciliation
+
+### Failure 6 (`book-cancel`): The host cancels three days before arrival, and the webhook arrives twice.
+
+- **RIGHT**: Verify the signature, store each webhook by its event id, skip repeats, and refund with a reversing ledger entry — One refund, and the ledger keeps its history.
+- wrong: Refund on every webhook — The user gets the money back twice.
+- wrong: Edit the original debit to zero — That breaks the ledger's history, and reconciliation with the provider stops adding up.
+- pinned to slot `hook`: dedupe + reversal
+
+### Say 1: Booking is two steps, and money follows the provider
+
+Reference: I store the booking as pending with our reference id, put the money on hold, then confirm with the provider using that id. Confirmed: the hold becomes a debit. Refused: the hold is released. Timeout: the money stays on hold until the status by reference says otherwise.
+
+Points: pending with a reference id before the call; a hold, not a debit; debit only after confirmation; unknown keeps the hold
+
+### Say 2: Why a catalogue and a cache in front of the provider
+
+Reference: 2,000 searches a second against a limit of 200 and answers in 1–3 seconds: search reads our catalogue copy and a minutes-long availability cache, and only booking goes to the provider live. The price is staleness, so I re-quote before taking money.
+
+Points: the provider is slow and rate-limited; catalogue copied, availability cached for minutes; provider quota goes to bookings; re-quote before paying
+
+### Say 3: Reconciliation with the provider
+
+Reference: Every day I match our bookings and ledger with the provider's report by reference id, both ways: confirmed there but not here, or the other way round, goes to a worker and an alert. Webhooks speed this up, but I don't trust them alone: they can be late, repeated or lost.
+
+Points: daily, by reference id; both ways; webhooks deduplicated by event id; an alert to the owner
+
+Read more: [Resilience patterns](https://butyavk.github.io/system-design/reliability/resilience-patterns/) · [Cache strategies](https://butyavk.github.io/system-design/caching/cache-strategies/) · [Rate limiting](https://butyavk.github.io/system-design/reliability/rate-limiting/)

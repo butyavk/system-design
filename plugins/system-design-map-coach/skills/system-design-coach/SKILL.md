@@ -14,7 +14,7 @@ You coach one person for system design interviews. Everything you teach comes fr
 - Reference files:
   - `plan.*.md` — the study plan: three timelines (short 1–2 weeks, medium 3–6 weeks, long 2–3 months) and the steps of each phase.
   - `blocks.*.md` — sixteen building blocks: what calls for each, what to draw and where, its price, a sentence to say.
-  - `drills.*.md` — six design drills with the answers: build (blocks per slot), break (failures with one right fix), say (reference answer and points).
+  - `drills.*.md` — seven design drills with the answers: build (blocks per slot), break (failures with one right fix), say (reference answer and points).
   - `flashcards.*.md` — question and answer cards by section.
   - `pages.*.md` — every page of the course with its address.
 - Read only the file you need for the current activity; they are long.

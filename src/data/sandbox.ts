@@ -642,4 +642,125 @@ export const designs: Design[] = [
     ],
     links: ['reliability/resilience-patterns/', 'practice/personal-finance-mint/'],
   },
+  {
+    id: 'booking',
+    title: l('Booking through a partner', 'Бронирование у партнёра'),
+    prompt: l(
+      'Design apartment booking inside a fintech app, in partnership with an external booking provider. 10 million monthly users, up to 2,000 searches a second at peak, 20,000 bookings a day. The provider\'s API answers in 1–3 seconds and allows at most 200 requests a second. Users pay from their in-app balance; no booking may be paid twice, and no money may be lost.',
+      'Спроектируйте бронирование жилья внутри финтех-приложения, в партнёрстве с внешним провайдером бронирований. 10 миллионов пользователей в месяц, до 2 000 поисков в секунду в пик, 20 000 бронирований в день. API провайдера отвечает за 1–3 секунды и пускает не больше 200 запросов в секунду. Платят с баланса в приложении; ни одно бронирование не должно оплатиться дважды, деньги не должны теряться.',
+    ),
+    lanes: [
+      {
+        title: l('Search', 'Поиск'),
+        start: l('App', 'Приложение'),
+        slots: [
+          { id: 'gw', role: l('Checks the token and limits each user, so one client cannot spend the provider\'s quota', 'Проверяет токен и ограничивает каждого пользователя, чтобы один клиент не съел квоту провайдера'), answer: 'gateway' },
+          { id: 'cat', role: l('Our copy of the provider\'s catalogue: apartments by city, dates and filters, synced daily', 'Наша копия каталога провайдера: жильё по городу, датам и фильтрам, обновляется раз в сутки'), answer: 'search' },
+          { id: 'avail', role: l('Prices and availability from the provider, kept for a few minutes', 'Цены и наличие от провайдера, хранятся несколько минут'), answer: 'cache' },
+        ],
+      },
+      {
+        title: l('Booking', 'Бронирование'),
+        slots: [
+          { id: 'svc', role: l('Booking service: records the booking with our reference id before calling the provider, then moves it through statuses', 'Сервис бронирований: записывает бронь с нашим reference id до вызова провайдера и ведёт её по статусам'), answer: 'service' },
+          { id: 'led', role: l('Holds and debits on the balance, double-entry', 'Холд и списание с баланса, двойная запись'), answer: 'ledger', accept: ['db'] },
+          { id: 'ad', role: l('Calls the provider to hold, confirm and cancel, with timeouts, a rate limit and our reference id', 'Зовёт провайдера: холд, подтверждение, отмена — с таймаутами, лимитом частоты и нашим reference id'), answer: 'adapter' },
+        ],
+      },
+      {
+        title: l('After booking', 'После брони'),
+        slots: [
+          { id: 'hook', role: l('Provider webhooks and status checks, off the request path and retried safely', 'Вебхуки провайдера и проверки статуса — вне пути запроса, с безопасными повторами'), answer: 'queue', accept: ['stream'] },
+          { id: 'rec', role: l('Finds bookings stuck in "unknown", asks the provider by reference id, reconciles daily', 'Находит брони в статусе «неизвестно», спрашивает провайдера по reference id и раз в сутки сверяет'), answer: 'workers' },
+        ],
+      },
+    ],
+    distractors: ['ws', 'fanout', 'encoder', 'feedcache'],
+    failures: [
+      {
+        id: 'book-price',
+        title: l('Between search and Pay, the nightly price went from €120 to €135.', 'Между поиском и «Оплатить» цена за ночь выросла со 120 до 135 €.'),
+        slot: 'svc',
+        guard: l('re-quote', 'перепроверка цены'),
+        options: [
+          { t: l('Re-check price and availability with the provider when the booking starts; if they changed, show the new price and ask', 'При старте бронирования перепроверить цену и наличие у провайдера; если изменилось — показать новую цену и спросить согласия'), ok: true, why: l('Money is taken at the price the provider confirmed, and the user sees it before paying.', 'Деньги списываются по цене, которую подтвердил провайдер, а пользователь видит её до оплаты.') },
+          { t: l('Charge the search price and absorb the difference', 'Списать цену из поиска, разницу покрыть самим'), why: l('At 20,000 bookings a day that is a steady loss, and the apartment may already be gone.', 'При 20 000 бронях в день это постоянный убыток, а жильё могли уже занять.') },
+          { t: l('Drop the cache and always ask the provider live', 'Убрать кэш и всегда спрашивать провайдера вживую'), why: l('2,000 searches a second against a limit of 200: the provider starts refusing everyone.', '2 000 поисков в секунду против лимита 200 — провайдер начнёт отказывать всем.') },
+        ],
+      },
+      {
+        id: 'book-limit',
+        title: l('A sale starts: 5,000 searches a second, and the provider answers 429.', 'Распродажа: 5 000 поисков в секунду, провайдер отвечает 429.'),
+        slot: 'avail',
+        guard: l('budget for bookings', 'бюджет на брони'),
+        options: [
+          { t: l('Serve search from the catalogue and the cache, coalesce identical requests, and keep the provider quota for bookings', 'Отдавать поиск из каталога и кэша, склеивать одинаковые запросы, а квоту провайдера беречь для бронирований'), ok: true, why: l('Bookings are money; their quota must not be spent on search.', 'Брони — это деньги, их квота не должна уходить на поиск.') },
+          { t: l('Retry every 429 right away', 'Сразу повторять каждый 429'), why: l('Retries multiply the load, and the provider blocks you for longer.', 'Повторы множат нагрузку, и провайдер блокирует дольше.') },
+          { t: l('Wait for the provider to raise the limit', 'Ждать, пока провайдер поднимет лимит'), why: l('The sale is happening now.', 'Распродажа идёт сейчас.') },
+        ],
+      },
+      {
+        id: 'book-double',
+        title: l('On a bad network the user taps Pay twice.', 'На плохой сети пользователь дважды нажимает «Оплатить».'),
+        slot: 'svc',
+        guard: l('idempotency key', 'ключ идемпотентности'),
+        options: [
+          { t: l('The app sends one key per booking attempt; the service returns the first result and passes the provider the same reference id', 'Приложение шлёт один ключ на попытку бронирования; сервис возвращает первый результат и передаёт провайдеру тот же reference id'), ok: true, why: l('One key means one booking and one debit, however many requests arrive.', 'Один ключ — одна бронь и одно списание, сколько бы запросов ни пришло.') },
+          { t: l('Disable the button for two seconds', 'Блокировать кнопку на 2 секунды'), why: l('Helps a little, but networks and proxies retry too.', 'Немного помогает, но повторяют и сети, и прокси.') },
+          { t: l('Look for a booking with the same apartment and dates', 'Искать бронь с тем же жильём и датами'), why: l('Two checks at the same moment both find nothing.', 'Две одновременные проверки обе ничего не найдут.') },
+        ],
+      },
+      {
+        id: 'book-timeout',
+        title: l('The confirm call times out: nobody knows whether the apartment is booked.', 'Подтверждение у провайдера ушло в таймаут: неизвестно, забронировано ли жильё.'),
+        slot: 'ad',
+        guard: l('status by reference', 'статус по reference'),
+        options: [
+          { t: l('Mark the booking unknown, keep the money on hold and ask the provider for the status by our reference id', 'Пометить бронь «неизвестно», держать деньги в холде и спросить провайдера о статусе по нашему reference id'), ok: true, why: l('The money stays reserved until the real outcome is known.', 'Деньги в резерве, пока не станет известен настоящий исход.') },
+          { t: l('Send a new confirm request', 'Отправить новое подтверждение с новым запросом'), why: l('If the first one went through, the apartment is booked twice.', 'Если первое прошло, жильё забронировано дважды.') },
+          { t: l('Mark it failed and return the money', 'Пометить как неудачу и вернуть деньги'), why: l('If the booking went through, the guest stays for free and we pay the provider.', 'Если бронь прошла, гость живёт бесплатно, а платим провайдеру мы.') },
+        ],
+      },
+      {
+        id: 'book-lost',
+        title: l('The provider confirmed, but our write failed: the user sees an error, the host expects a guest.', 'Провайдер подтвердил, а наша запись упала: пользователь видит ошибку, хозяин ждёт гостя.'),
+        slot: 'rec',
+        guard: l('pending first + reconciliation', 'сначала pending + сверка'),
+        options: [
+          { t: l('The booking was stored as pending with its reference id; the webhook or the reconciliation worker finds it and completes it', 'Бронь уже лежит как pending с reference id; вебхук провайдера или воркер сверки находит её и завершает'), ok: true, why: l('No provider call happens without our record of it, so every booking can be found.', 'Ни одного вызова провайдера без нашей записи о нём, поэтому всё находится.') },
+          { t: l('Wrap the provider call and our write in one transaction', 'Завернуть вызов провайдера и нашу запись в одну транзакцию'), why: l('Our database transaction does not reach someone else\'s API.', 'Транзакции нашей базы не распространяются на чужой API.') },
+          { t: l('Book again at the provider', 'Забронировать у провайдера заново'), why: l('That makes two bookings and possibly two debits.', 'Будет две брони и, возможно, два списания.') },
+        ],
+      },
+      {
+        id: 'book-cancel',
+        title: l('The host cancels three days before arrival, and the webhook arrives twice.', 'Хозяин отменяет бронь за три дня до заезда, вебхук приходит дважды.'),
+        slot: 'hook',
+        guard: l('dedupe + reversal', 'дедуп + сторно'),
+        options: [
+          { t: l('Verify the signature, store each webhook by its event id, skip repeats, and refund with a reversing ledger entry', 'Проверять подпись, хранить вебхук по id события, повторы пропускать, а деньги возвращать обратной проводкой'), ok: true, why: l('One refund, and the ledger keeps its history.', 'Один возврат, и история журнала цела.') },
+          { t: l('Refund on every webhook', 'Возвращать деньги на каждый вебхук'), why: l('The user gets the money back twice.', 'Пользователь получит деньги дважды.') },
+          { t: l('Edit the original debit to zero', 'Исправить исходное списание на ноль'), why: l('That breaks the ledger\'s history, and reconciliation with the provider stops adding up.', 'Ломается история журнала, и сверка с провайдером перестаёт сходиться.') },
+        ],
+      },
+    ],
+    say: [
+      {
+        what: l('Booking is two steps, and money follows the provider', 'Бронь — два шага, деньги идут за провайдером'),
+        ref: l('I store the booking as pending with our reference id, put the money on hold, then confirm with the provider using that id. Confirmed: the hold becomes a debit. Refused: the hold is released. Timeout: the money stays on hold until the status by reference says otherwise.', 'Записываю бронь как pending с нашим reference id, ставлю деньги в холд и подтверждаю у провайдера с тем же id. Подтвердил — холд становится списанием. Отказал — холд снимается. Таймаут — деньги остаются в холде, пока статус по reference не скажет иначе.'),
+        points: [l('pending with a reference id before the call', 'pending с reference id до вызова'), l('a hold, not a debit', 'холд, а не списание'), l('debit only after confirmation', 'списание только после подтверждения'), l('unknown keeps the hold', 'при «неизвестно» холд держим')],
+      },
+      {
+        what: l('Why a catalogue and a cache in front of the provider', 'Зачем каталог и кэш перед провайдером'),
+        ref: l('2,000 searches a second against a limit of 200 and answers in 1–3 seconds: search reads our catalogue copy and a minutes-long availability cache, and only booking goes to the provider live. The price is staleness, so I re-quote before taking money.', '2 000 поисков в секунду против лимита 200 и ответов за 1–3 секунды. Поиск читает нашу копию каталога и кэш наличия на минуты, а вживую к провайдеру ходит только бронирование. Цена — устаревание, поэтому перед списанием перепроверяю цену.'),
+        points: [l('the provider is slow and rate-limited', 'провайдер медленный и с лимитом'), l('catalogue copied, availability cached for minutes', 'каталог копируем, наличие кэшируем на минуты'), l('provider quota goes to bookings', 'квота провайдера — бронированиям'), l('re-quote before paying', 'перепроверка цены перед оплатой')],
+      },
+      {
+        what: l('Reconciliation with the provider', 'Сверка с провайдером'),
+        ref: l('Every day I match our bookings and ledger with the provider\'s report by reference id, both ways: confirmed there but not here, or the other way round, goes to a worker and an alert. Webhooks speed this up, but I don\'t trust them alone: they can be late, repeated or lost.', 'Каждый день сверяю наши брони и журнал с отчётом провайдера по reference id в обе стороны: «у них подтверждено, у нас нет» и наоборот уходит воркеру и в алерт. Вебхуки ускоряют, но одним им не верю: они опаздывают, повторяются и теряются.'),
+        points: [l('daily, by reference id', 'ежедневно по reference id'), l('both ways', 'в обе стороны'), l('webhooks deduplicated by event id', 'вебхуки с дедупом по id события'), l('an alert to the owner', 'алерт владельцу')],
+      },
+    ],
+    links: ['reliability/resilience-patterns/', 'caching/cache-strategies/', 'reliability/rate-limiting/'],
+  },
 ];
