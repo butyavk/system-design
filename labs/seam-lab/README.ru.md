@@ -13,7 +13,7 @@
 ## Запуск
 
 ```sh
-./run.sh                  # Python 3.11+; откроет http://localhost:8090
+./run.sh                  # Python 3.11+, не с SQLite 3.51.0-3.51.1; откроет http://localhost:8090
 docker compose up --build # или Docker; затем откройте http://localhost:8090
 ```
 

@@ -70,7 +70,7 @@ const T = {
     needRevoke: "no SQL writes at all first, or the database starts refusing KYC",
     needFlag: "facade flag at 100%, app writes arriving over HTTP, in-process at 0, no failures in the app",
     needMonoApi: "Ingress weights at 100%, KYC writes arriving at user-service, nothing goes to the monolith users API",
-    needAddr: "delete the monolith users API and weights first, or users-api sends the facade's call back into the monolith",
+    needAddr: "delete the monolith users API and weights first, or users-api sends the facade's call back into the monolith; KYC writes must be arriving at user-service",
     // wallet
     wSwitches: "wallet switches",
     wkClientT: "Client flag · step 2", wkClientD: "Deposits: SQL or HTTP to wallet-api",
@@ -183,7 +183,7 @@ const T = {
     needRevoke: "сначала ни одной SQL-записи: иначе база начнёт отказывать KYC",
     needFlag: "флаг фасада на 100%, записи приложения идут по HTTP, «в коде» 0, у приложения нет отказов",
     needMonoApi: "веса Ingress на 100%, записи KYC доходят до user-service, в API users в монолите ничего не идёт",
-    needAddr: "сначала удалить API users в монолите и веса: иначе users-api вернёт вызов фасада в монолит",
+    needAddr: "сначала удалить API users в монолите и веса: иначе users-api вернёт вызов фасада в монолит; записи KYC должны доходить до user-service",
     wSwitches: "Переключатели wallet",
     wkClientT: "Флаг клиента · шаг 2", wkClientD: "Депозиты: SQL или HTTP на wallet-api",
     wkFacadeT: "Флаг фасада wallet · шаг 3", wkFacadeD: "Магазин: в коде или HTTP напрямую",

@@ -45,6 +45,11 @@ def schedule(tick):
 
 
 def burst():
+    with traffic.tracked():
+        return _burst()
+
+
+def _burst():
     user_id = "burst-" + uuid4().hex[:8]
     key = uuid4().hex
     if deposit(user_id, 1000, key) != "ok":

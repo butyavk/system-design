@@ -13,7 +13,7 @@ Walkthrough with experiments, predictions and explanations:
 ## Run
 
 ```sh
-./run.sh                  # Python 3.11+; opens http://localhost:8090
+./run.sh                  # Python 3.11+, not with SQLite 3.51.0-3.51.1; opens http://localhost:8090
 docker compose up --build # or Docker; then open http://localhost:8090
 ```
 

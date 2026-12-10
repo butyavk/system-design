@@ -6,6 +6,7 @@ import threading
 import time
 import zlib
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 
 import httpx
 
@@ -18,28 +19,48 @@ _pool = ThreadPoolExecutor(32)
 _pending, _pending_lock = 0, threading.Lock()
 
 
-def submit(pool, fn, *args) -> None:
-    """Queues one generated request. It starts only if traffic is still on, so "Stop traffic" stops
-    the queue too, and it counts as pending until it ends."""
+def _add(n: int) -> None:
     global _pending
     with _pending_lock:
-        _pending += 1
+        _pending += n
 
+
+def submit(pool, fn, *args) -> None:
+    """Queues one generated request. It starts only if traffic is still on, so "Stop traffic" stops the
+    queue too. It counts as pending until its future is done, cancelled or not accepted at all."""
     def run():
-        global _pending
-        try:
-            if db.flag("traffic_on"):
-                fn(*args)
-        finally:
-            with _pending_lock:
-                _pending -= 1
+        if db.flag("traffic_on"):
+            fn(*args)
 
-    pool.submit(run)
+    _add(1)
+    try:
+        pool.submit(run).add_done_callback(lambda _: _add(-1))
+    except BaseException:
+        _add(-1)
+        raise
+
+
+@contextmanager
+def tracked():
+    """Counts work started by hand (the purchase race) as pending while it runs."""
+    _add(1)
+    try:
+        yield
+    finally:
+        _add(-1)
 
 
 def pending() -> int:
     """Generated requests queued or in flight."""
     return _pending
+
+
+def drain(timeout: float = 15.0) -> bool:
+    """Waits until no generated request is queued or in flight."""
+    until = time.monotonic() + timeout
+    while _pending and time.monotonic() < until:
+        time.sleep(0.05)
+    return _pending == 0
 
 
 def _event(source: str, outcome: str, ms: float, retried: int) -> None:

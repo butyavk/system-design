@@ -2,6 +2,8 @@
 import pathlib
 import time
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel
@@ -11,14 +13,17 @@ from lab.wallet_db import CLEANUP, PERCENT_FLAGS
 from panel import traffic, wallet_state, wallet_traffic
 
 WINDOW = 10
-app = FastAPI()
 PAGE = pathlib.Path(__file__).with_name("index.html")
 
 
-@app.on_event("startup")
-def _start() -> None:
+@asynccontextmanager
+async def lifespan(_app):
     db.init()
     traffic.start()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -74,7 +79,15 @@ def reset(what: str = "all") -> dict:
     if what == "counters":
         db.reset_counters()                # switches and cleanup stay as they are
     else:
-        db.init(reset=True)                # everything: counters and default flags
+        # Everything: counters and default flags. Stop traffic and let requests already sent finish
+        # first, and give a slowed service time to finish what it accepted, so no write from the old
+        # experiment lands after the reset.
+        slow = db.flag("us_delay") or db.flag("provider_delay")
+        db.set_flag("traffic_on", 0)
+        traffic.drain()
+        if slow:
+            time.sleep(2.5)
+        db.init(reset=True)
     return {"ok": True, "what": what}
 
 
@@ -87,6 +100,7 @@ def _p95(values: list) -> float:
 
 @app.get("/api/state")
 def state() -> dict:
+    pending = traffic.pending()            # read before the snapshot: a request that ends later is in it
     since = time.time() - WINDOW
     c = db.conn()
     c.execute("BEGIN")
@@ -111,4 +125,4 @@ def state() -> dict:
     wallet = wallet_state.snapshot(c, flags, since, WINDOW)
     c.close()
     return {"flags": flags, "paths": paths, "sources": sources, "totals": totals, "window": WINDOW, "wallet": wallet,
-            "pending": traffic.pending()}
+            "pending": pending}

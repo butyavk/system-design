@@ -105,6 +105,7 @@ function render(s) {
   const app = sum(P, p => p.via.startsWith("app>monolith"));
   const off = sum(P, p => p.via.includes("facade:local"));
   const http = sum(P, p => p.via.includes("facade:http"));
+  const appHttp = sum(P, p => p.via.startsWith("app>") && p.via.includes("facade:http"));   // the app's own calls, not the bug path
   const cm = sum(P, p => p.process === "monolith"), cu = sum(P, p => p.process === "user-service");
   arrow("app", app); arrow("pf", app); arrow("off", off, t("inProcess")); arrow("http", http, f.cleanup_addr ? t("httpApi") : t("httpDirect"));
   arrow("kyc", sum(P, p => p.via.startsWith("kyc>ingress"))); arrow("im", im); arrow("iu", iu); arrow("dc", im); arrow("uc", cu); arrow("sql", sql, t("sqlDirect"));
@@ -136,22 +137,22 @@ function render(s) {
   const kycHttp = sum(P, p => p.via.startsWith("kyc>ingress")) > 0;
   const live = P.length > 0;
   mark("s2", kycAll && kycHttp && sql === 0);
-  mark("s3f", (f.facade_http_pct === 100 || f.cleanup_flag) && http > 0 && off === 0 && appBad === 0);
+  mark("s3f", (f.facade_http_pct === 100 || f.cleanup_flag) && appHttp > 0 && off === 0 && appBad === 0);
   mark("s3w", (f.ingress_service_pct === 100 || f.cleanup_mono_api) && iu > 0 && im === 0 && kycBad === 0);
-  mark("sc", CLEAN.every(c => f[c.flag]) && http > 0 && iu > 0 && appBad === 0 && kycBad === 0 && cm === 0);
+  mark("sc", CLEAN.every(c => f[c.flag]) && appHttp > 0 && iu > 0 && appBad === 0 && kycBad === 0 && cm === 0);
 
   const can = {   // when each cleanup step is safe
     cleanup_sql: [kycAll && kycHttp && sql === 0, "needSql"],
     revoke_sql: [kycAll && kycHttp && sql === 0, "needRevoke"],
-    cleanup_flag: [f.facade_http_pct === 100 && http > 0 && off === 0 && appBad === 0, "needFlag"],
+    cleanup_flag: [f.facade_http_pct === 100 && appHttp > 0 && off === 0 && appBad === 0, "needFlag"],
     cleanup_mono_api: [f.ingress_service_pct === 100 && iu > 0 && im === 0 && kycBad === 0, "needMonoApi"],
-    cleanup_addr: [!!f.cleanup_mono_api, "needAddr"],
+    cleanup_addr: [!!f.cleanup_mono_api && iu > 0, "needAddr"],
   };
   CLEAN.forEach(c => {
     const e = document.getElementById("why_" + c.flag), [ok, need] = can[c.flag];
     if (f[c.flag]) { e.textContent = t("done"); e.className = "why done"; }
     else if (ok) { e.textContent = t("can"); e.className = "why ok"; }
-    else { e.textContent = t("early", {need: t(live || need === "needAddr" ? need : "needTraffic")}); e.className = "why early"; }
+    else { e.textContent = t("early", {need: t(live ? need : "needTraffic")}); e.className = "why early"; }
   });
 }
 

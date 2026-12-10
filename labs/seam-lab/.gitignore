@@ -1,3 +1,4 @@
 .venv/
 lab.db*
 __pycache__/
+.lab.lock/
