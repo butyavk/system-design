@@ -183,6 +183,7 @@ export const skillNodes: SkillNode[] = [
   n('practice/more-questions/', ['practice/url-shortener-pastebin/', 'practice/twitter-timeline/']),
   // Labs
   n('labs/seam-lab/', ['architecture/monolith-and-microservices/', 'reliability/resilience-patterns/'], { en: 'Seam lab', ru: 'Лаба швов' }),
+  n('labs/retry-storm/', ['reliability/resilience-patterns/', 'reliability/rate-limiting/'], { en: 'Retry storm lab', ru: 'Лаба: шторм повторов' }),
   // Practice: OOD
   n('ood/hash-map/', [], { en: 'Hash map', ru: 'Хеш-таблица' }),
   n('ood/lru-cache/', [], { en: 'LRU cache', ru: 'LRU-кэш' }),

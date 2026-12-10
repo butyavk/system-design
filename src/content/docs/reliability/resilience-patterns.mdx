@@ -28,7 +28,7 @@ A cascading failure is a feedback loop: a failure causes more load or more waiti
 3. **Retries amplify.** Each layer makes up to 3 attempts. With 4 layers of services, one user request can become 3⁴ = 81 calls to the bottom layer, all of them arriving just as it is struggling.
 4. **Recovery fails.** A restarted service with a cold cache takes full traffic at once and falls over again. Clients that failed together retry together.
 
-The last stage has a name: a **metastable failure**. The trigger is gone, but the system stays broken because the feedback loop (retries, queues, cold caches) keeps load above capacity. Recovery often needs load to drop *well below* the level that started the incident. The patterns below break those loops.
+The last stage has a name: a **metastable failure**. The trigger is gone, but the system stays broken because the feedback loop (retries, queues, cold caches) keeps load above capacity. Recovery often needs load to drop *well below* the level that started the incident. The patterns below break those loops. To watch one form and then break it with each pattern in turn, run the [retry storm lab](/labs/retry-storm/).
 
 ```mermaid
 flowchart TB

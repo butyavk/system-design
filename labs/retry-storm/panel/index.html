@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retry storm lab</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#17202b;--mu:#5a6573;--bd:#d0d7e0;--pr:#1971c2;--ac:#e3effa;--ok:#2f9e44;--bad:#e03131;--warn:#e8590c;--sec:#eef2f6;--vi:#7048e8;--stall:rgba(232,89,12,.14);--down:rgba(224,49,49,.14)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#171c23;--fg:#e6ebf1;--mu:#94a0ae;--bd:#2c3440;--pr:#4dabf7;--ac:#13263a;--ok:#51cf66;--bad:#ff6b6b;--warn:#ffa94d;--sec:#1d242d;--vi:#9775fa;--stall:rgba(255,169,77,.16);--down:rgba(255,107,107,.16)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--bd);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+h1{font-size:18px;margin:0}
+header span{color:var(--mu)}
+.top{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.top button{padding:6px 10px}
+.top .run{font-weight:600;min-width:150px}
+@media (max-width:700px){.top{margin-left:0;width:100%}}
+.langs{display:flex;gap:4px}
+.langs a{color:var(--mu);text-decoration:none;font-size:12.5px;padding:2px 6px;border-radius:4px}
+.langs a[aria-current=true]{color:var(--fg);background:var(--sec);font-weight:600}
+main{display:grid;grid-template-columns:380px minmax(0,1fr);gap:16px;padding:16px 20px}
+main>section{min-width:0}
+@media (max-width:1000px){main{grid-template-columns:minmax(0,1fr);padding:16px}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.card h2{font-size:14px;margin:0 0 10px}
+button{font:inherit;font-size:12.5px;border:1px solid var(--bd);background:var(--sec);color:var(--fg);border-radius:6px;padding:4px 9px;cursor:pointer}
+button:hover{border-color:var(--pr)}
+button:disabled{cursor:default;opacity:.6}
+button.on{background:var(--pr);border-color:var(--pr);color:#fff}
+button.danger.on{background:var(--warn);border-color:var(--warn)}
+.knob{margin-bottom:12px}
+.knob:last-child{margin-bottom:0}
+.knob .t{font-weight:600}
+.knob .d{color:var(--mu);font-size:12.5px;margin:1px 0 5px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.toggles button{text-align:left;padding:7px 9px}
+.toggles button small{display:block;opacity:.8;font-size:11.5px}
+.triggers{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.triggers button{padding:8px 9px;text-align:left}
+ol.exps{margin:0;padding-left:20px}
+ol.exps li{margin:0 0 10px}
+ol.exps .row{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+ol.exps .name{font-weight:600}
+ol.exps .what{color:var(--mu);font-size:12.5px}
+ol.exps li.cur .name{color:var(--pr)}
+ol.exps button{flex:none}
+.status{font-weight:600;padding:10px 12px;border-radius:8px;background:var(--sec);margin-bottom:12px}
+.status.ok{color:var(--ok)}
+.status.bad{color:var(--bad)}
+.status.warn{color:var(--warn)}
+.big{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:700px){.big{grid-template-columns:1fr 1fr}}
+.tile{background:var(--sec);border-radius:8px;padding:8px 10px}
+.tile .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .l{color:var(--mu);font-size:12px}
+.tile.bad .n{color:var(--bad)}
+.tile.good .n{color:var(--ok)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-bottom:4px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.legend i.dash{background:repeating-linear-gradient(90deg,var(--mu) 0 4px,transparent 4px 7px)!important}
+.legend i.box{height:10px;width:12px}
+svg{width:100%;height:auto;display:block}
+svg .grid{stroke:var(--bd);stroke-width:1}
+svg .ax{font-size:10.5px;fill:var(--mu)}
+svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}
+.hint{color:var(--mu);font-size:12.5px;margin:6px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i="title"></h1>
+  <span data-i="sub"></span>
+  <nav class="langs" data-ia="langNav"><a href="?lang=en" data-lang="en">EN</a><a href="?lang=ru" data-lang="ru">RU</a></nav>
+  <div class="top">
+    <button id="traffic" class="run"></button>
+    <button id="reset" data-i="reset" data-it="resetTitle"></button>
+  </div>
+</header>
+<main>
+<section>
+  <div class="card">
+    <h2 data-i="exps"></h2>
+    <ol class="exps" id="exps"></ol>
+    <p class="hint" data-i="expsHint"></p>
+  </div>
+
+  <div class="card">
+    <h2 data-i="triggers"></h2>
+    <div class="triggers">
+      <button class="danger" data-trigger="backend_stall"><span data-i="stallT"></span><br><small data-i="stallD"></small></button>
+      <button class="danger" data-trigger="backend_down"><span data-i="downT"></span><br><small data-i="downD"></small></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 data-i="policy"></h2>
+    <div class="knob"><div class="t" data-i="clientT"></div><div class="d" data-i="clientD"></div>
+      <div class="seg" data-name="client_retries" data-values="0 1 3"></div></div>
+    <div class="knob"><div class="t" data-i="frontT"></div><div class="d" data-i="frontD"></div>
+      <div class="seg" data-name="front_retries" data-values="0 1 3"></div></div>
+    <div class="knob"><div class="t" data-i="backoffT"></div><div class="d" data-i="backoffD"></div>
+      <div class="seg" data-name="backoff" data-values="none exp jitter"></div></div>
+    <div class="knob"><div class="t" data-i="protT"></div>
+      <div class="toggles">
+        <button data-toggle="budget"><span data-i="budgetT"></span><small data-i="budgetD"></small></button>
+        <button data-toggle="breaker"><span data-i="breakerT"></span><small data-i="breakerD"></small></button>
+        <button data-toggle="deadline"><span data-i="deadlineT"></span><small data-i="deadlineD"></small></button>
+        <button data-toggle="shed"><span data-i="shedT"></span><small data-i="shedD"></small></button>
+      </div></div>
+    <div class="knob"><div class="t" data-i="rateT"></div><div class="d" data-i="rateD"></div>
+      <div class="seg" data-name="rate" data-values="10 14 18"></div></div>
+  </div>
+</section>
+
+<section>
+  <div class="card">
+    <div class="status" id="status">…</div>
+    <div class="big">
+      <div class="tile" id="t_ok"><div class="n">–</div><div class="l" data-i="tOk"></div></div>
+      <div class="tile" id="t_amp"><div class="n">–</div><div class="l" data-i="tAmp"></div></div>
+      <div class="tile" id="t_waste"><div class="n">–</div><div class="l" data-i="tWaste"></div></div>
+      <div class="tile" id="t_rec"><div class="n">–</div><div class="l" data-i="tRec"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 data-i="cUsers"></h2>
+    <div class="legend" id="l_users"></div>
+    <svg id="c_users" viewBox="0 0 640 170" role="img" data-ia="cUsers"></svg>
+  </div>
+  <div class="card">
+    <h2 data-i="cBack"></h2>
+    <div class="legend" id="l_back"></div>
+    <svg id="c_back" viewBox="0 0 640 170" role="img" data-ia="cBack"></svg>
+  </div>
+  <div class="card">
+    <h2 data-i="cWork"></h2>
+    <div class="legend" id="l_work"></div>
+    <svg id="c_work" viewBox="0 0 640 170" role="img" data-ia="cWork"></svg>
+    <p class="hint" data-i="cWorkHint"></p>
+  </div>
+  <div class="card">
+    <h2 data-i="cQueue"></h2>
+    <div class="legend" id="l_queue"></div>
+    <svg id="c_queue" viewBox="0 0 640 170" role="img" data-ia="cQueue"></svg>
+  </div>
+  <div class="card">
+    <h2 data-i="cProt"></h2>
+    <div class="legend" id="l_prot"></div>
+    <svg id="c_prot" viewBox="0 0 640 170" role="img" data-ia="cProt"></svg>
+  </div>
+</section>
+</main>
+<script>
+// Panel strings in English and Russian. Language: ?lang=en|ru, then the last choice, then the browser.
+const T = {
+  en: {
+    title: "Retry storm lab",
+    sub: "per second, the last 60 s; shaded: the trigger was on",
+    trafficStart: "▶ Start traffic", trafficStop: "■ Stop traffic",
+    reset: "Reset", resetTitle: "Stop traffic, drop every request in flight, default switches, clear the charts",
+    langNav: "Language",
+    exps: "Experiments",
+    expsHint: "“Run” resets the lab, sets the switches, starts traffic and fires the trigger after 10 s. Then watch the charts for a minute.",
+    run: "Run", fireIn: "trigger in {n} s",
+    e1: "Naive retries", e1d: "3 retries in the client and 3 in the frontend, at once. After the 5 s stall the system does not come back: up to 16 calls reach the backend per user request.",
+    e2: "Exponential backoff", e2d: "The same retries, spaced 0.1, 0.2, 0.4 s apart. Each retry still comes; the storm only moves a little later.",
+    e3: "Backoff with jitter", e3d: "Random spacing spreads the retries out in time, but their number stays the same. Still stuck.",
+    e4: "Retry budget, one layer", e4d: "Only the frontend retries, and retries may add at most 10% to the requests. The queue drains slowly: about 25–40 s.",
+    e5: "Circuit breaker", e5d: "The frontend stops calling a backend that fails half of its calls, and tries one call every 2 s. Back in about 10 s.",
+    e6: "Deadlines and load shedding", e6d: "The backend skips a request it cannot finish before the caller gives up, and refuses at once when half a second of work is already waiting. Back in about 5 s.",
+    e7: "Everything together", e7d: "Jitter, budget with retries in one layer, breaker, deadlines and shedding.",
+    e8: "Contrast: fast failure", e8d: "Naive retries again, but the backend answers 503 at once instead of stalling. Retries of fast errors pile up no queue, so the system is back within seconds after the trigger ends.",
+    triggers: "Trigger",
+    stallT: "Stall the backend for 5 s", stallD: "it accepts requests but does no work (a long GC pause, a stuck disk)",
+    downT: "Backend fails fast for 5 s", downD: "it answers 503 to everything at once",
+    policy: "Switches",
+    clientT: "Client retries", clientD: "how many times the app repeats a user request (1 s timeout per attempt)",
+    frontT: "Frontend retries", frontD: "how many times the frontend repeats a call to the backend (0.5 s timeout per attempt)",
+    backoffT: "Wait before a retry", backoffD: "none: at once; exp: 0.1, 0.2, 0.4 s … up to 1 s; jitter: a random time up to that",
+    none: "none", exp: "exp", jitter: "jitter",
+    protT: "Protection",
+    budgetT: "Retry budget", budgetD: "retries ≈ 10% of requests",
+    breakerT: "Circuit breaker", breakerD: "in the frontend",
+    deadlineT: "Deadlines", deadlineD: "no work for a caller who will be gone",
+    shedT: "Load shedding", shedD: "refuse when 0.5 s of work waits",
+    rateT: "Users per second", rateD: "the backend handles 20 requests per second",
+    tOk: "user requests answered, last 5 s", tAmp: "backend calls per new user request, last 5 s", tWaste: "backend work nobody waited for",
+    tRec: "back to normal after the trigger",
+    stOff: "Traffic is off. Pick an experiment and press “Run”, or start traffic by hand.",
+    stOk: "Healthy: users get their answers.",
+    stTrig: "The trigger is on: the backend is in trouble.",
+    stStuck: "Stuck: the trigger ended {n} s ago, but almost nobody is served. This is a metastable failure: the retries alone keep the backend overloaded.",
+    stRec: "Recovering after the trigger.",
+    stDrain: "The trigger is over and calls no longer exceed the capacity, but the backend is still working through the queue that piled up: answers come too late for now.",
+    stBad: "Overloaded: many user requests fail.",
+    recNo: "not yet", recNa: "–",
+    cUsers: "Users: served and failed", okS: "served", failS: "failed", usersS: "arrived",
+    cBack: "Backend: calls arriving", arrS: "calls arriving", capS: "capacity 20/s",
+    cWork: "Backend: work done", usefulS: "answer someone waited for", wasteS: "answer nobody waited for",
+    cWorkHint: "While calls arrive faster than the capacity, the queue grows. Once the queue is longer than the callers' timeouts, every answer comes too late: the backend works at full speed, all of it wasted.",
+    cQueue: "Backend queue (requests waiting)", queueS: "queue",
+    cProt: "Retries and protection at work", retryS: "retries", refusedS: "breaker refused", shedS: "shed", expiredS: "skipped: caller gone", budgetS: "budget spent",
+    stallSh: "stall", downSh: "fast failure",
+  },
+  ru: {
+    title: "Лаба: шторм повторов",
+    sub: "по секундам за последние 60 с; заливка — триггер включён",
+    trafficStart: "▶ Запустить трафик", trafficStop: "■ Остановить трафик",
+    reset: "Сброс", resetTitle: "Остановить трафик, сбросить все запросы в полёте, переключатели по умолчанию, очистить графики",
+    langNav: "Язык",
+    exps: "Опыты",
+    expsHint: "«Запуск» сбрасывает лабу, ставит переключатели, запускает трафик и через 10 с включает триггер. Дальше минуту смотрите на графики.",
+    run: "Запуск", fireIn: "триггер через {n} с",
+    e1: "Наивные повторы", e1d: "3 повтора в клиенте и 3 во фронтенде, сразу. После 5 с залипания система не возвращается: до 16 вызовов бэкенда на один запрос пользователя.",
+    e2: "Экспоненциальная задержка", e2d: "Те же повторы, но через 0,1, 0,2, 0,4 с. Каждый повтор всё равно приходит; шторм лишь чуть сдвигается.",
+    e3: "Задержка со случайным разбросом (jitter)", e3d: "Разброс размазывает повторы по времени, но их число то же. Система всё так же застревает.",
+    e4: "Бюджет повторов, один уровень", e4d: "Повторяет только фронтенд, и повторы добавляют не больше 10% к запросам. Очередь рассасывается медленно: около 25–40 с.",
+    e5: "Предохранитель (circuit breaker)", e5d: "Фронтенд перестаёт звать бэкенд, у которого половина вызовов падает, и раз в 2 с пробует один вызов. Возврат примерно за 10 с.",
+    e6: "Дедлайны и сброс нагрузки (load shedding)", e6d: "Бэкенд пропускает запрос, который не успеет сделать до ухода вызывающего, и сразу отказывает, когда уже ждёт полсекунды работы. Возврат примерно за 5 с.",
+    e7: "Всё вместе", e7d: "Разброс, бюджет с повторами на одном уровне, предохранитель, дедлайны и сброс нагрузки.",
+    e8: "Контраст: быстрый отказ", e8d: "Снова наивные повторы, но бэкенд не залипает, а сразу отвечает 503. Повторы быстрых ошибок не копят очередь, и система возвращается за считаные секунды после триггера.",
+    triggers: "Триггер",
+    stallT: "Залипание бэкенда на 5 с", stallD: "принимает запросы, но не работает (долгая пауза GC, подвисший диск)",
+    downT: "Быстрый отказ бэкенда на 5 с", downD: "сразу отвечает 503 на всё",
+    policy: "Переключатели",
+    clientT: "Повторы в клиенте", clientD: "сколько раз приложение повторяет запрос пользователя (таймаут 1 с на попытку)",
+    frontT: "Повторы во фронтенде", frontD: "сколько раз фронтенд повторяет вызов бэкенда (таймаут 0,5 с на попытку)",
+    backoffT: "Пауза перед повтором", backoffD: "none — сразу; exp — 0,1, 0,2, 0,4 с … до 1 с; jitter — случайное время до этого значения",
+    none: "none", exp: "exp", jitter: "jitter",
+    protT: "Защита",
+    budgetT: "Бюджет повторов", budgetD: "повторы ≈ 10% запросов",
+    breakerT: "Предохранитель", breakerD: "во фронтенде",
+    deadlineT: "Дедлайны", deadlineD: "никто не работает на ушедшего",
+    shedT: "Сброс нагрузки", shedD: "отказ, когда ждёт 0,5 с работы",
+    rateT: "Пользователей в секунду", rateD: "бэкенд обрабатывает 20 запросов в секунду",
+    tOk: "запросов пользователей с ответом, последние 5 с", tAmp: "вызовов бэкенда на новый запрос пользователя, последние 5 с", tWaste: "работы бэкенда, которую никто не ждал",
+    tRec: "до нормы после триггера",
+    stOff: "Трафик выключен. Выберите опыт и нажмите «Запуск» или запустите трафик вручную.",
+    stOk: "Норма: пользователи получают ответы.",
+    stTrig: "Триггер включён: бэкенду плохо.",
+    stStuck: "Застряла: триггер кончился {n} с назад, а почти никто не обслужен. Это метастабильный отказ (metastable failure): перегрузку держат одни повторы.",
+    stRec: "Восстанавливается после триггера.",
+    stDrain: "Триггер кончился, и вызовов уже не больше мощности, но бэкенд ещё разбирает накопившуюся очередь: пока ответы опаздывают.",
+    stBad: "Перегрузка: много запросов пользователей падает.",
+    recNo: "ещё нет", recNa: "–",
+    cUsers: "Пользователи: обслужены и отказы", okS: "обслужены", failS: "отказ", usersS: "пришли",
+    cBack: "Бэкенд: входящие вызовы", arrS: "входящие вызовы", capS: "мощность 20/с",
+    cWork: "Бэкенд: сделанная работа", usefulS: "ответ, которого ждали", wasteS: "ответ, который никто не ждал",
+    cWorkHint: "Пока вызовы приходят быстрее мощности, очередь растёт. Когда очередь длиннее таймаутов вызывающих, каждый ответ опаздывает: бэкенд работает в полную силу, и всё впустую.",
+    cQueue: "Очередь бэкенда (запросов ждут)", queueS: "очередь",
+    cProt: "Повторы и защита в работе", retryS: "повторы", refusedS: "отказ предохранителя", shedS: "сброшено", expiredS: "пропущено: вызывающий ушёл", budgetS: "бюджет исчерпан",
+    stallSh: "залипание", downSh: "быстрый отказ",
+  },
+};
+
+const LANG = (() => {
+  const asked = new URLSearchParams(location.search).get("lang");
+  if (asked === "en" || asked === "ru") {
+    try { localStorage.setItem("lab-lang", asked); } catch (e) { /* private mode */ }
+    return asked;
+  }
+  try { const saved = localStorage.getItem("lab-lang"); if (saved === "en" || saved === "ru") return saved; } catch (e) { /* private mode */ }
+  return (navigator.language || "en").toLowerCase().startsWith("ru") ? "ru" : "en";
+})();
+
+function t(key, vars) {
+  let s = (T[LANG] && T[LANG][key]) ?? T.en[key] ?? key;
+  for (const [k, v] of Object.entries(vars || {})) s = s.replaceAll("{" + k + "}", v);
+  return s;
+}
+
+function translatePage() {
+  document.documentElement.lang = LANG;
+  document.title = t("title");
+  document.querySelectorAll("[data-i]").forEach(e => e.textContent = t(e.dataset.i));
+  document.querySelectorAll("[data-it]").forEach(e => e.title = t(e.dataset.it));
+  document.querySelectorAll("[data-ia]").forEach(e => e.setAttribute("aria-label", t(e.dataset.ia)));
+  document.querySelectorAll("[data-lang]").forEach(a => a.setAttribute("aria-current", a.dataset.lang === LANG ? "true" : "false"));
+}
+
+const num = (x, d = 0) => x.toLocaleString(LANG === "ru" ? "ru-RU" : "en-US", {maximumFractionDigits: d, minimumFractionDigits: d});
+
+// Experiments: switches on top of the defaults, and the trigger fired 10 s after traffic starts.
+const EXPERIMENTS = [
+  {id: "e1", set: {}},
+  {id: "e2", set: {backoff: "exp"}},
+  {id: "e3", set: {backoff: "jitter"}},
+  {id: "e4", set: {budget: 1, client_retries: 0}},
+  {id: "e5", set: {breaker: 1}},
+  {id: "e6", set: {deadline: 1, shed: 1}},
+  {id: "e7", set: {backoff: "jitter", budget: 1, client_retries: 0, breaker: 1, deadline: 1, shed: 1}},
+  {id: "e8", set: {}, trigger: "backend_down"},
+];
+const LEAD = 10;
+const CAPACITY = 20;          // the backend handles 20 requests per second
+let current = null, countdown = null, runId = 0, cfg = {};
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (!r.ok) throw new Error(path + " " + r.status);
+  return r.json();
+}
+const setSwitch = (name, value) => api("/api/config", {name, value});
+
+// Each press of "Run" gets its own id; a newer press, "Reset" or a switch moved by hand cancels the older run.
+function cancelRun() {
+  runId += 1;
+  clearInterval(countdown);
+  countdown = null;
+}
+
+async function runExperiment(e) {
+  cancelRun();
+  const id = runId;
+  current = e.id;
+  renderExperiments(t("fireIn", {n: LEAD}));
+  await api("/api/reset", {});
+  for (const [k, v] of Object.entries(e.set)) {
+    if (id !== runId) return;
+    await setSwitch(k, v);
+  }
+  if (id !== runId) return;
+  await setSwitch("traffic_on", 1);
+  if (id !== runId) return;
+  let left = LEAD;
+  const timer = setInterval(async () => {
+    if (id !== runId) return clearInterval(timer);
+    left -= 1;
+    if (left > 0) return renderExperiments(t("fireIn", {n: left}));
+    clearInterval(timer);
+    renderExperiments("");
+    await api("/api/trigger", {name: e.trigger || "backend_stall", seconds: 5});
+    refresh();
+  }, 1000);
+  countdown = timer;
+  refresh();
+}
+
+function renderExperiments(note) {
+  const ol = document.getElementById("exps");
+  ol.innerHTML = "";
+  for (const e of EXPERIMENTS) {
+    const li = document.createElement("li");
+    li.className = e.id === current ? "cur" : "";
+    li.innerHTML = '<div class="row"><span class="name"></span><button></button></div><div class="what"></div>';
+    li.querySelector(".name").textContent = t(e.id);
+    li.querySelector(".what").textContent = t(e.id + "d") + (e.id === current && note ? " · " + note : "");
+    const b = li.querySelector("button");
+    b.textContent = t("run");
+    b.onclick = () => runExperiment(e).catch(console.error);
+    ol.appendChild(li);
+  }
+}
+
+function buildSwitches() {
+  document.querySelectorAll(".seg").forEach(seg => {
+    for (const v of seg.dataset.values.split(" ")) {
+      const b = document.createElement("button");
+      b.textContent = isNaN(+v) ? t(v) : v;
+      b.dataset.value = v;
+      b.onclick = () => { current = null; cancelRun(); renderExperiments(""); setSwitch(seg.dataset.name, isNaN(+v) ? v : +v).then(refresh); };
+      seg.appendChild(b);
+    }
+  });
+  document.querySelectorAll("[data-toggle]").forEach(b => b.onclick = () => {
+    current = null; cancelRun(); renderExperiments("");
+    setSwitch(b.dataset.toggle, cfg[b.dataset.toggle] ? 0 : 1).then(refresh);
+  });
+  document.querySelectorAll("[data-trigger]").forEach(b => b.onclick = () =>
+    api("/api/trigger", {name: b.dataset.trigger, seconds: 5}).then(refresh));
+  document.getElementById("traffic").onclick = () => setSwitch("traffic_on", cfg.traffic_on ? 0 : 1).then(refresh);
+  document.getElementById("reset").onclick = () => {
+    current = null; cancelRun(); renderExperiments("");
+    api("/api/reset", {}).then(refresh);
+  };
+}
+
+function showSwitches() {
+  document.querySelectorAll(".seg").forEach(seg => seg.querySelectorAll("button").forEach(b =>
+    b.classList.toggle("on", String(cfg[seg.dataset.name]) === b.dataset.value || +cfg[seg.dataset.name] === +b.dataset.value)));
+  document.querySelectorAll("[data-toggle]").forEach(b => b.classList.toggle("on", !!cfg[b.dataset.toggle]));
+  document.querySelectorAll("[data-trigger]").forEach(b => { b.classList.toggle("on", !!cfg[b.dataset.trigger]); b.disabled = !!cfg[b.dataset.trigger]; });
+  const tr = document.getElementById("traffic");
+  tr.textContent = t(cfg.traffic_on ? "trafficStop" : "trafficStart");
+  tr.classList.toggle("on", !!cfg.traffic_on);
+}
+
+// One second of counters, in plain names.
+function metrics(r) {
+  const g = k => r[k] || 0;
+  return {
+    users: g("client.users"), ok: g("client.user_ok"), failed: g("client.user_failed"),
+    arrived: g("back.arrived"), done: g("back.done"), wasted: g("back.wasted"), useful: g("back.done") - g("back.wasted"), queue: g("back.queue"),
+    retries: g("front.retries") + Math.max(0, g("client.client_attempts") - g("client.users")),
+    refused: g("front.breaker_refused"), shed: g("back.shed"), expired: g("back.expired") + g("front.caller_gone"),
+    budget: g("client.budget_spent") + g("front.budget_spent"),
+    stall: g("client.backend_stall"), down: g("client.backend_down"),
+  };
+}
+
+const COLORS = {ok: "var(--ok)", failed: "var(--bad)", users: "var(--mu)", arrived: "var(--pr)", done: "var(--vi)", useful: "var(--ok)",
+  wasted: "var(--warn)", queue: "var(--pr)", retries: "var(--warn)", refused: "var(--vi)", shed: "var(--bad)",
+  expired: "var(--ok)", budget: "var(--mu)"};
+
+function legend(id, series, extra, bands) {
+  const el = document.getElementById(id);
+  el.innerHTML = "";
+  const add = (label, style, cls) => {
+    const s = document.createElement("span");
+    s.innerHTML = '<i class="' + (cls || "") + '"></i>';
+    s.querySelector("i").style.background = style;
+    s.append(label);
+    el.appendChild(s);
+  };
+  for (const [k, label] of series) add(t(label), COLORS[k]);
+  if (extra) add(t(extra), "var(--mu)", "dash");
+  if (bands) {
+    add(t("stallSh"), "var(--stall)", "box");
+    add(t("downSh"), "var(--down)", "box");
+  }
+}
+
+function niceMax(v) {
+  if (v <= 5) return 5;
+  const p = Math.pow(10, Math.floor(Math.log10(v)));
+  for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p;
+  return 10 * p;
+}
+
+function chart(id, ms, keys, ref) {
+  const W = 640, H = 170, L = 36, R = 8, Tp = 8, B = 20;
+  const n = ms.length, w = (W - L - R) / Math.max(1, n);
+  let top = ref || 0;
+  for (const m of ms) for (const k of keys) top = Math.max(top, m[k]);
+  top = niceMax(top);
+  const y = v => Tp + (H - Tp - B) * (1 - v / top);
+  const x = i => L + w * (i + 0.5);
+  let s = "";
+  const kind = m => m.stall ? "stall" : m.down ? "down" : "";
+  for (let i = 0; i < n;) {          // one band per run of seconds with the same trigger
+    let j = i;
+    while (j < n && kind(ms[j]) === kind(ms[i])) j++;
+    if (kind(ms[i])) s += `<rect x="${L + w * i}" y="${Tp}" width="${w * (j - i)}" height="${H - Tp - B}" fill="var(--${kind(ms[i])})"/>`;
+    i = j;
+  }
+  for (const f of [0, 0.5, 1]) {
+    const v = top * f;
+    s += `<line class="grid" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 5}" y="${y(v) + 3.5}" text-anchor="end">${num(v)}</text>`;
+  }
+  for (let i = 0; i <= n; i += 10) {
+    const label = i === n ? "0" : "−" + (n - i);
+    s += `<text class="ax" x="${L + w * i}" y="${H - 5}" text-anchor="middle">${label}</text>`;
+  }
+  if (ref) s += `<line x1="${L}" x2="${W - R}" y1="${y(ref)}" y2="${y(ref)}" stroke="var(--mu)" stroke-dasharray="4 3"/>`;
+  for (const k of keys) {
+    const pts = ms.map((m, i) => x(i).toFixed(1) + "," + y(m[k]).toFixed(1)).join(" ");
+    s += `<polyline points="${pts}" stroke="${COLORS[k]}"/>`;
+  }
+  document.getElementById(id).innerHTML = s;
+}
+
+function sum(ms, k) { return ms.reduce((a, m) => a + m[k], 0); }
+
+// When did the last trigger end, and how long after it did users get served again (90% for 3 s in a row)?
+function recovery(ms) {
+  let end = -1;
+  for (let i = ms.length - 1; i >= 0; i--) if (ms[i].stall || ms[i].down) { end = i + 1; break; }
+  if (end < 0) return {end: -1};
+  const good = m => m.ok + m.failed >= 5 && m.ok >= 0.9 * (m.ok + m.failed);
+  for (let i = end; i + 3 <= ms.length; i++) {
+    if (good(ms[i]) && good(ms[i + 1]) && good(ms[i + 2])) return {end, after: i - end};
+  }
+  return {end, after: null};
+}
+
+function tile(id, text, cls) {
+  const el = document.getElementById(id);
+  el.querySelector(".n").textContent = text;
+  el.className = "tile" + (cls ? " " + cls : "");
+}
+
+function render(state) {
+  cfg = state.config;
+  showSwitches();
+  const ms = state.seconds.map(metrics);
+  const last = ms.slice(-5);
+  const users = sum(last, "users"), ok = sum(last, "ok"), finished = ok + sum(last, "failed");
+  const share = finished ? ok / finished : null;
+  const rec = recovery(ms);
+  const triggerOn = cfg.backend_stall || cfg.backend_down;
+  const sinceEnd = rec.end >= 0 ? ms.length - rec.end : null;
+
+  const st = document.getElementById("status");
+  let text, cls;
+  if (!cfg.traffic_on && !users) { text = t("stOff"); cls = ""; }
+  else if (triggerOn) { text = t("stTrig"); cls = "warn"; }
+  else if (share !== null && share >= 0.9) { text = t("stOk"); cls = "ok"; }
+  else if (sinceEnd !== null && sinceEnd >= 8 && share !== null && share < 0.2 && sum(last, "arrived") > 5 * CAPACITY) { text = t("stStuck", {n: sinceEnd}); cls = "bad"; }
+  else if (sinceEnd !== null && share !== null && share < 0.2) { text = t("stDrain"); cls = "warn"; }
+  else if (sinceEnd !== null) { text = t("stRec"); cls = "warn"; }
+  else { text = t("stBad"); cls = "bad"; }
+  st.textContent = text;
+  st.className = "status " + cls;
+
+  tile("t_ok", share === null ? "–" : num(100 * share) + "%", share === null ? "" : share >= 0.9 ? "good" : share < 0.5 ? "bad" : "");
+  const arrived = sum(last, "arrived");
+  tile("t_amp", users ? "×" + num(arrived / users, 1) : "–", users && arrived / users > 2 ? "bad" : "");
+  const done = sum(last, "done"), wasted = sum(last, "wasted");
+  tile("t_waste", done ? num(100 * wasted / done) + "%" : "–", done && wasted / done > 0.5 ? "bad" : "");
+  let recText = t("recNa"), recCls = "";
+  if (rec.end >= 0 && !triggerOn) {
+    if (rec.after !== null) { recText = num(rec.after) + (LANG === "ru" ? " с" : " s"); recCls = rec.after <= 15 ? "good" : ""; }
+    else { recText = t("recNo"); recCls = sinceEnd >= 8 ? "bad" : ""; }
+  }
+  tile("t_rec", recText, recCls);
+
+  chart("c_users", ms, ["users", "ok", "failed"]);
+  chart("c_back", ms, ["arrived"], CAPACITY);
+  chart("c_work", ms, ["useful", "wasted"], CAPACITY);
+  chart("c_queue", ms, ["queue"]);
+  chart("c_prot", ms, ["retries", "refused", "shed", "expired", "budget"]);
+}
+
+let busy = false;
+async function refresh() {
+  if (busy) return;
+  busy = true;
+  try { render(await api("/api/state")); } catch (e) { console.error(e); } finally { busy = false; }
+}
+
+translatePage();
+buildSwitches();
+renderExperiments("");
+legend("l_users", [["users", "usersS"], ["ok", "okS"], ["failed", "failS"]], null, true);
+legend("l_back", [["arrived", "arrS"]], "capS");
+legend("l_work", [["useful", "usefulS"], ["wasted", "wasteS"]], "capS");
+legend("l_queue", [["queue", "queueS"]]);
+legend("l_prot", [["retries", "retryS"], ["refused", "refusedS"], ["shed", "shedS"], ["expired", "expiredS"], ["budget", "budgetS"]]);
+refresh();
+setInterval(refresh, 1000);
+</script>
+</body>
+</html>

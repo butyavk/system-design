@@ -498,4 +498,4 @@
 
 Пункты: ежедневно по reference id; в обе стороны; вебхуки с дедупом по id события; алерт владельцу
 
-Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Стратегии кэширования](https://butyavk.github.io/system-design/ru/caching/cache-strategies/) · [Ограничение частоты запросов](https://butyavk.github.io/system-design/ru/reliability/rate-limiting/) · [Лаба: выносим users и billing из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/)
+Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Стратегии кэширования](https://butyavk.github.io/system-design/ru/caching/cache-strategies/) · [Ограничение частоты запросов](https://butyavk.github.io/system-design/ru/reliability/rate-limiting/) · [Лаба: выносим users и billing из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/) · [Лаба: шторм повторов](https://butyavk.github.io/system-design/ru/labs/retry-storm/)

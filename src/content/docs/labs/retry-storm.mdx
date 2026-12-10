@@ -1,0 +1,171 @@
+---
+title: 'Lab: a retry storm'
+description: 'A hands-on lab you run on your own machine: a five-second stall turns into an outage that outlives its cause, and you try backoff, jitter, a retry budget, a circuit breaker, deadlines and load shedding to see which ones actually end it.'
+sidebar:
+  order: 2
+  label: 'Retry storm'
+  badge:
+    text: New
+    variant: tip
+---
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+"Retry with exponential backoff and jitter" is the answer everybody gives. In this lab you watch it fail. A backend stalls for five seconds, the stall ends, and the system stays down: the retries alone keep it overloaded. Then you switch on the defences one at a time and measure which of them bring it back, and how fast.
+
+It is a lab in the university sense. Nothing is graded. You move a switch, predict what will happen, watch the charts and explain what you saw.
+
+![The panel 32 seconds after a 5-second stall with naive retries: 0% of user requests answered, ×16.2 backend calls per new user request, 130–330 calls a second arriving at a backend that handles 20, and all of its work done for callers who have already gone.](../../../assets/labs/retry-storm-en.png)
+
+<Aside type="tip" title="How to work through a lab">
+For every experiment: **do** one thing, **predict** the charts before you look, **watch** what actually changes, then **explain** the difference in one sentence. The prediction is the part that teaches; skipping it turns the lab into a screensaver.
+</Aside>
+
+## Goal
+
+After 30–40 minutes you can:
+
+- explain a metastable failure (an outage that outlives its trigger) and point at the loop that sustains it;
+- show why backoff and jitter alone do not end a retry storm;
+- say what a retry budget, retries at one layer, a circuit breaker, deadlines and load shedding each break in that loop;
+- tell a slow failure from a fast one, and say why the slow one is the dangerous one.
+
+## Run it
+
+Nothing to sign up for and no keys. The code is in [`labs/retry-storm`](https://github.com/butyavk/system-design/tree/main/labs/retry-storm) in this site's repository.
+
+<Tabs>
+<TabItem label="Python 3.11+">
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/retry-storm
+./run.sh
+```
+The script picks the newest Python 3.11+ it finds, creates a virtual environment, installs three packages (FastAPI, Uvicorn, HTTPX) and opens the control panel at `http://localhost:8190`. Stop it with Ctrl+C. The `python3` built into macOS can be 3.9: install a newer one (`brew install python`) or use Docker.
+</TabItem>
+<TabItem label="Docker">
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/retry-storm
+docker compose up --build
+```
+Then open `http://localhost:8190`.
+</TabItem>
+</Tabs>
+
+Traffic is off at start. The easiest way in is the **Experiments** list: **Run** resets the lab, sets the switches, starts traffic and fires the trigger 10 seconds later. The panel has an EN/RU switch.
+
+| Process | Listens on | Role |
+|---|---|---|
+| Control panel | port 8190 | The switches and charts, and the load generator that plays the users and the client app |
+| Frontend | a Unix socket | Takes a call from the client and calls the backend, retrying by the current policy |
+| Backend | a Unix socket | 2 workers × 100 ms of work = 20 requests per second; anything beyond that waits in a queue |
+
+Users arrive at random (a Poisson process) at 14 per second, 70% of the backend's capacity, whatever happens to earlier requests. The client app waits 1 s per attempt and retries up to 3 times; the frontend waits 0.5 s per call and also retries up to 3 times. So one user request can reach the backend up to 4 × 4 = 16 times.
+
+The frontend and the backend talk over Unix sockets rather than TCP ports for a practical reason: in a storm hundreds of connections a second are abandoned on timeout, and closed TCP connections would use up the machine's local ports long before the backend gives in. With sockets the lab measures retries, not the operating system.
+
+## How a storm sustains itself
+
+A short trigger starts it: here, the backend stops working for 5 seconds (a long garbage-collection pause, a stuck disk) while still accepting requests. Then a loop takes over:
+
+1. Calls wait in the backend's queue and time out at the caller.
+2. Each timeout becomes a retry, at two layers, so the backend gets up to 16 calls per new user request.
+3. The queue grows longer than any caller waits. The backend now answers every request after its caller has gone: it works at full speed, and all of that work is wasted.
+4. Nobody gets an answer, so everybody retries. Back to step 2.
+
+The trigger is gone after step 1, but the loop does not need it. This is what Bronson et al. call a **metastable failure**: a state that persists after its cause is removed, held in place by the system's own reaction. To get out, something has to cut the loop.
+
+## Experiments
+
+<ol>
+<li>
+
+**Naive retries.** The defaults: 3 retries in the client, 3 in the frontend, no pause.
+*Predict:* the stall lasts 5 seconds. When does the system recover?
+*Watch:* in our run, 40 seconds after the stall ended no user request was being answered. The backend received about 200–280 calls a second against a capacity of 20, 15–22 times the rate at which new users arrived (the ratio includes retries of requests from the seconds before, so it can exceed the per-request limit of 16); it did 20 requests' worth of work a second, all of it after the callers had gone. The queue sat at its limit of 400 (20 seconds of work), and the overflow was refused. The status line says "Stuck": that is the metastable state.
+
+</li>
+<li>
+
+**Exponential backoff.** The same retries, with pauses of 0.1, 0.2, 0.4 s.
+*Predict:* does spacing the retries out end the storm?
+*Watch:* no. 40 seconds after the trigger: 0 answered, ×15 per new user request. The pauses are short next to a queue 20 seconds long; every retry still arrives.
+
+</li>
+<li>
+
+**Backoff with jitter.** Random pauses up to the same limits ("full jitter").
+*Predict:* jitter is the standard advice. Does it help here?
+*Watch:* still stuck: 0 answered, ×13–18 per new user request. Jitter spreads retries out in time, which helps when synchronised clients hit a recovering service in waves. It does not change how many retries there are, and here the number is the problem.
+
+</li>
+<li>
+
+**Retry budget, one layer.** The client stops retrying. The frontend keeps a token bucket: every request earns a tenth of a retry, and the bucket starts with 10. Over time retries add at most about 10% to the requests.
+*Predict:* how much load reaches the backend now?
+*Watch:* ×1.1 per new user request, so the queue stops growing. But it is already 80–90 requests long, over 4 seconds of work, and drains only as fast as the spare capacity allows, 3–5 requests a second. In our run answers came back 25–30 s after the stall, with everyone served again by 35–40 s. A budget stops a storm from growing; it does not clear what has already piled up.
+
+</li>
+<li>
+
+**Circuit breaker.** The frontend counts its calls over the last second. When at least half of at least 10 calls fail, it stops calling the backend for 2 seconds and fails fast, then lets one trial call through.
+*Predict:* during the stall the breaker opens. What does that do to the queue?
+*Watch:* the queue stayed at 15 instead of 400. In our run users were served normally within 5–10 s after the stall. The client still retries, but the frontend refuses each retry at once and the backend never sees it. The breaker cuts the loop at step 2: no calls, no retries.
+
+</li>
+<li>
+
+**Deadlines and load shedding.** Every call carries the time after which its caller stops waiting. The backend skips a request it cannot finish before that time, and refuses at once when 10 requests (half a second of work) are already waiting.
+*Predict:* the retries are still naive. Can the backend survive them?
+*Watch:* during the stall about 200 calls a second arrived, ×14 per new user request, and the backend shed them at once. The queue never grew past 10, so as soon as the stall ended answers came on time. In our run the next 5 seconds were back to normal. This cuts the loop at step 3: a short queue means no answer comes too late.
+
+</li>
+<li>
+
+**Everything together.** Jitter, the budget with retries in one layer, the breaker, deadlines and shedding.
+*Watch:* back within 5–10 s, with load never above ×1 per new user request. In practice you want layers, because each one covers a different failure: the budget limits retries for slow and fast failures alike, the breaker protects the caller's own resources, shedding protects the backend from callers you do not control.
+
+</li>
+<li>
+
+**Contrast: a fast failure.** Naive retries again, but the trigger is "backend fails fast": 503 to everything for 5 seconds.
+*Predict:* the retries are exactly as aggressive. Will it get stuck?
+*Watch:* during the trigger the backend received about 190 calls a second, ×14 per new user request, and answered each at once. Fast errors build no queue, so when the trigger ended the system was back within the next 5 seconds. The dangerous failure is the slow one: it lets work pile up where nobody can see it.
+
+</li>
+</ol>
+
+## What to take away
+
+- An outage can outlive its trigger. When the trigger is gone and the system is still down, look for the loop: retries, queues, cold caches, reconnects.
+- Retries multiply across layers: 3 retries at each of two layers is up to 16 calls per request. Retry at one layer.
+- Backoff and jitter shape *when* retries arrive, not *how many*. They are necessary, not sufficient. A retry budget caps how many.
+- A queue longer than the caller's timeout turns all work into waste. Bound the queue, shed early, and drop requests whose deadline has passed.
+- A slow failure is worse than a fast one. A circuit breaker turns a slow dependency into a fast failure on purpose.
+- Recovering from a metastable state often needs load well below the level that started it: here, the work already in the queue has to drain first.
+
+## How this maps to the designs
+
+- [Resilience patterns](/reliability/resilience-patterns/): each experiment is one pattern from that page, with numbers.
+- [Rate limiting](/reliability/rate-limiting/): a retry budget is a rate limit on retries, and load shedding is a server-side limit on work in progress.
+- [Booking in the design sandbox](/practice/sandbox/): "retry every 429 right away" is a wrong answer there for the reason in experiment 1. The lab shows what bounds retries instead (a budget, a breaker, shedding); it does not model `Retry-After`, which is the server telling the client when to come back.
+
+## Check yourself
+
+1. The trigger lasted 5 seconds, yet the system stayed down for a minute. What kept it down?
+2. Why does jitter not help in experiment 3, and in what situation does it help?
+3. With retries at one layer and a 10% budget, the system still took 30 seconds to recover. What was it doing all that time?
+4. Why does the fast failure in experiment 8 recover on its own while the stall in experiment 1 does not?
+
+## Limits of the lab
+
+The lab is a model, not production. The backend sleeps instead of working, the queue limit of 400 stands for a server's own limits (accept queue, thread pool), and the trigger is a switch. The scale is small so that a laptop can play the clients without becoming the bottleneck itself. The behaviour it shows (amplification across layers, a queue longer than the timeouts, a state that outlives its trigger) is the same in a real system. The numbers above are from our runs and will differ a little on your machine.
+
+## Further reading
+
+- Nathan Bronson, Abutalib Aghayev, Aleksey Charapko, Timothy Zhu, [Metastable Failures in Distributed Systems](https://sigops.org/s/conferences/hotos/2021/papers/hotos21-s11-bronson.pdf) (HotOS 2021): the term and the feedback loops behind it.
+- Lexiang Huang et al., [Metastable Failures in the Wild](https://www.usenix.org/conference/osdi22/presentation/huang-lexiang) (OSDI 2022): a study of real incidents; the retry policy was the most common sustaining effect, in more than half of them.
+- Marc Brooker, [Timeouts, retries, and backoff with jitter](https://builder.aws.com/content/3EumjoZascWd1oZiEgL8ORlv3qE/timeouts-retries-and-backoff-with-jitter) (Amazon Builders' Library, 2019): retries at each layer multiply, retry at a single point in the stack, limit retries with a local token bucket.
+- Marc Brooker, [Exponential Backoff And Jitter](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/) (AWS Architecture Blog, 2015): full jitter and why it does less work.
+- Google SRE book, [Addressing Cascading Failures](https://sre.google/sre-book/addressing-cascading-failures/) and [Handling Overload](https://sre.google/sre-book/handling-overload/): retry budgets, deadline propagation, load shedding.
+- Martin Fowler, [Circuit Breaker](https://martinfowler.com/bliki/CircuitBreaker.html) (2014): the pattern Michael Nygard popularised in *Release It!*.

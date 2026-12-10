@@ -93,6 +93,7 @@ Every page with its address. Link to these when you explain or assign reading.
 ## labs
 
 - [Lab: moving users and billing out of a monolith](https://butyavk.github.io/system-design/labs/seam-lab/)
+- [Lab: a retry storm](https://butyavk.github.io/system-design/labs/retry-storm/)
 
 ## ood
 

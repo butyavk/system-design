@@ -93,6 +93,7 @@
 ## labs
 
 - [Лаба: выносим users и billing из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/)
+- [Лаба: шторм повторов](https://butyavk.github.io/system-design/ru/labs/retry-storm/)
 
 ## ood
 

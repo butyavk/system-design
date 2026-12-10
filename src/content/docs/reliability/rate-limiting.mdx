@@ -187,7 +187,7 @@ Operational questions to settle:
 
 Good clients make rate limiting cheap for everyone:
 
-- Honour `Retry-After`. Otherwise use **exponential backoff with full jitter** and a cap on attempts. Never retry a 429 in a tight loop.
+- Honour `Retry-After`. Otherwise use **exponential backoff with full jitter** and a cap on attempts. Never retry a 429 in a tight loop. The [retry storm lab](/labs/retry-storm/) shows why backoff alone is not enough when every layer retries.
 - **Throttle yourself.** Put a token bucket in the SDK or the worker that calls a third-party API, sized just under your quota, so you queue locally instead of collecting 429s.
 - **Spread scheduled work.** Ten thousand clients that all sync at minute zero form a self-made thundering herd. Add random offsets.
 - Batch where the API allows it. Treat `RateLimit-Remaining`-style headers as a hint to slow down before you hit zero.
@@ -221,6 +221,7 @@ Good clients make rate limiting cheap for everyone:
 
 ## Related topics
 
+- [Lab: a retry storm](/labs/retry-storm/): retries across two layers turn a 5-second stall into a lasting outage; a retry budget, a circuit breaker and load shedding end it.
 - [Resilience patterns](/reliability/resilience-patterns/): retries, backoff with jitter and load shedding.
 - [Message queues and back pressure](/async/queues-and-back-pressure/): what to do with work you accept but cannot process yet.
 - [Reverse proxy and API gateway](/traffic/reverse-proxy-and-api-gateway/): where most rate limits are enforced.

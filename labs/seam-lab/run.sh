@@ -32,7 +32,7 @@ if [ -z "$PY" ]; then
 fi
 
 # One lab per folder. The lock is taken before the venv or the database is touched and held while the
-# lab runs, so a second start (a new terminal, Codespaces re-attaching) never wipes a running lab.
+# lab runs, so a second start (a new terminal, say) never wipes a running lab.
 LOCK=.lab.lock
 take_lock() { mkdir "$LOCK" 2>/dev/null && echo $$ > "$LOCK/pid"; }
 if ! take_lock; then
