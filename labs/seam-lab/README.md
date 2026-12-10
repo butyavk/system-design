@@ -1,0 +1,58 @@
+# Seam lab: users and wallet
+
+**English** · [Русский](README.ru.md)
+
+A lab you run on your own machine. Two modules, users and wallet, move out of a monolith with a
+facade, flags and router weights, then the old paths are cleaned up in order. Experiments break it
+on purpose: cleanup out of order, a second network hop, a slow or failing payment provider, and a
+race that overspends a balance. Every mistake shows up as a number on the control panel.
+
+Walkthrough with experiments, predictions and explanations:
+[System Design Map → Labs](https://butyavk.github.io/system-design/labs/seam-lab/).
+
+## Run
+
+```sh
+./run.sh                  # Python 3.9+; opens http://localhost:8090
+docker compose up --build # or Docker; then open http://localhost:8090
+```
+
+No accounts and no keys: the payment provider is an emulator and every process talks to
+`127.0.0.1`. Traffic is off at start; press **▶ Start traffic** in the panel header.
+`NO_OPEN=1 ./run.sh` skips opening the browser.
+
+| Process | Port | Role |
+|---|---|---|
+| monolith | 8000 | users and wallet APIs straight into core; `profile` and `shop` call them through facades |
+| user-service | 8001 | the same `users` module, moved out |
+| wallet-service | 8002 | the same `wallet` module and the only payout worker |
+| provider | 8003 | payment provider emulator: balance, payouts, status lookup by key |
+| ingress | 8080 | `users-api` and `wallet-api`: a weight picks the monolith or the new service |
+| panel | 8090 | switches, experiments, counters, traffic generator; EN/RU |
+
+The database is one SQLite file, `lab.db`, shared by all processes instead of Postgres. Every write
+records the path it took (`X-Via`), which is what the panel draws.
+
+## Layout
+
+- `users/`, `wallet/`: the modules. The same code is built into the monolith and into the service.
+- `monolith/`: the facades (the seams), the HTTP clients and the flags.
+- `user_service/`, `wallet_service/`: the extracted services; `wallet_service/worker.py` sends payouts.
+- `provider/`, `ingress/`, `panel/`, `lab/`: lab scaffolding. Code marked "lab only" exists to make
+  failures visible and is not part of the pattern.
+
+Amounts are integer cents. A payout moves money from the available balance into a hold without a
+ledger entry; the worker books it on `PAID` or returns it on `REFUSED`. On a timeout it asks for the
+status by key first and sends again, with the same key, only after an explicit `MISSING`.
+
+## Checks
+
+With the lab running:
+
+```sh
+.venv/bin/python -u check_users.py    # the users migration, two mistakes, ordered cleanup
+.venv/bin/python -u check_wallet.py   # the wallet migration, provider failures, the race, cleanup
+```
+
+Each script drives the panel API, asserts the counters and resets the lab at the end.
+In Docker: `docker compose exec lab .venv/bin/python -u check_wallet.py`.

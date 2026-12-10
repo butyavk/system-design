@@ -1,0 +1,134 @@
+// wallet tab. Amounts are integer cents; money() formats them.
+const walletKnobs = [
+  ["wallet_client_http_pct", "wkClientT", "wkClientD", "wallet_cleanup_sql"],
+  ["wallet_facade_http_pct", "wkFacadeT", "wkFacadeD", "wallet_cleanup_flag"],
+  ["wallet_ingress_service_pct", "wkIngressT", "wkIngressD", "wallet_cleanup_mono_api"],
+];
+const walletClean = [
+  ["wallet_cleanup_sql", "wcSql"],
+  ["wallet_revoke_sql", "wcRevoke"],
+  ["wallet_cleanup_flag", "wcFlag"],
+  ["wallet_cleanup_mono_api", "wcMonoApi"],
+  ["wallet_cleanup_addr", "wcAddr"],
+];
+document.getElementById("wallet-knobs").innerHTML = walletKnobs.map(([flag, title, desc]) =>
+  `<div class="knob" data-flag="${flag}"><div class="t">${t(title)}</div><div class="d">${t(desc)}</div>
+    <div class="row"><input type="range" min="0" max="100" aria-label="${t(title)}"><span class="v">0%</span></div>
+    <div class="quick"></div></div>`).join("");
+document.getElementById("wallet-clean").innerHTML = walletClean.map(([flag, label]) =>
+  `<div class="row"><span class="what">${t(label)}</span><button data-toggle="${flag}">${t("run")}</button>
+    <span class="why" id="why_${flag}"></span></div>`).join("");
+document.getElementById("burst-hint").textContent = t("burstHint", {fund: money(1000), price: money(700)});
+
+const walletTab = document.getElementById("tab-wallet"), usersTab = document.getElementById("tab-users");
+function selectPanel() {
+  const walletSelected = location.hash === "#wallet";
+  document.getElementById("wallet-panel").hidden = !walletSelected;
+  document.getElementById("users-panel").hidden = walletSelected;
+  walletTab.setAttribute("aria-current", walletSelected ? "page" : "false");
+  usersTab.setAttribute("aria-current", walletSelected ? "false" : "page");
+}
+window.addEventListener("hashchange", selectPanel);
+selectPanel();
+// Keep the open tab when switching language.
+document.querySelectorAll("[data-lang]").forEach(a => a.addEventListener("click", () => { a.hash = location.hash; }));
+
+const burstButton = document.getElementById("wallet-burst");
+const burstResult = document.getElementById("wallet-burst-result");
+burstButton.onclick = async () => {
+  burstButton.disabled = true;
+  burstResult.textContent = t("burstRunning");
+  try {
+    const r = await fetch("/api/wallet/burst", { method: "POST" });
+    const b = await r.json();
+    burstResult.textContent = b.error ? t(b.error)
+      : t("burstResult", {ok: b.ok, business: b.business, balance: money(b.balance)});
+  } catch (e) {
+    burstResult.textContent = t("burstUnavailable");
+  } finally {
+    burstButton.disabled = false;
+  }
+};
+
+const walletTile = (label, value, error = false) =>
+  `<div class="tile ${error ? "bad" : ""}"><div class="n">${value}</div><div class="l">${label}</div></div>`;
+const writeText = (id, value) => document.getElementById(id).textContent = value;
+
+function renderWallet(s) {
+  const w = s.wallet, f = s.flags;
+  const P = w.paths;
+  const buy = sum(P, p => p.via.startsWith("shop>"));
+  const off = sum(P, p => p.via.includes("facade:local"));
+  const http = sum(P, p => p.via.includes("facade:http"));
+  const im = sum(P, p => p.via.includes("ingress>monolith"));
+  const iu = sum(P, p => p.via.includes("ingress>wallet-service"));
+  const sql = sum(P, p => p.via === "deposit>SQL");
+  const sends = sum(P, p => p.via.startsWith("worker>") && p.operation === "SENDING");
+  const cm = sum(P, p => p.process === "monolith");
+  const cu = sum(P, p => p.process === "wallet-service" && !p.via.startsWith("worker>"));
+  arrow("w_buy", buy); arrow("w_pf", buy); arrow("w_off", off, t("inProcess"));
+  arrow("w_http", http, f.wallet_cleanup_addr ? "HTTP · wallet-api" : t("httpDirect"));
+  arrow("w_wd", sum(P, p => p.via.startsWith("app>ingress")));
+  arrow("w_dep", sum(P, p => p.via.startsWith("deposit>ingress")));
+  arrow("w_im", im); arrow("w_iu", iu); arrow("w_dc", im); arrow("w_uc", cu);
+  arrow("w_pay", sends, t("sends")); arrow("w_sql", sql, t("sqlDirect"));
+  const paid = sum(P, p => p.via.startsWith("worker>") && p.operation === "CONFIRMED");
+  const refused = sum(P, p => p.via.startsWith("worker>") && p.operation === "FAILED");
+  arrow("w_ans", paid + refused);
+  const res = document.getElementById("l_w_res");
+  res.textContent = t("reply", {p: r1(paid), r: r1(refused)});
+  res.classList.toggle("idle", paid + refused === 0);
+  res.classList.toggle("bad", refused > 0);
+  document.getElementById("a_w_ans").classList.toggle("sql", refused > 0);
+  const bug = !!f.wallet_bug_select;               // the bug is switched on in core in both processes
+  writeText("wCoreM", (bug ? t("bugSelectCore") : "") + r1(cm) + PS);
+  writeText("wCoreU", (bug ? t("selectCore") : "") + r1(cu) + PS);
+  for (const id of ["wCoreM", "wCoreU"]) {
+    document.getElementById(id).classList.toggle("bug", bug);
+    document.getElementById(id + "Box").classList.toggle("bug", bug);
+  }
+  writeText("wDepMode", f.wallet_cleanup_sql ? t("httpOnlySql") : `HTTP ${f.wallet_client_http_pct}% · SQL ${100 - f.wallet_client_http_pct}%`);
+  writeText("wFacPct", f.wallet_cleanup_flag ? t("httpOnlyFlag") : `HTTP ${f.wallet_facade_http_pct}%`);
+  writeText("wMonoApiSub", f.wallet_cleanup_mono_api ? t("deleted") : t("monoApiSub"));
+  writeText("wWsState", f.wallet_down ? t("wsDown") : t("running"));
+  writeText("wWorker", refused > 0 ? t("refusedHold") : `HELD ${w.status.HELD} · SENDING ${w.status.SENDING}`);
+  const broken = w.negative > 0;                  // the "balance ≥ 0" invariant is broken
+  writeText("wDbText", broken
+    ? t("wDbBroken", {n: w.negative, d: money(w.deficit), diff: money(w.ledger_diff)})
+    : t("wDb"));
+  document.getElementById("wDbBox").classList.toggle("bug", broken);
+  document.getElementById("wDbText").classList.toggle("bug", broken);
+  writeText("wProvState", f.provider_down ? t("provIsDown") : f.provider_reject ? t("provRefuses") : f.provider_delay ? t("provSlow") : t("provUp"));
+  document.getElementById("wallet-invariants").innerHTML = [
+    [t("iNegative"), w.negative, String(w.negative)], [t("iDup"), w.duplicates, String(w.duplicates)],
+    [t("iDouble"), w.double_paid, String(w.double_paid)], [t("iDeficit"), w.deficit, money(w.deficit)],
+  ].map(([label, value, text]) => walletTile(label, text, value !== 0)).join("");
+  document.getElementById("wallet-reconcile").innerHTML =
+    `<p>${t("recLedger", {b: money(w.balances), h: money(w.holds), s: money(w.balances + w.holds),
+                         l: money(w.ledger), d: money(w.ledger_diff)})}</p>
+     <p>${t("recProvider", {shop: money(w.shop), fl: money(w.in_flight),
+                           sum: money(w.balances + w.holds + w.shop - w.in_flight),
+                           pb: money(w.provider), d: money(w.provider_diff)})}</p>`;
+  const statuses = {HELD: "stHeld", SENDING: "stSending", CONFIRMED: "stConfirmed", FAILED: "stFailed"};
+  document.getElementById("wallet-withdrawals").innerHTML = Object.entries(statuses)
+    .map(([code, label]) => walletTile(`${t(label)} · ${code}`, w.status[code])).join("");
+  writeText("wallet-stuck", t("stuck", {n: w.stuck}));
+  const paths = document.getElementById("wallet-paths");
+  paths.replaceChildren();
+  for (const p of w.paths) {
+    const row = paths.insertRow();
+    [p.via.replaceAll(">", " → "), p.process, p.operation, p.rps].forEach((value, i) => {
+      const cell = row.insertCell();
+      cell.textContent = value;
+      if (i === 3) cell.className = "num";
+    });
+  }
+  writeText("wallet-errors", Object.entries(w.errors).map(([src, count]) => `${src} · ${count}`).join(" / ") || t("noErrors"));
+  for (const [flag] of walletClean) {
+    const option = w.cleanup[flag], why = document.getElementById("why_" + flag);
+    const button = document.querySelector(`[data-toggle="${flag}"]`);
+    button.disabled = !option.ok;
+    why.className = "why " + (f[flag] ? "done" : option.ok ? "ok" : "early");
+    why.textContent = f[flag] ? t(option.reason) : option.ok ? t("can") : t("wEarly", {r: t(option.reason)});
+  }
+}

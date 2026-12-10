@@ -3,7 +3,7 @@
 **English** · [Русский](README.ru.md)
 
 Donne Martin's [The System Design Primer](https://github.com/donnemartin/system-design-primer),
-rewritten and updated for 2026 as a site for system design interviews: 64 pages in English and
+rewritten and updated for 2026 as a site for system design interviews: 65 pages in English and
 Russian, a skill map of every topic, study plans, calculators and flashcards. It runs in the
 browser; there is nothing to install. The table below shows what changed.
 
@@ -18,7 +18,7 @@ browser; there is nothing to install. The table below shows what changed.
 
 | | Original | This site |
 |---|---|---|
-| Format | One long README | 64 pages: 13 sections plus About, sidebar, full-text search, dark mode |
+| Format | One long README | 65 pages: 14 sections plus About, sidebar, full-text search, dark mode |
 | Languages | English (+ community translations) | English and Russian, kept in sync page by page |
 | Currency | Mostly 2017–2019 | Updated: HTTP/3, Kafka-style logs, distributed SQL, Valkey/Redis 8, SLOs, edge compute, OWASP Top 10:2025… |
 | New topics | — | Object storage, event streaming, rate limiting, resilience patterns, observability, API styles, service meshes, consistent hashing, consensus and coordination, LLM-powered systems |
@@ -28,6 +28,7 @@ browser; there is nothing to install. The table below shows what changed.
 | Diagrams | PNG images | Mermaid diagrams that follow the light/dark theme, stay readable on phones and open full-screen with zoom |
 | Case studies | 8 system design + 6 OOD | Same problems, recomputed estimates, fixed code (Python 3.12), "what's different in 2026" sections |
 | Practice tools | — | 16 building blocks ("if this, draw that", each with a diagram, its price and a sentence to say) and a design sandbox: build a design from blocks, break it with failures, explain it out loud and check yourself. A free coach for Claude built from the same content: plan, quizzes, drills, mock interviews, progress across devices |
+| Labs | — | A lab you run on your own machine: move users and wallet out of a monolith with flags and router weights, clean up in order, break a wallet on purpose, and watch every mistake show up on a counter. Python or Docker, no accounts |
 | Links | Many dead | External links checked during the rewrite (October 2026); dead ones replaced or removed |
 
 ## Study with Claude
@@ -76,7 +77,7 @@ Six stages; each one builds on the previous ones.
 | 2. Fundamentals | [Fundamentals & trade-offs](https://butyavk.github.io/system-design/fundamentals/performance-vs-scalability/) | You can name the trade-off behind a design choice: consistency, availability, latency |
 | 3. Building blocks | [Networking & traffic](https://butyavk.github.io/system-design/traffic/dns/), [Databases & storage](https://butyavk.github.io/system-design/data/relational-databases/), [Caching](https://butyavk.github.io/system-design/caching/caching-layers/), [Asynchronism & messaging](https://butyavk.github.io/system-design/async/queues-and-back-pressure/), [Communication & APIs](https://butyavk.github.io/system-design/communication/http/) | You can pick a database, cache, queue and protocol, and say what each one costs |
 | 4. Architecture & operations | [Application architecture](https://butyavk.github.io/system-design/architecture/monolith-and-microservices/), [Reliability & security](https://butyavk.github.io/system-design/reliability/rate-limiting/) | You can split a system into services and keep it running: limits, retries, monitoring, security |
-| 5. Practice | [System design](https://butyavk.github.io/system-design/practice/url-shortener-pastebin/), [Object-oriented design](https://butyavk.github.io/system-design/ood/hash-map/) | You can run a 45-minute design interview from requirements to bottlenecks |
+| 5. Practice | [System design](https://butyavk.github.io/system-design/practice/url-shortener-pastebin/), [Labs](https://butyavk.github.io/system-design/labs/seam-lab/), [Object-oriented design](https://butyavk.github.io/system-design/ood/hash-map/) | You can run a 45-minute design interview from requirements to bottlenecks |
 | 6. Real-world systems | [Papers, company architectures, engineering blogs](https://butyavk.github.io/system-design/real-world/foundational-papers/) | You can back your answers with how real companies built their systems |
 
 ## Edit or run locally

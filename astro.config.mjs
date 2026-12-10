@@ -71,6 +71,7 @@ export default defineConfig({
         group('Reliability & security', 'Надёжность и безопасность', 'reliability'),
         group('Numbers & reference', 'Цифры и справочник', 'reference'),
         group('Practice: system design', 'Практика: системный дизайн', 'practice', true),
+        group('Labs', 'Лаборатория', 'labs'),
         group('Practice: object-oriented design', 'Практика: ООП-дизайн', 'ood', true),
         group('Real-world systems', 'Реальные системы', 'real-world', true),
         group('About', 'О проекте', 'about', true),

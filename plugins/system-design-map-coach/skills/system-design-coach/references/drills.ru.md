@@ -413,7 +413,7 @@
 
 Пункты: «неизвестно», а не «не прошло»; деньги в резерве; статус по нашему reference id; без слепого повтора
 
-Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Проектируем трекер личных финансов (Mint.com)](https://butyavk.github.io/system-design/ru/practice/personal-finance-mint/)
+Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Проектируем трекер личных финансов (Mint.com)](https://butyavk.github.io/system-design/ru/practice/personal-finance-mint/) · [Лаба: выносим users и wallet из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/)
 
 ## Бронирование у партнёра (`booking`)
 
@@ -498,4 +498,4 @@
 
 Пункты: ежедневно по reference id; в обе стороны; вебхуки с дедупом по id события; алерт владельцу
 
-Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Стратегии кэширования](https://butyavk.github.io/system-design/ru/caching/cache-strategies/) · [Ограничение частоты запросов](https://butyavk.github.io/system-design/ru/reliability/rate-limiting/)
+Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Стратегии кэширования](https://butyavk.github.io/system-design/ru/caching/cache-strategies/) · [Ограничение частоты запросов](https://butyavk.github.io/system-design/ru/reliability/rate-limiting/) · [Лаба: выносим users и wallet из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/)

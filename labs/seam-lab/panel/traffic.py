@@ -1,0 +1,89 @@
+# Traffic generator: an external KYC service and the app, which calls profile in the monolith.
+import itertools
+import logging
+import random
+import threading
+import time
+import zlib
+from concurrent.futures import ThreadPoolExecutor
+
+import httpx
+
+from lab import db
+
+INGRESS, MONOLITH = "http://127.0.0.1:8080", "http://127.0.0.1:8000"
+RATE = 8                      # requests per second for each source
+_n = itertools.count()
+_pool = ThreadPoolExecutor(32)
+
+
+def _event(source: str, outcome: str, ms: float, retried: int) -> None:
+    c = db.conn()
+    c.execute("INSERT INTO events VALUES (?, ?, ?, ?, ?)", (time.time(), source, outcome, ms, retried))
+    c.close()
+
+
+def _outcome(status: int) -> str:
+    return {200: "ok", 204: "ok", 409: "business", 404: "no_route"}.get(status, "unavailable" if status >= 500 else "other")
+
+
+def _call(source: str, url: str, params: dict, headers: dict) -> str:
+    t0, retried, outcome = time.time(), 0, "unavailable"
+    for attempt in range(2):                          # one retry, with the same key
+        try:
+            outcome = _outcome(httpx.post(url, params=params, headers=headers, timeout=3.0).status_code)
+        except httpx.TransportError:
+            outcome = "unavailable"
+        if outcome != "unavailable":
+            break
+        retried = 1
+        time.sleep(0.2)
+    _event(source, outcome, (time.time() - t0) * 1000, retried)
+    return outcome
+
+
+def kyc_tick() -> None:
+    """The KYC service writes a KYC level. The client flag picks the old SQL path or HTTP to users-api."""
+    n, uid = next(_n), str(random.randint(1, 500))
+    level = 0 if random.random() < 0.03 else random.randint(1, 3)
+    via_api = db.flag("cleanup_sql") or zlib.crc32(f"client:{uid}".encode()) % 100 < db.flag("client_http_pct")
+    if not via_api:
+        t0 = time.time()                              # old path: SQL straight into the table, around the module
+        if db.flag("revoke_sql"):                     # access revoked: the database refuses
+            _event("kyc", "denied", (time.time() - t0) * 1000, 0)
+            return
+        c = db.conn()
+        c.execute("INSERT INTO users VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET kyc_level = excluded.kyc_level",
+                  (uid, level))
+        c.execute("INSERT INTO writes VALUES (?, ?, ?, ?, ?, ?)", (time.time(), uid, level, f"kyc:{n}", "kyc", "kyc>SQL"))
+        c.close()
+        _event("kyc", "ok", (time.time() - t0) * 1000, 0)
+        return
+    _call("kyc", f"{INGRESS}/users/{uid}/kyc-level", {"level": level},
+          {"Idempotency-Key": f"kyc:{n}", "X-Via": "kyc"})
+
+
+def app_tick() -> None:
+    """The app calls profile in the monolith; profile writes to users through the facade."""
+    n, uid = next(_n), str(random.randint(1, 500))
+    level = 0 if random.random() < 0.03 else random.randint(1, 3)
+    _call("app", f"{MONOLITH}/profile/{uid}/verify", {"level": level, "op": n}, {"X-Via": "app"})
+
+
+def _loop() -> None:
+    from panel import wallet_traffic
+
+    for tick in itertools.count():
+        try:
+            if db.flag("traffic_on"):
+                _pool.submit(kyc_tick)
+                _pool.submit(app_tick)
+                wallet_traffic.schedule(tick)
+        except Exception:
+            # One error (say, the database is busy with a reset) must not stop traffic for good.
+            logging.getLogger("traffic").exception("Traffic tick skipped")
+        time.sleep(1 / RATE)
+
+
+def start() -> None:
+    threading.Thread(target=_loop, daemon=True).start()

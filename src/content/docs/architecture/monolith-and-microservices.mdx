@@ -112,6 +112,10 @@ flowchart TB
 
 The same pattern works for extracting a module from a modular monolith, or for moving between platforms.
 
+<Aside type="tip" title="Try it">
+The [seam lab](/labs/seam-lab/) runs this migration on your machine: a facade with a flag, router weights and a five-step cleanup. Clean up in the wrong order and the counters show who breaks.
+</Aside>
+
 ## Serverless
 
 **Functions as a service** such as AWS Lambda, Google Cloud Run functions, Azure Functions and Cloudflare Workers take the service idea further: you deploy functions, and the platform handles servers, scaling (including to zero) and per-invocation billing. Container platforms like Google Cloud Run and AWS Fargate offer a middle ground: serverless operations for ordinary long-running HTTP services.

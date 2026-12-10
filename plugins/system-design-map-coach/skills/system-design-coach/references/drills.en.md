@@ -413,7 +413,7 @@ Reference: A timeout from the provider means unknown, not failed. I keep the mon
 
 Points: unknown, not failed; money stays reserved; status by our reference id; no blind retry
 
-Read more: [Resilience patterns](https://butyavk.github.io/system-design/reliability/resilience-patterns/) · [Design a personal finance tracker (Mint.com)](https://butyavk.github.io/system-design/practice/personal-finance-mint/)
+Read more: [Resilience patterns](https://butyavk.github.io/system-design/reliability/resilience-patterns/) · [Design a personal finance tracker (Mint.com)](https://butyavk.github.io/system-design/practice/personal-finance-mint/) · [Lab: moving users and wallet out of a monolith](https://butyavk.github.io/system-design/labs/seam-lab/)
 
 ## Booking through a partner (`booking`)
 
@@ -498,4 +498,4 @@ Reference: Every day I match our bookings and ledger with the provider's report 
 
 Points: daily, by reference id; both ways; webhooks deduplicated by event id; an alert to the owner
 
-Read more: [Resilience patterns](https://butyavk.github.io/system-design/reliability/resilience-patterns/) · [Cache strategies](https://butyavk.github.io/system-design/caching/cache-strategies/) · [Rate limiting](https://butyavk.github.io/system-design/reliability/rate-limiting/)
+Read more: [Resilience patterns](https://butyavk.github.io/system-design/reliability/resilience-patterns/) · [Cache strategies](https://butyavk.github.io/system-design/caching/cache-strategies/) · [Rate limiting](https://butyavk.github.io/system-design/reliability/rate-limiting/) · [Lab: moving users and wallet out of a monolith](https://butyavk.github.io/system-design/labs/seam-lab/)

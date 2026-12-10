@@ -90,6 +90,10 @@
 - [Масштабирование веб-приложения от 1 до миллионов пользователей](https://butyavk.github.io/system-design/ru/practice/scaling-to-millions/)
 - [Ещё вопросы для практики](https://butyavk.github.io/system-design/ru/practice/more-questions/)
 
+## labs
+
+- [Лаба: выносим users и wallet из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/)
+
 ## ood
 
 - [Проектируем хеш-таблицу](https://butyavk.github.io/system-design/ru/ood/hash-map/)

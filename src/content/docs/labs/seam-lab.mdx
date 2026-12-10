@@ -1,0 +1,200 @@
+---
+title: 'Lab: moving users and wallet out of a monolith'
+description: 'A hands-on lab you run on your own machine: move two modules out of a monolith with flags and router weights, clean up in the right order, and break a wallet on purpose. Every mistake shows up as a number on a counter.'
+sidebar:
+  order: 1
+  label: 'Seam lab: users and wallet'
+  badge:
+    text: New
+    variant: tip
+---
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+On a whiteboard a migration plan is a few boxes and arrows. The arrow from the facade to the new service looks the same whether the request makes one network hop or two. A cleanup list looks like a list, and its order is invisible. In this lab the same plan runs as six small processes, and every mistake becomes a number: refusals per second, a second network hop, a negative balance.
+
+It is a lab in the university sense. Nothing is graded. You move a switch, predict what will happen, watch the counters and explain what you saw.
+
+![The wallet tab after the race bug: one balance below zero, $46 overspent, and the ledger reconciliation still shows Δ $0.00.](../../../assets/labs/seam-lab-wallet-en.png)
+
+<Aside type="tip" title="How to work through a lab">
+For every experiment: **do** one thing, **predict** the counters before you look, **watch** what actually changes, then **explain** the difference in one sentence. The prediction is the part that teaches; skipping it turns the lab into a screensaver.
+</Aside>
+
+## Goal
+
+After 30–40 minutes you can:
+
+- move a module out of a monolith in small, reversible steps: a seam, flags and router weights;
+- say why cleanup has an order, and what breaks when you skip ahead;
+- explain why a timeout from a payment provider means "unknown", not "failed";
+- show why "read the balance, then write it" overspends, and why reconciliation does not catch it.
+
+## Run it
+
+Nothing to sign up for and no keys: the payment provider is an emulator, and every process talks to `127.0.0.1`. The code is in [`labs/seam-lab`](https://github.com/butyavk/system-design/tree/main/labs/seam-lab) in this site's repository.
+
+<Tabs>
+<TabItem label="Python 3.9+">
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/seam-lab
+./run.sh
+```
+The script creates a virtual environment, installs three packages (FastAPI, Uvicorn, HTTPX) and opens the control panel at `http://localhost:8090`. Stop it with Ctrl+C.
+</TabItem>
+<TabItem label="Docker">
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/seam-lab
+docker compose up --build
+```
+Then open `http://localhost:8090`. All six processes run in one container because they share one SQLite file.
+</TabItem>
+<TabItem label="Codespaces">
+[Open the lab in GitHub Codespaces](https://codespaces.new/butyavk/system-design?devcontainer_path=.devcontainer%2Fseam-lab%2Fdevcontainer.json). The lab starts when the terminal attaches; open the forwarded port 8090.
+</TabItem>
+</Tabs>
+
+Traffic is off at start. Press **▶ Start traffic** in the header. The panel has two tabs, **users** and **wallet**, and an EN/RU switch.
+
+| Process | Port | Role |
+|---|---|---|
+| Monolith | 8000 | The users and wallet APIs straight into core; `profile` and `shop` modules that call users and wallet through facades |
+| user-service | 8001 | The same users module, moved out |
+| wallet-service | 8002 | The same wallet module and the only payout worker |
+| Payment provider | 8003 | An emulator with a balance, payouts and a status lookup by key |
+| Ingress | 8080 | `users-api` and `wallet-api`: a weight decides between the monolith and the new service |
+| Control panel | 8090 | Switches, experiments, counters and the traffic generator |
+
+## The method in four steps
+
+The lab follows one migration method. Each step is reversible until cleanup.
+
+0. **Map.** Find who reads and writes each table of the module, inside the monolith and outside it. In the lab the map is given: an external KYC service and a deposits service write by SQL straight into the tables.
+1. **Seam.** Inside the monolith, every caller goes through one facade with the module's interface. This is Branch by Abstraction: the facade can call the code in-process or the new service over HTTP, and a flag picks the branch.
+2. **Clients to the API.** External clients stop writing SQL and call the module's API instead. A client flag moves them by percentage of users.
+3. **Switch traffic.** The facade flag moves the monolith's own calls to the new service (1 → 5 → 25 → 100%). Router weights move external API calls from the monolith to the new service.
+4. **Cleanup**, strictly in order: delete the SQL path and the client flag, revoke write access in the database, delete the facade flag and its in-process branch, delete the monolith's API and the weights, point the facade at the shared address.
+
+The flags pick a branch by a hash of the user, so one user always lands in the same branch. That keeps one person's experience consistent while the percentage grows.
+
+## Experiments: users
+
+<ol>
+<li>
+
+**Move the KYC client to the API.** Set the client flag to 100%.
+*Predict:* what happens to "SQL writes bypassing the module"?
+*Watch:* the orange "SQL direct" arrow fades, and the KYC → users-api → monolith users API path grows. When SQL writes reach 0, step 2 gets its tick.
+
+</li>
+<li>
+
+**Revoke database access too early.** Reset all, start traffic, and press "revoke KYC's write access" while the client flag is still at 0%.
+*Predict:* who notices?
+*Watch:* the "no DB access/s" column for the KYC service starts counting. Nothing in the monolith is wrong; the external client is. This is why cleanup waits for SQL writes to be zero, not for the flag to read 100%.
+
+</li>
+<li>
+
+**Take user-service down at 25%.** Set the client flag to 100% and the facade flag to 25%, then press "Take down user-service".
+*Predict:* what share of app requests fail?
+*Watch:* in our run about a quarter of app requests failed (2.4 of about 7.6 per second), and every failure was retried. The flag percentage is your blast radius.
+
+</li>
+<li>
+
+**Slow user-service.** Switch "Take down user-service" off again, set the facade flag to 100%, then press "user-service delay 2 s".
+*Predict:* the facade gives up after 1 second. Do the writes happen?
+*Watch:* app requests show as unavailable and retried, yet "duplicates by key" stays at 0. A timeout means the outcome is unknown; the retry carries the same idempotency key, so a write that did happen is not applied twice.
+
+</li>
+<li>
+
+**The second network hop.** Switch the delay off. With the facade at 100%, press "Bug: the monolith's users API goes through the facade".
+*Predict:* how many network hops does one KYC request make now?
+*Watch:* a red row with 2 hops appears in the paths table, and the "second network hop" counter grows. On a whiteboard this arrow looks harmless. In production it doubles latency and failure points for every external call.
+
+</li>
+<li>
+
+**Finish and clean up.** Ingress weights to 100%, then the five cleanup steps top to bottom. Try the last step first: the panel warns that users-api would send the facade's call back into the monolith, an extra loop.
+*Watch:* after the fifth step core runs only in user-service, and both sources show zero failures.
+
+</li>
+</ol>
+
+## Experiments: wallet
+
+Amounts are integer cents. A payout first moves money from the available balance into a hold, without a ledger entry. The worker sends it to the provider and either books it (`PAID`) or returns the hold (`REFUSED`).
+
+<ol>
+<li>
+
+**The same migration, with money.** Move deposits to the API, the shop's facade to HTTP and the wallet-api weights to 100%, then clean up. Here the panel refuses a cleanup step until it is safe.
+
+</li>
+<li>
+
+**The provider is down.** Press "Take down the payment provider".
+*Predict:* do we return the money to the user?
+*Watch:* the payout stays in `SENDING` with its hold, and "stuck longer than 3 s" counts it. When the provider comes back, the worker asks for the status by key, gets `MISSING`, sends again with the same key, and the payout completes once.
+
+</li>
+<li>
+
+**The reply is late.** Press "Provider replies after 2 s".
+*Predict:* the worker gives up after 0.55 s. Is this payout failed?
+*Watch:* the provider has already paid, so the provider reconciliation shows the amount as "paid in flight". The worker does not retry blindly: it checks the status by key, gets `PAID` and books it. "Double payouts" stays at 0.
+
+</li>
+<li>
+
+**The provider refuses.** Press "Provider refuses".
+*Watch:* the payout becomes `FAILED` and the hold goes back to the balance. Only an explicit refusal returns money; a timeout never does.
+
+</li>
+<li>
+
+**Eight purchases, one balance.** Press "Run 8 purchases": the panel funds a wallet with $10.00 and fires eight $7.00 purchases at once. Then switch on "Bug: SELECT, then UPDATE" and run it again.
+*Predict:* how many purchases go through in each mode?
+*Watch:* the correct mode approves one and leaves $3.00. With the bug, in our runs all eight were approved and the balance fell to −$46.00. The ledger reconciliation still shows **Δ $0.00**: every debit was really written, so the arithmetic adds up while the money is gone. Reconciliation checks the books, not the business rule.
+
+</li>
+</ol>
+
+![The users tab with the bug switched on: the paths table shows a red row with two network hops, and the "second network hop" counter is at 97.](../../../assets/labs/seam-lab-users-en.png)
+
+## What to take away
+
+- A migration is safe when each step is reversible and its "done" is measured: SQL writes at 0, core in the monolith at 0, failures at 0. "The flag is at 100%" is not a measurement.
+- Cleanup has an order because each deletion removes a fallback. Revoking access before the last SQL client is gone turns a migration into an outage.
+- The facade belongs to the monolith's own modules. An external API that calls through it pays a second network hop.
+- A timeout is "unknown". Keep the money reserved, ask for the status by your own key, and send again only after an explicit "not found".
+- The check and the debit must be one atomic step: `UPDATE … SET balance = balance - x WHERE balance >= x`. A `CHECK (balance >= 0)` constraint in the database is the second line of defence.
+
+## How this maps to the designs
+
+- [Payouts in the design sandbox](/practice/sandbox/): the failure "two payouts spend the same balance" is wallet experiment 5, and "the provider times out" is experiment 3, with numbers. "The user taps Withdraw twice" is checked by `check_wallet.py`: it sends the same payout twice with one key and gets one payout. "The ledger and the statement differ" is not modelled here; experiment 5 shows the opposite case, a reconciliation that matches while the money is gone.
+- [Strangler fig migration](/architecture/monolith-and-microservices/): the users part is that pattern with a seam, flags, weights and an ordered cleanup.
+- [Idempotency keys and retries](/reliability/resilience-patterns/): why the retried request in users experiment 4 and the resent payout in wallet experiment 2 do not double the effect.
+
+## Check yourself
+
+1. Why does the client flag pick a branch by a hash of the user rather than at random per request?
+2. Which counter tells you that it is safe to revoke database access, and why is the flag value not enough?
+3. A provider call timed out. List what you do with the money, in order.
+4. Reconciliation shows Δ 0, yet a balance is negative. What does reconciliation check, and what does it not?
+
+## Limits of the lab
+
+The lab is a model, not production. SQLite stands in for Postgres; the provider emulator and the wallet share one database so that both reconciliations can read one snapshot; the bugs are switched on by flags. The behaviour it shows (who fails, in what order, and what the counters say) is the same in a real system. The numbers above are from our runs and will differ a little on your machine.
+
+## Further reading
+
+- Martin Fowler, [Strangler Fig](https://martinfowler.com/bliki/StranglerFigApplication.html), the pattern behind the whole migration.
+- Martin Fowler, [Branch By Abstraction](https://martinfowler.com/bliki/BranchByAbstraction.html), the seam with two implementations behind one interface.
+- Pete Hodgson, [Feature Toggles (aka Feature Flags)](https://martinfowler.com/articles/feature-toggles.html), release toggles and why they must be removed.
+- Danilo Sato, [Parallel Change](https://martinfowler.com/bliki/ParallelChange.html): expand, migrate, contract.
+- Sam Newman, [Monolith to Microservices](https://samnewman.io/books/monolith-to-microservices/) (O'Reilly, 2019), migration patterns with shared databases.
+- Stripe, [Designing robust and predictable APIs with idempotency](https://stripe.com/blog/idempotency).
