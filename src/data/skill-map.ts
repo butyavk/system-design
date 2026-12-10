@@ -52,6 +52,7 @@ export const tracks: Track[] = [
   { id: 'architecture', title: { en: 'Application architecture', ru: 'Архитектура приложений' } },
   { id: 'reliability', title: { en: 'Reliability & security', ru: 'Надёжность и безопасность' } },
   { id: 'practice', title: { en: 'Practice: system design', ru: 'Практика: системный дизайн' } },
+  { id: 'labs', title: { en: 'Labs', ru: 'Лаборатория' } },
   { id: 'ood', title: { en: 'Practice: object-oriented design', ru: 'Практика: ООП-дизайн' } },
   { id: 'real-world', title: { en: 'Real-world systems', ru: 'Реальные системы' } },
 ];
@@ -100,7 +101,7 @@ export const stages: Stage[] = [
       en: 'You can run a 45-minute design interview from requirements to bottlenecks.',
       ru: 'Вы проходите 45-минутное собеседование по дизайну от требований до узких мест.',
     },
-    tracks: ['practice', 'ood'],
+    tracks: ['practice', 'labs', 'ood'],
   },
   {
     id: 'real',
@@ -180,6 +181,8 @@ export const skillNodes: SkillNode[] = [
   n('practice/sales-rank/', ['async/event-streaming/', 'data/denormalization-and-tuning/'], { en: 'Sales rank (Amazon)', ru: 'Рейтинг продаж (Amazon)' }),
   n('practice/scaling-to-millions/', ['traffic/load-balancers/', 'traffic/cdn/', 'data/replication/', 'caching/caching-layers/'], { en: 'From 1 to millions of users', ru: 'От 1 до миллионов пользователей' }),
   n('practice/more-questions/', ['practice/url-shortener-pastebin/', 'practice/twitter-timeline/']),
+  // Labs
+  n('labs/seam-lab/', ['architecture/monolith-and-microservices/', 'reliability/resilience-patterns/'], { en: 'Seam lab', ru: 'Лаба швов' }),
   // Practice: OOD
   n('ood/hash-map/', [], { en: 'Hash map', ru: 'Хеш-таблица' }),
   n('ood/lru-cache/', [], { en: 'LRU cache', ru: 'LRU-кэш' }),

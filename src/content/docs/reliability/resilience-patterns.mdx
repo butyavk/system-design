@@ -138,6 +138,8 @@ A timeout does not tell you whether the server acted. Was the payment taken befo
 
 Store the key in the same database transaction as the effect, or the guarantee has a gap. An IETF draft standardises the `Idempotency-Key` header; it lapsed in April 2026 but was revived with a new revision (-08) in October 2026 and is still not an RFC. The convention is widely used either way.
 
+To see a key absorb a retry after a timeout, run the [seam lab](/labs/seam-lab/): a late reply from a payment provider is resolved by asking for the status by key, and the double-payout counter stays at zero.
+
 ## Circuit breaker
 
 When a dependency is clearly broken, waiting for each call to time out wastes threads and adds load to something that is already failing. A **circuit breaker** wraps the call and tracks recent outcomes:

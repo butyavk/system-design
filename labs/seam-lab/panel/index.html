@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seam lab</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#17202b;--mu:#5a6573;--bd:#d0d7e0;--pr:#1971c2;--ac:#e3effa;--ok:#2f9e44;--bad:#e03131;--warn:#e8590c;--sec:#eef2f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#171c23;--fg:#e6ebf1;--mu:#94a0ae;--bd:#2c3440;--pr:#4dabf7;--ac:#13263a;--ok:#51cf66;--bad:#ff6b6b;--warn:#ffa94d;--sec:#1d242d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--bd);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+h1{font-size:18px;margin:0}
+header span{color:var(--mu)}
+.resets{margin-left:auto;display:flex;gap:6px;align-items:center}
+.resets button{padding:6px 10px}
+.resets .run{font-weight:600;min-width:170px}
+.resets .done{color:var(--ok);font-size:12.5px;min-width:80px}
+@media (max-width:700px){.resets{margin-left:0;width:100%}}
+main{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;padding:16px 20px}
+main>section{min-width:0}
+@media (max-width:1000px){main{grid-template-columns:minmax(0,1fr);padding:16px}}
+.card{overflow-x:auto;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.card h2{font-size:14px;margin:0 0 10px}
+.knob{margin-bottom:16px}
+.knob .t{font-weight:600}
+.knob .d{color:var(--mu);font-size:12.5px;margin:2px 0 6px}
+.knob .row{display:flex;align-items:center;gap:10px}
+.knob input[type=range]{flex:1;accent-color:var(--pr)}
+.knob .lock{color:var(--warn);font-size:12.5px;margin-top:4px}
+.knob .v{width:46px;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.quick{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+button{font:inherit;font-size:12.5px;border:1px solid var(--bd);background:var(--sec);color:var(--fg);border-radius:6px;padding:4px 9px;cursor:pointer}
+button:hover{border-color:var(--pr)}
+button.on{background:var(--pr);border-color:var(--pr);color:#fff}
+button.danger.on{background:var(--bad);border-color:var(--bad)}
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.toggles button{text-align:left;padding:7px 9px}
+ol.steps{margin:0;padding-left:20px}
+ol.steps li{margin:6px 0}
+.st{font-weight:600}
+.st.ok{color:var(--ok)}
+.st.wait{color:var(--mu)}
+.warn{color:var(--warn);font-weight:600;margin-top:8px}
+.big{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:700px){.big{grid-template-columns:1fr 1fr}}
+.tile{background:var(--sec);border-radius:8px;padding:8px 10px}
+.tile .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .l{color:var(--mu);font-size:12px}
+.tile.bad .n{color:var(--bad)}
+.tile.good .n{color:var(--ok)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--bd);font-size:13px}
+th{color:var(--mu);font-weight:500}
+td.num,th.num{text-align:right}
+tr.bug td{color:var(--bad);font-weight:600}
+svg{width:100%;height:auto;display:block}
+svg .box{fill:var(--card);stroke:var(--bd);stroke-width:1.2}
+svg .seam{fill:var(--ac);stroke:var(--pr);stroke-width:2}
+svg .cont{fill:none;stroke:var(--mu);stroke-width:1.2}
+svg .db{fill:var(--sec);stroke:var(--bd)}
+svg .t{font-size:13px;font-weight:600;fill:var(--fg)}
+svg .s{font-size:11.5px;fill:var(--mu)}
+svg .cl{font-size:12px;font-weight:600;fill:var(--mu)}
+svg .lb{font-size:11.5px;font-weight:600;fill:var(--pr)}
+svg .lb.idle{fill:var(--mu);font-weight:400}
+svg .lb.bad{fill:var(--warn)}
+svg .box.bug{stroke:var(--bad);stroke-width:2}
+svg .s.bug{fill:var(--bad);font-weight:600}
+svg .db.bug{stroke:var(--bad);stroke-width:2}
+svg .t.bug{fill:var(--bad)}
+svg .ar{fill:none;stroke:var(--pr);transition:stroke-width .4s}
+svg .ar.idle{stroke:var(--mu);stroke-dasharray:4 4;opacity:.45}
+svg .ar.sql{stroke:var(--warn)}
+svg .mk{fill:var(--pr)}
+.hint{color:var(--mu);font-size:12.5px}
+.clean .row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--bd)}
+.clean .row:last-child{border-bottom:0}
+.clean .what{font-weight:600}
+.clean .why{grid-column:1/-1;font-size:12.5px}
+.clean .why.ok{color:var(--ok)}
+.clean .why.early{color:var(--warn)}
+.clean .why.done{color:var(--mu)}
+main[hidden]{display:none}
+.tabs{padding:10px 20px 0;display:flex;gap:8px}
+.tabs a{color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:5px 16px;text-decoration:none}
+.tabs a[aria-current=page]{background:var(--ac);border-color:var(--pr)}
+.langs{display:flex;gap:4px}
+.langs a{color:var(--mu);text-decoration:none;font-size:12.5px;padding:2px 6px;border-radius:4px}
+.langs a[aria-current=true]{color:var(--fg);background:var(--sec);font-weight:600}
+.billing-paths{table-layout:fixed;overflow-wrap:anywhere}
+.billing-paths th:first-child{width:46%}
+.billing-paths th:last-child{width:14%}
+.resets{flex-wrap:wrap}
+.knob input[type=range]{min-width:0}
+button:disabled{cursor:default;opacity:.65}
+@media (max-width:450px){
+  .billing-paths th,.billing-paths td{padding:4px 3px;font-size:11px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i="title"></h1>
+  <span id="sub"></span>
+  <nav class="langs" aria-label="Language" data-ia="langNav"><a href="?lang=en" data-lang="en">EN</a><a href="?lang=ru" data-lang="ru">RU</a></nav>
+  <div class="resets">
+    <button id="trafficBtn" class="run" data-toggle="traffic_on" data-it="trafficTitle"></button>
+    <button id="resetCounters" data-i="resetCounters" data-it="resetCountersTitle"></button>
+    <button id="resetAll" data-i="resetAll" data-it="resetAllTitle"></button>
+    <span class="done" id="resetDone"></span>
+  </div>
+</header>
+<nav class="tabs" data-ia="modules">
+  <a href="#users" id="tab-users">users</a>
+  <a href="#billing" id="tab-billing">billing</a>
+</nav>
+<main id="users-panel">
+<section>
+  <div class="card">
+    <h2 data-i="switches"></h2>
+    <div class="knob" data-flag="client_http_pct">
+      <div class="t" data-i="kClientT"></div>
+      <div class="d" data-i="kClientD"></div>
+      <div class="row"><input type="range" min="0" max="100" step="1" data-ia="kClientT"><span class="v">0%</span></div>
+      <div class="quick"></div>
+    </div>
+    <div class="knob" data-flag="facade_http_pct">
+      <div class="t" data-i="kFacadeT"></div>
+      <div class="d" data-i="kFacadeD"></div>
+      <div class="row"><input type="range" min="0" max="100" step="1" data-ia="kFacadeT"><span class="v">0%</span></div>
+      <div class="quick"></div>
+    </div>
+    <div class="knob" data-flag="ingress_service_pct">
+      <div class="t" data-i="kIngressT"></div>
+      <div class="d" data-i="kIngressD"></div>
+      <div class="row"><input type="range" min="0" max="100" step="1" data-ia="kIngressT"><span class="v">0%</span></div>
+      <div class="quick"></div>
+    </div>
+    <div id="twoKnobs" class="warn" data-i="twoKnobs" hidden></div>
+  </div>
+
+  <div class="card">
+    <h2 data-i="experiments"></h2>
+    <div class="toggles">
+      <button data-toggle="us_down" class="danger" data-i="usDown"></button>
+      <button data-toggle="us_delay" class="danger" data-i="usDelay"></button>
+      <button data-toggle="bug_mono_api_via_facade" class="danger" data-i="bugFacade"></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 data-i="cleanup"></h2>
+    <div class="clean" id="clean"></div>
+    <p class="hint" data-i="cleanHint"></p>
+  </div>
+
+  <div class="card">
+    <h2 data-i="transition"></h2>
+    <ol class="steps">
+      <li><span class="st" id="s2">…</span> <span data-ih="s2"></span></li>
+      <li><span class="st" id="s3f">…</span> <span data-ih="s3f"></span></li>
+      <li><span class="st" id="s3w">…</span> <span data-ih="s3w"></span></li>
+      <li><span class="st" id="sc">…</span> <span data-ih="sc"></span></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="card">
+    <h2 data-i="writesGo"></h2>
+    <svg viewBox="0 0 910 470" role="img" data-ia="writesGo">
+      <defs>
+        <marker id="m" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mk" d="M0,0L10,5L0,10z"/></marker>
+      </defs>
+      <rect class="cont" x="20" y="150" width="480" height="230" rx="10"/><text class="cl" x="34" y="170" data-i="monolith"></text>
+      <rect class="cont" x="540" y="150" width="260" height="230" rx="10"/><text class="cl" x="554" y="170">user-service</text>
+
+      <rect class="box" x="40" y="20" width="150" height="46" rx="8"/><text class="t" x="115" y="39" text-anchor="middle" data-i="app"></text><text class="s" x="115" y="56" text-anchor="middle" data-i="appSub"></text>
+      <rect class="box" x="300" y="20" width="200" height="46" rx="8"/><text class="t" x="400" y="39" text-anchor="middle" data-i="verifier"></text><text class="s" x="400" y="56" text-anchor="middle" id="verifierMode">SQL 100%</text>
+      <rect class="box" x="320" y="92" width="160" height="34" rx="17"/><text class="t" x="400" y="114" text-anchor="middle">users-api · Ingress</text>
+
+      <rect class="box" x="40" y="180" width="150" height="50" rx="8"/><text class="t" x="115" y="201" text-anchor="middle">profile</text><text class="s" x="115" y="218" text-anchor="middle" data-i="profileSub"></text>
+      <rect class="seam" x="40" y="262" width="150" height="50" rx="8"/><text class="t" x="115" y="283" text-anchor="middle" data-i="facade"></text><text class="s" x="115" y="300" text-anchor="middle" id="facPct">HTTP 0%</text>
+      <rect class="box" x="310" y="180" width="190" height="50" rx="8" id="monoApiBox"/><text class="t" x="405" y="201" text-anchor="middle" data-i="monoApi"></text><text class="s" x="405" y="218" text-anchor="middle" id="monoApiSub"></text>
+      <rect class="box" x="210" y="320" width="270" height="44" rx="8"/><text class="t" x="345" y="339" text-anchor="middle" data-i="coreM"></text><text class="s" x="345" y="355" text-anchor="middle" id="coreM">0</text>
+
+      <rect class="box" x="560" y="180" width="220" height="50" rx="8"/><text class="t" x="670" y="201" text-anchor="middle" data-i="usApi"></text><text class="s" x="670" y="218" text-anchor="middle" id="usState"></text>
+      <rect class="box" x="560" y="320" width="220" height="44" rx="8"/><text class="t" x="670" y="339" text-anchor="middle" data-i="coreU"></text><text class="s" x="670" y="355" text-anchor="middle" id="coreU">0</text>
+
+      <rect class="db" x="20" y="420" width="860" height="40" rx="8"/><text class="t" x="450" y="445" text-anchor="middle" id="dbText" data-i="usersDb"></text>
+
+      <path class="ar" id="a_app" d="M115,66 V178" marker-end="url(#m)"/><text class="lb" id="l_app" x="122" y="126"></text>
+      <path class="ar" id="a_pf" d="M115,230 V260" marker-end="url(#m)"/>
+      <path class="ar" id="a_off" d="M190,287 H300 V318" marker-end="url(#m)"/><text class="lb" id="l_off" x="198" y="280"></text>
+      <path class="ar" id="a_http" d="M115,312 V395 H520 V205 H558" marker-end="url(#m)"/><text class="lb" id="l_http" x="300" y="410"></text>
+      <path class="ar" id="a_verifier" d="M400,66 V90" marker-end="url(#m)"/><text class="lb" id="l_verifier" x="408" y="84"></text>
+      <path class="ar" id="a_im" d="M370,126 V178" marker-end="url(#m)"/><text class="lb" id="l_im" x="376" y="146"></text>
+      <path class="ar" id="a_iu" d="M480,109 H670 V178" marker-end="url(#m)"/><text class="lb" id="l_iu" x="500" y="102"></text>
+      <path class="ar" id="a_dc" d="M405,230 V318" marker-end="url(#m)"/>
+      <path class="ar" id="a_uc" d="M670,230 V318" marker-end="url(#m)"/>
+      <path class="ar sql" id="a_sql" d="M500,32 H840 V418" marker-end="url(#m)"/><text class="lb" id="l_sql" x="600" y="26"></text>
+    </svg>
+  </div>
+
+  <div class="card">
+    <h2 data-i="counters"></h2>
+    <div class="big">
+      <div class="tile" id="t_sql"><div class="n">0</div><div class="l" data-i="tSql"></div></div>
+      <div class="tile" id="t_mono"><div class="n">0</div><div class="l" data-i="tMono"></div></div>
+      <div class="tile" id="t_dup"><div class="n">0</div><div class="l" data-i="tDup"></div></div>
+      <div class="tile" id="t_double"><div class="n">0</div><div class="l" data-i="tDouble"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 data-i="sources"></h2>
+    <table>
+      <thead><tr><th data-i="hSrc"></th><th class="num" data-i="hOk"></th><th class="num" data-i="hBiz"></th><th class="num" data-i="hUnav"></th><th class="num" data-i="hNoRoute"></th><th class="num" data-i="hDenied"></th><th class="num" data-i="hRetry"></th><th class="num" data-i="hP95"></th></tr></thead>
+      <tbody id="src"></tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2 data-i="paths"></h2>
+    <table>
+      <thead><tr><th data-i="hPath"></th><th data-i="hWhere"></th><th class="num" data-i="hHops"></th><th class="num" data-i="hRate"></th></tr></thead>
+      <tbody id="paths"></tbody>
+    </table>
+    <p class="hint" data-i="hopsHint"></p>
+  </div>
+</section>
+</main>
+<!-- BILLING_PANEL -->
+<script src="/i18n.js"></script>
+<script src="/billing.js"></script>
+<script src="/users.js"></script>
+</body>
+</html>

@@ -90,6 +90,10 @@ Every page with its address. Link to these when you explain or assign reading.
 - [Scale a web app from 1 to millions of users](https://butyavk.github.io/system-design/practice/scaling-to-millions/)
 - [More interview questions](https://butyavk.github.io/system-design/practice/more-questions/)
 
+## labs
+
+- [Lab: moving users and billing out of a monolith](https://butyavk.github.io/system-design/labs/seam-lab/)
+
 ## ood
 
 - [Design a hash map](https://butyavk.github.io/system-design/ood/hash-map/)

@@ -640,7 +640,7 @@ export const designs: Design[] = [
         points: [l('unknown, not failed', '«неизвестно», а не «не прошло»'), l('money stays reserved', 'деньги в резерве'), l('status by our reference id', 'статус по нашему reference id'), l('no blind retry', 'без слепого повтора')],
       },
     ],
-    links: ['reliability/resilience-patterns/', 'practice/personal-finance-mint/'],
+    links: ['reliability/resilience-patterns/', 'practice/personal-finance-mint/', 'labs/seam-lab/'],
   },
   {
     id: 'booking',
@@ -761,6 +761,6 @@ export const designs: Design[] = [
         points: [l('daily, by reference id', 'ежедневно по reference id'), l('both ways', 'в обе стороны'), l('webhooks deduplicated by event id', 'вебхуки с дедупом по id события'), l('an alert to the owner', 'алерт владельцу')],
       },
     ],
-    links: ['reliability/resilience-patterns/', 'caching/cache-strategies/', 'reliability/rate-limiting/'],
+    links: ['reliability/resilience-patterns/', 'caching/cache-strategies/', 'reliability/rate-limiting/', 'labs/seam-lab/'],
   },
 ];

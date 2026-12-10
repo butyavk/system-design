@@ -1,0 +1,89 @@
+<main id="billing-panel" hidden>
+<section>
+  <div class="card">
+    <h2 data-i="wSwitches"></h2>
+    <div id="billing-knobs"></div>
+  </div>
+  <div class="card">
+    <h2 data-i="experiments"></h2>
+    <div class="toggles">
+      <button type="button" data-toggle="billing_down" class="danger" data-i="billingDown"></button>
+      <button type="button" data-toggle="provider_down" class="danger" data-i="provDown"></button>
+      <button type="button" data-toggle="provider_delay" class="danger" data-i="provDelay"></button>
+      <button type="button" data-toggle="provider_reject" class="danger" data-i="provReject"></button>
+      <button type="button" data-toggle="billing_bug_select" class="danger" data-i="bugSelect"></button>
+    </div>
+    <p class="hint" id="burst-hint"></p>
+    <button type="button" id="billing-burst" data-i="burstBtn"></button>
+    <p id="billing-burst-result" aria-live="polite" class="hint"></p>
+  </div>
+  <div class="card">
+    <h2 data-i="cleanup"></h2>
+    <div class="clean" id="billing-clean"></div>
+    <p class="hint" data-i="wCleanHint"></p>
+  </div>
+</section>
+<section>
+  <div class="card">
+    <h2 data-i="moneyGo"></h2>
+    <svg viewBox="0 0 960 520" role="img" data-ia="moneyGo">
+      <defs>
+        <marker id="wm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="mk" d="M0,0L10,5L0,10z"/></marker>
+      </defs>
+      <rect class="cont" x="20" y="150" width="480" height="230" rx="10"/><text class="cl" x="34" y="170" data-i="monolith"></text>
+      <rect class="cont" x="540" y="150" width="340" height="230" rx="10"/><text class="cl" x="554" y="170">billing-service</text>
+
+      <rect class="box" x="40" y="20" width="150" height="46" rx="8"/><text class="t" x="115" y="39" text-anchor="middle" data-i="buyer"></text><text class="s" x="115" y="56" text-anchor="middle" data-i="buyerSub"></text>
+      <rect class="box" x="230" y="20" width="160" height="46" rx="8"/><text class="t" x="310" y="39" text-anchor="middle" data-i="app"></text><text class="s" x="310" y="56" text-anchor="middle" data-i="appWd"></text>
+      <rect class="box" x="400" y="20" width="170" height="46" rx="8"/><text class="t" x="485" y="39" text-anchor="middle" data-i="topups"></text><text class="s" x="485" y="56" text-anchor="middle" id="wDepMode">SQL 100%</text>
+      <rect class="box" x="280" y="92" width="240" height="34" rx="17"/><text class="t" x="400" y="114" text-anchor="middle">billing-api · Ingress</text>
+
+      <rect class="box" x="40" y="180" width="150" height="50" rx="8"/><text class="t" x="115" y="201" text-anchor="middle">shop</text><text class="s" x="115" y="218" text-anchor="middle" data-i="profileSub"></text>
+      <rect class="seam" x="30" y="262" width="170" height="50" rx="8"/><text class="t" x="115" y="283" text-anchor="middle" data-i="wFacade"></text><text class="s" x="115" y="300" text-anchor="middle" id="wFacPct">HTTP 0%</text>
+      <rect class="box" x="310" y="180" width="190" height="50" rx="8"/><text class="t" x="405" y="201" text-anchor="middle" data-i="wMonoApi"></text><text class="s" x="405" y="218" text-anchor="middle" id="wMonoApiSub"></text>
+      <rect class="box" id="wCoreMBox" x="210" y="320" width="270" height="44" rx="8"/><text class="t" x="345" y="339" text-anchor="middle" data-i="wCoreM"></text><text class="s" x="345" y="355" text-anchor="middle" id="wCoreM">0</text>
+
+      <rect class="box" x="560" y="180" width="300" height="50" rx="8"/><text class="t" x="710" y="201" text-anchor="middle" data-i="wsApi"></text><text class="s" x="710" y="218" text-anchor="middle" id="wWsState"></text>
+      <rect class="box" id="wCoreUBox" x="560" y="320" width="170" height="44" rx="8"/><text class="t" x="645" y="339" text-anchor="middle" data-i="wCoreU"></text><text class="s" x="645" y="355" text-anchor="middle" id="wCoreU">0</text>
+      <rect class="box" x="740" y="320" width="130" height="44" rx="8"/><text class="t" x="805" y="339" text-anchor="middle" data-i="worker"></text><text class="s" x="805" y="355" text-anchor="middle" id="wWorker" data-i="workerSub"></text>
+      <rect class="box" x="720" y="398" width="165" height="44" rx="8"/><text class="t" x="802" y="417" text-anchor="middle" data-i="provider"></text><text class="s" x="802" y="434" text-anchor="middle" id="wProvState" data-i="provUp"></text>
+
+      <rect class="db" id="wDbBox" x="20" y="470" width="920" height="40" rx="8"/><text class="t" x="480" y="495" text-anchor="middle" id="wDbText" data-i="wDb"></text>
+
+      <path class="ar" id="a_w_buy" d="M115,66 V178" marker-end="url(#wm)"/><text class="lb" id="l_w_buy" x="122" y="126"></text>
+      <path class="ar" id="a_w_pf" d="M115,230 V260" marker-end="url(#wm)"/>
+      <path class="ar" id="a_w_off" d="M200,287 H300 V318" marker-end="url(#wm)"/><text class="lb" id="l_w_off" x="205" y="280"></text>
+      <path class="ar" id="a_w_http" d="M115,312 V395 H520 V205 H558" marker-end="url(#wm)"/><text class="lb" id="l_w_http" x="300" y="410"></text>
+      <path class="ar" id="a_w_wd" d="M315,66 V90" marker-end="url(#wm)"/><text class="lb" id="l_w_wd" x="240" y="84"></text>
+      <path class="ar" id="a_w_dep" d="M485,66 V90" marker-end="url(#wm)"/><text class="lb" id="l_w_dep" x="493" y="84"></text>
+      <path class="ar" id="a_w_im" d="M370,126 V178" marker-end="url(#wm)"/><text class="lb" id="l_w_im" x="376" y="146"></text>
+      <path class="ar" id="a_w_iu" d="M520,109 H710 V178" marker-end="url(#wm)"/><text class="lb" id="l_w_iu" x="580" y="102"></text>
+      <path class="ar" id="a_w_dc" d="M405,230 V318" marker-end="url(#wm)"/>
+      <path class="ar" id="a_w_uc" d="M645,230 V318" marker-end="url(#wm)"/>
+      <path class="ar" id="a_w_pay" d="M775,364 V396" marker-end="url(#wm)"/><text class="lb" id="l_w_pay" x="767" y="393" text-anchor="end"></text>
+      <path class="ar" id="a_w_ans" d="M830,398 V366" marker-end="url(#wm)"/>
+      <text class="lb idle" id="l_w_res" x="885" y="460" text-anchor="end"></text>
+      <path class="ar sql" id="a_w_sql" d="M570,32 H910 V468" marker-end="url(#wm)"/><text class="lb" id="l_w_sql" x="640" y="26"></text>
+    </svg>
+    <p class="hint" data-i="workerHint"></p>
+  </div>
+  <div class="card">
+    <h2 data-i="invariants"></h2>
+    <div class="big" id="billing-invariants"></div>
+    <div id="billing-reconcile"></div>
+  </div>
+  <div class="card">
+    <h2 data-i="payouts"></h2>
+    <div class="big" id="billing-payouts"></div>
+    <p class="hint" id="billing-stuck"></p>
+  </div>
+  <div class="card">
+    <h2 data-i="wPaths"></h2>
+    <table class="billing-paths">
+      <thead><tr><th data-i="hPath"></th><th data-i="hProcess"></th><th data-i="hOperation"></th><th class="num" data-i="hPerSec"></th></tr></thead>
+      <tbody id="billing-paths"></tbody>
+    </table>
+    <p class="hint" id="billing-errors"></p>
+  </div>
+</section>
+</main>
