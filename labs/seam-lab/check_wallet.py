@@ -108,7 +108,8 @@ def run():
     report("wallet-service down", wait(lambda s: s["wallet"]["errors"].get("shop", 0) > 0))
     flag("wallet_down", 0)
     flag("traffic_on", 0)
-    quiet = wait(lambda s: not any(s["wallet"]["status"][k] for k in ("HELD", "SENDING")))
+    # Requests already queued or in flight finish first; only then is the wallet really quiet.
+    quiet = wait(lambda s: s["pending"] == 0 and not any(s["wallet"]["status"][k] for k in ("HELD", "SENDING")))
 
     flag("provider_down", 1)
     user = fixture()

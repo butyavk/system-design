@@ -3,8 +3,37 @@
 # NO_OPEN=1 skips opening the browser. PANEL_HOST=0.0.0.0 exposes the panel (used in Docker).
 set -euo pipefail
 cd "$(dirname "$0")"
-PY="${PYTHON:-python3}"
-"$PY" -c 'import sys; sys.exit(sys.version_info < (3, 9))' || { echo "Python 3.9 or newer is required" >&2; exit 1; }
+# A usable Python: 3.11 or newer, and not built with SQLite 3.51.0-3.51.1, whose unix locking can
+# deadlock when one thread opens the database while another closes it (fixed in SQLite 3.51.2).
+usable() {
+    "$1" -c 'import sqlite3, sys
+v = sqlite3.sqlite_version_info
+sys.exit(sys.version_info < (3, 11) or (3, 51, 0) <= v < (3, 51, 2))' 2>/dev/null
+}
+describe() {
+    "$1" -c 'import sqlite3, sys; print(f"{sys.argv[1]}: Python {sys.version.split()[0]}, SQLite {sqlite3.sqlite_version}")' "$1" 2>/dev/null || echo "$1: not found"
+}
+# The newest usable Python on the machine; PYTHON=... picks one by hand.
+if [ -n "${PYTHON:-}" ]; then
+    candidates="$PYTHON"
+else
+    candidates="python3.15 python3.14 python3.13 python3.12 python3.11 python3"
+fi
+PY=""
+for c in $candidates; do
+    if command -v "$c" >/dev/null && usable "$c"; then PY="$c"; break; fi
+done
+if [ -z "$PY" ]; then
+    echo "No usable Python found. The lab needs Python 3.11 or newer, built with SQLite other than 3.51.0-3.51.1:" >&2
+    for c in $candidates; do command -v "$c" >/dev/null && echo "  $(describe "$c")" >&2; done
+    echo "On macOS the built-in python3 may be 3.9. Install a newer Python (brew install python; brew upgrade sqlite)" >&2
+    echo "or run the lab in Docker." >&2
+    exit 1
+fi
+# A venv left by another Python is rebuilt.
+if [ -d .venv ] && ! usable .venv/bin/python; then
+    rm -rf .venv
+fi
 [ -d .venv ] || "$PY" -m venv .venv
 .venv/bin/pip install -q --disable-pip-version-check -r requirements.txt
 PORTS="8000 8001 8002 8003 8080 8090"

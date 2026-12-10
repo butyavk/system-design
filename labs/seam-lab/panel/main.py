@@ -110,4 +110,5 @@ def state() -> dict:
     }
     wallet = wallet_state.snapshot(c, flags, since, WINDOW)
     c.close()
-    return {"flags": flags, "paths": paths, "sources": sources, "totals": totals, "window": WINDOW, "wallet": wallet}
+    return {"flags": flags, "paths": paths, "sources": sources, "totals": totals, "window": WINDOW, "wallet": wallet,
+            "pending": traffic.pending()}

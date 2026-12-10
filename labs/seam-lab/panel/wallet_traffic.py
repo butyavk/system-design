@@ -38,10 +38,10 @@ def schedule(tick):
     user_id = f"w{random.randint(1, 40)}"
     key = uuid4().hex
     if tick % 2 == 0:
-        _pool.submit(deposit, user_id, 1200, key)
-        _pool.submit(call, "shop", traffic.MONOLITH, f"/shop/{user_id}/pay", 250, key + "-shop")
+        traffic.submit(_pool, deposit, user_id, 1200, key)
+        traffic.submit(_pool, call, "shop", traffic.MONOLITH, f"/shop/{user_id}/pay", 250, key + "-shop")
     if tick % 8 == 0:
-        _pool.submit(call, "app", traffic.INGRESS, f"/wallet/{user_id}/withdraw", 180, key + "-withdraw")
+        traffic.submit(_pool, call, "app", traffic.INGRESS, f"/wallet/{user_id}/withdraw", 180, key + "-withdraw")
 
 
 def burst():

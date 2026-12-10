@@ -15,6 +15,31 @@ INGRESS, MONOLITH = "http://127.0.0.1:8080", "http://127.0.0.1:8000"
 RATE = 8                      # requests per second for each source
 _n = itertools.count()
 _pool = ThreadPoolExecutor(32)
+_pending, _pending_lock = 0, threading.Lock()
+
+
+def submit(pool, fn, *args) -> None:
+    """Queues one generated request. It starts only if traffic is still on, so "Stop traffic" stops
+    the queue too, and it counts as pending until it ends."""
+    global _pending
+    with _pending_lock:
+        _pending += 1
+
+    def run():
+        global _pending
+        try:
+            if db.flag("traffic_on"):
+                fn(*args)
+        finally:
+            with _pending_lock:
+                _pending -= 1
+
+    pool.submit(run)
+
+
+def pending() -> int:
+    """Generated requests queued or in flight."""
+    return _pending
 
 
 def _event(source: str, outcome: str, ms: float, retried: int) -> None:
@@ -76,8 +101,8 @@ def _loop() -> None:
     for tick in itertools.count():
         try:
             if db.flag("traffic_on"):
-                _pool.submit(kyc_tick)
-                _pool.submit(app_tick)
+                submit(_pool, kyc_tick)
+                submit(_pool, app_tick)
                 wallet_traffic.schedule(tick)
         except Exception:
             # One error (say, the database is busy with a reset) must not stop traffic for good.

@@ -34,13 +34,13 @@ import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 Регистрироваться не нужно, ключи не нужны: платёжный провайдер — эмулятор, а все процессы ходят на `127.0.0.1`. Код лежит в [`labs/seam-lab`](https://github.com/butyavk/system-design/tree/main/labs/seam-lab) в репозитории этого сайта.
 
 <Tabs>
-<TabItem label="Python 3.9+">
+<TabItem label="Python 3.11+">
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/seam-lab
 ./run.sh
 ```
-Скрипт создаёт виртуальное окружение, ставит три пакета (FastAPI, Uvicorn, HTTPX) и открывает пульт на `http://localhost:8090`. Остановить — Ctrl+C.
+Скрипт берёт самый новый найденный Python 3.11+, создаёт виртуальное окружение, ставит три пакета (FastAPI, Uvicorn, HTTPX) и открывает пульт на `http://localhost:8090`. Остановить — Ctrl+C. Встроенный в macOS `python3` бывает версии 3.9: поставьте новее (`brew install python`) или используйте Docker.
 </TabItem>
 <TabItem label="Docker">
 ```sh

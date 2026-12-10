@@ -34,13 +34,13 @@ After 30–40 minutes you can:
 Nothing to sign up for and no keys: the payment provider is an emulator, and every process talks to `127.0.0.1`. The code is in [`labs/seam-lab`](https://github.com/butyavk/system-design/tree/main/labs/seam-lab) in this site's repository.
 
 <Tabs>
-<TabItem label="Python 3.9+">
+<TabItem label="Python 3.11+">
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/seam-lab
 ./run.sh
 ```
-The script creates a virtual environment, installs three packages (FastAPI, Uvicorn, HTTPX) and opens the control panel at `http://localhost:8090`. Stop it with Ctrl+C.
+The script picks the newest Python 3.11+ it finds, creates a virtual environment, installs three packages (FastAPI, Uvicorn, HTTPX) and opens the control panel at `http://localhost:8090`. Stop it with Ctrl+C. The `python3` built into macOS can be 3.9: install a newer one (`brew install python`) or use Docker.
 </TabItem>
 <TabItem label="Docker">
 ```sh
