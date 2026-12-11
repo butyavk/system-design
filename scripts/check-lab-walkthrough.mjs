@@ -7,8 +7,18 @@ const panel = process.env.PANEL_URL ?? 'http://127.0.0.1:8200';
 const browser = await chromium.launch();
 
 try {
-  const page = await browser.newPage({ viewport: { width: 375, height: 667 } });
+  const page = await browser.newPage({ locale: 'ru-RU', viewport: { width: 375, height: 667 } });
+  await page.goto(panel);
+  assert.equal(await page.locator('html').getAttribute('lang'), 'ru');
+  await page.goto(new URL('/?lang=en', panel).href);
+  await page.goto(panel);
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   await page.goto(new URL('/?lang=ru', panel).href);
+  await page.locator('[data-preset="duplicate"]').press('Enter');
+  await page.waitForFunction(() => document.activeElement.id === 'results');
+  const jump = page.getByRole('button', {name: 'К итогу'});
+  await jump.press('Enter');
+  assert.equal(await page.locator('#play').innerText(), 'Повторить');
   const guide = page.getByRole('region', { name: 'Режим объяснения' });
   const toggle = guide.getByRole('button', { name: 'Режим объяснения' });
   const run = guide.getByRole('button', { name: 'Запустить эксперимент' });
@@ -22,7 +32,7 @@ try {
   await page.getByRole('heading', { name: 'Сервер записал сообщение, но ответ потерялся' }).waitFor();
   await page.waitForFunction(() => document.activeElement?.textContent === 'Сервер записал сообщение, но ответ потерялся');
   assert.match(await page.locator('#event').innerText(), /Журнал пуст/);
-  await lastEvent.click();
+  await jump.press('Enter');
   assert.match(await saved.first().innerText(), /Дублей у получателя: 1/);
 
   await page.getByRole('link', { name: 'К объяснению' }).press('Enter');

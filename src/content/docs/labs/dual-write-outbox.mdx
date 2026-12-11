@@ -9,10 +9,13 @@ sidebar:
     variant: tip
 ---
 
+import LabQuick from '~/components/LabQuick.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 An order service records orders in SQLite. A shipping service builds its own copy from events. Fail the publisher between steps and look at what shipping would actually see.
+
+<LabQuick slug="dual-write-outbox" />
 
 ![The completed DB-first experiment. The source contains 44 orders and shipping sees 37. The panel shows 37 shipments, zero extra shipments and seven orders still missing after delivery ends.](../../../assets/labs/dual-write-outbox-en.png)
 

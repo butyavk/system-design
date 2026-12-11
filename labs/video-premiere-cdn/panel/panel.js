@@ -1,4 +1,4 @@
-const ru = new URLSearchParams(location.search).get('lang') === 'ru';
+const ru = document.documentElement.lang === 'ru';
 const tr = (en, russian) => ru ? russian : en;
 const $ = selector => document.querySelector(selector);
 document.documentElement.lang = tr('en', 'ru');

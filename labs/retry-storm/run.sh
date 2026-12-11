@@ -2,6 +2,7 @@
 # Retry storm lab. Stop with Ctrl+C.
 # NO_OPEN=1 skips the browser. PANEL_HOST=0.0.0.0 exposes the panel in Docker.
 set -euo pipefail
+echo "Starting the lab. Wait for the panel URL before opening the browser."
 cd "$(dirname "$0")"
 
 usable() {

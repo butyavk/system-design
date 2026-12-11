@@ -1,4 +1,4 @@
-const lang = new URLSearchParams(location.search).get('lang') === 'ru' ? 'ru' : 'en';
+const lang = document.documentElement.lang;
 const tr = (en, ru) => lang === 'ru' ? ru : en;
 const get = id => document.getElementById(id);
 const sequence = seq => '#' + seq;
@@ -26,6 +26,8 @@ get('trace-title').textContent = tr('Delivery trace', 'Ход доставки')
 get('sender-title').textContent = tr('Sender', 'Отправитель');
 get('store-title').textContent = tr('Server log', 'Журнал сервера');
 get('recipient-title').textContent = tr('Recipient', 'Получатель');
+get('last').textContent = tr('Jump to result', 'К итогу');
+get('last').onclick = () => jump(frames.length - 1);
 get('previous').textContent = tr('Previous event', 'Предыдущее событие');
 get('next').textContent = tr('Next event', 'Следующее событие');
 
@@ -107,6 +109,7 @@ function display() {
     button.setAttribute('aria-current', String(index === frame));
   });
   get('previous').disabled = index === 0;
+  get('last').setAttribute('aria-disabled', String(index === frames.length - 1));
   get('next').disabled = index === frames.length - 1;
   get('play').textContent = timer !== null
     ? tr('Pause', 'Пауза')

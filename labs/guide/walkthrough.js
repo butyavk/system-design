@@ -246,6 +246,9 @@ function showStep() {
   const step = currentStep();
   get('step').textContent = `${index + 1} / ${scenario.steps.length} · ${step[lang].title}`;
   get('explanation').textContent = step[lang].text;
+  if (lab === 'consistent-hashing' && step.id === 'hot' && lang === 'en') {
+    get('explanation').textContent += ' The 40% is part of the total. The other 60% is spread evenly across all keys.';
+  }
   get('back').disabled = index === 0;
   get('next').textContent = index === scenario.steps.length - 1 ? tr('Finish', 'Завершить') : tr('Next', 'Дальше');
   stopNarration();
@@ -347,3 +350,47 @@ get('next').onclick = () => {
   }
 };
 window.addEventListener('pagehide', stopNarration);
+
+// A regular run may disable or replace its own button. Follow only the new run,
+// and only while the learner hasn't moved to another control.
+const measurements = document.querySelector({
+  'chat-delivery': '#results',
+  'retry-storm': '#measurements',
+  'seam-lab': '#billing-burst-result',
+}[lab] || '#tiles');
+
+function followManualRun(control) {
+  const previous = JSON.parse(measurements.dataset.guideRun || '[]')[1];
+  const observer = new MutationObserver(() => {
+    const [, id, phase] = JSON.parse(measurements.dataset.guideRun);
+    if (phase !== 'error' && (id === previous || !hasMeasurements(phase))) return;
+    stop();
+    if (phase === 'error' || measurements.closest('[hidden]')) return;
+    measurements.tabIndex = -1;
+    if (!measurements.hasAttribute('aria-labelledby')) {
+      measurements.setAttribute('role', 'region');
+      measurements.setAttribute('aria-label', tr('Measurements', 'Измерения'));
+    }
+    measurements.focus({preventScroll: true});
+    measurements.scrollIntoView({block: 'start'});
+  });
+  const cancelOnMove = event => {
+    if (event.target !== control) stop();
+  };
+  function stop() {
+    observer.disconnect();
+    clearTimeout(timer);
+    document.removeEventListener('focusin', cancelOnMove, true);
+  }
+  const timer = setTimeout(stop, 15000);
+  document.addEventListener('focusin', cancelOnMove, true);
+  observer.observe(measurements, {attributes: true, attributeFilter: ['data-guide-run']});
+}
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('#exps button, #examples button, #presets button, #triggers button, #custom, #billing-burst');
+  if (event.isTrusted && button) followManualRun(button);
+}, true);
+document.addEventListener('submit', event => {
+  if (lab === 'consistent-hashing') followManualRun(event.submitter);
+}, true);

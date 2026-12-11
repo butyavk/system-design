@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run a single-process lab from its directory.
 set -euo pipefail
+echo "Starting the lab. Wait for the panel URL before opening the browser."
 
 if [ -n "${PYTHON:-}" ]; then
     candidates=("$PYTHON")
@@ -58,7 +59,31 @@ subprocess.run(
     [str(executable), "-m", "pip", "install", "-q", "--disable-pip-version-check", "-r", "requirements.txt"],
     check=True,
 )
-os.execv(executable, [str(executable), "-m", "uvicorn", "panel.main:app", "--host", host, "--port", port])
+# Replace this process so the directory lock and Ctrl+C still belong to the server.
+server = """
+import os
+import sys
+import threading
+import uvicorn
+import webbrowser
+
+host, port = sys.argv[1:]
+class PanelServer(uvicorn.Server):
+    async def startup(self, sockets=None):
+        await super().startup(sockets=sockets)
+        if not self.started:
+            return
+        address = {"0.0.0.0": "127.0.0.1", "::": "::1"}.get(host, host)
+        if ":" in address:
+            address = f"[{address}]"
+        url = f"http://{address}:{port}"
+        print(f"Control panel: {url}", flush=True)
+        if host in ("localhost", "127.0.0.1", "::1") and os.getenv("NO_OPEN") != "1":
+            threading.Thread(target=webbrowser.open_new_tab, args=(url,), daemon=True).start()
+
+PanelServer(uvicorn.Config("panel.main:app", host=host, port=int(port))).run()
+"""
+os.execv(executable, [str(executable), "-c", server, host, port])
 PY
     fi
 done

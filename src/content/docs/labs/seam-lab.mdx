@@ -9,12 +9,15 @@ sidebar:
     variant: tip
 ---
 
+import LabQuick from '~/components/LabQuick.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 On a whiteboard a migration plan is a few boxes and arrows. The arrow from the facade to the new service looks the same whether the request makes one network hop or two. A cleanup list looks like a list, and its order is invisible. In this lab the same plan runs as six small processes, and every mistake becomes a number: refusals per second, a second network hop, a negative balance.
 
 It is a lab in the university sense. Nothing is graded. You move a switch, predict what will happen, watch the counters and explain what you saw.
+
+<LabQuick slug="seam-lab" />
 
 ![The billing tab after the race bug: one balance below zero, $46 overspent, and the ledger reconciliation still shows Δ $0.00.](../../../assets/labs/seam-lab-billing-en.png)
 

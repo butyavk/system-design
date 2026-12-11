@@ -6,9 +6,12 @@ sidebar:
   label: 'Chat delivery'
 ---
 
+import LabQuick from '~/components/LabQuick.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 
 A message reaches the server and the recipient, but the sender gets no acknowledgement. It retries. Then the recipient goes offline, and two live notifications go by. Follow the sender, the SQLite log and the recipient through each event.
+
+<LabQuick slug="chat-delivery" />
 
 ## Run it
 

@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script src="/guide/language.js"></script>
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -91,7 +92,7 @@ svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}
 </section>
 </main>
 <script>
-const ru = new URLSearchParams(location.search).get('lang') === 'ru';
+const ru = document.documentElement.lang === 'ru';
 const lang = ru ? 'ru' : 'en';
 document.documentElement.lang = lang;
 document.querySelector('.langs a[href="?lang=' + lang + '"]').setAttribute('aria-current', 'true');
@@ -288,6 +289,9 @@ function show(stats) {
   const herd = run?.trigger === 'hot' ? hot.attempts || 0 : '—';
   const tiles = [
     [herd, tr('Hot-key DB attempts', 'Попытки загрузить горячий ключ')],
+    [Math.max(0, ...Object.values(db).map(d => d.concurrent || 0)), tr('Peak concurrent DB queries', 'Одновременных запросов к БД на пике')],
+    [peakLatency('queue'), tr('Peak DB queue', 'Пик очереди БД')],
+    [points.reduce((sum, p) => sum + (p.otherErrors || 0), 0), tr('Errors on other keys', 'Ошибки по другим ключам')],
     [latency('p50'), tr('Peak p50 latency', 'Пик задержки p50')],
     [latency('p99'), tr('Peak p99 latency', 'Пик задержки p99')],
     [Math.max(0, ...points.map(p => p.attempts)), tr('Peak DB attempts/s', 'Пик попыток к БД/с')],

@@ -1,4 +1,4 @@
-const lang = new URLSearchParams(location.search).get('lang') === 'ru' ? 'ru' : 'en';
+const lang = document.documentElement.lang;
 const tr = (en, ru) => lang === 'ru' ? ru : en;
 const get = id => document.getElementById(id);
 const format = new Intl.NumberFormat(lang, {style: 'percent', maximumFractionDigits: 1});
@@ -46,7 +46,14 @@ field('algorithm', tr('Placement', 'Распределение'), {modulo: tr('M
 field('nodes', tr('Nodes before change', 'Узлов до изменения'), [2, 16]);
 field('change', tr('Topology change', 'Изменение'), {add: tr('Add a node', 'Добавить узел'), remove: tr('Remove N1', 'Убрать N1')});
 field('replicas', tr('Ring tokens per node', 'Токенов на узел'), [1, 256]);
-field('hot_percent', tr('Extra traffic on one key, %', 'Добавочный трафик на один ключ, %'), [0, 90]);
+field('hot_percent', tr('Share directed to one key, %', 'Доля запросов на один ключ, %'), [0, 90]);
+const hint = element('p', tr(
+  'At 40%, 40 out of every 100 requests target one key. The remaining 60 are spread across all keys, including that key.',
+  'При 40% из каждых 100 запросов 40 направляются на один ключ. Остальные 60 распределяются по всем ключам, включая этот.'
+));
+hint.id = 'hot-share';
+form.elements.hot_percent.setAttribute('aria-describedby', hint.id);
+form.after(hint);
 form.append(element('button', tr('Run with these settings', 'Запустить с этими настройками')));
 form.onsubmit = event => {
   event.preventDefault();

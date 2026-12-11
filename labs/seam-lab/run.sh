@@ -2,6 +2,7 @@
 # Seam lab: users and billing. Stop with Ctrl+C.
 # NO_OPEN=1 skips opening the browser. PANEL_HOST=0.0.0.0 exposes the panel (used in Docker).
 set -euo pipefail
+echo "Starting the lab. Wait for the panel URL before opening the browser."
 cd "$(dirname "$0")"
 # A usable Python: 3.11 or newer, and not built with SQLite 3.51.0-3.51.1, whose unix locking can
 # deadlock when one thread opens the database while another closes it (fixed in SQLite 3.51.2).

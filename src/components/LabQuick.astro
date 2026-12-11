@@ -1,0 +1,198 @@
+---
+import recordings from '../data/lab-recordings.json';
+
+interface Props { slug: keyof typeof recordings; lang?: 'ru' | 'en' }
+interface Copy { title: string; text: string }
+interface Scenario { steps: { id: string; en: Copy; ru: Copy }[] }
+const { slug, lang = 'en' } = Astro.props;
+const ru = lang === 'ru';
+const tr = (en: string, ruText: string) => ru ? ruText : en;
+const scenarios = import.meta.glob<Scenario>('../../labs/guide/scenarios/*.json', { eager: true, import: 'default' });
+const clips = import.meta.glob<string>('../../labs/guide/audio/*/*/*.mp3', { eager: true, import: 'default', query: '?url' });
+const { labels, runs } = recordings[slug];
+const format = (value: string) => ru
+  ? value.replace('not yet', 'ещё нет').replaceAll(' ms', ' мс').replaceAll(' s', ' с').replaceAll('.', ',')
+  : value;
+const steps = scenarios[`../../labs/guide/scenarios/${slug}.json`].steps.map(step => {
+  const frames = (runs as Record<string, string[][]>)[step.id];
+  const audio = clips[`../../labs/guide/audio/${slug}/${lang}/${step.id}.mp3`];
+  if (!audio || !frames?.length || frames.some(row => row.length !== labels.length))
+    throw new Error(`Incomplete recording: ${slug}/${step.id}/${lang}`);
+  const events = slug === 'chat-delivery'
+    ? recordings[slug].events[step.id as keyof typeof recordings['chat-delivery']['events']].map(pair => pair[ru ? 1 : 0])
+    : undefined;
+  const note = slug === 'kafka-partitions' && step.id === 'replay'
+    ? tr('Three processing attempts revisited orders already seen by the receiver. None produced an extra notification.',
+      'Обработчик трижды вернулся к заказам, которые приёмник уже видел. Лишних уведомлений не было.')
+    : '';
+  return { ...step[lang], audio, events, note, frames: frames.map(row => row.map(format)) };
+});
+---
+<details class="quick not-content" id="quick">
+  <summary>{tr('Try in your browser', 'Попробовать в браузере')} · {tr('no installation', 'без установки')}</summary>
+  <p>{tr('Explore recorded runs. Samples are shown at an accelerated pace. For new measurements with your own settings, run the lab locally below.', 'Здесь показаны записи опытов. Кадры сменяются в ускоренном темпе. Для новых измерений со своими настройками запустите лабу локально по инструкции ниже.')}</p>
+  <lab-replay data-steps={JSON.stringify(steps)} data-ru={ru ? 'yes' : 'no'}>
+    <label>{tr('Experiment', 'Опыт')}
+      <select class="choice">{steps.map((step, i) => <option value={i}>{i+1}. {step.title}</option>)}</select>
+    </label>
+    <h3 tabindex="-1"></h3>
+    <p class="copy"></p>
+    {slug === 'consistent-hashing' && <p>{tr('At 40%, 40 requests in 100 target a single key and the remaining 60 are spread evenly across all keys.', 'При 40% из каждых 100 запросов 40 направляются на один ключ, а остальные 60 равномерно распределяются по всем ключам.')}</p>}
+    <audio controls preload="none" aria-label={tr('Listen to the explanation', 'Послушать объяснение')}></audio>
+    <div class="actions">
+      <button class="play" type="button"></button>
+      <button class="end" type="button">{tr('Jump to result', 'К итогу')}</button>
+    </div>
+    <div class="progress">
+      <input type="range" min="1" value="1" aria-label={tr('Recorded frame', 'Кадр записи')} />
+      <span></span>
+    </div>
+    <p class="event" hidden></p>
+    <p class="status" role="status"></p>
+    <label class="compare">{tr('Compare with the final result of', 'Сравнить с итогом опыта')}
+      <select>{steps.map((step, i) => <option value={i}>{i+1}. {step.title}</option>)}</select>
+    </label>
+    <table hidden>
+      <thead><tr><th>{tr('Measurement', 'Измерение')}</th><th></th><th></th></tr></thead>
+      <tbody>{labels.map(pair => <tr><th scope="row">{pair[ru ? 1 : 0]}</th><td></td><td></td></tr>)}</tbody>
+    </table>
+    <p class="note" hidden></p>
+    <button type="button" class="next"></button>
+  </lab-replay>
+  <noscript>{tr('Enable JavaScript to replay the experiments.', 'Для просмотра опытов включите JavaScript.')}</noscript>
+</details>
+
+<script>
+  class LabReplay extends HTMLElement {
+    connectedCallback() {
+      const steps: { title: string; text: string; audio: string; note: string; events?: string[]; frames: string[][] }[] = JSON.parse(this.dataset.steps!);
+      const tr = (en: string, ru: string) => this.dataset.ru === 'yes' ? ru : en;
+      const find = <T extends HTMLElement = HTMLElement>(selector: string) => this.querySelector<T>(selector)!;
+      const choice = find<HTMLSelectElement>('.choice');
+      const audio = find<HTMLAudioElement>('audio');
+      const play = find<HTMLButtonElement>('.play');
+      const end = find('.end');
+      const range = find<HTMLInputElement>('input');
+      const compare = find<HTMLSelectElement>('.compare select');
+      const next = find('.next');
+      const table = find<HTMLTableElement>('table');
+      const title = find('h3');
+      const status = find('.status');
+      let timer: number | undefined;
+      let index = 0;
+      let frame = -1;
+      let sawAlternative = false;
+      const frames = () => steps[index].frames;
+      const stop = () => {
+        clearInterval(timer);
+        timer = undefined;
+      };
+      function render() {
+        const last = frames().length - 1;
+        const done = frame === last;
+        const baseline = Number(compare.value);
+        if (done && index > 0) sawAlternative = true;
+        const comparing = done && sawAlternative;
+        const event = steps[index].events?.[frame];
+        find('.note').hidden = !done || !steps[index].note;
+        find('.note').textContent = steps[index].note;
+        find('.event').hidden = !event;
+        find('.event').textContent = event || '';
+        if (done) stop();
+        play.hidden = !last && done;
+        play.textContent = timer !== undefined ? tr('Pause', 'Пауза')
+          : frame < 0 ? (last ? tr('Play run', 'Смотреть опыт') : tr('Show result', 'Показать итог'))
+          : done ? tr('Replay', 'Повторить') : tr('Resume', 'Продолжить');
+        end.hidden = last === 0;
+        find('.progress').hidden = last === 0 || frame < 0;
+        range.max = String(last + 1);
+        range.value = String(Math.max(1, frame + 1));
+        find('.progress span').textContent = `${frame + 1} / ${last + 1}`;
+        find('.compare').hidden = !comparing;
+        table.hidden = frame < 0;
+        next.hidden = !done;
+        next.textContent = index === steps.length - 1 ? tr('Back to first experiment', 'К первому опыту') : tr('Next experiment', 'Следующий опыт');
+        if (frame < 0) {
+          status.textContent = tr('Predict the outcome, then check the measurements.', 'Предскажите результат и проверьте себя по измерениям.');
+          return;
+        }
+        const result = frames()[frame];
+        const other = steps[baseline].frames.at(-1)!;
+        const headers = table.rows[0].cells;
+        headers[1].textContent = '#' + (index + 1);
+        headers[2].textContent = '#' + (baseline + 1);
+        headers[2].hidden = !comparing;
+        Array.from(table.tBodies[0].rows).forEach((row, i) => {
+          row.cells[1].textContent = result[i];
+          row.cells[2].hidden = !comparing;
+          row.cells[2].textContent = comparing ? other[i] : '';
+          row.hidden = result[i] === '—' && (!comparing || other[i] === '—');
+        });
+        range.setAttribute('aria-valuetext', event || find('.progress span').textContent!);
+        const message = done ? tr('Final measurements', 'Итоговые измерения')
+          : timer ? tr('Playing', 'Идёт показ') : tr('Paused', 'Пауза');
+        if (status.textContent !== message) status.textContent = message;
+      }
+      function selectStep(i: number) {
+        stop();
+        audio.pause();
+        index = i;
+        frame = -1;
+        choice.value = String(i);
+        title.textContent = `${i + 1} / ${steps.length} · ${steps[i].title}`;
+        find('.copy').textContent = steps[i].text;
+        audio.src = steps[i].audio;
+        for (const option of compare.options) option.disabled = Number(option.value) === i;
+        compare.value = String(i > 0 ? i - 1 : 1);
+        render();
+      }
+      choice.onchange = () => selectStep(Number(choice.value));
+      compare.onchange = render;
+      next.onclick = () => {
+        selectStep((index + 1) % steps.length);
+        title.focus({preventScroll: true});
+        title.scrollIntoView({block: 'start'});
+      };
+      play.onclick = () => {
+        if (timer !== undefined) stop();
+        else {
+          if (frame === frames().length - 1) frame = -1;
+          frame++;
+          if (frame < frames().length - 1) timer = window.setInterval(() => { frame++; render(); }, 900);
+        }
+        render();
+        if (play.hidden) { status.tabIndex = -1; status.focus(); }
+      };
+      range.oninput = () => { stop(); frame = Number(range.value) - 1; render(); };
+      end.onclick = () => { frame = frames().length - 1; render(); };
+      const details = this.closest('details')!;
+      details.ontoggle = () => {
+        if (!details.open) { audio.pause(); stop(); render(); }
+      };
+      selectStep(0);
+    }
+  }
+  customElements.define('lab-replay', LabReplay);
+</script>
+
+<style>
+  .quick { border: 1px solid var(--sl-color-accent); border-radius: .75rem; padding: 1rem; }
+  .quick [hidden] { display: none; }
+  summary { cursor: pointer; color: var(--sl-color-text-accent); font-weight: 650; }
+  lab-replay:not(:defined) { display: none; }
+  lab-replay { display: grid; gap: .8rem; grid-template-columns: minmax(0, 1fr); }
+  h3, p { margin: 0; }
+  h3 { font-size: 1.15rem; line-height: 1.4; scroll-margin-top: 6rem; }
+  details > p { margin-block: .8rem; }
+  label, p, table { font-size: .94rem; }
+  select, audio { display: block; width: 100%; min-width: 0; }
+  select, button { padding: .5rem .7rem; border: 1px solid var(--sl-color-gray-3); border-radius: .5rem; background: var(--sl-color-bg); color: var(--sl-color-text); font: inherit; cursor: pointer; min-height: 44px; }
+  .play, .next { background: var(--sl-color-text-accent); color: var(--sl-color-bg); border-color: transparent; }
+  .actions, .progress { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+  input { flex: 1; min-width: 0; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { padding: .45rem .25rem; border-bottom: 1px solid var(--sl-color-gray-5); text-align: right; overflow-wrap: anywhere; }
+  th:first-child { text-align: left; width: 48%; }
+  tbody th { font-weight: normal; }
+  td:first-of-type { font-weight: 650; color: var(--sl-color-text-accent); }
+</style>

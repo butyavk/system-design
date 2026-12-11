@@ -9,10 +9,13 @@ sidebar:
     variant: tip
 ---
 
+import LabQuick from '~/components/LabQuick.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 Вы поменяли имя в профиле. Сайт написал «Сохранено», но после перезагрузки снова видно старое имя. Ещё раз открываете профиль, и новое имя возвращается. Запись уже попала на основной узел. Отставание реплик (replication lag) разное, поэтому и ответ зависит от того, какая реплика обслужила запрос.
+
+<LabQuick slug="replication-lag" lang="ru" />
 
 ![Завершённый опыт «Любая реплика». Панель показывает пользователя, у которого на реплике B вернулось старое имя. На графиках видно отставание B и всплески нарушений обеих гарантий сессии.](../../../../assets/labs/replication-lag-ru.png)
 

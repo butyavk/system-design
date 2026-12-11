@@ -32,3 +32,18 @@ python3 scripts/record-lab-guide.py kafka-partitions --language ru --voice VOICE
 
 The script writes to `audio/LAB/LANGUAGE/STEP.mp3`. It skips existing recordings
 unless you pass `--overwrite`. Re-record affected steps when their text changes.
+
+## Browser preview
+
+Load `/guide/language.js` before the panel scripts. An explicit `?lang=en` or
+`?lang=ru` sets the preference for that origin. Otherwise the panel uses the
+saved preference or the browser language.
+
+The static site uses the same step IDs, text and recordings. To refresh
+`src/data/lab-recordings.json`, run each guided preset in English. Keep samples
+from that run ID only, ending with the completed measurement. Each row follows
+the metric labels in order. Use an em dash for unavailable readings. For Chat
+Delivery keep every event and its description in both languages. Timing and
+queue depths can vary across machines. The samples illustrate one run.
+Check the built site with `node scripts/check-lab-quick.mjs http://localhost:4321/system-design/`
+using the actual base URL of the local server.

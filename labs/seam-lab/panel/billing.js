@@ -16,7 +16,7 @@ document.getElementById("billing-knobs").innerHTML = billingKnobs.map(([flag, ti
     <div class="row"><input type="range" min="0" max="100" aria-label="${t(title)}"><span class="v">0%</span></div>
     <div class="quick"></div></div>`).join("");
 document.getElementById("billing-clean").innerHTML = billingClean.map(([flag, label]) =>
-  `<div class="row"><span class="what">${t(label)}</span><button data-toggle="${flag}">${t("run")}</button>
+  `<div class="row"><span class="what">${t(label)}</span><button aria-label="${t("run")} · ${t(label)}" data-toggle="${flag}">${t("run")}</button>
     <span class="why" id="why_${flag}"></span></div>`).join("");
 document.getElementById("burst-hint").textContent = t("burstHint", {fund: money(1000), price: money(700)});
 

@@ -1,4 +1,4 @@
-const ru = new URLSearchParams(location.search).get('lang') === 'ru';
+const ru = document.documentElement.lang === 'ru';
 const l = (en, russian) => ru ? russian : en;
 const $ = id => document.getElementById(id);
 const n = new Intl.NumberFormat(ru ? 'ru' : 'en', { maximumFractionDigits: 2 });
@@ -61,6 +61,7 @@ function build() {
       const variant = document.createElement('div');
       variant.className = 'row';
       variant.innerHTML = `<span class="name">${name}</span><button type="button" disabled>${l('Run', 'Запуск')}</button>`;
+      variant.querySelector('button').setAttribute('aria-label', `${l('Run', 'Запуск')} · ${title} · ${name}`);
       variant.querySelector('button').onclick = () => start({ preset: id });
       variant.id = 'preset-' + id;
       row.append(variant);

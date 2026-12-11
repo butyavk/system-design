@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script src="/guide/language.js"></script>
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -83,7 +84,7 @@ input{width:80px}
 </section>
 </main>
 <script>
-const ru = new URLSearchParams(location.search).get('lang') === 'ru';
+const ru = document.documentElement.lang === 'ru';
 const tr = (en, russian) => ru ? russian : en;
 const $ = selector => document.querySelector(selector);
 document.documentElement.lang = ru ? 'ru' : 'en';
