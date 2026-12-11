@@ -122,5 +122,6 @@
 
 ## about
 
+- [Что нового](https://butyavk.github.io/system-design/ru/about/changelog/)
 - [Авторы и лицензия](https://butyavk.github.io/system-design/ru/about/credits-and-license/)
 - [Как внести вклад](https://butyavk.github.io/system-design/ru/about/contributing/)

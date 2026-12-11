@@ -3,11 +3,11 @@
 **English** · [Русский](README.ru.md)
 
 Donne Martin's [The System Design Primer](https://github.com/donnemartin/system-design-primer),
-rewritten and updated for 2026 as a site for system design interviews: 65 pages in English and
-Russian, a skill map of every topic, study plans, calculators and flashcards. It runs in the
-browser; there is nothing to install. The table below shows what changed.
+rewritten and updated for 2026 as a site for system design interviews: 12 interactive labs,
+a skill map, study plans, calculators and flashcards in English and Russian. Explore
+recorded experiments in the browser or run the labs locally to change settings. The table below shows what changed.
 
-### [Open the site](https://butyavk.github.io/system-design/) · [Skill map](https://butyavk.github.io/system-design/start/skill-map/) · [Study plan](https://butyavk.github.io/system-design/start/study-plan/)
+### [Open the site](https://butyavk.github.io/system-design/) · [Skill map](https://butyavk.github.io/system-design/start/skill-map/) · [Study plan](https://butyavk.github.io/system-design/start/study-plan/) · [What's new](CHANGELOG.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/skill-map-en-dark.png">
@@ -18,7 +18,7 @@ browser; there is nothing to install. The table below shows what changed.
 
 | | Original | This site |
 |---|---|---|
-| Format | One long README | 65 pages: 14 sections plus About, sidebar, full-text search, dark mode |
+| Format | One long README | 14 sections plus About, sidebar, full-text search, dark mode |
 | Languages | English (+ community translations) | English and Russian, kept in sync page by page |
 | Currency | Mostly 2017–2019 | Updated: HTTP/3, Kafka-style logs, distributed SQL, Valkey/Redis 8, SLOs, edge compute, OWASP Top 10:2025… |
 | New topics | — | Object storage, event streaming, rate limiting, resilience patterns, observability, API styles, service meshes, consistent hashing, consensus and coordination, LLM-powered systems |

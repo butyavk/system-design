@@ -10,7 +10,10 @@ import path from 'node:path';
 
 const pages = JSON.parse(readFileSync(new URL('./pages.json', import.meta.url), 'utf8'));
 const known = new Set(['/']);
-for (const [dir, slugs] of Object.entries(pages)) for (const s of slugs) known.add(`/${dir}/${s}/`);
+for (const [dir, slugs] of Object.entries(pages)) {
+  if (existsSync(new URL(`../src/content/docs/${dir}/index.mdx`, import.meta.url))) known.add(`/${dir}/`);
+  for (const s of slugs) known.add(`/${dir}/${s}/`);
+}
 
 const files = process.argv.slice(2);
 if (!files.length) { console.error('Pass one or more .mdx files'); process.exit(2); }
