@@ -1,8 +1,8 @@
 {
   "name": "system-design-map-coach",
   "displayName": "System Design Map Coach",
-  "version": "1.0.2",
-  "description": "System design interview coach built on System Design Map: a study plan, flashcard quizzes, build-break-say design drills and mock interviews, with progress kept between sessions. English and Russian.",
+  "version": "1.1.0",
+  "description": "The System Design Map interactive trainer: study plan, flashcards, a design lab, voice answers with Claude feedback, mock interviews and progress. English and Russian.",
   "author": {
     "name": "Ivan Rykov",
     "url": "https://github.com/butyavk"

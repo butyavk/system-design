@@ -11,7 +11,15 @@ import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
 
 The site keeps your progress in one browser. To prepare seriously across a laptop, a phone and a second computer, and to have someone check your answers, use **System Design Map Coach**: a plugin for [Claude](https://claude.ai) built from the same content as this site. It runs in your own Claude account, so nothing goes through this site and your progress stays with you.
 
-## What the coach does
+## Interactive trainer
+
+After installation, write **“Open the System Design Map trainer.”** It opens as an interactive artifact where Claude supports HTML artifacts. The tabs cover the plan with an interview date and checklist, the design lab, flashcards, mock interviews and progress. You can work directly in the interface.
+
+**Answer out loud** in the design lab or the 45-minute interview. In Claude the trainer uses Claude's own dictation and can read each question aloud; opened elsewhere, it uses the browser's microphone if allowed. System dictation and typing also work. Review the transcript, then choose **Review with Claude** in an artifact with model access. The trainer saves the interview verdict in Progress. The transcript stays available while the current run is open.
+
+Progress is saved in the browser, separately for each trainer artifact. To continue, open the same artifact: from your artifacts list in Claude, or by giving Claude its link and asking to open the trainer there. Asking for the trainer without a link opens a new artifact with empty progress. To move progress to a new artifact or another browser, copy it on the **Progress** tab and paste it there.
+
+## What the coach does in chat
 
 - **Plans your preparation.** It asks when the interview is, your role and how much time you have, picks the [study plan](/start/study-plan/) that fits and tells you what to do today.
 - **Quizzes you.** It asks the [flashcards](/reference/flashcards/) one by one, grades your answer honestly and repeats the cards you missed more often.
@@ -33,7 +41,7 @@ It answers in the language you write in, English or Russian.
 
 2. Find **System Design Map Coach** and press **Install**.
 
-3. Start a session and write: *"Let's prepare for a system design interview."*
+3. Start a session and write: *“Open the System Design Map trainer.”*
 
 </Steps>
 
@@ -46,14 +54,14 @@ Inside Claude Code (version 2.1.275 or later):
 /plugin install system-design-map-coach --marketplace butyavk/system-design
 ```
 
-Then open Claude Code in the folder where you want to keep your progress and write: *"Let's prepare for a system design interview."*
+Then open Claude Code in the folder where you want to keep your progress and write: *“Open the System Design Map trainer.”*
 
 </TabItem>
 </Tabs>
 
 To get a new version, press **Update** on the marketplace in **Customize → Plugins**, or run `claude plugin update system-design-map-coach@system-design-map` in Claude Code.
 
-## Where your progress lives
+## Where chat coaching progress lives
 
 - **Where Claude can write files** (Claude Code, or the Claude app working in a folder), the coach keeps `system-design-progress.md` in that folder and updates it after every activity. To continue on another computer, keep the folder in a **private** git repository or a synced folder.
 - **In a chat without files**, the coach prints a short progress block that starts with `SDM-PROGRESS` after every activity. Keep your sessions in one project: Claude then finds the latest block through past-chat search, on any device. If that search is off in your settings, paste your last block at the start of a session.

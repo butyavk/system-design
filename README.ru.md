@@ -45,6 +45,8 @@
 В приложении Claude: Customize → Plugins → Add marketplace → `butyavk/system-design` → Install. Подробнее —
 [Заниматься с Claude](https://butyavk.github.io/system-design/ru/practice/with-claude/).
 
+Напишите Claude **«Открой тренажёр System Design Map»**, чтобы открыть план, конструктор, карточки и прогресс.
+
 ## Как учиться
 
 1. **Выберите план** под время, которое у вас есть. [План подготовки](https://butyavk.github.io/system-design/ru/start/study-plan/)
@@ -107,7 +109,7 @@ npm run build             # заодно проверяет граф карты 
 npm run check:links       # внутренние ссылки и якоря в dist/
 npm run check:external    # все внешние ссылки; долго и не в CI: некоторые сайты блокируют скрипты
 npm run flashcards        # пересобрать колоды Anki после правок src/data/flashcards.ts
-npm run coach             # пересобрать справочники тренера для Claude после правок src/data (сборка проверяет, что они свежие)
+npm run coach             # пересобрать справочники и интерфейс тренажёра после правок src/data
 ```
 
 Каждый push в `main` запускает те же проверки, затем собирает сайт и публикует его на GitHub Pages (`.github/workflows/deploy.yml`).

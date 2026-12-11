@@ -9,7 +9,7 @@
     {
       "name": "system-design-map-coach",
       "source": "./plugins/system-design-map-coach",
-      "description": "A system design interview coach: study plan, flashcard quizzes, build-break-say drills and mock interviews, with progress kept between sessions."
+      "description": "An interactive system design trainer with a study plan, flashcards, a design lab, voice answers with Claude feedback, mock interviews and progress."
     }
   ]
 }

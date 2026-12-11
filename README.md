@@ -44,6 +44,8 @@ and devices. In Claude Code:
 In the Claude app: Customize → Plugins → Add marketplace → `butyavk/system-design` → Install. See
 [Study with Claude](https://butyavk.github.io/system-design/practice/with-claude/).
 
+Ask Claude to **open the System Design Map trainer** to use the interactive plan, design lab, flashcards and progress screen.
+
 ## How to learn
 
 1. **Pick a plan** for the time you have. The [study plan](https://butyavk.github.io/system-design/start/study-plan/)
@@ -105,7 +107,7 @@ npm run build             # also validates the skill map graph
 npm run check:links       # internal links and anchors in dist/
 npm run check:external    # every external link; slow and not in CI, since some sites block scripts
 npm run flashcards        # re-export the Anki decks after editing src/data/flashcards.ts
-npm run coach             # rebuild the Claude coach references after editing src/data (the build checks they are current)
+npm run coach             # rebuild the Claude coach references and trainer after editing src/data
 ```
 
 Pushes to `main` run the same checks, then build and deploy to GitHub Pages (`.github/workflows/deploy.yml`).

@@ -2,6 +2,7 @@
 // Builds the System Design Coach skill from the site's own data, so the coach and the
 // site never disagree:
 //   plugins/system-design-map-coach/skills/system-design-coach/references/*.md  (committed)
+//   plugins/system-design-map-coach/skills/system-design-coach/assets/trainer.html (committed)
 //   public/downloads/system-design-coach.zip                                (built, for claude.ai)
 //
 // Usage:
@@ -18,6 +19,7 @@ const SITE = 'https://butyavk.github.io/system-design'; // site + base from astr
 const root = new URL('../', import.meta.url);
 const SKILL_DIR = new URL('plugins/system-design-map-coach/skills/system-design-coach/', root);
 const REF_DIR = new URL('references/', SKILL_DIR);
+const ASSET_DIR = new URL('assets/', SKILL_DIR);
 const check = process.argv.includes('--check');
 
 async function load(path) {
@@ -158,6 +160,22 @@ for (const locale of ['en', 'ru']) {
   files[`flashcards.${locale}.md`] = s;
 }
 
+// The same exercise data also powers the standalone trainer bundled with the skill.
+const trainerSource = path => readFileSync(new URL(`src/trainer/${path}`, root), 'utf8');
+const trainerData = {
+  site: SITE, timelines, phases: studyPhases, blocks, designs, cards: flashcards, sections: flashSections,
+};
+const json = Object.entries(trainerData).map(([key, value]) => {
+  const encoded = Array.isArray(value)
+    ? `[\n${value.map(item => JSON.stringify(item)).join(',\n')}\n]`
+    : JSON.stringify(value);
+  return `${JSON.stringify(key)}:${encoded}`;
+}).join(',\n').replace(/</g, '\\u003c');
+const trainer = trainerSource('index.html')
+  .replace('/* TRAINER_CSS */', () => trainerSource('trainer.css'))
+  .replace('/* TRAINER_JS */', () => ['voice.js', 'interview.js', 'trainer.js'].map(trainerSource).join('\n'))
+  .replace('/* TRAINER_DATA */', () => `{\n${json}\n}`);
+
 // ---- write or check ----
 let stale = [];
 mkdirSync(REF_DIR, { recursive: true });
@@ -170,9 +188,17 @@ for (const [name, content] of Object.entries(files)) {
 }
 const known = new Set(Object.keys(files));
 for (const f of readdirSync(REF_DIR)) if (!known.has(f)) stale.push(`${f} (not generated any more)`);
+const trainerFile = new URL('trainer.html', ASSET_DIR);
+if (!existsSync(trainerFile) || readFileSync(trainerFile, 'utf8') !== trainer) {
+  if (check) stale.push('assets/trainer.html');
+  else {
+    mkdirSync(ASSET_DIR, { recursive: true });
+    writeFileSync(trainerFile, trainer);
+  }
+}
 if (check && stale.length) {
-  console.error(`build-coach: references are stale: ${stale.join(', ')}.\nRun \`node scripts/build-coach.mjs\` and commit the result.`);
+  console.error(`build-coach: generated files are stale: ${stale.join(', ')}.\nRun \`node scripts/build-coach.mjs\` and commit the result.`);
   process.exit(1);
 }
 
-console.log(`build-coach: ${Object.keys(files).length} references ${check ? 'up to date' : 'written'}`);
+console.log(`build-coach: ${Object.keys(files).length} references and the interactive trainer ${check ? 'up to date' : 'written'}`);
