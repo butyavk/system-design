@@ -371,7 +371,7 @@ export const designs: Design[] = [
         points: [l('a read model', 'витрина'), l('only post ids', 'только id постов'), l('the truth is posts and follows', 'правда — посты и подписки'), l('can be rebuilt', 'можно пересобрать')],
       },
     ],
-    links: ['practice/twitter-timeline/', 'async/event-streaming/', 'labs/queues-back-pressure/'],
+    links: ['practice/twitter-timeline/', 'async/event-streaming/', 'labs/queues-back-pressure/', 'labs/news-feed-fan-out/'],
   },
   {
     id: 'ride',

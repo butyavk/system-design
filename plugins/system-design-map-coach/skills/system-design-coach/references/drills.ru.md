@@ -225,7 +225,7 @@
 
 Пункты: витрина; только id постов; правда — посты и подписки; можно пересобрать
 
-Подробнее: [Проектируем ленту и поиск Twitter](https://butyavk.github.io/system-design/ru/practice/twitter-timeline/) · [Потоковая передача событий и журналы](https://butyavk.github.io/system-design/ru/async/event-streaming/) · [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
+Подробнее: [Проектируем ленту и поиск Twitter](https://butyavk.github.io/system-design/ru/practice/twitter-timeline/) · [Потоковая передача событий и журналы](https://butyavk.github.io/system-design/ru/async/event-streaming/) · [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/) · [Лаба: новостная лента, рассылка и популярные авторы](https://butyavk.github.io/system-design/ru/labs/news-feed-fan-out/)
 
 ## Такси (`ride`)
 

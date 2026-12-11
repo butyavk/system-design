@@ -1,0 +1,151 @@
+---
+title: 'Lab: A news feed, fan-out and the celebrity problem'
+description: 'Watch one post delay a news feed. Move work to reads, lose a cache node, and remove a deleted post.'
+sidebar:
+  order: 7
+  label: 'News feed and fan-out'
+  badge:
+    text: New
+    variant: tip
+---
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+You open your feed just after a popular account posts. The page loads quickly, but a friend's newer post is missing. The background worker is still adding the popular post to thousands of other feeds.
+
+![Write-time fan-out run showing user 47 waiting behind 2,400 celebrity inserts, the age of the oldest pending ordinary post rising as the queue drains, and fast feed opens.](../../../assets/labs/news-feed-fan-out-en.png)
+
+## Goal
+
+- Measure freshness separately from how long the feed takes to open.
+- Decide which posts to distribute eagerly and which feeds to build on demand.
+- Compare the cost of recovering a cache shard and removing a post that has already been copied.
+
+## Run it
+
+The code is in [the lab folder](https://github.com/butyavk/system-design/tree/main/labs/news-feed-fan-out).
+
+<Tabs>
+<TabItem label="Python 3.11+">
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/news-feed-fan-out
+./run.sh
+```
+The launcher opens `http://localhost:8195`. Set `NO_OPEN=1` to skip opening a browser. Press Ctrl+C to stop.
+</TabItem>
+<TabItem label="Docker">
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/news-feed-fan-out
+docker compose up --build
+```
+Open `http://localhost:8195`. Press Ctrl+C to stop, then use `docker compose down --rmi local` to remove the container and image.
+</TabItem>
+</Tabs>
+
+| Process | Connection | Role |
+|---|---|---|
+| Panel | HTTP on port 8195 | Generates opens and posts, resets the lab and samples metrics |
+| Follow graph | Unix socket | Looks up followees, followers and follower counts |
+| Post store | Unix socket | Stores each author's recent posts and deletion status |
+| Fan-out worker | Unix socket | Drains a FIFO queue of per-user inserts and removals |
+| Timeline cache | Two primary Unix sockets and a replica socket | Holds up to 16 entries per user, partitioned by user ID |
+| Feed API | Unix socket | Fetches cached entries, pulls recent posts, and returns the newest eight |
+
+**Run** resets all services, applies the preset and starts traffic. The dashed line marks the event two seconds into the run. **Run with these settings** repeats the run with your switches. Switch language with **EN/RU**. To run the headless comparisons while the panel is running, use `python3 check_feed.py` from the lab folder.
+
+## How one post slows down the feed
+
+All 2,400 users follow one celebrity account. Half also follow 23 other large accounts. Everyone follows eight ordinary authors from a pool of 240. An ordinary post has about 80 recipients. Each timeline operation takes one slot in a worker budget of 480 operations per second, so adding one post to 2,400 feeds takes about five seconds before later work can finish. The API can acknowledge the post as soon as it is stored and its fan-out is queued.
+
+The panel normally offers 42 feed opens per second. Read-time fan-out asks the post store for each followee's recent posts. A batch holds one of four read slots for six milliseconds per author, or per status check batch. The nominal capacity is 667 logical reads/s. Requests can queue until 12 are outstanding, after which the store rejects new reads. Seconds are wall-clock seconds. The active cohort stands in for users who visited recently, and the experiment simply brings some of the others back after two seconds.
+
+## Read the charts
+
+- **Delivery.** For pushed posts, lag runs from publication to entry into a follower's top eight. For pulled posts, it runs to the first observed open containing the post. This includes the time until the user opens the feed. Missing observations leave gaps. The **Oldest pending** line shows the age of the oldest ordinary post whose fan-out still has copies to deliver. It rises while that post waits and returns to zero when no ordinary deliveries are pending. The ordinary delivery tile compares cached deliveries after the event with the baseline in the run totals.
+- **Queue and timeline operations.** Depth counts pending primary operations. The inserts-per-post figure counts scheduled copies. Replica operations have their own counter.
+- **Feed open.** p50 and p99 measure API response time, including partial responses and fast errors. Read the error count alongside latency. The one-author and 20+ author cohorts count authors pulled at read time.
+- **Store and cache.** The capacity line is a sustained read budget. A short sample can admit more logical reads because a batch is counted when it starts. Cache size counts timeline entries across nodes and is a proxy for memory.
+- **Deleted-post views.** The chart counts responses that still contained the old post. The totals show distinct readers and the time of the last observed view.
+
+## Experiments
+
+### 1. Fan out on write for everyone
+
+- **Do.** Run **Fan-out on write**.
+- **Predict.** Can user #47 open the feed quickly while waiting for a friend's post?
+- **Watch.** In our run, ordinary delivery p50 / p99 moved from 88.4 / 155.7 ms to 2,608.2 / 5,330.5 ms. User #47 waited 5.18 s behind 2,400 inserts. The celebrity's peak sampled delivery p99 was 5.13 s. Opens had a p99 of 0.7 ms.
+- **Explain.** The post store writes one record. The worker schedules about 80 operations for an ordinary post and 2,400 for the celebrity's post. That write amplification fills the FIFO queue without holding up cache hits.
+
+### 2. Build every feed on open
+
+- **Do.** Run **Fan-out on read** under the same offered load.
+- **Predict.** Which queue goes away? Which service now makes readers wait?
+- **Watch.** In our run, the worker scheduled zero inserts and post acceptance p99 was 0.6 ms. Feed open p99 rose from 0.7 to 491.7 ms. The store rejected 90 read requests over the run.
+- **Explain.** Opening a feed now needs 9 or 32 author reads. Work that used to run in the background consumes store slots on the request path.
+
+### 3. Pull only above a follower threshold
+
+- **Do.** Run **Hybrid by follower count**. The threshold is 500 followers.
+- **Predict.** Who pays for a feed with 24 popular authors?
+- **Watch.** In our run, ordinary delivery p99 fell from 5,330.5 to 207.3 ms. Opening the feed had a p99 of 26.1 ms for readers pulling one author and 151.5 ms for readers pulling 24. The store rejected zero reads.
+- **Explain.** Ordinary posts still land in cached timelines. The API merges celebrity posts at open time, so following more large accounts makes an open more expensive.
+
+### 4. Write only to active followers
+
+- **Do.** Compare **Write to all followers** and **Write to active followers**. The same readers enter after the dashed line.
+- **Predict.** Which writes disappear, and what does the very first open need?
+- **Watch.** In our run, inserts fell from 1,055 to 355 and initial cache entries from 30,000 to 10,000. Returning readers' first-open p99 rose from 1.9 to 197.3 ms and rebuilding used 492 store reads.
+- **Explain.** Two-thirds of readers are marked inactive. When one returns, the feed API reconstructs a capped timeline from the post store before filling the cache.
+
+### 5. Lose a timeline-cache node
+
+- **Do.** Compare **Lose a cache node**, **Cap and share rebuilds**, and **Use a replica**. All three use hybrid fan-out with a threshold of 500 and a steady 24 opens/s across both shards. After the dashed line, 64 additional opens arrive in eight waves at the lost shard, including concurrent opens by the same reader.
+- **Predict.** Why do readers with a healthy cache also slow down? Which readers can see only celebrity posts?
+- **Watch.** Open p99 includes all responses after the loss. An empty feed is a successful response with zero posts.
+
+| Recovery | Errors, lost / healthy | Partial / empty | p99, lost / healthy, ms | Store rejections |
+| --- | ---: | ---: | ---: | ---: |
+| Rebuild on every miss | 30 / 1 | 0 / 0 | 345.8 / 258.8 | 31 |
+| Cap and share | 0 / 0 | 13 / 0 | 678.2 / 176.1 | 0 |
+| Replica | 0 / 0 | 0 / 0 | 149.6 / 149.8 | 0 |
+
+Without the cap, the healthy shard's p99 rose from about 147 ms to between 204 and 259 ms across five runs, with zero to three errors per run. With the cap, it stayed between 163 and 185 ms. The cap returned 13 partial feeds where naive recovery returned 31 errors. The replica covered 160 opens with zero rebuild reads. It started with 38,400 entries in memory instead of 19,200 and applied 1,055 extra timeline operations.
+
+- **Explain.** Naive rebuilds and celebrity reads share the post store. The cap allows two rebuilds at a time and shares each reader’s rebuild across concurrent opens. This leaves room for celebrity reads. After a 550 ms rebuild wait, a partial feed contains celebrity posts and misses friends’ posts. Rebuilds still in the queue expire after the same budget. A replica serves cached timelines immediately, while celebrity reads still go to the store.
+
+### 6. Delete a post after distributing it
+
+- **Do.** Compare **Keep deleted copies**, **Filter on open**, and **Queue removals**. A celebrity publishes a new post just as an older post is deleted.
+- **Predict.** Which policy can hide the old post before the worker finishes distributing the new one?
+- **Watch.** In our run, 504 readers still saw the old post without cleanup, as late as 11.98 s after deletion. Filtering reduced that to zero, with 588 extra store checks and open p99 of 7.7 ms instead of 0.7 ms. Retraction used 2,400 removals and 323 readers saw the post, last at 7.93 s.
+- **Explain.** Filtering checks the tombstone in a batch on every open. Retraction needs no per-open lookup, but deletion work gets in line behind 2,400 inserts. The last observed view can precede the last removal.
+
+## What to take away
+
+- Track freshness and feed-open latency together. A fast cache hit can return an old feed.
+- Size thresholds against both follower counts and read capacity. Measure expensive read cohorts separately.
+- Budget for cache loss. Limit how much rebuild work reaches the source and decide what a reader sees while waiting.
+- Define how soon a deletion must be invisible and pay for enforcement on reads or for cleanup on writes.
+
+## How this maps to the designs
+
+Use [Design the Twitter timeline and search](/practice/twitter-timeline/) to place fan-out in a larger feed design. Use [Cache strategies](/caching/cache-strategies/) to choose how to refill materialized timelines, and [Message queues and back pressure](/async/queues-and-back-pressure/) to reason about a shared worker budget.
+
+## Check yourself
+
+1. Feed open p99 stays flat while ordinary delivery p99 rises. Which stage would you instrument first?
+2. What changes if most of your readers follow twenty celebrity accounts?
+3. How would you keep a removed post hidden when a replica is behind?
+
+## Limits of the lab
+
+Services use in-memory state and a fixed follow graph. Node loss clears one shard and immediately exposes an empty replacement. The replica is updated synchronously by the worker and the lab measures its extra operations and entries. It omits replication lag and failback. The activity cohort is fixed within a run, and the bounded rebuild can continue after a caller receives a partial feed. There is one FIFO worker, no ranking or content hydration, and no durable delivery or retry on cache writes. Each run resets the state of all services.
+
+## Further reading
+
+- [Raffi Krikorian, Timelines at Scale](https://www.infoq.com/presentations/Twitter-Timeline-Scalability/) describes the timeline delivery architecture used at Twitter.
+- [Silberstein et al., Feeding Frenzy](https://sns.cs.princeton.edu/assets/papers/2010-sigmod-silberstein.pdf) compares push, pull and selectively materialized feeds.
+- [High Scalability, Twitter's architecture](https://highscalability.com/the-architecture-twitter-uses-to-deal-with-150m-active-users/) summarizes Krikorian's talk.
+- [Jaz, Bluesky's lossy timelines](https://jazco.dev/2025/02/19/imperfection/) describes sharded timelines and the effect of hot partitions.
+- [Martin Kleppmann, Designing Data-Intensive Applications, first edition, chapter 1](https://dataintensive.net/) uses the timeline example to explain why the distribution of follower counts matters to write load.

@@ -225,7 +225,7 @@ Reference: It is a read model, not the truth: lists of post ids built from posts
 
 Points: a read model; only post ids; the truth is posts and follows; can be rebuilt
 
-Read more: [Design the Twitter timeline and search](https://butyavk.github.io/system-design/practice/twitter-timeline/) · [Event streaming and logs](https://butyavk.github.io/system-design/async/event-streaming/) · [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
+Read more: [Design the Twitter timeline and search](https://butyavk.github.io/system-design/practice/twitter-timeline/) · [Event streaming and logs](https://butyavk.github.io/system-design/async/event-streaming/) · [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/) · [Lab: A news feed, fan-out and the celebrity problem](https://butyavk.github.io/system-design/labs/news-feed-fan-out/)
 
 ## Ride-hailing (`ride`)
 
