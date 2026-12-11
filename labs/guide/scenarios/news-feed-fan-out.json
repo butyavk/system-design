@@ -1,0 +1,29 @@
+{
+  "target": "#tiles",
+  "steps": [
+    {
+      "id": "write",
+      "run": "[data-preset=\"write\"]",
+      "en": {
+        "title": "Fan out on write",
+        "text": "Watch how long a friend’s post takes to reach the feed after the celebrity posts. The same workers must first put the celebrity’s post into thousands of feeds, so the small job can sit behind the large one."
+      },
+      "ru": {
+        "title": "Рассылка при записи",
+        "text": "Следите, сколько времени пост друга идёт до ленты после публикации знаменитости. Те же воркеры сначала раскладывают пост знаменитости по тысячам лент. Маленькая задача может ждать за большой."
+      }
+    },
+    {
+      "id": "hybrid",
+      "run": "[data-preset=\"hybrid\"]",
+      "en": {
+        "title": "Move popular authors to the read path",
+        "text": "Compare the friend’s delivery time and feed-read latency. When large accounts are merged at read time, they no longer block the fan-out workers. Readers who follow many such accounts do more work on each open."
+      },
+      "ru": {
+        "title": "Популярных авторов добавляем при чтении",
+        "text": "Сравните время доставки поста друга и задержку открытия ленты. Посты крупных аккаунтов добавляются при чтении и освобождают воркеры рассылки. Каждое открытие обходится дороже тем, кто подписан на много таких аккаунтов."
+      }
+    }
+  ]
+}

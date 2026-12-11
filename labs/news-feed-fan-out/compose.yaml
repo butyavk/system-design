@@ -1,6 +1,8 @@
 services:
   lab:
-    build: .
+    build:
+      context: ..
+      dockerfile: news-feed-fan-out/Dockerfile
     ports:
       - "127.0.0.1:8195:8195"   # this machine only: the panel has no login
     init: true

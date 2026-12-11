@@ -61,6 +61,7 @@ for (const [name, variants] of groups) {
     const button = document.createElement('button');
     button.textContent = tr('Run', 'Запустить');
     button.setAttribute('aria-label', button.textContent + ' · ' + label.textContent);
+    button.dataset.preset = preset;
     button.disabled = true;
     button.addEventListener('click', () => command({preset}));
     row.append(label, button);

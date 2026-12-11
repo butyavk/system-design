@@ -31,6 +31,8 @@ browser; there is nothing to install. The table below shows what changed.
 | Labs | — | A lab you run on your own machine: move users and billing out of a monolith with flags and router weights, clean up in order, overspend a balance on purpose, and watch every mistake show up on a counter. Python or Docker, no accounts |
 | Links | Many dead | External links checked during the rewrite (October 2026); dead ones replaced or removed |
 
+Open **Guided walkthrough** in any local lab panel to run experiments with explanations in English or Russian. Use **Narration** to listen along.
+
 ## Study with Claude
 
 A free system design coach for Claude, built from this course: it plans your preparation, quizzes you,

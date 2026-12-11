@@ -1,6 +1,8 @@
 services:
   lab:
-    build: .
+    build:
+      context: ..
+      dockerfile: rate-limiter/Dockerfile
     ports:
       - "127.0.0.1:8196:8196"   # this machine only: the panel has no login
     init: true

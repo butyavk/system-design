@@ -1,0 +1,29 @@
+{
+  "target": "#tiles",
+  "steps": [
+    {
+      "id": "unbounded",
+      "run": "[data-preset=\"unbounded\"]",
+      "en": {
+        "title": "The queue absorbs the burst",
+        "text": "Watch queue depth and time in the queue. When arrivals exceed worker capacity, accepting every job turns the burst into a backlog that takes time to drain."
+      },
+      "ru": {
+        "title": "Очередь принимает весь всплеск",
+        "text": "Следите за длиной очереди и временем ожидания. Когда задач приходит больше, чем успевают обработать воркеры, приём всех задач превращает всплеск в хвост, который ещё долго разгребать."
+      }
+    },
+    {
+      "id": "bounded",
+      "run": "[data-preset=\"bounded\"]",
+      "en": {
+        "title": "Reject work at the limit",
+        "text": "Compare queue wait with rejected jobs. Once the bounded queue fills, additional arrivals fail early. Workers can keep serving admitted jobs while callers get an immediate signal to slow down."
+      },
+      "ru": {
+        "title": "Отклоняем задачи на пределе",
+        "text": "Сравните время ожидания и число отклонённых задач. Когда очередь заполняется, новые запросы получают быстрый отказ. Воркеры продолжают обрабатывать принятые задачи, а отправители сразу получают сигнал снизить нагрузку."
+      }
+    }
+  ]
+}

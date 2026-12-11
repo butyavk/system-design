@@ -1,6 +1,8 @@
 services:
   lab:
-    build: .
+    build:
+      context: ..
+      dockerfile: queues-back-pressure/Dockerfile
     ports:
       - "127.0.0.1:8194:8194"   # this machine only: the panel has no login
     init: true

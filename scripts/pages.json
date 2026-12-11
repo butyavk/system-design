@@ -10,7 +10,7 @@
   "reliability": ["rate-limiting", "resilience-patterns", "observability", "security"],
   "reference": ["latency-numbers", "powers-of-two", "availability-numbers", "flashcards"],
   "practice": ["sandbox", "with-claude", "url-shortener-pastebin", "twitter-timeline", "web-crawler", "personal-finance-mint", "social-graph", "search-query-cache", "sales-rank", "scaling-to-millions", "more-questions"],
-  "labs": ["seam-lab", "retry-storm", "cache-stampede", "dual-write-outbox", "replication-lag", "queues-back-pressure", "news-feed-fan-out", "rate-limiter", "video-premiere-cdn", "kafka-partitions"],
+  "labs": ["seam-lab", "retry-storm", "cache-stampede", "dual-write-outbox", "replication-lag", "queues-back-pressure", "news-feed-fan-out", "rate-limiter", "video-premiere-cdn", "kafka-partitions", "consistent-hashing"],
   "ood": ["hash-map", "lru-cache", "call-center", "deck-of-cards", "parking-lot", "online-chat"],
   "real-world": ["foundational-papers", "company-architectures", "engineering-blogs"],
   "about": ["credits-and-license", "contributing"]

@@ -1,0 +1,53 @@
+{
+  "target": "#tiles",
+  "steps": [
+    {
+      "id": "modulo",
+      "run": "[data-preset=\"modulo\"]",
+      "en": {
+        "title": "Modulo after adding a node",
+        "text": "Four nodes become five. The remainder of the same hash can change when the divisor changes, so keys move among old nodes too. Look at the percentage of keys that changed owners."
+      },
+      "ru": {
+        "title": "Остаток от деления после добавления узла",
+        "text": "Было четыре узла, стало пять. При новом делителе остаток того же хеша может измениться. Ключи перемещаются и между старыми узлами. Посмотрите на долю ключей, сменивших владельца."
+      }
+    },
+    {
+      "id": "sparse",
+      "run": "[data-preset=\"sparse\"]",
+      "en": {
+        "title": "One token on the ring",
+        "text": "Each node has one point on the ring and owns the interval before it. A new node takes keys only from that interval’s previous owner. Compare the movement and the share of keys on the largest shard."
+      },
+      "ru": {
+        "title": "Один токен на кольце",
+        "text": "У каждого узла одна точка на кольце. Узлу принадлежит интервал перед ней. Новый узел забирает ключи только у прежнего владельца этого интервала. Сравните перенос ключей и долю самого крупного шарда."
+      }
+    },
+    {
+      "id": "ring",
+      "run": "[data-preset=\"ring\"]",
+      "en": {
+        "title": "Virtual nodes spread ownership",
+        "text": "Give each node 128 points instead of one. Each physical node now owns many small intervals. Compare the key distribution across nodes, using the same keys and the same topology change."
+      },
+      "ru": {
+        "title": "Виртуальные узлы распределяют ключи",
+        "text": "Дадим каждому узлу сто двадцать восемь точек вместо одной. Теперь каждый физический узел владеет множеством небольших интервалов. Сравните распределение тех же ключей при том же изменении топологии."
+      }
+    },
+    {
+      "id": "hot",
+      "run": "[data-preset=\"hot\"]",
+      "en": {
+        "title": "Keys are balanced, traffic is not",
+        "text": "Send forty percent of traffic to one key on top of the even background. Its requests still go to one owner. Compare the share of keys on that owner with its share of traffic."
+      },
+      "ru": {
+        "title": "Ключи распределились, трафик перекосило",
+        "text": "Направим сорок процентов трафика на один ключ, а остальной трафик распределим равномерно. Запросы горячего ключа всё равно идут к одному владельцу. Сравните его долю ключей с его долей трафика."
+      }
+    }
+  ]
+}

@@ -13,6 +13,7 @@ from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from lab.config import APPS, CAPACITY, LEAD, PRESETS, STORES, settings
 from lab.services import UNAVAILABLE
@@ -272,6 +273,7 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
+app.mount("/guide", StaticFiles(directory=Path(__file__).resolve().parents[2] / "guide"), name="guide")
 
 
 @app.get("/")

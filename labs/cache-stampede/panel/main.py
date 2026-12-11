@@ -8,11 +8,13 @@ from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 
 from lab import config as c, wire
 from lab.stats import Series
 
 app = FastAPI()
+app.mount("/guide", StaticFiles(directory=Path(__file__).resolve().parents[2] / "guide"), name="guide")
 PAGE = Path(__file__).with_name("index.html")
 gate = asyncio.Lock()
 epoch = 0

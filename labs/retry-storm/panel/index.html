@@ -350,6 +350,7 @@ function renderExperiments(note) {
     li.querySelector(".name").textContent = t(e.id);
     li.querySelector(".what").textContent = t(e.id + "d") + (e.id === current && note ? " · " + note : "");
     const b = li.querySelector("button");
+    b.dataset.preset = e.id;
     b.textContent = t("run");
     b.onclick = () => runExperiment(e).catch(console.error);
     ol.appendChild(li);
@@ -543,5 +544,6 @@ legend("l_prot", [["retries", "retryS"], ["refused", "refusedS"], ["shed", "shed
 refresh();
 setInterval(refresh, 1000);
 </script>
+<script type="module" src="/guide/walkthrough.js" data-lab="retry-storm"></script>
 </body>
 </html>

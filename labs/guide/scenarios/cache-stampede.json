@@ -1,0 +1,29 @@
+{
+  "target": "#tiles",
+  "steps": [
+    {
+      "id": "expiry",
+      "run": "[data-name=\"naive\"] button",
+      "en": {
+        "title": "A hot key expires",
+        "text": "Watch the database when the hot key expires. Several requests miss the cache before any response can refill it, so each starts the same database query. Compare database concurrency and the slowest responses."
+      },
+      "ru": {
+        "title": "Истекает горячий ключ",
+        "text": "Следите за базой, когда истечёт горячий ключ. Несколько запросов не найдут его в кэше до того, как первый успеет его заполнить. Каждый запустит один и тот же запрос к базе. Сравните число одновременных запросов к базе и задержку самых медленных ответов."
+      }
+    },
+    {
+      "id": "lease",
+      "run": "[data-name=\"lease\"] button",
+      "en": {
+        "title": "One loader per key",
+        "text": "A shared lease gives one worker the right to refill the key. Watch the database do less duplicate work. Requests can still wait for the refill, so compare latency as well as concurrency."
+      },
+      "ru": {
+        "title": "Один загрузчик на ключ",
+        "text": "Общая аренда даёт одному воркеру право заполнить кэш. Посмотрите, как уменьшается число повторных запросов к базе. Клиенты всё ещё могут ждать заполнения, поэтому сравните и задержку."
+      }
+    }
+  ]
+}

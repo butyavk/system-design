@@ -1,0 +1,31 @@
+{
+  "target": "#billing-burst-result",
+  "steps": [
+    {
+      "id": "wallet",
+      "run": "#billing-burst",
+      "en": {
+        "title": "Eight charges, one wallet",
+        "text": "Switch to Billing and run eight concurrent charges. The wallet holds enough for only one. Look at how many charges were accepted, how many were refused, and the final balance."
+      },
+      "ru": {
+        "title": "Восемь списаний с одного кошелька",
+        "text": "Перейдём к платежам и отправим восемь параллельных списаний. Денег в кошельке хватает на одно. Посмотрите, сколько списаний прошло, сколько было отклонено и каким стал остаток."
+      },
+      "variant": "wallet"
+    },
+    {
+      "id": "race",
+      "run": "#billing-burst",
+      "en": {
+        "title": "Read-then-write breaks the check",
+        "text": "Repeat with the broken check enabled. Several requests can read the same balance before either deducts its charge. Compare the result with the atomic update, where checking the balance and deducting happen together."
+      },
+      "ru": {
+        "title": "Раздельные чтение и запись создают гонку",
+        "text": "Повторим опыт со сломанной проверкой. Несколько запросов могут увидеть одинаковый баланс до первого списания. Сравните результат с атомарным обновлением, где проверка остатка и списание выполняются вместе."
+      },
+      "variant": "race"
+    }
+  ]
+}

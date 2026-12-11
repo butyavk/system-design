@@ -1,0 +1,29 @@
+{
+  "target": "#tiles",
+  "steps": [
+    {
+      "id": "cold",
+      "run": "[data-preset=\"cold\"]",
+      "en": {
+        "title": "A cold premiere",
+        "text": "Watch time to first frame and time spent buffering. Viewers ask for the same segments at once, and empty edge caches send many identical requests to the origin."
+      },
+      "ru": {
+        "title": "Премьера с холодным кэшем",
+        "text": "Следите за временем до первого кадра и долей времени на буферизацию. Зрители одновременно запрашивают одни и те же сегменты, а пустые кэши узлов отправляют источнику множество одинаковых запросов."
+      }
+    },
+    {
+      "id": "collapse",
+      "run": "[data-preset=\"collapse\"]",
+      "en": {
+        "title": "Share one fetch at each edge",
+        "text": "Requests for the same missing segment wait behind a single fetch at each edge. Compare origin requests, time to first frame and buffering with the cold run. Different edges can still ask the origin for the same segment."
+      },
+      "ru": {
+        "title": "Одна загрузка на узел",
+        "text": "На каждом узле запросы одного отсутствующего сегмента ждут общую загрузку. Сравните запросы к источнику, время до первого кадра и буферизацию с холодным запуском. Разные узлы всё ещё могут запросить один сегмент у источника."
+      }
+    }
+  ]
+}

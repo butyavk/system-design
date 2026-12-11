@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consistent hashing lab</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--fg:#17202b;--mu:#5a6573;--bd:#d0d7e0;--pr:#1971c2;--sec:#eef2f6;--request:#9366ba}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#171c23;--fg:#e6ebf1;--mu:#94a0ae;--bd:#2c3440;--pr:#4dabf7;--sec:#222c39;--request:#d6a7ee}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1180px;padding:0 16px 24px;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0}
+h1{font-size:20px;margin:0}
+h2{font-size:16px;margin:0 0 12px}
+nav{display:flex;gap:8px}
+nav a{color:var(--mu)}
+nav a[aria-current=true]{font-weight:700;color:var(--fg)}
+main{display:grid;gap:12px;grid-template-columns:minmax(230px, 1fr) minmax(0, 2fr)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+form{display:grid;gap:8px;margin-top:16px}
+label{display:grid;gap:4px;grid-template-columns:minmax(0,1fr) 110px;align-items:center}
+button,input,select{font:inherit;color:inherit;background:var(--sec);border:1px solid var(--bd);border-radius:6px;padding:4px 8px}
+button{cursor:pointer}
+button:hover,button[aria-pressed=true]{border-color:var(--pr)}
+button:disabled{cursor:default;opacity:.55}
+.tiles,.plots{display:grid;gap:10px;margin-top:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile{background:var(--sec);border-radius:8px;padding:8px}
+.tile strong{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.plot{margin:0;min-width:0}
+figcaption{font-weight:600;margin-bottom:8px}
+.row{display:grid;grid-template-columns:2rem 1fr;gap:6px;margin:6px 0}
+.reading{display:grid;grid-template-columns:minmax(0,1fr) 4rem;gap:5px;align-items:center;font-size:.85rem;font-variant-numeric:tabular-nums}
+.track{height:8px;border-radius:4px;background:var(--sec);overflow:hidden}
+.fill{height:100%;background:var(--pr)}
+.request .fill{background:var(--request)}
+.legend{color:var(--mu);margin:10px 0 0}
+.legend span+span{margin-left:12px}
+.legend span::before{content:"";display:inline-block;width:.7em;height:.7em;margin-right:4px;border-radius:50%;background:var(--pr)}
+.legend span+span::before{background:var(--request)}
+@media(max-width:650px){main,.plots{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Consistent hashing lab</h1>
+  <nav aria-label="Language / Язык"><a href="?lang=en">EN</a><a href="?lang=ru">RU</a></nav>
+</header>
+<main>
+  <section class="card" aria-labelledby="experiment-title">
+    <h2 id="experiment-title"></h2>
+    <div class="actions" id="examples"></div>
+    <form id="settings"></form>
+  </section>
+  <section class="card" aria-labelledby="result-title">
+    <h2 id="result-title"></h2>
+    <div role="status" id="status"></div>
+    <div id="results" hidden>
+      <div class="tiles" id="tiles"></div>
+      <p class="legend" id="legend"></p>
+      <div class="plots" id="plots"></div>
+    </div>
+  </section>
+</main>
+<script src="/panel.js" defer></script>
+<script type="module" src="/guide/walkthrough.js" data-lab="consistent-hashing"></script>
+</body>
+</html>
