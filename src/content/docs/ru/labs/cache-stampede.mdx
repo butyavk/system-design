@@ -8,6 +8,8 @@ sidebar:
     text: Новое
     variant: tip
 ---
+
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 У популярной записи истёк срок жизни. Сколько запросов дойдёт до базы, пока кто-нибудь вернёт запись в кэш? Затем очистите кэш целиком и посмотрите, что меняется, когда читатели промахиваются по разным ключам.
@@ -41,11 +43,14 @@ cd system-design/labs/cache-stampede
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/cache-stampede
-docker compose up --build
+docker compose up --build --wait
 ```
-Откройте `http://localhost:8191`. Чтобы остановить Compose, нажмите Ctrl+C.
+
+Для остановки выполните `docker compose down`.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8191} lang="ru" />
 
 | Процесс | Где слушает | Что делает |
 |---|---|---|

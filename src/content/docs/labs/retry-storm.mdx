@@ -8,6 +8,8 @@ sidebar:
     text: New
     variant: tip
 ---
+
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 "Retry with exponential backoff and jitter" is the answer everybody gives. In this lab you watch it fail. A backend stalls for five seconds, the stall ends, and the system stays down: the retries alone keep it overloaded. Then you switch on the defences one at a time and measure which of them bring it back, and how fast.
@@ -46,11 +48,14 @@ The script picks the newest Python 3.11+ it finds, creates a virtual environment
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/retry-storm
-docker compose up --build
+docker compose up --build --wait
 ```
-Then open `http://localhost:8190`.
+
+Stop with `docker compose down`.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8190} />
 
 Traffic is off at start. The easiest way in is the **Experiments** list: **Run** resets the lab, sets the switches, starts traffic and fires the trigger 10 seconds later. The panel has an EN/RU switch.
 

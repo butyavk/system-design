@@ -8,6 +8,8 @@ sidebar:
     text: New
     variant: tip
 ---
+
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 Store #3 starts sending three quarters of all orders. The customers at that store can wait more than eight seconds for an order to reach the store view, even though three consumers have spare capacity. Can the group help without changing the key?
@@ -35,11 +37,14 @@ The launcher opens `http://localhost:8198`. Set `NO_OPEN=1` to skip opening a br
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/kafka-partitions
-docker compose up --build
+docker compose up --build --wait
 ```
-Open `http://localhost:8198`. Press Ctrl+C to stop and use `docker compose down --rmi local` to remove the container and image.
+
+Stop with `docker compose down`. Add `--rmi local` to remove the lab image.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8198} />
 
 | Process | Connection | Role |
 |---|---|---|

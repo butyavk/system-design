@@ -1,0 +1,14 @@
+---
+interface Props {
+  port: number;
+  lang?: 'en' | 'ru';
+}
+
+const { port, lang = 'en' } = Astro.props;
+const panel = `http://localhost:${port}/?lang=${lang}`;
+---
+{lang === 'ru' ? (
+  <p>После локального запуска откройте <a href={panel}>панель на своём компьютере</a> и выберите <strong>Режим объяснения</strong>. Можно прочитать или прослушать шаг, запустить опыт и перейти к измерениям.</p>
+) : (
+  <p>After starting the lab locally, open <a href={panel}>the panel on this computer</a> and choose <strong>Guided walkthrough</strong>. Read or play a step, run the experiment and open its measurements.</p>
+)}

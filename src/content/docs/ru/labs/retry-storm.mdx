@@ -8,6 +8,8 @@ sidebar:
     text: Новое
     variant: tip
 ---
+
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 «Повторять с экспоненциальной задержкой и jitter» — ответ, который дают все. В этой лабе вы увидите, как он не срабатывает. Бэкенд залипает на пять секунд, залипание кончается, а система так и лежит: перегрузку держат одни повторы. Потом вы включаете защиту по одной и измеряете, что её поднимает и как быстро.
@@ -46,11 +48,14 @@ cd system-design/labs/retry-storm
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/retry-storm
-docker compose up --build
+docker compose up --build --wait
 ```
-Затем откройте `http://localhost:8190`.
+
+Для остановки выполните `docker compose down`.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8190} lang="ru" />
 
 На старте трафик выключен. Проще всего начать со списка **Опыты**: **Запуск** сбрасывает лабу, ставит переключатели, запускает трафик и через 10 секунд включает триггер. У пульта есть переключатель языка EN/RU.
 

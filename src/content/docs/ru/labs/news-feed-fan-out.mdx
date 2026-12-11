@@ -8,6 +8,8 @@ sidebar:
     text: New
     variant: tip
 ---
+
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 Вы открываете ленту сразу после публикации популярного автора. Страница загрузилась быстро, но свежего поста друга в ней ещё нет. Воркер занят предыдущей публикацией: ей предстоит попасть в тысячи лент.
@@ -37,11 +39,14 @@ cd system-design/labs/news-feed-fan-out
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/news-feed-fan-out
-docker compose up --build
+docker compose up --build --wait
 ```
-Откройте `http://localhost:8195`. После Ctrl+C команда `docker compose down --rmi local` удалит контейнер и образ лаборатории.
+
+Для остановки выполните `docker compose down`. Добавьте `--rmi local`, чтобы удалить образ лабы.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8195} lang="ru" />
 
 | Процесс | Подключение | Что делает |
 |---|---|---|

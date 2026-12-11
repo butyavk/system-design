@@ -8,6 +8,8 @@ sidebar:
     text: Новое
     variant: tip
 ---
+
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 Магазин № 3 внезапно даёт три четверти всех заказов. Заказ из этого магазина может появиться в витрине только через восемь с лишним секунд, хотя три обработчика ещё способны взять работу. Почему группа не может помочь этому магазину, пока ключ остаётся прежним?
@@ -35,11 +37,14 @@ cd system-design/labs/kafka-partitions
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/kafka-partitions
-docker compose up --build
+docker compose up --build --wait
 ```
-Откройте `http://localhost:8198`. Для остановки нажмите Ctrl+C, затем выполните `docker compose down --rmi local`, чтобы удалить контейнер и образ.
+
+Для остановки выполните `docker compose down`. Добавьте `--rmi local`, чтобы удалить образ лабы.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8198} lang="ru" />
 
 | Процесс | Связь | Что делает |
 |---|---|---|

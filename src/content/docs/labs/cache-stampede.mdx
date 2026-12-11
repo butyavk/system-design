@@ -8,6 +8,8 @@ sidebar:
     text: New
     variant: tip
 ---
+
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 Expire a popular key while requests are coming in. How many callers reach the database before any of them puts the key back? Then flush the whole cache and see what changes when callers miss on different keys.
@@ -41,11 +43,14 @@ The launcher creates a virtual environment, installs FastAPI and Uvicorn, and op
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/cache-stampede
-docker compose up --build
+docker compose up --build --wait
 ```
-Open `http://localhost:8191`. Stop Compose with Ctrl+C.
+
+Stop with `docker compose down`.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8191} />
 
 | Process | Listens on | Role |
 |---|---|---|

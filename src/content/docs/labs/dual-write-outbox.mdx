@@ -8,6 +8,8 @@ sidebar:
     text: New
     variant: tip
 ---
+
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 An order service records orders in SQLite. A shipping service builds its own copy from events. Fail the publisher between steps and look at what shipping would actually see.
@@ -37,11 +39,14 @@ The launcher installs FastAPI and Uvicorn in a virtual environment and opens the
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/dual-write-outbox
-docker compose up --build
+docker compose up --build --wait
 ```
-Open `http://localhost:8192`. Stop Compose with Ctrl+C.
+
+Stop with `docker compose down`.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8192} />
 
 | Process | Listens on | Role |
 |---|---|---|

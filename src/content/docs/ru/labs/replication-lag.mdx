@@ -8,6 +8,8 @@ sidebar:
     text: New
     variant: tip
 ---
+
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 Вы поменяли имя в профиле. Сайт написал «Сохранено», но после перезагрузки снова видно старое имя. Ещё раз открываете профиль, и новое имя возвращается. Запись уже попала на основной узел. Отставание реплик (replication lag) разное, поэтому и ответ зависит от того, какая реплика обслужила запрос.
@@ -37,11 +39,14 @@ cd system-design/labs/replication-lag
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/replication-lag
-docker compose up --build
+docker compose up --build --wait
 ```
-Откройте `http://localhost:8193`. Чтобы остановить Compose, нажмите Ctrl+C.
+
+Для остановки выполните `docker compose down`.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8193} lang="ru" />
 
 | Процесс | Подключение | Роль |
 |---|---|---|

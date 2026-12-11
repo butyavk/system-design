@@ -6,6 +6,8 @@ sidebar:
   label: 'Consistent hashing'
 ---
 
+import LabPanelStart from '~/components/LabPanelStart.astro';
+
 A four-node cache is about to get a fifth node. If placement uses `hash(key) % N`, many keys move between existing nodes as well as to the new one. How much movement can a hash ring save, and will the new distribution hold up under uneven traffic?
 
 ## Run it
@@ -16,7 +18,9 @@ cd system-design/labs/consistent-hashing
 ./run.sh
 ```
 
-Use Python 3.11 or later, or start the lab with `docker compose up --build`. Open [the panel](http://localhost:8199) and select **Guided walkthrough**. Choose **Narration** to hear each step. Press Ctrl+C to stop and use `docker compose down --rmi local` to clean up a Docker run.
+Use Python 3.11 or later. You can also start with `docker compose up --build --wait`. Stop with Ctrl+C or `docker compose down`.
+
+<LabPanelStart port={8199} />
 
 ## What to compare
 

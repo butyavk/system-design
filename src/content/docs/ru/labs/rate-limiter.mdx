@@ -8,6 +8,8 @@ sidebar:
     text: New
     variant: tip
 ---
+
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 При запуске приложение отправляет 20 запросов разом. Рядом работает бот, и его запросы занимают очередь общего бэкенда. Сколько ответов получит приложение, зависит от того, как шлюз считает квоту и что делает, если хранилище счётчиков перестало отвечать.
@@ -37,11 +39,14 @@ cd system-design/labs/rate-limiter
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/rate-limiter
-docker compose up --build
+docker compose up --build --wait
 ```
-Откройте `http://localhost:8196`. После Ctrl+C выполните `docker compose down --rmi local`, чтобы удалить контейнер и образ.
+
+Для остановки выполните `docker compose down`. Добавьте `--rmi local`, чтобы удалить образ лабы.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8196} lang="ru" />
 
 | Процесс | Соединение | Что делает |
 |---|---|---|

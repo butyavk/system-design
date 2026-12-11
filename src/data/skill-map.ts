@@ -252,9 +252,9 @@ export function validateSkillMap(pagePaths: string[]): void {
       for (const t of own) if (!theirs.includes(t)) errors.push(`${x.path} is in the ${t} plan but needs ${d}, which is not`);
     }
   }
-  // Every topic page must be on the map (About pages and the map itself are not topics).
+  // Every topic page must be on the map. About pages, the map and the lab catalog are navigation pages.
   for (const p of pagePaths)
-    if (p && !p.startsWith('about/') && p !== MAP_PATH && !byPath.has(p)) errors.push(`page ${p} is missing from the map`);
+    if (p && !p.startsWith('about/') && p !== MAP_PATH && p !== 'labs/' && !byPath.has(p)) errors.push(`page ${p} is missing from the map`);
   // Every study-plan step must be on the map.
   for (const ph of studyPhases) for (const s of ph.steps) if (!byPath.has(s.path)) errors.push(`study plan step ${s.id}: ${s.path} is not on the map`);
   // Cycle check (DFS).

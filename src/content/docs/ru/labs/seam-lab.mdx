@@ -8,6 +8,8 @@ sidebar:
     text: Новое
     variant: tip
 ---
+
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 На доске план миграции — несколько прямоугольников и стрелок. Стрелка от фасада к новому сервису выглядит одинаково, делает запрос один сетевой ход или два. Список уборки выглядит как список, и его порядок не виден. В этой лабе тот же план работает как шесть маленьких процессов, и каждая ошибка становится числом: отказы в секунду, второй сетевой ход, минус на балансе.
@@ -46,11 +48,14 @@ cd system-design/labs/seam-lab
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/seam-lab
-docker compose up --build
+docker compose up --build --wait
 ```
-Затем откройте `http://localhost:8090`. Все шесть процессов работают в одном контейнере, потому что у них один файл SQLite.
+
+Для остановки выполните `docker compose down`. Все шесть процессов работают в одном контейнере, потому что у них один файл SQLite.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8090} lang="ru" />
 
 На старте трафик выключен. Нажмите **▶ Запустить трафик** в шапке. У пульта две вкладки, **users** и **billing**, и переключатель языка EN/RU.
 
