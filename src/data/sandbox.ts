@@ -227,6 +227,7 @@ export const designs: Design[] = [
     failures: [
       {
         id: 'chat-offline',
+        reading: 'labs/chat-delivery/',
         title: l('A phone loses network for two minutes and misses messages.', 'Телефон на две минуты теряет сеть и пропускает сообщения.'),
         slot: 'ps',
         guard: l('catch-up by number', 'догон по номеру'),
@@ -238,7 +239,7 @@ export const designs: Design[] = [
       },
       {
         id: 'chat-dup',
-        reading: 'labs/kafka-partitions/',
+        reading: 'labs/chat-delivery/',
         title: l('On a bad network the app sends the same message twice.', 'На плохой сети приложение отправляет одно сообщение дважды.'),
         slot: 'svc',
         guard: l('client message id', 'id сообщения от клиента'),
@@ -283,7 +284,7 @@ export const designs: Design[] = [
         points: [l('order per chat', 'порядок внутри чата'), l('the service assigns the number', 'номер выдаёт сервис'), l('apps sort by it', 'приложения сортируют по нему'), l('no global order', 'без глобального порядка')],
       },
     ],
-    links: ['ood/online-chat/', 'communication/api-styles/', 'labs/queues-back-pressure/'],
+    links: ['ood/online-chat/', 'communication/api-styles/', 'labs/chat-delivery/', 'labs/queues-back-pressure/'],
   },
   {
     id: 'feed',
