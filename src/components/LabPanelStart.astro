@@ -8,7 +8,7 @@ const { port, lang = 'en' } = Astro.props;
 const panel = `http://localhost:${port}/?lang=${lang}`;
 ---
 {lang === 'ru' ? (
-  <p>Дождитесь строки <code>Control panel:</code> в терминале или успешного завершения <code>docker compose up --build --wait</code>. Оставьте лабу запущенной. Теперь откройте <a href={panel}>локальную панель</a> и выберите <strong>Режим объяснения</strong>. Если вы изменили порт, используйте адрес из терминала.</p>
+  <p>Дождитесь строки <code>Control panel:</code> в терминале или успешного завершения <code>docker compose up --build --wait</code>. Оставьте лабу запущенной. Теперь откройте <a href={panel}>локальную панель</a> — она откроется с объяснением. Для самостоятельной работы выберите <strong>Все опыты и настройки</strong>. Если вы изменили порт, используйте адрес из терминала.</p>
 ) : (
-  <p>Wait for <code>Control panel:</code> in the terminal or for <code>docker compose up --build --wait</code> to finish successfully. Keep the lab running. Now open <a href={panel}>the local panel</a> and choose <strong>Guided walkthrough</strong>. If you changed the port, use the address from your terminal.</p>
+  <p>Wait for <code>Control panel:</code> in the terminal or for <code>docker compose up --build --wait</code> to finish successfully. Keep the lab running. Now open <a href={panel}>the local panel</a>. It opens with a guided walkthrough. Choose <strong>All experiments and settings</strong> for manual controls. If you changed the port, use the address from your terminal.</p>
 )}

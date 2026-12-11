@@ -288,18 +288,18 @@ function show(stats) {
     ? Math.round(peakLatency(metric)) + tr(' ms', ' мс') : '—';
   const herd = run?.trigger === 'hot' ? hot.attempts || 0 : '—';
   const tiles = [
-    [herd, tr('Hot-key DB attempts', 'Попытки загрузить горячий ключ')],
-    [Math.max(0, ...Object.values(db).map(d => d.concurrent || 0)), tr('Peak concurrent DB queries', 'Одновременных запросов к БД на пике')],
+    [herd, tr('Hot-key DB attempts', 'Попытки загрузить горячий ключ'), true],
+    [Math.max(0, ...Object.values(db).map(d => d.concurrent || 0)), tr('Peak concurrent DB queries', 'Одновременных запросов к БД на пике'), true],
     [peakLatency('queue'), tr('Peak DB queue', 'Пик очереди БД')],
-    [points.reduce((sum, p) => sum + (p.otherErrors || 0), 0), tr('Errors on other keys', 'Ошибки по другим ключам')],
+    [points.reduce((sum, p) => sum + (p.otherErrors || 0), 0), tr('Errors on other keys', 'Ошибки по другим ключам'), true],
     [latency('p50'), tr('Peak p50 latency', 'Пик задержки p50')],
-    [latency('p99'), tr('Peak p99 latency', 'Пик задержки p99')],
+    [latency('p99'), tr('Peak p99 latency', 'Пик задержки p99'), true],
     [Math.max(0, ...points.map(p => p.attempts)), tr('Peak DB attempts/s', 'Пик попыток к БД/с')],
     [Object.values(users).reduce((n, r) => n + (r.stale || 0), 0), tr('Stale answers', 'Устаревшие ответы')],
     [Math.round(age) + tr(' ms', ' мс'), tr('Max. stale age beyond TTL', 'Макс. возраст после TTL')],
   ];
-  document.querySelector('#tiles').innerHTML = tiles.map(([n,l]) =>
-    '<div class="tile"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>').join('');
+  document.querySelector('#tiles').innerHTML = tiles.map(([n,l,primary]) =>
+    '<div class="tile'+(primary ? '' : ' secondary-metric')+'"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>').join('');
   document.querySelector('#tiles').dataset.guideRun = JSON.stringify([
     run?.name ?? '', signature, error || run?.error ? 'error' : active ? 'active' : run ? 'complete' : 'idle',
   ]);

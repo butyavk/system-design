@@ -1,0 +1,75 @@
+import type recordings from './lab-recordings.json';
+
+// The summary compares two completed recordings. The walkthrough keeps all steps and metrics.
+type Pair = [string, string];
+interface Intro {
+  question: Pair;
+  before: Pair;
+  after: Pair;
+  takeaway: Pair;
+  metrics: number[];
+  alternative?: number;
+}
+
+export const intros: Record<keyof typeof recordings, Intro> = {
+  'cache-stampede': {
+    question: ['How many requests reach the database when a popular key expires?', 'Сколько запросов дойдёт до базы, когда истечёт срок жизни популярной записи?'],
+    before: ['No lock', 'Без защиты'], after: ['Lease', 'Аренда'], metrics: [0, 3, 4],
+    takeaway: ['A shared lease lets one worker refill the cache. Other keys face less competition for the database.', 'Общая аренда разрешает загрузку одному воркеру. Остальным ключам реже приходится ждать свободного подключения к базе.'],
+  },
+  'chat-delivery': {
+    question: ['Will a retry deliver the same message twice?', 'Получит ли собеседник два одинаковых сообщения после повтора?'],
+    before: ['Retry', 'Повтор'], after: ['Unique ID', 'Уникальный ID'], metrics: [0, 1, 2],
+    takeaway: ['The server recognises the message ID and returns the existing row. Two attempts produce one message.', 'Сервер узнаёт ID сообщения и возвращает номер существующей записи. Две попытки дают одно сообщение.'],
+  },
+  'consistent-hashing': {
+    question: ['How many keys move when a fifth node joins?', 'Сколько ключей переедет при добавлении пятого узла?'],
+    before: ['Modulo', 'Остаток'], after: ['Ring', 'Кольцо'], metrics: [0, 1], alternative: 2,
+    takeaway: ['With 128 tokens per node, the ring moves only keys claimed by the new node. Changing the divisor reshuffles most keys.', 'На кольце со 128 токенами на узел переезжают только ключи нового узла. Смена делителя перераспределяет большинство ключей.'],
+  },
+  'dual-write-outbox': {
+    question: ['Can a saved order disappear before shipping?', 'Может ли сохранённый заказ потеряться до отгрузки?'],
+    before: ['Two writes', 'Две записи'], after: ['Outbox + ID', 'Outbox + ID'], metrics: [0, 1, 3], alternative: 2,
+    takeaway: ['Saving the event with the order prevents gaps. Checking its ID protects against a second shipment on redelivery.', 'Событие сохраняется вместе с заказом и не теряется при сбое. Проверка ID защищает от повторной отгрузки.'],
+  },
+  'kafka-partitions': {
+    question: ['How can one busy store slow down a whole partition?', 'Как один популярный магазин задерживает целую партицию?'],
+    before: ['One key', 'Один ключ'], after: ['Four keys', 'Четыре ключа'], metrics: [0, 1, 3],
+    takeaway: ['Splitting one key across four partitions cuts lag, but orders from the store can now arrive out of sequence.', 'Четыре партиции обрабатывают заказы параллельно. Отставание сокращается, но порядок заказов магазина может нарушиться.'],
+  },
+  'news-feed-fan-out': {
+    question: ['Why can a celebrity post delay a friend’s update?', 'Почему пост знаменитости задерживает новость от друга?'],
+    before: ['On write', 'При записи'], after: ['Hybrid', 'Гибрид'], metrics: [0, 1],
+    takeaway: ['Merging celebrity posts when readers open the feed frees workers for ordinary posts. Opening the feed takes longer.', 'Если добавлять посты знаменитостей при чтении, воркеры быстрее разносят обычные посты. Сама лента открывается медленнее.'],
+  },
+  'queues-back-pressure': {
+    question: ['What does accepting every job cost during a burst?', 'Чем обернётся приём всех задач во время всплеска?'],
+    before: ['No limit', 'Без лимита'], after: ['Limited', 'С лимитом'], metrics: [0, 2, 3],
+    takeaway: ['A full bounded queue rejects new work early. Fewer jobs get in, but admitted jobs finish sooner.', 'Заполненная очередь с лимитом сразу отклоняет новые задачи. Принятых задач меньше, зато они завершаются быстрее.'],
+  },
+  'rate-limiter': {
+    question: ['Can 24 requests pass a limit of 12 per second?', 'Могут ли пройти 24 запроса при лимите 12 в секунду?'],
+    before: ['Fixed', 'Фикс. окно'], after: ['Sliding', 'Скользящее'], metrics: [0, 1],
+    takeaway: ['A fixed window resets at the boundary. A sliding window still counts requests from just before it.', 'На границе фиксированного окна счётчик обнуляется. Скользящее окно продолжает учитывать запросы за последнюю секунду.'],
+  },
+  'replication-lag': {
+    question: ['Why does the old profile name return after saving?', 'Почему после сохранения снова видно старое имя?'],
+    before: ['Any replica', 'Любая реплика'], after: ['Write LSN', 'С LSN'], metrics: [0, 2],
+    takeaway: ['The write position tells the client which replicas are behind. Reading from the primary avoids stale results at the cost of extra load.', 'Позиция записи показывает, успела ли реплика применить изменение. Чтение с основного узла даёт свежие данные и повышает нагрузку на него.'],
+  },
+  'retry-storm': {
+    question: ['Why can an outage outlast a five-second stall?', 'Почему сбой продолжается после пятисекундной задержки?'],
+    before: ['Retries', 'Повторы'], after: ['Budget', 'Бюджет'], metrics: [0, 1, 3],
+    takeaway: ['Each retry competes with new requests. A retry budget frees capacity for recovery, though some callers fail sooner.', 'Повторы конкурируют с новыми запросами. Бюджет повторов освобождает ресурсы для восстановления, хотя часть клиентов раньше получает отказ.'],
+  },
+  'seam-lab': {
+    question: ['Can eight purchases spend the same balance?', 'Могут ли восемь покупок потратить одни и те же деньги?'],
+    before: ['Atomic', 'Атомарно'], after: ['Split', 'Раздельно'], metrics: [0, 2],
+    takeaway: ['Separate checks can all see the original balance. Checking and deducting in one operation prevents overspending.', 'При раздельной проверке несколько запросов видят один и тот же остаток. Проверка и списание за одну операцию защищают от перерасхода.'],
+  },
+  'video-premiere-cdn': {
+    question: ['Why does the first frame take so long at a premiere?', 'Почему в начале премьеры приходится ждать первого кадра?'],
+    before: ['Cold cache', 'Холодный кэш'], after: ['Coalesced', 'Объединение'], metrics: [0, 2, 3],
+    takeaway: ['Sharing one in-flight fetch per segment on each edge node keeps simultaneous viewers from flooding the origin.', 'На каждом узле зрители делят одну загрузку сегмента. На исходный сервер приходит меньше одновременных запросов.'],
+  },
+};

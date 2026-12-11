@@ -274,7 +274,8 @@ function show(state) {
   }
   const end = state.history.at(-1);
   const tiles = ['orders','projected','missing','phantom','mismatch','shipments','extra_shipments','duplicates','duplicate_applies','reversed'];
-  $('#tiles').innerHTML = tiles.map(key => '<div class="tile"><div class="n">'+(end?.[key] ?? '—')+
+  const primary = ['missing', 'extra_shipments', 'duplicates', 'duplicate_applies'];
+  $('#tiles').innerHTML = tiles.map(key => '<div class="tile'+(primary.includes(key) ? '' : ' secondary-metric')+'"><div class="n">'+(end?.[key] ?? '—')+
     '</div><div class="l">'+metrics[key][0]+'</div></div>').join('');
   const groups = [
     [tr('Reconciliation', 'Сверка состояний'), ['mismatch','missing','phantom','extra_shipments']],

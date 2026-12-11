@@ -13,11 +13,16 @@ import LabQuick from '~/components/LabQuick.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-Your app sends 20 requests when it opens. At the same time another client fills the backend queue. How many of your requests get through depends on how the gateway keeps its quota and what it does when the counter store stops answering.
-
 <LabQuick slug="rate-limiter" />
 
+Your app sends 20 requests when it opens. At the same time another client fills the backend queue. How many of your requests get through depends on how the gateway keeps its quota and what it does when the counter store stops answering.
+
+<details>
+<summary>Preview the local panel</summary>
+
 ![Fixed-window run. The bot's admissions over the last second reach 24 at the dashed window boundary, twice the quota line of 12, while the backend queue grows and ordinary latency spikes.](../../../assets/labs/rate-limiter-en.png)
+
+</details>
 
 ## Goal
 

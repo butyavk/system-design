@@ -14,6 +14,8 @@ try {
   await page.goto(panel);
   assert.equal(await page.locator('html').getAttribute('lang'), 'en');
   await page.goto(new URL('/?lang=ru', panel).href);
+  const full = page.getByRole('button', { name: 'Все опыты и настройки' });
+  await full.press('Enter');
   await page.locator('[data-preset="duplicate"]').press('Enter');
   await page.waitForFunction(() => document.activeElement.id === 'results');
   const jump = page.getByRole('button', {name: 'К итогу'});
@@ -22,7 +24,7 @@ try {
   const guide = page.getByRole('region', { name: 'Режим объяснения' });
   const toggle = guide.getByRole('button', { name: 'Режим объяснения' });
   const run = guide.getByRole('button', { name: 'Запустить эксперимент' });
-  const metrics = guide.getByRole('button', { name: 'К измерениям' });
+  const metrics = guide.locator('#metrics');
   const saved = guide.locator('#comparison article');
   const lastEvent = page.locator('#timeline button').last();
 
@@ -33,17 +35,20 @@ try {
   await page.waitForFunction(() => document.activeElement?.textContent === 'Сервер записал сообщение, но ответ потерялся');
   assert.match(await page.locator('#event').innerText(), /Журнал пуст/);
   await jump.press('Enter');
+  await guide.locator('#comparison summary').press('Enter');
   assert.match(await saved.first().innerText(), /Дублей у получателя: 1/);
 
   await page.getByRole('link', { name: 'К объяснению' }).press('Enter');
   assert.equal(await guide.locator('#step').evaluate(el => el.getRootNode().activeElement === el), true);
   await guide.getByRole('button', { name: 'Дальше' }).press('Enter');
+  assert(await metrics.isHidden());
   assert.equal(await metrics.getAttribute('aria-disabled'), 'true');
 
   const dedup = '**/api/run?preset=dedup';
   await page.route(dedup, route => route.fulfill({ status: 500 }));
   await run.press('Enter');
   await guide.getByRole('status').filter({ hasText: 'Эксперимент не выполнен' }).waitFor();
+  assert(await metrics.isHidden());
   assert.equal(await metrics.getAttribute('aria-disabled'), 'true');
   assert.equal(await saved.count(), 1);
 
@@ -53,7 +58,7 @@ try {
   await lastEvent.click();
   assert.match(await saved.nth(1).innerText(), /Дублей у получателя: 0/);
 
-  await toggle.press('Enter');
+  await full.press('Enter');
   await toggle.press('Enter');
   assert.match(await guide.locator('#step').innerText(), /^2 \/ 4/);
   assert.equal(await saved.count(), 2);

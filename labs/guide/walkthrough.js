@@ -7,6 +7,19 @@ const section = document.createElement('section');
 section.style.margin = '0 0 12px';
 section.setAttribute('aria-label', heading);
 document.querySelector('main').before(section);
+// Leave the original panel intact. In guided mode keep the results and
+// their ancestors visible, without moving controls or cloning charts.
+const layout = document.createElement('style');
+layout.textContent = `
+  body.guided main:not(.guide-path),
+  body.guided:not(.guide-results) main,
+  body.guided .guide-path > :not(.guide-path, .guide-result, #status, #example, #clients, #plots, #legend),
+  body.guided .tile.secondary-metric,
+  body.guided > nav.tabs { display: none !important; }
+  body.guided main.guide-path { grid-template-columns: minmax(0, 1fr); }
+  body.guided .guide-result h2 { scroll-margin-top: 1rem; }
+`;
+document.head.append(layout);
 const ui = section.attachShadow({mode: 'open'});
 ui.innerHTML = `
   <style>
@@ -15,6 +28,8 @@ ui.innerHTML = `
     .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     button { font: inherit; cursor: pointer; color: inherit; background: var(--sec, transparent);
       border: 1px solid var(--bd, #6b7280); border-radius: 6px; padding: 4px 9px; min-height: 32px; }
+    #run { background: var(--pr, #155b9b); color: var(--bg, #fff); min-height: 42px; }
+    summary { cursor: pointer; padding: 8px 0; }
     button:hover { border-color: var(--pr, currentColor); }
     button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
     button:disabled, button[aria-disabled="true"] { opacity: .55; cursor: default; }
@@ -43,10 +58,10 @@ ui.innerHTML = `
         <button id="next" type="button">${tr('Next', 'Дальше')}</button>
       </div>
       <p id="feedback" role="status"></p>
-      <section id="comparison" aria-labelledby="comparison-title" hidden>
-        <h2 id="comparison-title">${tr('Saved results', 'Сохранённые результаты')}</h2>
+      <details id="comparison" aria-labelledby="comparison-title" hidden>
+        <summary id="comparison-title">${tr('Saved results', 'Сохранённые результаты')}</summary>
         <div class="comparison"></div>
-      </section>
+      </details>
     </div>
   </div>
 `;
@@ -195,12 +210,16 @@ function updateGuide() {
     complete: tr('Experiment complete. Its result is saved below.', 'Эксперимент завершён. Результат сохранён ниже.'),
     error: tr('The experiment could not run. Check the panel and try again.', 'Эксперимент не выполнен. Проверьте панель и попробуйте ещё раз.'),
   };
-  const message = messages[phase] || tr('Run this step to see its measurements.', 'Запустите этот шаг, чтобы увидеть его измерения.');
+  const message = messages[phase] || '';
+  get('back').hidden = index === 0;
+  get('metrics').hidden = !active;
+  get('next').hidden = !saved.has(step.id) && index === scenario.steps.length - 1;
+  document.body.classList.toggle('guide-results', Boolean(active));
   if (feedback.textContent !== message) feedback.textContent = message;
   get('run').setAttribute('aria-disabled', String(phase === 'starting'));
   get('metrics').setAttribute('aria-disabled', String(!active));
-  resultHeader.hidden = walkthrough.hidden || !ready() || target.closest('[hidden]') !== null;
-  if (ready()) resultTitle.textContent = request.step[lang].title;
+  resultHeader.hidden = walkthrough.hidden || !active || target.closest('[hidden]') !== null;
+  if (active) resultTitle.textContent = request.step[lang].title;
 }
 
 function followRun() {
@@ -242,7 +261,7 @@ function followRun() {
   }
 }
 
-function showStep() {
+function showStep(focus = true) {
   const step = currentStep();
   get('step').textContent = `${index + 1} / ${scenario.steps.length} · ${step[lang].title}`;
   get('explanation').textContent = step[lang].text;
@@ -253,12 +272,14 @@ function showStep() {
   get('next').textContent = index === scenario.steps.length - 1 ? tr('Finish', 'Завершить') : tr('Next', 'Дальше');
   stopNarration();
   updateGuide();
-  get('step').focus();
+  if (focus) get('step').focus();
 }
 
 function close() {
   stopNarration();
   walkthrough.hidden = true;
+  document.body.classList.remove('guided', 'guide-results');
+  toggle.textContent = heading;
   if (resultHeader) resultHeader.hidden = true;
   toggle.setAttribute('aria-expanded', 'false');
   toggle.focus();
@@ -278,11 +299,16 @@ function setupMeasurements() {
     get('step').focus();
   };
   resultHeader.append(resultTitle, backToGuide);
+  target.classList.add('guide-result');
+  resultHeader.classList.add('guide-result');
+  for (let node = target.parentElement; node && node !== document.body; node = node.parentElement) {
+    node.classList.add('guide-path');
+  }
   target.before(resultHeader);
   new MutationObserver(followRun).observe(target, {attributes: true, attributeFilter: ['data-guide-run']});
 }
 
-toggle.onclick = async () => {
+async function openGuide(focus) {
   if (!walkthrough.hidden) {
     close();
     return;
@@ -301,15 +327,22 @@ toggle.onclick = async () => {
       setupMeasurements();
     }
     for (const control of controls) control.disabled = false;
-    showStep();
+    toggle.textContent = tr('All experiments and settings', 'Все опыты и настройки');
+    document.body.classList.add('guided');
+    showStep(focus);
   } catch {
+    toggle.textContent = tr('Close walkthrough', 'Закрыть объяснение');
     feedback.textContent = tr('Could not load the walkthrough. Close it and try again.', 'Не удалось загрузить сценарий. Закройте его и попробуйте снова.');
     scenario = undefined;
   } finally {
     toggle.disabled = false;
-    if (!scenario) toggle.focus();
+    if (!scenario && focus) toggle.focus();
   }
-};
+}
+
+toggle.onclick = () => openGuide(true);
+// Direct links to a Seam Lab module should still open that module.
+if (!location.hash) openGuide(false);
 
 get('run').onclick = () => {
   if (request?.phase === 'starting') return;

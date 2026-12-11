@@ -13,11 +13,16 @@ import LabQuick from '~/components/LabQuick.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-You upload an image and the API accepts the thumbnail job. The next person gets the same response, then waits several seconds longer. The renderer is still making thumbnails at full speed. Each new image goes behind a growing line.
-
 <LabQuick slug="queues-back-pressure" />
 
+You upload an image and the API accepts the thumbnail job. The next person gets the same response, then waits several seconds longer. The renderer is still making thumbnails at full speed. Each new image goes behind a growing line.
+
+<details>
+<summary>Preview the local panel</summary>
+
 ![Unbounded queue experiment showing a late thumbnail, rising queue depth and age, and increasing p99 completion latency.](../../../assets/labs/queues-back-pressure-en.png)
+
+</details>
 
 ## Goal
 

@@ -23,28 +23,43 @@ try {
       const slug = file.slice(0, -5);
       await page.goto(new URL(prefix + slug + '/', base).href, {waitUntil: 'domcontentloaded'});
       const lab = page.locator('#quick');
-      await lab.locator('summary').press('Enter');
+      const replay = lab.locator('lab-replay');
+      await replay.locator('.play').waitFor();
+      const position = await replay.locator('.play').boundingBox();
+      assert(position.y + position.height <= page.viewportSize().height, slug);
+      const link = lab.getByRole('link');
+      assert(await link.evaluate(a => document.getElementById(decodeURIComponent(a.hash.slice(1))) !== null));
+      await lab.locator('.mode').press('Enter');
+      assert(await replay.locator('.play').isHidden());
+      const rows = await lab.locator('#summary tbody tr:visible').count();
+      assert(rows >= 2 && rows <= 3);
+      assert(await lab.evaluate(el => el.scrollWidth <= el.clientWidth + 1), slug);
+      await lab.locator('.mode').press('Enter');
       const steps = await lab.locator('.choice option').count();
       assert(steps > 1);
       for (let i = 0; i < steps; i++) {
         assert.equal(await lab.locator('.choice').inputValue(), String(i));
         const audio = lab.locator('audio');
-        await audio.evaluate(async el => { el.muted = true; await el.play(); el.pause(); });
+        await audio.evaluate(el => { el.muted = true; });
+        await replay.locator('.listen').press('Enter');
+        await page.waitForFunction(() => document.querySelector('#narration').currentTime > 0);
+        await replay.locator('.listen').press('Enter');
+        assert(await audio.evaluate(el => el.paused));
         await lab.locator('.play').press('Enter');
-        await lab.locator('table').waitFor();
+        await replay.locator('table').waitFor();
         if (await lab.locator('.end').isVisible()) {
           await lab.locator('.play').press('Enter');
           await lab.locator('input').press('Home');
           await lab.locator('.end').press('Enter');
         }
-        assert.equal(await lab.locator('thead th:visible').count(), i ? 3 : 2);
-        assert(await lab.locator('tbody tr:visible').count() > 1);
+        assert.equal(await replay.locator('thead th:visible').count(), i ? 3 : 2);
+        assert(await replay.locator('tbody tr:visible').count() > 1);
         assert(await lab.evaluate(el => el.scrollWidth <= el.clientWidth + 1), slug);
         await lab.locator('.next').press('Enter');
-        assert(await lab.locator('h3').evaluate(el => el === document.activeElement));
+        assert(await replay.locator('.play').evaluate(el => el === document.activeElement));
       }
       assert.equal(await lab.locator('.choice').inputValue(), '0');
-      console.log(locale, slug, steps, 'passed');
+      console.log(locale, slug, steps, 'passed', Math.round(position.y + position.height));
     }
     await page.close();
   }

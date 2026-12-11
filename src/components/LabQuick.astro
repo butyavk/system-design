@@ -1,4 +1,5 @@
 ---
+import { intros } from '../data/lab-intros';
 import recordings from '../data/lab-recordings.json';
 
 interface Props { slug: keyof typeof recordings; lang?: 'ru' | 'en' }
@@ -27,40 +28,63 @@ const steps = scenarios[`../../labs/guide/scenarios/${slug}.json`].steps.map(ste
     : '';
   return { ...step[lang], audio, events, note, frames: frames.map(row => row.map(format)) };
 });
+const intro = intros[slug];
+const alternative = intro.alternative ?? 1;
+const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#как-запустить' : '#запуск') : '#run-it';
 ---
-<details class="quick not-content" id="quick">
-  <summary>{tr('Try in your browser', 'Попробовать в браузере')} · {tr('no installation', 'без установки')}</summary>
-  <p>{tr('Explore recorded runs. Samples are shown at an accelerated pace. For new measurements with your own settings, run the lab locally below.', 'Здесь показаны записи опытов. Кадры сменяются в ускоренном темпе. Для новых измерений со своими настройками запустите лабу локально по инструкции ниже.')}</p>
+<section class="quick not-content" id="quick" aria-labelledby="lab-question">
+  <p class="eyebrow">{tr('Recorded experiment · no installation', 'Запись опыта · без установки')}</p>
+  <h2 id="lab-question">{tr(...intro.question)}</h2>
+  <div id="summary" hidden>
+    <table>
+      <thead><tr><th>{tr('Measurement', 'Измерение')}</th><th>{tr(...intro.before)}</th><th>{tr(...intro.after)}</th></tr></thead>
+      <tbody>{intro.metrics.map(i => <tr>
+        <th scope="row">{labels[i][ru ? 1 : 0]}</th>
+        <td>{steps[0].frames.at(-1)![i]}</td><td>{steps[alternative].frames.at(-1)![i]}</td>
+      </tr>)}</tbody>
+    </table>
+    <p>{tr(...intro.takeaway)}</p>
+  </div>
   <lab-replay data-steps={JSON.stringify(steps)} data-ru={ru ? 'yes' : 'no'}>
-    <label>{tr('Experiment', 'Опыт')}
-      <select class="choice">{steps.map((step, i) => <option value={i}>{i+1}. {step.title}</option>)}</select>
-    </label>
-    <h3 tabindex="-1"></h3>
+    <div class="actions">
+      <button class="play" type="button" aria-describedby="step-title"></button>
+      <button class="end" type="button">{tr('Jump to result', 'К итогу')}</button>
+      <button class="listen" type="button" aria-expanded="false" aria-controls="narration">{tr('Listen', 'Озвучка')}</button>
+    </div>
+    <audio id="narration" hidden controls preload="none" aria-label={tr('Listen to the explanation', 'Послушать объяснение')}></audio>
+    <div class="paths">
+      <button type="button" class="mode" aria-expanded="false" aria-controls="summary">{tr('Compare now', 'Сразу сравнить')}</button>
+      <a href={local}>{tr('Run locally', 'Запустить локально')}</a>
+    </div>
+    <details class="steps">
+      <summary></summary>
+      <label>{tr('Choose an experiment', 'Выбрать опыт')}
+        <select class="choice">{steps.map((step, i) => <option value={i}>{i+1}. {step.title}</option>)}</select>
+      </label>
+    </details>
+    <h3 id="step-title"></h3>
     <p class="copy"></p>
     {slug === 'consistent-hashing' && <p>{tr('At 40%, 40 requests in 100 target a single key and the remaining 60 are spread evenly across all keys.', 'При 40% из каждых 100 запросов 40 направляются на один ключ, а остальные 60 равномерно распределяются по всем ключам.')}</p>}
-    <audio controls preload="none" aria-label={tr('Listen to the explanation', 'Послушать объяснение')}></audio>
-    <div class="actions">
-      <button class="play" type="button"></button>
-      <button class="end" type="button">{tr('Jump to result', 'К итогу')}</button>
+    <div class="readings" hidden>
+      <div class="progress">
+        <input type="range" min="1" value="1" aria-label={tr('Recorded frame', 'Кадр записи')} />
+        <span></span>
+      </div>
+      <p class="event" hidden></p>
+      <p class="status" role="status"></p>
+      <label class="compare">{tr('Compare with the final result of', 'Сравнить с итогом опыта')}
+        <select>{steps.map((step, i) => <option value={i}>{i+1}. {step.title}</option>)}</select>
+      </label>
+      <table>
+        <thead><tr><th>{tr('Measurement', 'Измерение')}</th><th></th><th></th></tr></thead>
+        <tbody>{labels.map(pair => <tr><th scope="row">{pair[ru ? 1 : 0]}</th><td></td><td></td></tr>)}</tbody>
+      </table>
     </div>
-    <div class="progress">
-      <input type="range" min="1" value="1" aria-label={tr('Recorded frame', 'Кадр записи')} />
-      <span></span>
-    </div>
-    <p class="event" hidden></p>
-    <p class="status" role="status"></p>
-    <label class="compare">{tr('Compare with the final result of', 'Сравнить с итогом опыта')}
-      <select>{steps.map((step, i) => <option value={i}>{i+1}. {step.title}</option>)}</select>
-    </label>
-    <table hidden>
-      <thead><tr><th>{tr('Measurement', 'Измерение')}</th><th></th><th></th></tr></thead>
-      <tbody>{labels.map(pair => <tr><th scope="row">{pair[ru ? 1 : 0]}</th><td></td><td></td></tr>)}</tbody>
-    </table>
     <p class="note" hidden></p>
     <button type="button" class="next"></button>
   </lab-replay>
   <noscript>{tr('Enable JavaScript to replay the experiments.', 'Для просмотра опытов включите JavaScript.')}</noscript>
-</details>
+</section>
 
 <script>
   class LabReplay extends HTMLElement {
@@ -68,6 +92,12 @@ const steps = scenarios[`../../labs/guide/scenarios/${slug}.json`].steps.map(ste
       const steps: { title: string; text: string; audio: string; note: string; events?: string[]; frames: string[][] }[] = JSON.parse(this.dataset.steps!);
       const tr = (en: string, ru: string) => this.dataset.ru === 'yes' ? ru : en;
       const find = <T extends HTMLElement = HTMLElement>(selector: string) => this.querySelector<T>(selector)!;
+      const mode = find<HTMLButtonElement>('.mode');
+      const paths = find('.paths');
+      const menu = find<HTMLDetailsElement>('.steps');
+      const readings = find('.readings');
+      const summary = this.parentElement!.querySelector<HTMLElement>('#summary')!;
+      const listen = find<HTMLButtonElement>('.listen');
       const choice = find<HTMLSelectElement>('.choice');
       const audio = find<HTMLAudioElement>('audio');
       const play = find<HTMLButtonElement>('.play');
@@ -103,17 +133,22 @@ const steps = scenarios[`../../labs/guide/scenarios/${slug}.json`].steps.map(ste
         play.textContent = timer !== undefined ? tr('Pause', 'Пауза')
           : frame < 0 ? (last ? tr('Play run', 'Смотреть опыт') : tr('Show result', 'Показать итог'))
           : done ? tr('Replay', 'Повторить') : tr('Resume', 'Продолжить');
-        end.hidden = last === 0;
+        end.hidden = last === 0 || frame < 0;
         find('.progress').hidden = last === 0 || frame < 0;
         range.max = String(last + 1);
         range.value = String(Math.max(1, frame + 1));
         find('.progress span').textContent = `${frame + 1} / ${last + 1}`;
         find('.compare').hidden = !comparing;
-        table.hidden = frame < 0;
+        // Put the changing measurements next to the controls, including in keyboard order.
+        if (frame >= 0 && readings.hidden) {
+          next.after(paths, menu);
+          title.after(readings);
+          readings.hidden = false;
+        }
         next.hidden = !done;
         next.textContent = index === steps.length - 1 ? tr('Back to first experiment', 'К первому опыту') : tr('Next experiment', 'Следующий опыт');
         if (frame < 0) {
-          status.textContent = tr('Predict the outcome, then check the measurements.', 'Предскажите результат и проверьте себя по измерениям.');
+          status.textContent = '';
           return;
         }
         const result = frames()[frame];
@@ -136,22 +171,28 @@ const steps = scenarios[`../../labs/guide/scenarios/${slug}.json`].steps.map(ste
       function selectStep(i: number) {
         stop();
         audio.pause();
+        audio.hidden = true;
+        listen.setAttribute('aria-expanded', 'false');
+        menu.open = false;
+        title.before(paths, menu);
+        readings.hidden = true;
         index = i;
         frame = -1;
         choice.value = String(i);
-        title.textContent = `${i + 1} / ${steps.length} · ${steps[i].title}`;
+        find('summary').textContent = tr('Step', 'Шаг') + ` ${i + 1} / ${steps.length}`;
+        title.textContent = steps[i].title;
         find('.copy').textContent = steps[i].text;
         audio.src = steps[i].audio;
         for (const option of compare.options) option.disabled = Number(option.value) === i;
         compare.value = String(i > 0 ? i - 1 : 1);
         render();
       }
-      choice.onchange = () => selectStep(Number(choice.value));
+      choice.onchange = () => { selectStep(Number(choice.value)); play.focus(); };
       compare.onchange = render;
       next.onclick = () => {
         selectStep((index + 1) % steps.length);
-        title.focus({preventScroll: true});
-        title.scrollIntoView({block: 'start'});
+        play.focus({preventScroll: true});
+        play.scrollIntoView({block: 'center'});
       };
       play.onclick = () => {
         if (timer !== undefined) stop();
@@ -161,13 +202,33 @@ const steps = scenarios[`../../labs/guide/scenarios/${slug}.json`].steps.map(ste
           if (frame < frames().length - 1) timer = window.setInterval(() => { frame++; render(); }, 900);
         }
         render();
-        if (play.hidden) { status.tabIndex = -1; status.focus(); }
+        if (play.hidden) { status.tabIndex = -1; status.focus({preventScroll: true}); }
+        if (frame === 0) find('.actions').scrollIntoView({block: 'start'});
       };
       range.oninput = () => { stop(); frame = Number(range.value) - 1; render(); };
-      end.onclick = () => { frame = frames().length - 1; render(); };
-      const details = this.closest('details')!;
-      details.ontoggle = () => {
-        if (!details.open) { audio.pause(); stop(); render(); }
+      end.onclick = () => {
+        frame = frames().length - 1;
+        render();
+        table.scrollIntoView({block: 'nearest'});
+      };
+      listen.onclick = () => {
+        audio.hidden = !audio.hidden;
+        listen.setAttribute('aria-expanded', String(!audio.hidden));
+        if (audio.hidden) audio.pause();
+        else audio.play().catch(() => { if (!audio.hidden) audio.focus(); });
+      };
+      mode.onclick = () => {
+        stop();
+        audio.pause();
+        summary.hidden = !summary.hidden;
+        this.toggleAttribute('data-compact', !summary.hidden);
+        mode.setAttribute('aria-expanded', String(!summary.hidden));
+        mode.textContent = !summary.hidden ? tr('Explain step by step', 'Разобрать по шагам') : tr('Compare now', 'Сразу сравнить');
+        render();
+        const destination = summary.hidden ? this : summary;
+        destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+        destination.scrollIntoView({block: 'start'});
       };
       selectStep(0);
     }
@@ -179,11 +240,33 @@ const steps = scenarios[`../../labs/guide/scenarios/${slug}.json`].steps.map(ste
   .quick { border: 1px solid var(--sl-color-accent); border-radius: .75rem; padding: 1rem; }
   .quick [hidden] { display: none; }
   summary { cursor: pointer; color: var(--sl-color-text-accent); font-weight: 650; }
-  lab-replay:not(:defined) { display: none; }
+  lab-replay[data-compact] > :not(.paths), lab-replay:not(:defined) { display: none; }
   lab-replay { display: grid; gap: .8rem; grid-template-columns: minmax(0, 1fr); }
   h3, p { margin: 0; }
   h3 { font-size: 1.15rem; line-height: 1.4; scroll-margin-top: 6rem; }
-  details > p { margin-block: .8rem; }
+  .quick .actions { margin-top: .5rem; scroll-margin-top: 7rem; }
+  .readings { display: grid; gap: .5rem; grid-template-columns: minmax(0, 1fr); }
+  .quick lab-replay:not([data-compact]) .actions + audio[hidden] + .paths { margin-top: -.5rem; }
+  .quick h2 { font-size: 1.25rem; line-height: 1.35; margin: .3rem 0; }
+  .eyebrow { color: var(--sl-color-gray-2); font-size: .85rem; }
+  .paths { display: flex; align-items: center; flex-wrap: wrap; gap: 0 1rem; font-size: .9rem; border-bottom: 1px solid var(--sl-color-gray-5); }
+  .paths .mode { background: none; border: 0; padding: 0; color: var(--sl-color-text-accent); text-decoration: underline; }
+  .paths a { padding-block: .5rem; }
+  #summary, lab-replay { scroll-margin-top: 7rem; }
+  #summary p { margin-top: 1rem; }
+  .steps { margin: 0; }
+  .status:empty { display: none; }
+  .quick button:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  .quick table { table-layout: fixed; }
+  #summary th:first-child { width: 40%; }
+  @media(max-width: 480px) {
+    .quick { padding: .75rem; }
+    lab-replay { gap: .55rem; }
+    .readings { gap: .3rem; }
+    .quick table { font-size: .84rem; }
+    .quick th, .quick td { padding-inline: .15rem; hyphens: auto; }
+    .quick button { font-size: .9rem; }
+  }
   label, p, table { font-size: .94rem; }
   select, audio { display: block; width: 100%; min-width: 0; }
   select, button { padding: .5rem .7rem; border: 1px solid var(--sl-color-gray-3); border-radius: .5rem; background: var(--sl-color-bg); color: var(--sl-color-text); font: inherit; cursor: pointer; min-height: 44px; }
