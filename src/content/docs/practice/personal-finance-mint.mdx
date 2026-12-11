@@ -191,7 +191,7 @@ the daily scheduler, and a provider webhook saying updates are available. A sync
 3. **Pulls changes incrementally** with the stored cursor. Modern aggregator APIs return pages of *added*, *modified* and *removed* transactions plus a next cursor, so we never re-download history.
 4. **Writes the raw page** to object storage. When a parsing bug ships, we can replay from it.
 5. **Normalises and categorises.** It cleans merchant strings and maps them to a `merchant_id`.
-6. **Upserts** on `(account_id, provider_txn_id)`, saves the new cursor **in the same transaction**, and writes a `TransactionChanged` event to an outbox table. A relay later publishes it to the event log.
+6. **Upserts** on `(account_id, provider_txn_id)`, saves the new cursor **in the same transaction**, and writes a `TransactionChanged` event to an outbox table. A relay later publishes it to the event log. The lab walks through what happens if the relay resends an event after a timeout. [Lab: dual write and the transactional outbox](/labs/dual-write-outbox/).
 
 Two details make or break correctness:
 

@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dual write and the transactional outbox</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#17202b;--mu:#5a6573;--bd:#d0d7e0;--pr:#1971c2;--ac:#e3effa;--ok:#2f9e44;--bad:#e03131;--warn:#e8590c;--sec:#eef2f6;--vi:#7048e8;--stall:rgba(232,89,12,.14);--down:rgba(224,49,49,.14)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#171c23;--fg:#e6ebf1;--mu:#94a0ae;--bd:#2c3440;--pr:#4dabf7;--ac:#13263a;--ok:#51cf66;--bad:#ff6b6b;--warn:#ffa94d;--sec:#1d242d;--vi:#9775fa;--stall:rgba(255,169,77,.16);--down:rgba(255,107,107,.16)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--bd);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+h1{font-size:18px;margin:0}
+.top{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.top button{padding:6px 10px}
+@media (max-width:700px){.top{margin-left:0;width:100%}}
+.langs{display:flex;gap:4px}
+.langs a{color:var(--mu);text-decoration:none;font-size:12.5px;padding:2px 6px;border-radius:4px}
+.langs a[aria-current=true]{color:var(--fg);background:var(--sec);font-weight:600}
+main{display:grid;grid-template-columns:380px minmax(0,1fr);gap:16px;padding:16px 20px}
+main>section{min-width:0}
+@media (max-width:1000px){main{grid-template-columns:minmax(0,1fr);padding:16px}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.card h2{font-size:14px;margin:0 0 10px}
+button{font:inherit;font-size:12.5px;border:1px solid var(--bd);background:var(--sec);color:var(--fg);border-radius:6px;padding:4px 9px;cursor:pointer}
+button:hover{border-color:var(--pr)}
+button:disabled{cursor:default;opacity:.6}
+.triggers{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.triggers button{padding:8px 9px;text-align:left}
+ol.exps{margin:0;padding-left:20px}
+ol.exps li{margin:0 0 10px}
+ol.exps .row{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+ol.exps .name{font-weight:600}
+ol.exps .row + .row{margin-top:4px}
+ol.exps .row.cur .name{color:var(--pr)}
+ol.exps button{flex:none}
+.status{font-weight:600;padding:10px 12px;border-radius:8px;background:var(--sec);margin-bottom:12px}
+.status.ok{color:var(--ok)}
+.status.bad{color:var(--bad)}
+.status.warn{color:var(--warn)}
+.big{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:700px){.big{grid-template-columns:1fr 1fr}}
+.tile{background:var(--sec);border-radius:8px;padding:8px 10px}
+.tile .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .l{color:var(--mu);font-size:12px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-bottom:4px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+svg{width:100%;height:auto;display:block}
+svg .grid{stroke:var(--bd);stroke-width:1}
+svg .ax{font-size:10.5px;fill:var(--mu)}
+svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}
+.hint{color:var(--mu);font-size:12.5px;margin:6px 0 0}
+</style>
+<style>
+.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.controls label{display:flex;align-items:center;gap:6px}
+.controls input[type=number],.controls select{max-width:100%;font:inherit;color:var(--fg);background:var(--sec);border:1px solid var(--bd);border-radius:4px;padding:3px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.charts .card{margin:0}
+.controls label{min-width:0;flex-wrap:wrap;align-content:start}
+.controls input[type=number]{width:56px}
+#custom{margin-top:8px}
+.charts .wide{grid-column:1/-1}
+#status{margin:0 0 12px}
+@media(max-width:680px){.charts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i="title"></h1>
+  <nav class="langs" aria-label="Language / Язык"><a href="?lang=en">EN</a><a href="?lang=ru">RU</a></nav>
+  <div class="top"><button id="reset" data-i="reset"></button></div>
+</header>
+<main>
+<section>
+  <div class="card">
+    <h2 data-i="experiments"></h2>
+    <ol class="exps" id="exps"></ol>
+    <p class="hint" data-i="hint"></p>
+  </div>
+  <div class="card">
+    <h2 data-i="switches"></h2>
+    <div class="controls" id="controls"></div>
+    <p class="hint" data-i="custom"></p>
+    <button id="custom" data-i="customRun"></button>
+  </div>
+</section>
+<section>
+  <p class="status" id="status" role="status"></p>
+  <div class="big" id="tiles"></div>
+  <div class="charts" id="charts"></div>
+  <p class="hint" data-i="axis"></p>
+</section>
+</main>
+<script>
+const ru = new URLSearchParams(location.search).get('lang') === 'ru';
+const tr = (en, russian) => ru ? russian : en;
+const $ = selector => document.querySelector(selector);
+document.documentElement.lang = ru ? 'ru' : 'en';
+$('.langs a[href="?lang=' + document.documentElement.lang + '"]').setAttribute('aria-current', 'true');
+
+const words = {
+  title: tr('Dual write and the transactional outbox', 'Двойная запись и transactional outbox'),
+  reset: tr('Stop and reset', 'Остановить и сбросить'),
+  experiments: tr('Experiments', 'Эксперименты'),
+  hint: tr('Run resets the lab and starts traffic. The fault starts at the dashed line.',
+           'Запуск сбрасывает стенд и включает трафик. Пунктир отмечает начало сбоя.'),
+  switches: tr('Switches', 'Настройки'),
+  custom: tr('A frequency of 0 disables a fault. Faults apply after the dashed line.',
+             'Частота 0 отключает сбой. Сбои действуют после пунктирной линии.'),
+  customRun: tr('Run with these settings', 'Запустить с этими настройками'),
+  axis: tr('Seconds relative to the trigger. Samples may briefly disagree while traffic is running.',
+           'Секунды относительно начала сбоя. Пока идёт трафик, снимки двух баз могут расходиться.'),
+};
+document.title = words.title;
+document.querySelectorAll('[data-i]').forEach(e => { e.textContent = words[e.dataset.i]; });
+
+const names = {
+  'db-first': tr('DB first, then publish', 'Сначала БД, потом публикация'),
+  'publish-first': tr('Publish first, then DB', 'Сначала публикация, потом БД'),
+  inside: tr('Publish inside the transaction', 'Публикация внутри транзакции'),
+  outbox: tr('Outbox + relay', 'Outbox и ретранслятор'),
+  dedup: tr('Outbox + idempotent consumer', 'Outbox и идемпотентный потребитель'),
+  parallel: tr('Parallel publishing', 'Параллельная публикация'),
+  partitioned: tr('One lane per partition', 'Один поток на партицию'),
+  version: tr('Parallel + version check', 'Параллельно с проверкой версии'),
+  lag: tr('Pause the relay', 'Пауза ретранслятора'),
+};
+const switches = {
+  mode: tr('Write sequence', 'Порядок записи'),
+  order_crash: tr('Order crash every N', 'Сбой заказов на каждом N-м'),
+  rollback: tr('Rollback every N', 'Откат каждого N-го'),
+  outage: tr('Broker publish outage (s)', 'Брокер не принимает события (с)'),
+  slow: tr('Slow broker', 'Медленный брокер'),
+  ambiguous: tr('Lost publish reply every N', 'Потеря ответа брокера на каждом N-м'),
+  relay_crash: tr('Relay crash every N', 'Сбой ретранслятора на каждом N-м'),
+  consumer_crash: tr('Consumer crash every N', 'Сбой потребителя на каждом N-м'),
+  dedup: tr('Deduplicate by event ID', 'Устранять дубли по ID события'),
+  ordering: tr('Relay lanes', 'Потоки ретранслятора'),
+  version_check: tr('Reject older versions', 'Пропускать старые версии'),
+  relay_pause: tr('Relay pause (s)', 'Пауза ретранслятора (с)'),
+};
+const options = {
+  ...names,
+  outbox: 'Outbox',
+  single: tr('Single lane', 'Один поток'),
+  parallel: tr('Parallel by event ID', 'Параллельно по ID события'),
+  partitioned: tr('Partition by order ID', 'Разбиение по ID заказа'),
+};
+const metrics = {
+  missing: [tr('Missing orders', 'Заказы без проекции'), 'bad'],
+  phantom: [tr('Phantom orders', 'Заказы-призраки'), 'vi'],
+  mismatch: [tr('State mismatches', 'Расхождения'), 'pr'],
+  extra_shipments: [tr('Extra shipments', 'Лишние отправления'), 'warn'],
+  shipments: [tr('Shipments', 'Отправления'), 'ok'],
+  duplicates: [tr('Duplicates delivered', 'Дублей доставлено'), 'warn'],
+  duplicate_applies: [tr('Duplicates applied', 'Дублей применено'), 'bad'],
+  reversed: [tr('Version regressions', 'Откаты к старой версии'), 'vi'],
+  stale: [tr('Older events skipped', 'Старых событий пропущено'), 'ok'],
+  backlog: [tr('Outbox backlog', 'Очередь outbox'), 'pr'],
+  lag50: [tr('Lag p50 (ms)', 'Задержка p50 (мс)'), 'ok'],
+  lag99: [tr('Lag p99 (ms)', 'Задержка p99 (мс)'), 'vi'],
+  tx_ms: [tr('Longest DB transaction (ms)', 'Самая долгая транзакция БД (мс)'), 'warn'],
+  write_wait99: [tr('Writer queue wait p99 (ms)', 'Ожидание записи в очереди p99 (мс)'), 'pr'],
+  orders: [tr('Source orders', 'Заказов в БД'), 'pr'],
+  projected: [tr('Projected orders', 'Заказов в проекции'), 'ok'],
+};
+let busy = false;
+let configurations;
+let seenEpoch;
+let lastState = 'idle';
+let error = '';
+const fields = new Map();
+
+async function api(path, body) {
+  const response = await fetch('/api/' + path, body === undefined ? {} : {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.detail);
+  return data;
+}
+
+function disableControls() {
+  for (const field of fields.values()) field.disabled = busy || lastState === 'running';
+  for (const button of document.querySelectorAll('button')) {
+    button.disabled = busy || (lastState === 'running' && button.id !== 'reset');
+  }
+}
+
+async function action(path, body) {
+  if (busy) return;
+  busy = true;
+  error = '';
+  disableControls();
+  try {
+    await api(path, body);
+    show(await api('state'));
+  } catch (exc) {
+    error = exc.message;
+    $('#status').textContent = error;
+    $('#status').className = 'status bad';
+  } finally {
+    busy = false;
+    disableControls();
+  }
+}
+
+function chart(title, keys, points) {
+  const w = 430, h = 148;
+  const maxValue = Math.max(1, ...points.flatMap(p => keys.map(k => p[k])));
+  const scale = 10 ** Math.floor(Math.log10(maxValue));
+  const max = Math.ceil(maxValue / scale) * scale;
+  const end = Math.max(5, points.at(-1)?.t || 0);
+  const x = t => 48 + (t + 1.25) * (w - 62) / (end + 1.25);
+  const y = n => h - 24 - n * (h - 36) / max;
+  const grid = [0, max / 2, max].map(n =>
+    '<path class="grid" d="M48 '+y(n)+'H'+(w-14)+'"/><text class="ax" x="3" y="'+(y(n)+4)+'">'+n+'</text>').join('');
+  const ticks = [-1, 0, 1, 2, 3, 4, 5].filter(n => n <= end).map(n =>
+    '<text class="ax" text-anchor="middle" x="'+x(n)+'" y="'+(h-5)+'">'+n+'</text>').join('');
+  // Dash repeated paths so overlapping series can both be seen.
+  const data = keys.map((key, i) => {
+    const coordinates = points.map(p => x(p.t) + ',' + y(p[key])).join(' ');
+    return '<polyline stroke="var(--'+metrics[key][1]+')" '+(i ? 'stroke-dasharray="6 4"' : '')+' points="'+coordinates+'"/>';
+  }).join('');
+  const legend = keys.map(key => {
+    const current = points.at(-1)?.[key];
+    const value = current === undefined ? '' : ' <strong>'+current+'</strong>';
+    return '<span><i style="background:var(--'+metrics[key][1]+')"></i>'+metrics[key][0]+value+'</span>';
+  }).join('');
+  return '<div class="card"><h2>'+title+'</h2><div class="legend">'+legend+
+    '</div><svg role="img" aria-label="'+title+'" viewBox="0 0 '+w+' '+h+'">'+grid+ticks+
+    '<path stroke="var(--warn)" stroke-dasharray="4 4" d="M'+x(0)+' 8V'+(h-24)+'"/>'+data+'</svg></div>';
+}
+
+function show(state) {
+  lastState = state.state;
+  if (state.epoch !== seenEpoch || seenEpoch === undefined) {
+    for (const [key, field] of fields) {
+      if (field.type === 'checkbox') field.checked = state.config[key];
+      else field.value = state.config[key];
+    }
+    seenEpoch = state.epoch ?? null;
+  }
+  disableControls();
+  if (error || state.error) {
+    $('#status').textContent = error || state.error;
+    $('#status').className = 'status bad';
+  } else {
+    const t = state.history.at(-1)?.t ?? -1;
+    const descriptions = {
+      idle: tr('Traffic off', 'Трафик выключен'),
+      starting: tr('Starting services', 'Запускаем сервисы'),
+      running: t < 0 ? tr('Baseline traffic', 'Трафик до сбоя') : tr('After trigger', 'После начала сбоя'),
+      done: tr('Finished', 'Завершено'),
+    };
+    const selected = Object.keys(configurations.presets).find(key => {
+      const config = {...configurations.defaults, ...configurations.presets[key]};
+      return Object.keys(config).every(field => state.config[field] === config[field]);
+    });
+    const name = state.epoch ? (names[selected] || tr('Custom run', 'Свой опыт')) : '';
+    $('#status').textContent = [descriptions[state.state], name].filter(Boolean).join(' · ');
+    document.querySelectorAll('[data-preset]').forEach(button => {
+      button.parentElement.classList.toggle('cur', Boolean(state.epoch) && button.dataset.preset === selected);
+    });
+    $('#status').className = 'status '+(state.state === 'done' ? 'ok' : '');
+  }
+  const end = state.history.at(-1);
+  const tiles = ['orders','projected','missing','phantom','mismatch','shipments','extra_shipments','duplicates','duplicate_applies','reversed'];
+  $('#tiles').innerHTML = tiles.map(key => '<div class="tile"><div class="n">'+(end?.[key] ?? '—')+
+    '</div><div class="l">'+metrics[key][0]+'</div></div>').join('');
+  const groups = [
+    [tr('Reconciliation', 'Сверка состояний'), ['mismatch','missing','phantom','extra_shipments']],
+    [tr('Delivery and ordering', 'Доставка и порядок'), ['duplicates','duplicate_applies','reversed','stale']],
+    [tr('Outbox backlog', 'Размер очереди outbox'), ['backlog']],
+    [tr('End-to-end lag', 'Сквозная задержка'), ['lag99','lag50']],
+    [tr('Writer timing', 'Время записи'), ['tx_ms','write_wait99']],
+  ];
+  $('#charts').innerHTML = groups.map(([title, keys]) => chart(title, keys, state.history)).join('');
+}
+
+async function initialize() {
+  configurations = await api('config');
+  let li;
+  for (const preset of Object.keys(configurations.presets)) {
+    if (!['partitioned', 'version'].includes(preset)) {
+      li = document.createElement('li');
+      $('#exps').append(li);
+    }
+    const row = document.createElement('div');
+    row.className = 'row';
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = names[preset];
+    const button = document.createElement('button');
+    button.textContent = tr('Run', 'Запуск');
+    button.setAttribute('aria-label', button.textContent + ' · ' + names[preset]);
+    button.dataset.preset = preset;
+    button.onclick = () => action('run', {preset});
+    row.append(name, button);
+    li.append(row);
+  }
+  for (const [key, value] of Object.entries(configurations.defaults)) {
+    const label = document.createElement('label');
+    label.textContent = switches[key];
+    const field = document.createElement(configurations.choices[key] ? 'select' : 'input');
+    if (configurations.choices[key]) {
+      configurations.choices[key].forEach(option => field.add(new Option(options[option], option)));
+    } else if (typeof value === 'boolean') {
+      field.type = 'checkbox';
+    } else {
+      field.type = 'number';
+      [field.min, field.max] = configurations.ranges[key];
+      field.required = true;
+    }
+    label.append(field);
+    $('#controls').append(label);
+    fields.set(key, field);
+  }
+  $('#reset').onclick = () => action('reset', {});
+  $('#custom').onclick = () => {
+    const overrides = {};
+    for (const [key, field] of fields) {
+      if (!field.reportValidity()) return;
+      overrides[key] = field.type === 'checkbox' ? field.checked :
+        field.type === 'number' ? field.valueAsNumber : field.value;
+    }
+    action('run', {preset: 'dedup', overrides});
+  };
+  async function refresh() {
+    try {
+      if (!busy) show(await api('state'));
+    } catch (exc) {
+      $('#status').textContent = exc.message;
+      $('#status').className = 'status bad';
+    } finally {
+      setTimeout(refresh, 250);
+    }
+  }
+  refresh();
+}
+initialize().catch(exc => { $('#status').textContent = exc.message; });
+</script>
+</body>
+</html>

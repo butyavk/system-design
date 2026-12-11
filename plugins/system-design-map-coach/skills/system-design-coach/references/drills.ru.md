@@ -413,7 +413,7 @@
 
 Пункты: «неизвестно», а не «не прошло»; деньги в резерве; статус по нашему reference id; без слепого повтора
 
-Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Проектируем трекер личных финансов (Mint.com)](https://butyavk.github.io/system-design/ru/practice/personal-finance-mint/) · [Лаба: выносим users и billing из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/)
+Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Проектируем трекер личных финансов (Mint.com)](https://butyavk.github.io/system-design/ru/practice/personal-finance-mint/) · [Лаба: выносим users и billing из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/) · [Лаба: двойная запись и transactional outbox](https://butyavk.github.io/system-design/ru/labs/dual-write-outbox/)
 
 ## Бронирование у партнёра (`booking`)
 

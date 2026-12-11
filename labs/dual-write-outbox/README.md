@@ -1,0 +1,48 @@
+# Dual write and the transactional outbox
+
+**English** · [Русский](README.ru.md)
+
+Write orders to SQLite and publish order events to a broker. Watch a shipping projection
+lose orders, show phantoms, create extra shipments and end up with older versions. Then change
+the publication and consumption policies and measure the difference.
+
+[Walkthrough and measured experiments](https://butyavk.github.io/system-design/labs/dual-write-outbox/)
+
+## Run
+
+```sh
+./run.sh                  # Python 3.11+
+docker compose up --build # or Docker
+```
+
+Open http://localhost:8192. **Run** resets the lab and starts baseline traffic. Faults begin
+1.2 seconds later. **Stop and reset** interrupts a run and discards its data. Ctrl+C stops
+the panel and workers. Set `NO_OPEN=1` to skip opening the browser. Use **EN/RU** on the panel.
+
+| Process | Role |
+|---|---|
+| Panel (TCP 8192) | Traffic, reconciliation and charts |
+| Order service (Unix socket) | Order and outbox transactions in SQLite |
+| Broker (Unix socket) | Durable append-only log and a subscriber offset |
+| Relay (Unix socket) | Polls unsent outbox rows, publishes and marks sent |
+| Shipping consumer (Unix socket) | Updates the projection, creates shipments and acknowledges offsets |
+
+The crashes are simulated at exact cut points. The order writer drops the response and
+abandons publication after committing. The relay abandons the attempt after publication
+and polls the unsent row again. Shipping skips the ack after committing and receives the
+same offset again. The recovery delay is 90 ms. An ambiguous publish commits to the log
+and deliberately delays the first reply beyond the publisher's deadline. A broker outage
+rejects new publications while allowing reads. Each run has its own temporary databases
+and sockets, which are removed after all its workers exit.
+
+## Check
+
+With the panel running:
+
+```sh
+.venv/bin/python check_outbox.py
+docker compose exec lab .venv/bin/python check_outbox.py --preset dedup # in Docker
+```
+
+The script asserts all preset outcomes, invalid switch rejection, rejection of a second
+Run while active, and epoch isolation after reset. Use `--preset` for an individual preset.

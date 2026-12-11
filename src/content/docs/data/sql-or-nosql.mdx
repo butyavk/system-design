@@ -144,7 +144,7 @@ flowchart LR
 Each extra store multiplies costs that never show up in a benchmark:
 
 - **Operations:** backups, restore drills, upgrades, capacity planning, security patches, monitoring and on-call expertise for every engine.
-- **Consistency:** data copied between stores is eventually consistent. You need CDC or an outbox pattern, idempotent consumers and a way to rebuild a derived store from scratch.
+- **Consistency:** data copied between stores is eventually consistent. You need CDC or an outbox pattern, idempotent consumers and a way to rebuild a derived store from scratch. Run the lab to see how a downstream copy diverges and catches up. [Lab: dual write and the transactional outbox](/labs/dual-write-outbox/).
 - **Dual writes:** writing to two stores from application code without a transaction will eventually leave them disagreeing. Write once to the source of truth and derive the rest.
 - **Security and compliance:** more places holding personal data, more access policies, more deletion paths for privacy requests.
 - **Cognitive load:** more query languages and failure modes for the team.

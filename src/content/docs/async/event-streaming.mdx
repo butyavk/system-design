@@ -105,6 +105,8 @@ A service often has to update its database *and* publish an event: "order placed
 
 The **transactional outbox** writes the event to an `outbox` table in the **same local transaction** as the business change. A separate relay publishes outbox rows to the broker. The relay can poll the table, or it can use **change data capture (CDC)**, which tails the database's replication log (PostgreSQL logical replication, MySQL binlog). Debezium is the common open-source CDC tool. It runs as a Kafka Connect source connector, as the standalone Debezium Server (targets include Kinesis, Pub/Sub and Pulsar), or embedded in a Java application. Its outbox event router routes each outbox row to a topic by aggregate type, using the aggregate ID as the key.
 
+The hands-on lab tests the gap between a database commit and broker confirmation. [Lab: dual write and the transactional outbox](/labs/dual-write-outbox/).
+
 ```mermaid
 flowchart TB
   api["Order service"] -->|"BEGIN; INSERT order;<br/>INSERT outbox; COMMIT"| db[("PostgreSQL")]

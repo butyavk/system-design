@@ -185,6 +185,7 @@ export const skillNodes: SkillNode[] = [
   n('labs/seam-lab/', ['architecture/monolith-and-microservices/', 'reliability/resilience-patterns/'], { en: 'Seam lab', ru: 'Лаба швов' }),
   n('labs/retry-storm/', ['reliability/resilience-patterns/', 'reliability/rate-limiting/'], { en: 'Retry storm lab', ru: 'Лаба: шторм повторов' }),
   n('labs/cache-stampede/', ['caching/cache-strategies/', 'practice/search-query-cache/'], { en: 'Cache stampede lab', ru: 'Лаба: лавина запросов к БД' }),
+  n('labs/dual-write-outbox/', ['async/event-streaming/', 'async/queues-and-back-pressure/'], { en: 'Dual write and outbox lab', ru: 'Лаба: двойная запись и outbox' }),
   // Practice: OOD
   n('ood/hash-map/', [], { en: 'Hash map', ru: 'Хеш-таблица' }),
   n('ood/lru-cache/', [], { en: 'LRU cache', ru: 'LRU-кэш' }),

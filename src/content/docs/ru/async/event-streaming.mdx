@@ -105,6 +105,8 @@ Kafka Streams включает это через `processing.guarantee=exactly_o
 
 **Transactional outbox** записывает событие в таблицу `outbox` **в той же локальной транзакции**, что и бизнес-изменение. Отдельный ретранслятор публикует строки outbox в брокер. Он может опрашивать таблицу или использовать **захват изменений данных** (change data capture, CDC), читая журнал репликации базы (логическая репликация PostgreSQL, binlog MySQL). Популярный open-source инструмент CDC — Debezium. Он работает как source-коннектор Kafka Connect, как отдельный Debezium Server (среди целей — Kinesis, Pub/Sub и Pulsar) или встраивается в Java-приложение. Его outbox event router направляет каждую строку outbox в топик по типу агрегата и использует ID агрегата как ключ.
 
+В этой лабораторной работе можно воспроизвести сбой между коммитом в базе и подтверждением брокера. [Лаба: двойная запись и transactional outbox](/ru/labs/dual-write-outbox/).
+
 ```mermaid
 flowchart TB
   api["Сервис заказов"] -->|"BEGIN; INSERT order;<br/>INSERT outbox; COMMIT"| db[("PostgreSQL")]

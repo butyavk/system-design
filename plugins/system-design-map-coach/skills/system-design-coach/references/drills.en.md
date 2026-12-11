@@ -413,7 +413,7 @@ Reference: A timeout from the provider means unknown, not failed. I keep the mon
 
 Points: unknown, not failed; money stays reserved; status by our reference id; no blind retry
 
-Read more: [Resilience patterns](https://butyavk.github.io/system-design/reliability/resilience-patterns/) · [Design a personal finance tracker (Mint.com)](https://butyavk.github.io/system-design/practice/personal-finance-mint/) · [Lab: moving users and billing out of a monolith](https://butyavk.github.io/system-design/labs/seam-lab/)
+Read more: [Resilience patterns](https://butyavk.github.io/system-design/reliability/resilience-patterns/) · [Design a personal finance tracker (Mint.com)](https://butyavk.github.io/system-design/practice/personal-finance-mint/) · [Lab: moving users and billing out of a monolith](https://butyavk.github.io/system-design/labs/seam-lab/) · [Lab: dual write and the transactional outbox](https://butyavk.github.io/system-design/labs/dual-write-outbox/)
 
 ## Booking through a partner (`booking`)
 

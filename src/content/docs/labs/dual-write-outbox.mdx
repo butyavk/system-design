@@ -1,0 +1,176 @@
+---
+title: 'Lab: dual write and the transactional outbox'
+description: 'Break a dual write, add a transactional outbox, then measure duplicate deliveries, ordering and replication lag.'
+sidebar:
+  order: 4
+  label: 'Dual write and outbox'
+  badge:
+    text: New
+    variant: tip
+---
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+An order service records orders in SQLite. A shipping service builds its own copy from events. Fail the publisher between steps and look at what shipping would actually see.
+
+![The completed DB-first experiment. The source contains 44 orders and shipping sees 37. The panel shows 37 shipments, zero extra shipments and seven orders still missing after delivery ends.](../../../assets/labs/dual-write-outbox-en.png)
+
+## Goal
+
+- Find the failure window in each ordering of a database write and an event publish.
+- Use a local transaction to make an order and its outbox event durable together.
+- Measure what the relay and consumer still have to handle: retries, ordering and lag.
+
+## Run it
+
+The code lives in [the lab folder](https://github.com/butyavk/system-design/tree/main/labs/dual-write-outbox).
+
+<Tabs>
+<TabItem label="Python 3.11+">
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/dual-write-outbox
+./run.sh
+```
+The launcher installs FastAPI and Uvicorn in a virtual environment and opens the panel at `http://localhost:8192`. Set `NO_OPEN=1` to skip opening the browser. Stop the lab with Ctrl+C.
+</TabItem>
+<TabItem label="Docker">
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/dual-write-outbox
+docker compose up --build
+```
+Open `http://localhost:8192`. Stop Compose with Ctrl+C.
+</TabItem>
+</Tabs>
+
+| Process | Listens on | Role |
+|---|---|---|
+| Panel | Port 8192 | Generates traffic and reconciles source and projection |
+| Order service | Unix socket | Writes orders and, in outbox mode, the event in the same SQLite transaction |
+| Broker | Unix socket | Appends to a SQLite log and persists the shipping consumer's acknowledged offset |
+| Relay | Unix socket | Polls unsent outbox rows, publishes them and records success |
+| Shipping consumer | Unix socket | Updates its SQLite projection, creates shipments and acknowledges the offset |
+
+**Run** starts a fresh set of processes and databases, sends baseline traffic and turns on the selected faults 1.2 seconds later. Use **EN/RU** to switch languages. For a variation, edit the settings and press **Run with these settings**. With the panel running, `./.venv/bin/python check_outbox.py` checks every preset.
+
+## How a dual write fails
+
+A dual write saves the order in SQLite and sends an event to the broker in a separate step. A failure between those steps can leave the two stores out of sync.
+
+- **Database first.** SQLite saves order #10. The writer stops before publishing, so the broker has no event and shipping never sees #10.
+- **Broker first.** The broker receives the event for order #10 and shipping creates a shipment. SQLite rolls back, so the orders database has no #10.
+- **Publish inside the transaction.** SQLite starts writing order #10. The broker accepts the event while the transaction is open. If SQLite rolls back afterward, shipping sees #10 even though the orders database has no such order.
+
+With a transactional outbox, SQLite saves the order and an event together. The relay reads saved events and picks up where it left off after a failure. If the broker accepts the event for order #11 but the reply is lost, the relay may append another record with the same event ID. The broker can also deliver the same record again if shipping saves its work and fails before acknowledging its position in the log.
+
+## Read the charts
+
+- **Reconciliation** compares snapshots of the two databases. If order #10 exists only in the source, it counts as missing. If it exists only in shipping's copy, it counts as a phantom. Both count as state mismatches. An order that says “placed” in shipping and “ready” in the source also counts, as does an order with different versions. Check the totals after delivery finishes.
+- **Shipments** counts the shipping records created. If shipping applies the order-placed event for order #11 twice, it creates two shipments. One counts as an **extra shipment**. The status and version of #11 can still match in both databases.
+- **Delivery and ordering** counts how often an event ID came back, how many of those repeats shipping applied, how often a version moved backward, and how many older events the version check skipped.
+- **Outbox backlog** counts saved events that the relay has yet to mark as sent.
+- **Writer timing** shows the longest database transaction so far, including any one still open, and the p99 wait in the order service's writer queue. The wait starts when the handler receives the request and ends when it gets its turn to write. The p99 uses requests after the dashed line that have already left the queue.
+- **Lag p50/p99** measures from request creation to the first time shipping applies the event. Events that are still waiting or never get applied contribute no sample. Check the backlog and reconciliation while the relay is paused.
+- The dashed vertical line marks when faults start. Before it, eight new orders establish a baseline. Most presets then attempt 36 more creates at roughly eight per second. The slow transaction uses 24. Ordering sends 12 pairs of versions for 12 new orders.
+
+## Experiments
+
+### 1. Commit, then publish
+
+**Do.** Run **DB first, then publish**. Every fifth order attempt after the marker can fail just after commit, selected by event ID.
+
+**Predict.** When traffic stops, will shipping catch up on its own?
+
+**Watch.** In our run missing orders went from 0 to 7. The source had 44 orders and shipping had 37, even after the broker had delivered its entire log.
+
+**Explain.** On failure the request ends before publishing. With no durable instruction to retry, those orders are invisible to shipping.
+
+### 2. Publish, then write the order
+
+**Do.** Run **Publish first, then DB**. The writer rolls back selected transactions after publication.
+
+**Predict.** Which store will have more orders at the end?
+
+**Watch.** Phantoms went from 0 to 7 in our run. Shipping had 44 orders while the source had 37.
+
+**Explain.** A local rollback cannot retract a confirmed append to an independent log.
+
+### 3. Publish from inside the open transaction
+
+**Do.** Run **Publish inside the transaction**. The broker waits about 230 ms per fault-period publish, and selected local writes still roll back.
+
+**Predict.** What happens to the SQLite writer lock while publication waits? Can shipping still see a phantom?
+
+**Watch.** In our run the p99 wait in the writer queue reached 2.60 seconds and the longest transaction took 248 ms. Five phantom orders remained after delivery finished. In the publish-first preset with no broker delay, p99 queue wait was under 1 ms and the longest transaction took 4 ms.
+
+**Explain.** The broker can save the event before SQLite commits or rolls back. Requests arrive about every 120 ms. Each open transaction spends about 230 ms waiting for the broker, so requests arrive faster than the writer can finish them and the queue grows.
+
+### 4. Publish from the outbox
+
+**Do.** Run **Outbox + relay**. This preset combines rollbacks, a one-second publish outage, delayed publish replies after acceptance, and relay and consumer failures. Deduplication is off.
+
+**Predict.** Which failures disappear, and which become repeats?
+
+**Watch.** In our run seven writes rolled back, both stores ended at 37 orders, and there were zero missing or phantom orders. Shipping created 49 shipments for 37 orders, leaving 12 extra shipments. It applied four repeats from each failure: a lost broker reply, a relay crash before marking the event sent, and a shipping crash before acknowledgement.
+
+**Explain.** A rolled-back write leaves no event to publish. A committed event survives the outage in the outbox. Both the relay and the consumer can repeat work after their respective durable operations.
+
+### 5. Make the consumer idempotent
+
+**Do.** Run **Outbox + idempotent consumer** with the same failures.
+
+**Predict.** Will the number of deliveries change, or only their effect?
+
+**Watch.** Shipping received 12 repeats again and skipped all 12. Both stores still ended at 37 orders. Shipments dropped from 49 to 37, with zero extras.
+
+**Explain.** Shipping records the ID in `processed_events`, updates the projection, and creates a shipment for a placed order in one SQLite transaction. On repeat delivery it finds the ID and acknowledges without doing that work again. A rollback undoes all three writes.
+
+### 6. Preserve order or reject old versions
+
+**Do.** Run **Parallel publishing**, **One lane per partition**, then **Parallel + version check**. The first version is deliberately delayed in every pair. Each event carries a full snapshot of that version.
+
+**Predict.** Can version 1 overwrite version 2 even if the event IDs are all unique?
+
+**Watch.** In our run parallel publishing ended with 12 regressions and 12 stale projections. Partitioning by order ID reduced both to zero. The version check also reduced both to zero and skipped 12 older events that still arrived.
+
+**Explain.** Two workers split by event ID can publish versions of one order in the wrong sequence. A single FIFO worker for each order-ID partition keeps them in order. The version check accepts the newer snapshot and skips the older event. In this run it also skipped creating 12 shipments, because only the older events said that the orders had just been placed. Check that the work tied to earlier events can be skipped before using this rule.
+
+### 7. Measure how long shipping waits
+
+**Do.** Run **Pause the relay**. The order service continues writing while the relay pauses for three seconds.
+
+**Predict.** What happens to the backlog while writes continue? When will the lag chart register the delay?
+
+**Watch.** In our run the backlog went from 0 to a sampled peak of 25 and back to 0. Baseline p50/p99 were about 26/40 ms, and the final cumulative values were 348/3,012 ms. All 44 source orders eventually appeared in shipping.
+
+**Explain.** The lag samples for waiting events arrive only when the consumer applies them. The backlog shows the delay building earlier. High percentiles retain the catch-up samples after the queue clears.
+
+## What to take away
+
+- Keep the change and the intent to publish in one durable local transaction.
+- Use a stable event ID across retries and make the consumer's dedup record atomic with its local effect.
+- Choose an ordering rule per key. Deduplication by event ID cannot distinguish a new event from an older version of the same order.
+- Track the backlog and reconcile the projection as well as monitoring delivery latency.
+
+## How this maps to the designs
+
+In [event streaming](/async/event-streaming/), the broker offset is the consumer's position in the log, and a CDC connector can replace this lab's polling relay. In [queues and back pressure](/async/queues-and-back-pressure/), a stalled publisher transfers pressure to a growing outbox. When [splitting a monolith](/architecture/monolith-and-microservices/) or [adding a second store](/data/sql-or-nosql/), identify which write is authoritative and how downstream copies will catch up.
+
+## Check yourself
+
+- The broker accepted the event, but the relay timed out. What should stay stable on retry?
+- Why does an idempotent consumer still need an ordering policy?
+- The p99 looks flat while the relay is paused and the backlog is rising. What is missing from the percentile?
+
+## Limits of the lab
+
+The three crash switches simulate specific cut points. The order handler abandons the request and drops its response after commit. The relay discards its attempt after a successful publish and polls the still-unsent row again. Shipping commits its projection transaction, omits the acknowledgement and reads the same offset again. Each waits 90 ms to model recovery. The fault injector remembers which failures have fired, so retries can succeed. Reset stops and replaces all four service processes and their databases.
+
+SQLite transactions are real. This single-host broker has one log and one subscriber. The relay partitions its work, while the broker still appends to a single log. The publish outage rejects appends while the subscriber can still read. The lab writes shipment records to SQLite. Calling an external shipping API would require its own protection against retries. The lab also omits replication, consumer group rebalances and retention.
+
+## Further reading
+
+- Martin Kleppmann covers dual writes and log-based alternatives in chapter 11 of the first edition. [*Designing Data-Intensive Applications*](https://dataintensive.net/)
+- Chris Richardson, [Transactional outbox](https://microservices.io/patterns/data/transactional-outbox.html), describes the local transaction, relay and duplicate publication window.
+- Debezium, [Outbox Event Router](https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html), documents routing outbox changes from CDC and using the aggregate ID as the message key.
+- Pat Helland, [*Life beyond Distributed Transactions*](https://www.cidrdb.org/cidr2007/papers/cidr07p15.pdf), discusses remembering processed messages so retries are harmless.

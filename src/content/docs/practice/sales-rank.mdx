@@ -264,7 +264,7 @@ Benchmark, find the bottleneck, fix it, repeat. In order of appearance:
 2. **The ranking database.** With caching it mostly serves misses and the publishing job. Add read replicas for failover and misses; the writes are hourly bulk loads, not a stream of small updates.
 3. **Raw data growth (2.3 TB over 3 years).** Keep only recent hourly aggregates in the SQL database; raw events stay in object storage as compressed columnar files (Parquet), queried by a warehouse (BigQuery, Redshift, Snowflake) for analysis and backfills.
 4. **Job runtime.** Incremental hourly aggregation removes the 358 GB/day rescan. If the job is still slow, the skew is usually a few giant categories: pre-aggregate per `(category, product)` before grouping by category (a *combiner*), and compute heaps per partition, then merge.
-5. **Write path.** 1,900 events/s at peak is small for a log; the risk is coupling. Checkout writes an event (outbox table or change data capture) and never calls the ranking service synchronously.
+5. **Write path.** 1,900 events/s at peak is small for a log; the risk is coupling. Checkout writes an event (outbox table or change data capture) and never calls the ranking service synchronously. The lab shows how a downstream projection handles retries and delayed events. [Lab: dual write and the transactional outbox](/labs/dual-write-outbox/).
 
 ```mermaid
 flowchart TB

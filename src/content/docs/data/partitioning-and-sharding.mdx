@@ -38,7 +38,7 @@ flowchart LR
 In 2026 this is usually a side effect of **service ownership**: each service owns its schema, and nobody else connects to it. The costs are the same as in 2010:
 
 - **No joins across databases.** "Orders with the buyer's name" becomes two queries joined in code, or a denormalised copy of the name.
-- **No transactions across databases.** Use sagas, or the outbox pattern with idempotent consumers.
+- **No transactions across databases.** Use sagas, or the outbox pattern with idempotent consumers. The lab compares partitioning a relay by key with checking versions at the consumer. [Lab: dual write and the transactional outbox](/labs/dual-write-outbox/).
 - It stops helping when **one domain** outgrows a server. Then that domain needs sharding.
 
 ## Sharding strategies

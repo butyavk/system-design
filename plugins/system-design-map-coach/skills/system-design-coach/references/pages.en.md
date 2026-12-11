@@ -95,6 +95,7 @@ Every page with its address. Link to these when you explain or assign reading.
 - [Lab: moving users and billing out of a monolith](https://butyavk.github.io/system-design/labs/seam-lab/)
 - [Lab: a retry storm](https://butyavk.github.io/system-design/labs/retry-storm/)
 - [Lab: a cache stampede](https://butyavk.github.io/system-design/labs/cache-stampede/)
+- [Lab: dual write and the transactional outbox](https://butyavk.github.io/system-design/labs/dual-write-outbox/)
 
 ## ood
 

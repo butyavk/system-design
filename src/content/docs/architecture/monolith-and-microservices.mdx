@@ -107,7 +107,7 @@ flowchart TB
 
 1. Put a routing layer, such as a reverse proxy or [API gateway](/traffic/reverse-proxy-and-api-gateway/), in front of the legacy system.
 2. Pick one capability with a clear seam. Build it anew and route its traffic there, gradually, with a percentage rollout or shadow traffic to compare results.
-3. Keep data consistent during the transition with change data capture, dual writes through an outbox, or a temporary sync job.
+3. Keep data consistent during the transition with change data capture, dual writes through an outbox, or a temporary sync job. The lab compares ways to keep a service's database and its event stream in sync. [Lab: dual write and the transactional outbox](/labs/dual-write-outbox/).
 4. Delete the legacy code path once traffic is fully moved. Repeat.
 
 The same pattern works for extracting a module from a modular monolith, or for moving between platforms.
