@@ -177,6 +177,8 @@ When demand exceeds capacity, serving everyone slowly means serving no one usefu
 - **Client-side throttling.** Google's adaptive throttling has each client compare requests sent with requests accepted, and once requests reach 2× accepts, the client drops some locally, so rejected traffic never reaches the network.
 - **Prefer LIFO or deadlines in queues.** Under overload, the oldest requests in a FIFO queue have usually timed out already.
 
+In the [queues lab](/labs/queues-back-pressure/), a delivery cap frees a blocked FIFO group and an idempotent handler prevents a second write after lease expiry.
+
 ## Graceful degradation and fallbacks
 
 Decide in advance what the product does without each dependency:

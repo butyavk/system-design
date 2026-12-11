@@ -1,0 +1,151 @@
+---
+title: 'Lab: Queues, back pressure and dead letters'
+description: 'Overload a thumbnail queue, isolate a poison job, and watch a worker lease expire.'
+sidebar:
+  order: 6
+  label: 'Queues and back pressure'
+  badge:
+    text: New
+    variant: tip
+---
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+You upload an image and the API accepts the thumbnail job. The next person gets the same response, then waits several seconds longer. The renderer is still making thumbnails at full speed. Each new image goes behind a growing line.
+
+![Unbounded queue experiment showing a late thumbnail, rising queue depth and age, and increasing p99 completion latency.](../../../assets/labs/queues-back-pressure-en.png)
+
+## Goal
+
+- Measure the wait behind an accepted background job and what a queue limit costs.
+- Free a FIFO group blocked by a poison job, then replay the job after a fix.
+- Measure how lease expiry trades duplicate work for faster recovery after a crash.
+
+## Run it
+
+The code is in [the lab folder](https://github.com/butyavk/system-design/tree/main/labs/queues-back-pressure).
+
+<Tabs>
+<TabItem label="Python 3.11+">
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/queues-back-pressure
+./run.sh
+```
+The launcher installs FastAPI and Uvicorn in a virtual environment and opens `http://localhost:8194`. Use `NO_OPEN=1` to skip opening the browser. Ctrl+C stops the lab.
+</TabItem>
+<TabItem label="Docker">
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/queues-back-pressure
+docker compose up --build
+```
+Open `http://localhost:8194`. Ctrl+C stops Compose.
+</TabItem>
+</Tabs>
+
+| Process | Listens on | Role |
+|---|---|---|
+| Panel | Port 8194 | Sends traffic, applies switches and records results |
+| Job API | Unix socket | Returns an acceptance code (202) or a full-queue rejection (429) |
+| Broker | Unix socket | Owns the queue, leases, delivery counts, acknowledgements and DLQ |
+| Worker pool | One process per worker | Leases jobs, calls the renderer and reports results to the broker |
+| Renderer | Unix socket | Makes thumbnails in three concurrent slots and records writes |
+
+**Run** replaces the old processes, applies the preset and sends traffic at the dashed line. Use **EN/RU** to switch languages and **Run with these settings** to vary a preset. With the panel running, run `./.venv/bin/python check_queues.py` to verify all seven experiments.
+
+## How a queue turns overload into waiting
+
+The API submits a thumbnail job and returns 202 when the broker admits it. A worker leases the message, temporarily hiding it from other workers. On success it sends an acknowledgement (ACK) with its delivery number. If the lease expires, another worker can get the same message, and an ACK from the old delivery cannot clear the new lease. Both workers could still write a thumbnail.
+
+The renderer has three slots and normally takes 120 ms per call, for a theoretical capacity of 25 jobs/s. An excess call takes 220 ms to return an error and keeps a worker occupied. A hard queue limit counts waiting and leased jobs. With a deadline, the broker discards a job that has waited past its deadline before it grants a lease. A job already in progress can still finish.
+
+In first-in, first-out (FIFO) mode, a job at the head of a group holds up later jobs in that group while it is leased or waiting for a retry. Other groups can make progress. A dead-letter queue (DLQ) keeps jobs that have exhausted their delivery budget or that the policy sends there immediately.
+
+## Read the charts
+
+- **Waiting jobs** counts jobs without a live lease, including delayed retries. **Oldest waiting job** measures time since admission for the oldest of those jobs.
+- **End-to-end latency** shows cumulative p50 and p99 from admission to a successful ACK. Rejections, expirations and dead letters have separate counts.
+- **Throughput** counts successful ACKs in the last second, against the renderer's theoretical limit. **Downstream errors**, **rejections**, **expirations**, **redeliveries** and **duplicate writes** are cumulative.
+- **DLQ** is its current size. The panel raises an alert when it is nonempty. **Fix and redrive DLQ** models a fix and moves dead letters back into the main queue. The message above the charts tracks one actual job.
+
+All measurements below are from one local run. Time is real elapsed time on this machine. To reason about a slower production pipeline, you can read one lab second as one production minute and scale rates from jobs/s to jobs/min. That is a change of units for the exercise.
+
+## Experiments
+
+### 1. Accept everything
+
+- **Do.** Run **Unbounded backlog**. The API submits 42 jobs/s for five seconds and then lets the queue drain.
+- **Predict.** At what rate will the waiting line grow if the renderer can finish at most 25 jobs/s?
+- **Watch.** In our run, all 210 jobs were accepted. Peak depth reached 87 and the oldest waiting job was 3.51 s old. p50 was 1.87 s and p99 was 3.63 s. Job #209 took 3.68 s.
+- **Explain.** Jobs arrive faster than they finish by about 17 a second (42 in, about 25 out), so the line grows by about 17 jobs for every second of traffic. Little's law, `L = λW`, ties three numbers together: the jobs in the system (L) equal the completion rate (λ) times the average time a job spends there (W). Over the whole run, from empty to empty, the panel measured 19.8 jobs/s and 1.89 s per job: 19.8 × 1.89 ≈ 37 jobs, close to the measured average of 37.8 jobs waiting or in progress. The law is more useful read the other way round: a line of L jobs drained at λ jobs/s means a new job waits about L/λ. 87 waiting jobs at 25 jobs/s is about 3.5 s, the age of the oldest job at the peak.
+
+### 2. Put a limit on admission and waiting
+
+- **Do.** Run **Bounded queue**, then **With a deadline**. Both cap outstanding jobs at 10. The second gives queued jobs 250 ms to start.
+- **Predict.** How many callers will see an immediate refusal? Which accepted jobs will never reach the renderer?
+- **Watch.** In our run, the queue limit cut p99 from 3.63 s to 0.47 s. There were 82 immediate refusals and 128 completions. With the deadline, p99 fell to 0.37 s, with 67 refusals, 14 expirations and 129 completions.
+- **Explain.** A 429 sends back pressure to the producer immediately. A skipped job frees space for another one sooner. Clients need to distinguish refusal from expiry after acceptance, and any retry belongs under a caller deadline.
+
+### 3. Add workers to a narrow renderer
+
+- **Do.** Run **Three workers**, then **Nine workers**. This time the API offers 48 jobs/s.
+- **Predict.** Which number will rise first, completed thumbnails per second or renderer errors?
+- **Watch.** In our run, three and nine workers finished 121 and 124 jobs respectively by the first sample at five seconds, roughly 24–25 jobs/s in both runs. Nine workers raised renderer errors from 0 to 131 and redeliveries from 0 to 129. p99 was 2.48 s and 2.72 s, respectively.
+- **Explain.** More workers create more simultaneous calls. Once all three slots are full, additional calls fail and redeliveries compete with fresh jobs for those same slots.
+
+### 4. Leave a poison job at the head of a FIFO group
+
+- **Do.** Run **Poison job in a FIFO group**. Job #1 always fails. Jobs #2–9 are in its group, and jobs #10–17 are in a separate group.
+- **Predict.** Can job #2 finish? What about job #10?
+- **Watch.** In our run, eight jobs finished, all from group B. Job #2 never received a lease. Job #1 was delivered 18 times and its 17 failed renders occupied a slot for 2.04 s during the three-second observation window.
+- **Explain.** Every attempt takes a slot even though the input will fail again. The broker keeps redelivering job #1 because nothing limits its deliveries. Its group waits behind it (head-of-line blocking).
+
+### 5. Stop after three deliveries and redrive after a fix
+
+- **Do.** Run **Three deliveries, then DLQ**, then click **Fix and redrive DLQ**.
+- **Predict.** When will job #2 be eligible? Where will job #1 wait for repair?
+- **Watch.** In our run, job #1 reached the DLQ in 0.48 s and its three failed renders used 360 ms of slot time. The alert showed one dead letter, job #2 finished in 0.60 s and all 16 healthy jobs completed. After the fix and redrive, job #1 finished in 0.13 s from requeue, and DLQ size fell from one to zero.
+- **Explain.** A delivery cap gets job #1 out of the way. Someone still has to diagnose the failure, repair it, and decide whether redrive is safe. Replaying it after later jobs also changes the original order.
+
+### 6. Classify failures before retrying
+
+- **Do.** Compare **Retry every failure** with **Classify and back off**. Job #1 has a permanent error. Job #2's dependency recovers about 880 ms after admission.
+- **Predict.** Which job should go straight to the DLQ? Does spacing retries change when the transient job completes?
+- **Watch.** In our run, the permanent job went from eight failed calls to one and reached the DLQ in 0.13 s instead of 1.37 s. The transient job took 4 deliveries instead of 6, but finished in 1.63 s instead of 1.02 s.
+- **Explain.** The classified policy dead-letters job #1 on the first failure and backs off for 160, 320 and up to 640 ms after transient failures. The blind policy waits 50 ms after any failure. Backoff saves attempts but can postpone the next successful call. A mistaken permanent classification would discard work that could have recovered.
+
+### 7. Let a lease expire, then crash a worker
+
+- **Do.** Run **Short lease, slow handler**, then **Idempotent writes**. The first render takes 600 ms, longer than the 380 ms lease. Next compare **Crash, 650 ms lease** and **Crash, 2.2 s lease**. A worker exits during the renderer call, before it acknowledges the job.
+- **Predict.** How many writes will the slow job make? When can a surviving worker recover the crashed delivery?
+- **Watch.** In our run, both slow-render presets delivered the same job twice. The basic renderer wrote twice, and the idempotent renderer wrote once. After the crash the job was leased again 0.66 s after its first lease in the shorter run and 2.21 s after in the longer one. The caller got the result in 0.79 s and 2.33 s, respectively.
+- **Explain.** A short lease can let two workers process the same job simultaneously. An idempotency key makes the second write a no-op, though the duplicate still uses a renderer slot. A long lease delays recovery after a real crash. In this crash the renderer can finish the first write after the worker exits, so the lack of an ACK leaves the outcome uncertain.
+
+## What to take away
+
+- Measure queue age and completion latency alongside acceptance and throughput.
+- Size admission limits for how long callers can wait. Track immediate refusals and accepted work that expires separately.
+- Set worker concurrency against downstream capacity. Use a finite retry budget and quarantine unrecoverable jobs.
+- Alert on the DLQ and redrive after repair. Give each job a stable identifier and make the downstream effect idempotent.
+
+## How this maps to the designs
+
+Use [Message queues and back pressure](/async/queues-and-back-pressure/) to choose how to bound backlog and preserve order. Use [Rate limiting](/reliability/rate-limiting/) to decide where producers see a refusal, and [Resilience patterns](/reliability/resilience-patterns/) for retry budgets and fault isolation. If an API must commit an upload record and publish its thumbnail job reliably, see the [transactional outbox lab](/labs/dual-write-outbox/).
+
+## Check yourself
+
+1. Your API returned 202 but the oldest job is now three minutes old. What would you measure before adding workers?
+2. You need per-image ordering. What happens to that ordering when you replay a dead letter?
+3. A worker dies just after the renderer saves a thumbnail. What needs to be atomic for replay to leave exactly one visible write?
+
+## Limits of the lab
+
+The panel stops issuing new leases at the end of each observation window. The broker and renderer keep state in memory. Reset removes their state; a real broker needs durability and a real handler needs idempotency that survives restarts. The job API speaks HTTP on a local Unix socket. Producers keep submitting at a fixed rate even after 429, so you can compare the policies under the same offered load. The retry policy omits jitter, and the redrive button models a code or input fix with a switch. Live leases aren't renewed. A one-worker crash setup has no remaining consumer.
+
+## Further reading
+
+- [Google SRE book, Handling Overload](https://sre.google/sre-book/handling-overload/) covers client-side throttling and overload signals.
+- [Marc Brooker, Avoiding insurmountable queue backlogs](https://aws.amazon.com/builders-library/avoiding-insurmountable-queue-backlogs/) discusses preventing and recovering from backlogs.
+- [Amazon SQS visibility timeout](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-visibility-timeout.html) explains how messages become visible again. [Amazon SQS dead-letter queues](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-dead-letter-queues.html) covers receive counts and DLQ policy.
+- [RabbitMQ quorum queues](https://www.rabbitmq.com/docs/quorum-queues) documents delivery limits for repeatedly returned messages.
+- [Fred Hébert, Queues Don't Fix Overload](https://ferd.ca/queues-don-t-fix-overload.html) explains how queuing can compound sustained overload.

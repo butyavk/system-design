@@ -280,7 +280,7 @@ export const designs: Design[] = [
         points: [l('order per chat', 'порядок внутри чата'), l('the service assigns the number', 'номер выдаёт сервис'), l('apps sort by it', 'приложения сортируют по нему'), l('no global order', 'без глобального порядка')],
       },
     ],
-    links: ['ood/online-chat/', 'communication/api-styles/'],
+    links: ['ood/online-chat/', 'communication/api-styles/', 'labs/queues-back-pressure/'],
   },
   {
     id: 'feed',
@@ -371,7 +371,7 @@ export const designs: Design[] = [
         points: [l('a read model', 'витрина'), l('only post ids', 'только id постов'), l('the truth is posts and follows', 'правда — посты и подписки'), l('can be rebuilt', 'можно пересобрать')],
       },
     ],
-    links: ['practice/twitter-timeline/', 'async/event-streaming/'],
+    links: ['practice/twitter-timeline/', 'async/event-streaming/', 'labs/queues-back-pressure/'],
   },
   {
     id: 'ride',
@@ -553,7 +553,7 @@ export const designs: Design[] = [
         points: [l('adaptive bitrate', 'адаптивный битрейт'), l('segments of a few seconds', 'фрагменты по несколько секунд'), l('fast start, no stalls', 'быстрый старт, без остановок'), l('price: storage', 'цена: хранение')],
       },
     ],
-    links: ['traffic/cdn/', 'data/object-storage/'],
+    links: ['traffic/cdn/', 'data/object-storage/', 'labs/queues-back-pressure/'],
   },
   {
     id: 'payout',
@@ -640,7 +640,7 @@ export const designs: Design[] = [
         points: [l('unknown, not failed', '«неизвестно», а не «не прошло»'), l('money stays reserved', 'деньги в резерве'), l('status by our reference id', 'статус по нашему reference id'), l('no blind retry', 'без слепого повтора')],
       },
     ],
-    links: ['reliability/resilience-patterns/', 'practice/personal-finance-mint/', 'labs/seam-lab/', 'labs/dual-write-outbox/'],
+    links: ['reliability/resilience-patterns/', 'practice/personal-finance-mint/', 'labs/seam-lab/', 'labs/dual-write-outbox/', 'labs/queues-back-pressure/'],
   },
   {
     id: 'booking',
@@ -761,6 +761,6 @@ export const designs: Design[] = [
         points: [l('daily, by reference id', 'ежедневно по reference id'), l('both ways', 'в обе стороны'), l('webhooks deduplicated by event id', 'вебхуки с дедупом по id события'), l('an alert to the owner', 'алерт владельцу')],
       },
     ],
-    links: ['reliability/resilience-patterns/', 'caching/cache-strategies/', 'reliability/rate-limiting/', 'labs/seam-lab/', 'labs/retry-storm/', 'labs/cache-stampede/'],
+    links: ['reliability/resilience-patterns/', 'caching/cache-strategies/', 'reliability/rate-limiting/', 'labs/seam-lab/', 'labs/retry-storm/', 'labs/cache-stampede/', 'labs/queues-back-pressure/'],
   },
 ];

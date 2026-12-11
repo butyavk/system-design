@@ -161,7 +161,7 @@
 
 Пункты: порядок внутри чата; номер выдаёт сервис; приложения сортируют по нему; без глобального порядка
 
-Подробнее: [Проектируем онлайн-чат](https://butyavk.github.io/system-design/ru/ood/online-chat/) · [Стили API помимо REST](https://butyavk.github.io/system-design/ru/communication/api-styles/)
+Подробнее: [Проектируем онлайн-чат](https://butyavk.github.io/system-design/ru/ood/online-chat/) · [Стили API помимо REST](https://butyavk.github.io/system-design/ru/communication/api-styles/) · [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
 
 ## Лента новостей (`feed`)
 
@@ -225,7 +225,7 @@
 
 Пункты: витрина; только id постов; правда — посты и подписки; можно пересобрать
 
-Подробнее: [Проектируем ленту и поиск Twitter](https://butyavk.github.io/system-design/ru/practice/twitter-timeline/) · [Потоковая передача событий и журналы](https://butyavk.github.io/system-design/ru/async/event-streaming/)
+Подробнее: [Проектируем ленту и поиск Twitter](https://butyavk.github.io/system-design/ru/practice/twitter-timeline/) · [Потоковая передача событий и журналы](https://butyavk.github.io/system-design/ru/async/event-streaming/) · [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
 
 ## Такси (`ride`)
 
@@ -353,7 +353,7 @@
 
 Пункты: адаптивный битрейт; фрагменты по несколько секунд; быстрый старт, без остановок; цена: хранение
 
-Подробнее: [Сети доставки контента (CDN)](https://butyavk.github.io/system-design/ru/traffic/cdn/) · [Объектное хранилище](https://butyavk.github.io/system-design/ru/data/object-storage/)
+Подробнее: [Сети доставки контента (CDN)](https://butyavk.github.io/system-design/ru/traffic/cdn/) · [Объектное хранилище](https://butyavk.github.io/system-design/ru/data/object-storage/) · [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
 
 ## Вывод денег (`payout`)
 
@@ -413,7 +413,7 @@
 
 Пункты: «неизвестно», а не «не прошло»; деньги в резерве; статус по нашему reference id; без слепого повтора
 
-Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Проектируем трекер личных финансов (Mint.com)](https://butyavk.github.io/system-design/ru/practice/personal-finance-mint/) · [Лаба: выносим users и billing из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/) · [Лаба: двойная запись и transactional outbox](https://butyavk.github.io/system-design/ru/labs/dual-write-outbox/)
+Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Проектируем трекер личных финансов (Mint.com)](https://butyavk.github.io/system-design/ru/practice/personal-finance-mint/) · [Лаба: выносим users и billing из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/) · [Лаба: двойная запись и transactional outbox](https://butyavk.github.io/system-design/ru/labs/dual-write-outbox/) · [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
 
 ## Бронирование у партнёра (`booking`)
 
@@ -498,4 +498,4 @@
 
 Пункты: ежедневно по reference id; в обе стороны; вебхуки с дедупом по id события; алерт владельцу
 
-Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Стратегии кэширования](https://butyavk.github.io/system-design/ru/caching/cache-strategies/) · [Ограничение частоты запросов](https://butyavk.github.io/system-design/ru/reliability/rate-limiting/) · [Лаба: выносим users и billing из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/) · [Лаба: шторм повторов](https://butyavk.github.io/system-design/ru/labs/retry-storm/) · [Лаба: лавина запросов к БД](https://butyavk.github.io/system-design/ru/labs/cache-stampede/)
+Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Стратегии кэширования](https://butyavk.github.io/system-design/ru/caching/cache-strategies/) · [Ограничение частоты запросов](https://butyavk.github.io/system-design/ru/reliability/rate-limiting/) · [Лаба: выносим users и billing из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/) · [Лаба: шторм повторов](https://butyavk.github.io/system-design/ru/labs/retry-storm/) · [Лаба: лавина запросов к БД](https://butyavk.github.io/system-design/ru/labs/cache-stampede/) · [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)

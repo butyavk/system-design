@@ -183,6 +183,8 @@ Operational questions to settle:
 - **Make the body useful.** Say which limit was hit and link to documentation. Never reveal limits that help an attacker tune a brute-force attack.
 - **Shadow mode first.** Log what *would* be rejected before enforcing a new limit. A wrong limit on a payment endpoint is an outage.
 
+The [queues lab](/labs/queues-back-pressure/) compares a growing backlog with HTTP 429 at admission and shows how expiring jobs affects completed work.
+
 ## Client-side behaviour
 
 Good clients make rate limiting cheap for everyone:

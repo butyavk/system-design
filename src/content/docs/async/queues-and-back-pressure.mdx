@@ -157,6 +157,8 @@ A queue only buffers. If producers outpace consumers for long enough, an unbound
 
 Clients must retry politely. Use **exponential backoff with full jitter**: `sleep = random(0, min(cap, base × 2^attempt))`. Cap the number of attempts. Without jitter, every client that failed together retries together and hits the recovering service at the same moment. More in [resilience patterns](/reliability/resilience-patterns/).
 
+Try the [queues lab](/labs/queues-back-pressure/) to measure backlog age, HTTP 429, and what happens when a poison job reaches a dead-letter queue.
+
 ## Sizing consumers with Little's law
 
 Little's law, `L = λ × W`, links jobs in flight (`L`), arrival rate (`λ`) and time per job (`W`). See [latency vs throughput](/fundamentals/latency-vs-throughput/).

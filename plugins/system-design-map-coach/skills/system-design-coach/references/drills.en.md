@@ -161,7 +161,7 @@ Reference: Order is per chat: the service gives each message the next number in 
 
 Points: order per chat; the service assigns the number; apps sort by it; no global order
 
-Read more: [Design an online chat](https://butyavk.github.io/system-design/ood/online-chat/) · [API styles beyond REST](https://butyavk.github.io/system-design/communication/api-styles/)
+Read more: [Design an online chat](https://butyavk.github.io/system-design/ood/online-chat/) · [API styles beyond REST](https://butyavk.github.io/system-design/communication/api-styles/) · [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
 
 ## News feed (`feed`)
 
@@ -225,7 +225,7 @@ Reference: It is a read model, not the truth: lists of post ids built from posts
 
 Points: a read model; only post ids; the truth is posts and follows; can be rebuilt
 
-Read more: [Design the Twitter timeline and search](https://butyavk.github.io/system-design/practice/twitter-timeline/) · [Event streaming and logs](https://butyavk.github.io/system-design/async/event-streaming/)
+Read more: [Design the Twitter timeline and search](https://butyavk.github.io/system-design/practice/twitter-timeline/) · [Event streaming and logs](https://butyavk.github.io/system-design/async/event-streaming/) · [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
 
 ## Ride-hailing (`ride`)
 
@@ -353,7 +353,7 @@ Reference: Adaptive bitrate: the player picks the quality of each few-second seg
 
 Points: adaptive bitrate; segments of a few seconds; fast start, no stalls; price: storage
 
-Read more: [Content delivery networks (CDN)](https://butyavk.github.io/system-design/traffic/cdn/) · [Object storage](https://butyavk.github.io/system-design/data/object-storage/)
+Read more: [Content delivery networks (CDN)](https://butyavk.github.io/system-design/traffic/cdn/) · [Object storage](https://butyavk.github.io/system-design/data/object-storage/) · [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
 
 ## Payouts (`payout`)
 
@@ -413,7 +413,7 @@ Reference: A timeout from the provider means unknown, not failed. I keep the mon
 
 Points: unknown, not failed; money stays reserved; status by our reference id; no blind retry
 
-Read more: [Resilience patterns](https://butyavk.github.io/system-design/reliability/resilience-patterns/) · [Design a personal finance tracker (Mint.com)](https://butyavk.github.io/system-design/practice/personal-finance-mint/) · [Lab: moving users and billing out of a monolith](https://butyavk.github.io/system-design/labs/seam-lab/) · [Lab: dual write and the transactional outbox](https://butyavk.github.io/system-design/labs/dual-write-outbox/)
+Read more: [Resilience patterns](https://butyavk.github.io/system-design/reliability/resilience-patterns/) · [Design a personal finance tracker (Mint.com)](https://butyavk.github.io/system-design/practice/personal-finance-mint/) · [Lab: moving users and billing out of a monolith](https://butyavk.github.io/system-design/labs/seam-lab/) · [Lab: dual write and the transactional outbox](https://butyavk.github.io/system-design/labs/dual-write-outbox/) · [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
 
 ## Booking through a partner (`booking`)
 
@@ -498,4 +498,4 @@ Reference: Every day I match our bookings and ledger with the provider's report 
 
 Points: daily, by reference id; both ways; webhooks deduplicated by event id; an alert to the owner
 
-Read more: [Resilience patterns](https://butyavk.github.io/system-design/reliability/resilience-patterns/) · [Cache strategies](https://butyavk.github.io/system-design/caching/cache-strategies/) · [Rate limiting](https://butyavk.github.io/system-design/reliability/rate-limiting/) · [Lab: moving users and billing out of a monolith](https://butyavk.github.io/system-design/labs/seam-lab/) · [Lab: a retry storm](https://butyavk.github.io/system-design/labs/retry-storm/) · [Lab: a cache stampede](https://butyavk.github.io/system-design/labs/cache-stampede/)
+Read more: [Resilience patterns](https://butyavk.github.io/system-design/reliability/resilience-patterns/) · [Cache strategies](https://butyavk.github.io/system-design/caching/cache-strategies/) · [Rate limiting](https://butyavk.github.io/system-design/reliability/rate-limiting/) · [Lab: moving users and billing out of a monolith](https://butyavk.github.io/system-design/labs/seam-lab/) · [Lab: a retry storm](https://butyavk.github.io/system-design/labs/retry-storm/) · [Lab: a cache stampede](https://butyavk.github.io/system-design/labs/cache-stampede/) · [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
