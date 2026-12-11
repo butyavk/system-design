@@ -101,6 +101,7 @@ Every page with its address. Link to these when you explain or assign reading.
 - [Lab: A news feed, fan-out and the celebrity problem](https://butyavk.github.io/system-design/labs/news-feed-fan-out/)
 - [Lab: Rate limiting, windows, buckets and a shared counter](https://butyavk.github.io/system-design/labs/rate-limiter/)
 - [Lab: A video premiere, CDN edges, an origin shield and DNS failover](https://butyavk.github.io/system-design/labs/video-premiere-cdn/)
+- [Lab: Event streaming, partitions, consumer groups and rebalancing](https://butyavk.github.io/system-design/labs/kafka-partitions/)
 
 ## ood
 

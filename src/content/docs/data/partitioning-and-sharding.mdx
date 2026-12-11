@@ -222,6 +222,8 @@ These systems still need a good key design. A monotonic primary key creates a ho
 - Common mistakes: sharding by timestamp; forgetting global secondary indexes; promising cross-shard ACID without mentioning 2PC's cost.
 </Aside>
 
+In the [event streaming lab](/labs/kafka-partitions/), a hot key overloads one log partition. Salting spreads the work and changes which ordering the consumer can rely on.
+
 ## Further reading
 
 - [Consistent Hashing and Random Trees](https://www.cs.princeton.edu/courses/archive/fall09/cos518/papers/chash.pdf) — Karger et al. (1997). The original consistent hashing paper.

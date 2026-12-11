@@ -238,6 +238,7 @@ export const designs: Design[] = [
       },
       {
         id: 'chat-dup',
+        reading: 'labs/kafka-partitions/',
         title: l('On a bad network the app sends the same message twice.', 'На плохой сети приложение отправляет одно сообщение дважды.'),
         slot: 'svc',
         guard: l('client message id', 'id сообщения от клиента'),
@@ -373,7 +374,7 @@ export const designs: Design[] = [
         points: [l('a read model', 'витрина'), l('only post ids', 'только id постов'), l('the truth is posts and follows', 'правда — посты и подписки'), l('can be rebuilt', 'можно пересобрать')],
       },
     ],
-    links: ['practice/twitter-timeline/', 'async/event-streaming/', 'labs/queues-back-pressure/', 'labs/news-feed-fan-out/'],
+    links: ['practice/twitter-timeline/', 'async/event-streaming/', 'labs/kafka-partitions/', 'labs/queues-back-pressure/', 'labs/news-feed-fan-out/'],
   },
   {
     id: 'ride',

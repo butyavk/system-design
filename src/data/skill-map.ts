@@ -191,6 +191,7 @@ export const skillNodes: SkillNode[] = [
   n('labs/news-feed-fan-out/', ['practice/twitter-timeline/', 'caching/cache-strategies/', 'async/queues-and-back-pressure/'], { en: 'News feed fan-out lab', ru: 'Лаба: рассылка в новостной ленте' }),
   n('labs/rate-limiter/', ['reliability/rate-limiting/', 'reliability/resilience-patterns/'], { en: 'Rate limiting lab', ru: 'Лаба: ограничение частоты запросов' }),
   n('labs/video-premiere-cdn/', ['traffic/cdn/', 'traffic/dns/', 'data/object-storage/'], { en: 'Video premiere lab', ru: 'Лаба: видеопремьера' }),
+  n('labs/kafka-partitions/', ['async/event-streaming/', 'data/partitioning-and-sharding/', 'labs/dual-write-outbox/'], { en: 'Event streaming lab', ru: 'Лаба: потоки событий' }),
   // Practice: OOD
   n('ood/hash-map/', [], { en: 'Hash map', ru: 'Хеш-таблица' }),
   n('ood/lru-cache/', [], { en: 'LRU cache', ru: 'LRU-кэш' }),

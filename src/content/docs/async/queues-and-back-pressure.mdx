@@ -203,6 +203,8 @@ Debugging also gets harder, because a failure surfaces minutes later in another 
 - Common mistakes: claiming "exactly-once" from a broker, unbounded queues, retries without jitter, and assuming FIFO order survives parallel consumers.
 </Aside>
 
+For a partitioned log, the [event streaming lab](/labs/kafka-partitions/) shows how to distinguish a hot partition from a group that keeps rebalancing.
+
 ## Further reading
 
 - [Applying back pressure when overloaded](https://mechanical-sympathy.blogspot.com/2012/05/apply-back-pressure-when-overloaded.html): Martin Thompson on bounded queues and rejecting excess load.

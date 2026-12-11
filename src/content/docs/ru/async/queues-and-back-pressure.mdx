@@ -203,6 +203,8 @@ print(db.execute("SELECT cents FROM balances").fetchone()[0])  # 500, а не 15
 - Типичные ошибки: обещать exactly-once от брокера, неограниченные очереди, повторы без разброса и вера в то, что FIFO-порядок переживёт параллельных потребителей.
 </Aside>
 
+Если события лежат в журнале с партициями, [лаборатория про потоки событий](/labs/kafka-partitions/) поможет отличить горячую партицию от группы, которая постоянно перераспределяет нагрузку.
+
 ## Что почитать
 
 - [Applying back pressure when overloaded](https://mechanical-sympathy.blogspot.com/2012/05/apply-back-pressure-when-overloaded.html): Мартин Томпсон об ограниченных очередях и отказе от лишней нагрузки.

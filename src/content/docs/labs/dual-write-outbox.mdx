@@ -168,6 +168,8 @@ The three crash switches simulate specific cut points. The order handler abandon
 
 SQLite transactions are real. This single-host broker has one log and one subscriber. The relay partitions its work, while the broker still appends to a single log. The publish outage rejects appends while the subscriber can still read. The lab writes shipment records to SQLite. Calling an external shipping API would require its own protection against retries. The lab also omits replication, consumer group rebalances and retention.
 
+The [event streaming lab](/labs/kafka-partitions/) shows what happens when the consumer itself crashes before committing its offset, and what deduplication at the sink buys you.
+
 ## Further reading
 
 - Martin Kleppmann covers dual writes and log-based alternatives in chapter 11 of the first edition. [*Designing Data-Intensive Applications*](https://dataintensive.net/)

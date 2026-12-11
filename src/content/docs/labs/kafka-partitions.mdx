@@ -1,0 +1,154 @@
+---
+title: 'Lab: Event streaming, partitions, consumer groups and rebalancing'
+description: 'Trace delayed order notifications to hot partitions, watch a group rebalance and measure what an offset commit can lose or replay.'
+sidebar:
+  order: 10
+  label: 'Event streaming'
+  badge:
+    text: New
+    variant: tip
+---
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+Store #3 starts sending three quarters of all orders. The customers at that store can wait more than eight seconds for an order to reach the store view, even though three consumers have spare capacity. Can the group help without changing the key?
+
+![Hot-key run. After the dashed trigger, P4 pulls away from the other partitions and reaches 123 orders of committed lag. The oldest unprocessed order reaches 8.2 seconds.](../../../assets/labs/kafka-partitions-en.png)
+
+## Goal
+
+- Find a hot partition using lag, event age and consumer assignments.
+- Compare the cost of changing the key, adding partitions and changing how a group hands off work.
+- Count missed orders and extra notifications after a crash, then distinguish a slow consumer from a dead one.
+
+## Run it
+
+<Tabs>
+<TabItem label="Python 3.11+">
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/kafka-partitions
+./run.sh
+```
+The launcher opens `http://localhost:8198`. Set `NO_OPEN=1` to skip opening a browser. Press Ctrl+C to stop.
+</TabItem>
+<TabItem label="Docker">
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/kafka-partitions
+docker compose up --build
+```
+Open `http://localhost:8198`. Press Ctrl+C to stop and use `docker compose down --rmi local` to remove the container and image.
+</TabItem>
+</Tabs>
+
+| Process | Connection | Role |
+|---|---|---|
+| Panel and producer | HTTP on port 8198 | Generates orders, advances the model clock and samples charts |
+| Broker and coordinator | Unix socket | Appends events to partition logs, holds committed offsets and assigns partitions |
+| Consumers | One Unix socket per process | Fetch and process a batch from one partition at a time |
+| Sink | Unix socket | Builds a per-store view, counts notifications and optionally suppresses repeats by event ID |
+
+**Run** clears the previous run, loads a preset and starts traffic. **Run with these settings** repeats the experiment with your edits. **EN/RU** switches the panel language. With the panel running, use `python3 check_stream.py` under Python 3.11 or later to check all presets without waiting for the wall-clock pace.
+
+## How a group processes the log
+
+An order has an event ID, a store ID and a sequence number local to the store. The producer hashes the store ID to choose a partition. With salting, it adds a rotating suffix for the hot store and chooses suffixes that land in different partitions. Within a group, each partition has at most one owner. An owner can hold several partitions and cycles through them when fetching batches.
+
+A committed offset points to the next record the group should fetch if ownership changes. Committing before applying an order can skip it on recovery. Applying before committing can replay it. The sink counts distinct orders in the view, plus notifications that were sent more than once. Its ordering counter counts each distinct event whose store sequence is lower than the highest one already observed.
+
+A run advances in 50 ms ticks. Production stops at 16 s and the model ends at 20 s. Dark dashed lines mark the scenario trigger and, for the membership experiment, the leave. The light dashed line marks the end of production. Consumers have staggered poll phases and small, reproducible variations in processing time. If the host falls behind, model time waits for the processes and the panel reports the maximum wall-clock lag.
+
+## Read the charts
+
+- **Committed lag** is log end minus committed offset for each partition. It includes applied records awaiting a commit and excludes records that were skipped by an early commit. **Oldest unprocessed order** tracks the age of the earliest order that can still reach the view.
+- **Traffic** counts arrivals and processing attempts over the latest model second. Replays count as attempts. The assignment table shows current ownership and the share of elapsed model ticks spent holding a batch.
+- **Rebalances** counts group membership changes that are handled together. **Partition pause** sums time across partitions. Four partitions paused for 0.7 s contribute 2.8 s.
+- **Notification errors** separates orders permanently skipped from extra notifications. The last chart tracks out-of-order arrivals for Store #3, with counts by store below the charts.
+
+## Experiments
+
+### 1. One hot key
+
+- **Do.** Run **One hot store**. The producer sends 24 orders/s and routes about 75% to Store #3 after 6 s.
+- **Predict.** Which consumer can help with that store's partition?
+- **Watch.** In our run, P4 peaked at 123 orders of committed lag and the oldest order reached 8.2 s. The other partitions each peaked at three orders. C4 was busy 92% of run time, versus 38% for each of the other three.
+- **Explain.** The group cannot split ownership of P4. At the end, 103 of the hot store's 180 orders had reached the view.
+
+### 2. More consumers than partitions
+
+- **Do.** Run the three **Group capacity** presets in order. All use an even input of 52 orders/s.
+- **Predict.** Which run has eight consumers doing useful work?
+- **Watch.** In our run, 4 partitions with either 4 or 8 consumers processed 32.6 orders/s during 6–16 s, and the oldest order reached 7.6 s. Four of the eight consumers had no assignment. With eight partitions and eight consumers, processing reached 52.1 orders/s in that window and peak age fell to 0.4 s.
+- **Explain.** More partitions give the group more units of parallel work. This run doubles the partition count and raises the total from 60 to 352 offset commits as consumers finish smaller batches. A live service also needs a plan for routing keys across the old and new partitions.
+
+### 3. Salt the hot key
+
+- **Do.** Compare **One hot store** with **Spread Store #3 across 4 partitions**.
+- **Predict.** Will sequence 9 always arrive before sequence 10?
+- **Watch.** In our run, peak lag across individual partitions dropped from 123 to four, and peak age from 8.2 s to 0.4 s. All 180 hot orders reached the view, and 59 arrived after a newer order from that store, up from zero.
+- **Explain.** Each suffix can advance independently. Keep the original store ID and sequence if the sink needs to re-sequence, with a buffer and a policy for missing sequences. A sink that only aggregates independent orders can tolerate the reordered arrivals.
+
+### 4. Join and leave
+
+- **Do.** Run **Eager** and **Cooperative**. A fourth member joins at 6 s and leaves at 11 s.
+- **Predict.** Which partitions lose time while P2 changes owners?
+- **Watch.** In our run, eager paused all four partitions for 1.4 s each across two handoffs. Cooperative paused only P2 for 1.4 s. Peak lag on P3 and P4 dropped from nine and ten to three each. P2 still peaked at 25.
+- **Explain.** Cooperative handoff preserves assignments that need no move. A moved partition still requires revocation before reassignment. The smoother flow here also meant more small batches, with 155 commits instead of 116.
+
+### 5. Crash halfway through a batch
+
+- **Do.** Run all three **Crash mid-batch** presets. A burst of 40 orders fills batches before a consumer stops mid-batch. The coordinator notices the missing heartbeat after 1 s and moves its partition.
+- **Predict.** Where will the replacement resume in each preset?
+- **Watch.** In our run, the 328 orders yielded the following results. The backlog drained in every case.
+
+| Offset and sink | Orders in view | Lost orders | Extra notifications | Replayed orders |
+|---|---:|---:|---:|---:|
+| Commit before | 320 | 8 | 0 | 0 |
+| Commit after | 328 | 0 | 3 | 3 |
+| Commit after + dedupe | 328 | 0 | 0 | 3 |
+
+- **Explain.** Commit-before gives at-most-once processing across this failure. Commit-after gives at-least-once processing after recovery, at the cost of replay and a peak age of 4.5 s versus 3 s for commit-before. Deduplication preserves the three replays but suppresses their extra effects, using 328 stored IDs. In a production sink, record the ID atomically with the effect or pass an idempotency key to the notification system.
+
+### 6. A consumer takes too long to poll again
+
+- **Do.** Run **Poll timeout**, **Smaller batches** and **Longer poll interval**. At 6 s a 72-order burst arrives and work per order increases from 50–100 ms to 150–200 ms.
+- **Predict.** Can one worker process a whole 12-order batch within a 1.3 s poll interval?
+- **Watch.** In our run, the timeout produced 30 rebalances and 85 repeated attempts at orders already seen by the sink. Both fixes stopped the churn.
+
+| Variant | Rebalances | Replayed | Peak oldest age | Committed lag at end, summed | Commits |
+|---|---:|---:|---:|---:|---:|
+| 12 orders, 1.3 s | 30 | 85 | 13.95 s | 222 | 90 |
+| 4 orders, 1.3 s | 0 | 0 | 4.6 s | 4 | 145 |
+| 12 orders, 3.8 s | 0 | 0 | 4.2 s | 0 | 111 |
+
+- **Explain.** A live but blocked consumer can keep heartbeating until its poll deadline. The new owner fetches from the last commit and can hit the same timeout. Smaller batches commit more often and left two distinct orders still waiting at 20 s. A longer interval lets full batches finish, but a member that keeps heartbeating without polling can hold its partitions 2.5 s longer. All three presets use the same session timeout for missing heartbeats.
+
+## What to take away
+
+- Compare lag and age per partition before scaling a consumer group.
+- Choose a key for ordering as well as throughput. Measure the cost of rebuilding order downstream.
+- Watch both the scope of rebalances and the time users spend waiting. A moved partition can be slow even when most of the group stays up.
+- Decide which side of the effect to commit on and give retries a stable ID. Alert separately on poll timeouts, missed heartbeats and late data.
+
+## How this maps to the designs
+
+The [event streaming chapter](/async/event-streaming/) covers replay and offsets in append-only logs. [Partitioning and sharding](/data/partitioning-and-sharding/) explains why hot keys survive scale-out. The [outbox lab](/labs/dual-write-outbox/) shows how a publisher produces duplicates before the consumer ever crashes. The [queues lab](/labs/queues-back-pressure/) covers poison messages and dead-letter queues.
+
+## Check yourself
+
+- Committed lag is near zero but orders are still old. Which commit policy could hide that wait?
+- Four consumers are idle while one partition is behind. What can change the number of workers serving that key, and what happens to its ordering guarantee?
+- Heartbeats keep arriving but no new polls do. What changes when you raise the session timeout? What changes when you raise the poll interval?
+
+## Limits of the lab
+
+The processes share a model clock and store their state in memory. A simulated crash stops a consumer's work and heartbeats while its process remains available for the next experiment. The model uses one broker and one group, no replication or transactions, a fixed handoff delay and a simplified sticky assignment. Each batch reads one partition. The clock serializes a handoff before the next owner can process; real protocols exchange acknowledgments and may need additional rounds. Kafka clients have version- and protocol-specific timeout behavior. The model's measurements describe this workload and its notification sink.
+
+## Further reading
+
+- [Apache Kafka design](https://kafka.apache.org/43/design/design/) explains consumer positions and delivery semantics.
+- [Apache Kafka consumer configs](https://kafka.apache.org/43/configuration/consumer-configs/) documents `max.poll.interval.ms` and `partition.assignment.strategy`.
+- [KIP-429](https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=103092072) describes incremental cooperative reassignment for the classic consumer protocol.
+- [KIP-848](https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=217387038) specifies the newer broker-driven consumer group protocol.
+- [Apache Kafka introduction](https://kafka.apache.org/intro/) introduces event streams, topics and partitioned logs.
+- [Kafka: A Distributed Messaging System for Log Processing](https://cwiki.apache.org/confluence/download/attachments/27822226/Kafka-netdb-06-2011.pdf) describes the original design for consuming a partitioned log.

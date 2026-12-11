@@ -142,6 +142,8 @@ Use [Message queues and back pressure](/async/queues-and-back-pressure/) to choo
 
 The panel stops issuing new leases at the end of each observation window. The broker and renderer keep state in memory. Reset removes their state; a real broker needs durability and a real handler needs idempotency that survives restarts. The job API speaks HTTP on a local Unix socket. Producers keep submitting at a fixed rate even after 429, so you can compare the policies under the same offered load. The retry policy omits jitter, and the redrive button models a code or input fix with a switch. Live leases aren't renewed. A one-worker crash setup has no remaining consumer.
 
+Try the [event streaming lab](/labs/kafka-partitions/) to diagnose lag per partition and see how consumer group membership changes affect recovery.
+
 ## Further reading
 
 - [Google SRE book, Handling Overload](https://sre.google/sre-book/handling-overload/) covers client-side throttling and overload signals.
