@@ -6,6 +6,11 @@ sidebar:
   label: 'Консистентное хеширование'
 ---
 
+import LabQuick from '~/components/LabQuick.astro';
+import LabPanelStart from '~/components/LabPanelStart.astro';
+
+<LabQuick slug="consistent-hashing" lang="ru" />
+
 В кэше четыре узла, добавляем пятый. При размещении по `hash(key) % N` ключи перемещаются и на новый узел, и между старыми. Сколько перемещений экономит хеш-кольцо и как оно поведёт себя при неравномерном трафике?
 
 ## Запуск
@@ -16,7 +21,9 @@ cd system-design/labs/consistent-hashing
 ./run.sh
 ```
 
-Нужен Python 3.11 или новее. Можно также выполнить `docker compose up --build`. Откройте [панель](http://localhost:8199) и включите **Режим объяснения**. Кнопка **Озвучка** читает каждый шаг вслух. Для остановки нажмите Ctrl+C. После запуска через Docker удалите контейнер и образ командой `docker compose down --rmi local`.
+Нужен Python 3.11 или новее. Можно запустить через `docker compose up --build --wait`. Для остановки используйте Ctrl+C или `docker compose down`.
+
+<LabPanelStart port={8199} lang="ru" />
 
 ## Что сравнить
 

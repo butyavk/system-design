@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script src="/guide/language.js"></script>
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -23,6 +24,9 @@ main>section{min-width:0}
 button{font:inherit;font-size:12.5px;border:1px solid var(--bd);background:var(--sec);color:var(--fg);border-radius:6px;padding:4px 9px;cursor:pointer}
 button:hover{border-color:var(--pr)}
 button:disabled{cursor:default;opacity:.6}
+.table-scroll{overflow-x:auto;margin-top:8px}
+#chart-table{border-collapse:collapse;white-space:nowrap}
+#chart-table th,#chart-table td{text-align:end;padding:4px 8px;border-bottom:1px solid var(--bd)}
 ol.exps{margin:0;padding-left:20px}
 ol.exps li{margin:0 0 10px}
 ol.exps .row{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
@@ -82,6 +86,12 @@ input{width:80px}
     <div id="details"></div>
   </div>
   <div class="charts" id="secondary"></div>
+  <details class="card" id="chart-data" hidden>
+    <summary id="chart-data-title"></summary>
+    <div class="table-scroll" tabindex="0" role="region" aria-labelledby="chart-data-title">
+      <table id="chart-table"></table>
+    </div>
+  </details>
 </section>
 </main>
 <script src="/panel.js" defer></script>

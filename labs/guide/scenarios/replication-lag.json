@@ -3,6 +3,7 @@
   "steps": [
     {
       "id": "stale",
+      "preset": "any",
       "run": "[data-preset=\"any\"]",
       "en": {
         "title": "Read from any replica",
@@ -15,6 +16,7 @@
     },
     {
       "id": "lsn",
+      "preset": "write-lsn",
       "run": "[data-preset=\"write-lsn\"]",
       "en": {
         "title": "Carry the write position",

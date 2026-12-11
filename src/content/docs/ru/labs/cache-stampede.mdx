@@ -8,11 +8,21 @@ sidebar:
     text: Новое
     variant: tip
 ---
+
+import LabQuick from '~/components/LabQuick.astro';
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+<LabQuick slug="cache-stampede" lang="ru" />
 
 У популярной записи истёк срок жизни. Сколько запросов дойдёт до базы, пока кто-нибудь вернёт запись в кэш? Затем очистите кэш целиком и посмотрите, что меняется, когда читатели промахиваются по разным ключам.
 
+<details>
+<summary>Как выглядит локальная панель</summary>
+
 ![Панель после опыта без защиты. По горячему ключу было 49 попыток загрузки, общий пик составил 64 попытки/с, очередь достигла 12 запросов, а p99 — примерно 1,26 с. Ошибки по другим ключам продолжались несколько секунд после истечения.](../../../../assets/labs/cache-stampede-ru.png)
+
+</details>
 
 <Aside type="tip" title="Как проходить лабу">
 Перед каждым запуском предскажите, что появится на графиках. После опыта объясните, что изменилось и какие запросы заплатили за это.
@@ -41,11 +51,14 @@ cd system-design/labs/cache-stampede
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/cache-stampede
-docker compose up --build
+docker compose up --build --wait
 ```
-Откройте `http://localhost:8191`. Чтобы остановить Compose, нажмите Ctrl+C.
+
+Для остановки выполните `docker compose down`.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8191} lang="ru" />
 
 | Процесс | Где слушает | Что делает |
 |---|---|---|

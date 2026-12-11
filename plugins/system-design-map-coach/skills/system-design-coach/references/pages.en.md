@@ -122,5 +122,6 @@ Every page with its address. Link to these when you explain or assign reading.
 
 ## about
 
+- [What's new](https://butyavk.github.io/system-design/about/changelog/)
 - [Credits and license](https://butyavk.github.io/system-design/about/credits-and-license/)
 - [Contributing](https://butyavk.github.io/system-design/about/contributing/)

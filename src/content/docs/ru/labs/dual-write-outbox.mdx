@@ -8,11 +8,21 @@ sidebar:
     text: New
     variant: tip
 ---
+
+import LabQuick from '~/components/LabQuick.astro';
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+<LabQuick slug="dual-write-outbox" lang="ru" />
 
 Сервис заказов пишет в SQLite, а служба доставки собирает свою копию заказов из событий. Устроим сбой между записью и публикацией и посмотрим, какие заказы увидит доставка.
 
+<details>
+<summary>Как выглядит локальная панель</summary>
+
 ![Панель после опыта «Сначала БД, потом публикация». В базе 44 заказа, в проекции 37. Панель показывает 37 отправлений, ноль лишних отправлений и семь пропусков после окончания доставки.](../../../../assets/labs/dual-write-outbox-ru.png)
+
+</details>
 
 ## Цель
 
@@ -37,11 +47,14 @@ cd system-design/labs/dual-write-outbox
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/dual-write-outbox
-docker compose up --build
+docker compose up --build --wait
 ```
-Откройте `http://localhost:8192`. Compose останавливается через Ctrl+C.
+
+Для остановки выполните `docker compose down`.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8192} lang="ru" />
 
 | Процесс | Подключение | Что делает |
 |---|---|---|

@@ -1,0 +1,18 @@
+---
+import { getCollection } from 'astro:content';
+
+interface Props {
+  lang?: 'en' | 'ru';
+}
+
+const { lang = 'en' } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const prefix = lang === 'ru' ? 'ru/labs/' : 'labs/';
+const labs = (await getCollection('docs', ({ id }) => id.startsWith(prefix) && id !== prefix + 'index'))
+  .sort((a, b) => (a.data.sidebar?.order ?? 0) - (b.data.sidebar?.order ?? 0));
+---
+<ul>
+  {labs.map(({ id, data }) => (
+    <li><a href={`${base}${id}/`}>{data.sidebar?.label ?? data.title}</a> — {data.description}</li>
+  ))}
+</ul>

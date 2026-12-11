@@ -1,8 +1,9 @@
 {
-  "target": "#status",
+  "target": "#measurements",
   "steps": [
     {
       "id": "storm",
+      "preset": "e1",
       "run": "[data-preset=\"e1\"]",
       "en": {
         "title": "Retries amplify a stall",
@@ -15,6 +16,7 @@
     },
     {
       "id": "budget",
+      "preset": "e4",
       "run": "[data-preset=\"e4\"]",
       "en": {
         "title": "Limit the retry budget",

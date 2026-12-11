@@ -8,13 +8,23 @@ sidebar:
     text: New
     variant: tip
 ---
+
+import LabQuick from '~/components/LabQuick.astro';
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+<LabQuick slug="retry-storm" />
 
 "Retry with exponential backoff and jitter" is the answer everybody gives. In this lab you watch it fail. A backend stalls for five seconds, the stall ends, and the system stays down: the retries alone keep it overloaded. Then you switch on the defences one at a time and measure which of them bring it back, and how fast.
 
 It is a lab in the university sense. Nothing is graded. You move a switch, predict what will happen, watch the charts and explain what you saw.
 
+<details>
+<summary>Preview the local panel</summary>
+
 ![The panel 32 seconds after a 5-second stall with naive retries: 0% of user requests answered, ×16.2 backend calls per new user request, 130–330 calls a second arriving at a backend that handles 20, and all of its work done for callers who have already gone.](../../../assets/labs/retry-storm-en.png)
+
+</details>
 
 <Aside type="tip" title="How to work through a lab">
 For every experiment: **do** one thing, **predict** the charts before you look, **watch** what actually changes, then **explain** the difference in one sentence. The prediction is the part that teaches; skipping it turns the lab into a screensaver.
@@ -46,11 +56,14 @@ The script picks the newest Python 3.11+ it finds, creates a virtual environment
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/retry-storm
-docker compose up --build
+docker compose up --build --wait
 ```
-Then open `http://localhost:8190`.
+
+Stop with `docker compose down`.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8190} />
 
 Traffic is off at start. The easiest way in is the **Experiments** list: **Run** resets the lab, sets the switches, starts traffic and fires the trigger 10 seconds later. The panel has an EN/RU switch.
 

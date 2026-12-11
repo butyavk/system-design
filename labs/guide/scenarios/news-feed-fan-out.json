@@ -3,6 +3,7 @@
   "steps": [
     {
       "id": "write",
+      "preset": "write",
       "run": "[data-preset=\"write\"]",
       "en": {
         "title": "Fan out on write",
@@ -15,6 +16,7 @@
     },
     {
       "id": "hybrid",
+      "preset": "hybrid",
       "run": "[data-preset=\"hybrid\"]",
       "en": {
         "title": "Move popular authors to the read path",

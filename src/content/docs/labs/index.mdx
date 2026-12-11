@@ -1,0 +1,21 @@
+---
+title: Laboratory exercises
+description: Run a system design experiment and compare what happens before and after a change.
+sidebar:
+  label: Start a lab
+  order: 0
+---
+
+import LabCatalog from '~/components/LabCatalog.astro';
+
+Choose an experiment and compare results in your browser. No installation, account or keys required. Each step includes text and optional audio. Run the panel locally to change settings and take your own measurements.
+
+## Choose an experiment
+
+<LabCatalog />
+
+## Before your first local run
+
+- On macOS or Linux, use Bash with Python 3.11 or later, or Docker with Compose. On Windows, you can use Docker or run the Bash commands in WSL.
+- Run the commands from the lab directory. For Docker, `docker compose up --build --wait` waits until the panel is ready. Stop it with `docker compose down`. For `./run.sh`, stop with Ctrl+C.
+- If the panel port is busy, set `PANEL_PORT`, for example `PANEL_PORT=18090 ./run.sh` or `PANEL_PORT=18090 docker compose up --build --wait`. Open the new port. Use the Docker option if a Seam Lab internal port is busy.

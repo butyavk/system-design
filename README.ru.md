@@ -4,11 +4,11 @@
 
 [The System Design Primer](https://github.com/donnemartin/system-design-primer) Донна Мартина,
 заново написанный и обновлённый к 2026 году и собранный в сайт для подготовки к собеседованиям
-по системному дизайну: 65 страниц на русском и английском, карта навыков по всем темам, планы
-подготовки, калькуляторы и карточки для повторения. Всё работает в браузере, ничего
-устанавливать не нужно. Что изменилось — в таблице ниже.
+по системному дизайну: 12 интерактивных лабораторных, карта навыков, планы подготовки,
+калькуляторы и карточки на русском и английском. Записи опытов можно смотреть в браузере,
+а для изменения параметров запускать лабораторные локально. Что изменилось — в таблице ниже.
 
-### [Открыть сайт](https://butyavk.github.io/system-design/ru/) · [Карта навыков](https://butyavk.github.io/system-design/ru/start/skill-map/) · [План подготовки](https://butyavk.github.io/system-design/ru/start/study-plan/)
+### [Открыть сайт](https://butyavk.github.io/system-design/ru/) · [Карта навыков](https://butyavk.github.io/system-design/ru/start/skill-map/) · [План подготовки](https://butyavk.github.io/system-design/ru/start/study-plan/) · [Что нового](CHANGELOG.ru.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/skill-map-ru-dark.png">
@@ -19,7 +19,7 @@
 
 | | Оригинал | Этот сайт |
 |---|---|---|
-| Формат | Один длинный README | 65 страниц: 14 разделов и «О проекте», боковое меню, полнотекстовый поиск, тёмная тема |
+| Формат | Один длинный README | 14 разделов и «О проекте», боковое меню, полнотекстовый поиск, тёмная тема |
 | Языки | Английский (и переводы сообщества) | Русский и английский, синхронизированы постранично |
 | Актуальность | В основном 2017–2019 годы | Обновлено: HTTP/3, журналы в духе Kafka, распределённый SQL, Valkey/Redis 8, SLO, вычисления на периферии (edge), OWASP Top 10:2025… |
 | Новые темы | — | Объектное хранилище, потоки событий, ограничение частоты запросов, паттерны устойчивости, наблюдаемость, стили API, service mesh, консистентное хеширование, консенсус и координация, системы на базе LLM |
@@ -83,7 +83,7 @@
 | 2. Основы | [Основы и компромиссы](https://butyavk.github.io/system-design/ru/fundamentals/performance-vs-scalability/) | Называете компромисс, стоящий за проектным решением: согласованность, доступность, задержка |
 | 3. Строительные блоки | [Сеть и трафик](https://butyavk.github.io/system-design/ru/traffic/dns/), [Базы данных и хранилища](https://butyavk.github.io/system-design/ru/data/relational-databases/), [Кэширование](https://butyavk.github.io/system-design/ru/caching/caching-layers/), [Асинхронность и очереди](https://butyavk.github.io/system-design/ru/async/queues-and-back-pressure/), [Коммуникация и API](https://butyavk.github.io/system-design/ru/communication/http/) | Выбираете базу данных, кэш, очередь и протокол и объясняете, чем платите за каждый |
 | 4. Архитектура и эксплуатация | [Архитектура приложений](https://butyavk.github.io/system-design/ru/architecture/monolith-and-microservices/), [Надёжность и безопасность](https://butyavk.github.io/system-design/ru/reliability/rate-limiting/) | Делите систему на сервисы и держите её в рабочем состоянии: лимиты, повторы, мониторинг, безопасность |
-| 5. Практика | [Системный дизайн](https://butyavk.github.io/system-design/ru/practice/url-shortener-pastebin/), [Лаборатория](https://butyavk.github.io/system-design/ru/labs/seam-lab/), [ООП-дизайн](https://butyavk.github.io/system-design/ru/ood/hash-map/) | Проходите 45-минутное собеседование по дизайну от требований до узких мест |
+| 5. Практика | [Системный дизайн](https://butyavk.github.io/system-design/ru/practice/url-shortener-pastebin/), [Лаборатория](https://butyavk.github.io/system-design/ru/labs/), [ООП-дизайн](https://butyavk.github.io/system-design/ru/ood/hash-map/) | Проходите 45-минутное собеседование по дизайну от требований до узких мест |
 | 6. Реальные системы | [Ключевые статьи, архитектуры компаний, инженерные блоги](https://butyavk.github.io/system-design/ru/real-world/foundational-papers/) | Подкрепляете ответы тем, как реальные компании построили свои системы |
 
 ## Правки и локальный запуск

@@ -8,11 +8,21 @@ sidebar:
     text: New
     variant: tip
 ---
+
+import LabQuick from '~/components/LabQuick.astro';
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+<LabQuick slug="dual-write-outbox" />
 
 An order service records orders in SQLite. A shipping service builds its own copy from events. Fail the publisher between steps and look at what shipping would actually see.
 
+<details>
+<summary>Preview the local panel</summary>
+
 ![The completed DB-first experiment. The source contains 44 orders and shipping sees 37. The panel shows 37 shipments, zero extra shipments and seven orders still missing after delivery ends.](../../../assets/labs/dual-write-outbox-en.png)
+
+</details>
 
 ## Goal
 
@@ -37,11 +47,14 @@ The launcher installs FastAPI and Uvicorn in a virtual environment and opens the
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/dual-write-outbox
-docker compose up --build
+docker compose up --build --wait
 ```
-Open `http://localhost:8192`. Stop Compose with Ctrl+C.
+
+Stop with `docker compose down`.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8192} />
 
 | Process | Listens on | Role |
 |---|---|---|

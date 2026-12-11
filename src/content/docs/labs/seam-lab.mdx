@@ -8,13 +8,23 @@ sidebar:
     text: New
     variant: tip
 ---
+
+import LabQuick from '~/components/LabQuick.astro';
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+<LabQuick slug="seam-lab" />
 
 On a whiteboard a migration plan is a few boxes and arrows. The arrow from the facade to the new service looks the same whether the request makes one network hop or two. A cleanup list looks like a list, and its order is invisible. In this lab the same plan runs as six small processes, and every mistake becomes a number: refusals per second, a second network hop, a negative balance.
 
 It is a lab in the university sense. Nothing is graded. You move a switch, predict what will happen, watch the counters and explain what you saw.
 
+<details>
+<summary>Preview the local panel</summary>
+
 ![The billing tab after the race bug: one balance below zero, $46 overspent, and the ledger reconciliation still shows Δ $0.00.](../../../assets/labs/seam-lab-billing-en.png)
+
+</details>
 
 <Aside type="tip" title="How to work through a lab">
 For every experiment: **do** one thing, **predict** the counters before you look, **watch** what actually changes, then **explain** the difference in one sentence. The prediction is the part that teaches; skipping it turns the lab into a screensaver.
@@ -46,11 +56,14 @@ The script picks the newest Python 3.11+ it finds, creates a virtual environment
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/seam-lab
-docker compose up --build
+docker compose up --build --wait
 ```
-Then open `http://localhost:8090`. All six processes run in one container because they share one SQLite file.
+
+Stop with `docker compose down`. All six processes run in one container because they use the same SQLite file.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8090} />
 
 Traffic is off at start. Press **▶ Start traffic** in the header. The panel has two tabs, **users** and **billing**, and an EN/RU switch.
 

@@ -119,6 +119,8 @@ class Database(Service):
         while True:
             result, key = await self.queue.get()
             self.busy += 1
+            row = self.row()
+            row["concurrent"] = max(row["concurrent"], self.busy)
             try:
                 await asyncio.sleep(c.query_time(key))
                 self.row()["done"] += 1

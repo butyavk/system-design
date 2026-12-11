@@ -3,6 +3,8 @@
   "steps": [
     {
       "id": "duplicate",
+      "preset": "duplicate",
+      "variant": "duplicate",
       "run": "[data-preset=\"duplicate\"]",
       "en": {
         "title": "The server wrote it, but the sender never got the answer",
@@ -15,6 +17,8 @@
     },
     {
       "id": "dedup",
+      "preset": "dedup",
+      "variant": "dedup",
       "run": "[data-preset=\"dedup\"]",
       "en": {
         "title": "The retry returns the existing row number",
@@ -27,6 +31,8 @@
     },
     {
       "id": "live-only",
+      "preset": "live-only",
+      "variant": "live-only",
       "run": "[data-preset=\"live-only\"]",
       "en": {
         "title": "Reconnecting leaves a gap",
@@ -39,6 +45,8 @@
     },
     {
       "id": "catch-up",
+      "preset": "catch-up",
+      "variant": "catch-up",
       "run": "[data-preset=\"catch-up\"]",
       "en": {
         "title": "Catch up from the last continuous position",

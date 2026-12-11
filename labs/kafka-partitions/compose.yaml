@@ -4,7 +4,7 @@ services:
       context: ..
       dockerfile: kafka-partitions/Dockerfile
     ports:
-      - "127.0.0.1:8198:8198"   # this machine only: the panel has no login
+      - "127.0.0.1:${PANEL_PORT:-8198}:8198"   # this machine only: the panel has no login
     init: true
     healthcheck:
       test: ["CMD", ".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8198/api/state', timeout=2).close()"]

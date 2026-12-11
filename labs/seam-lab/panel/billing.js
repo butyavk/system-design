@@ -16,7 +16,7 @@ document.getElementById("billing-knobs").innerHTML = billingKnobs.map(([flag, ti
     <div class="row"><input type="range" min="0" max="100" aria-label="${t(title)}"><span class="v">0%</span></div>
     <div class="quick"></div></div>`).join("");
 document.getElementById("billing-clean").innerHTML = billingClean.map(([flag, label]) =>
-  `<div class="row"><span class="what">${t(label)}</span><button data-toggle="${flag}">${t("run")}</button>
+  `<div class="row"><span class="what">${t(label)}</span><button aria-label="${t("run")} · ${t(label)}" data-toggle="${flag}">${t("run")}</button>
     <span class="why" id="why_${flag}"></span></div>`).join("");
 document.getElementById("burst-hint").textContent = t("burstHint", {fund: money(1000), price: money(700)});
 
@@ -35,7 +35,10 @@ document.querySelectorAll("[data-lang]").forEach(a => a.addEventListener("click"
 
 const burstButton = document.getElementById("billing-burst");
 const burstResult = document.getElementById("billing-burst-result");
+let burstNumber = 0;
 async function runBillingBurst(variant) {
+  const id = ++burstNumber;
+  burstResult.dataset.guideRun = JSON.stringify([variant ?? '', id, 'active']);
   burstButton.disabled = true;
   burstResult.textContent = t("burstRunning");
   try {
@@ -54,8 +57,10 @@ async function runBillingBurst(variant) {
     const b = await r.json();
     burstResult.textContent = b.error ? t(b.error)
       : t("burstResult", {ok: b.ok, business: b.business, balance: money(b.balance)});
+    burstResult.dataset.guideRun = JSON.stringify([variant ?? '', id, b.error ? 'error' : 'complete']);
   } catch (e) {
     burstResult.textContent = t("burstUnavailable");
+    burstResult.dataset.guideRun = JSON.stringify([variant ?? '', id, 'error']);
   } finally {
     burstButton.disabled = false;
   }

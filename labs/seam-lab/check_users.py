@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """End-to-end check of the users seam on a running lab. Resets the lab data and restores the default switches."""
+import os
 import time
 
 import httpx
 
-PANEL = "http://127.0.0.1:8090"
+PANEL = os.environ.get("PANEL_URL", "http://127.0.0.1:8090")
 client = httpx.Client(timeout=6)
 
 

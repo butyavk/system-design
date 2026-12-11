@@ -8,11 +8,21 @@ sidebar:
     text: New
     variant: tip
 ---
+
+import LabQuick from '~/components/LabQuick.astro';
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+<LabQuick slug="replication-lag" />
 
 You save a new profile name, reload and see the old one. Reload twice more and the name changes back and forth. The write succeeded on the primary. The two replicas are at different points in its log.
 
+<details>
+<summary>Preview the local panel</summary>
+
 ![Completed Any replica experiment. The panel shows a user whose saved name reappeared as the old name on replica B, with replica lag and spikes in both violation rates.](../../../assets/labs/replication-lag-en.png)
+
+</details>
 
 ## Goal
 
@@ -37,11 +47,14 @@ The launcher installs FastAPI and Uvicorn in a virtual environment and opens `ht
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/replication-lag
-docker compose up --build
+docker compose up --build --wait
 ```
-Open `http://localhost:8193`. Ctrl+C stops Compose.
+
+Stop with `docker compose down`.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8193} />
 
 | Process | Listens on | Role |
 |---|---|---|

@@ -2,6 +2,7 @@
 # Replication lag lab. Stop with Ctrl+C.
 # NO_OPEN=1 skips the browser. PANEL_HOST=0.0.0.0 exposes the panel in Docker.
 set -euo pipefail
+echo "Starting the lab. Wait for the panel URL before opening the browser."
 cd "$(dirname "$0")"
 
 usable() {
@@ -24,6 +25,7 @@ if [ -z "$PY" ]; then
     exit 1
 fi
 
+export PANEL_PORT="${PANEL_PORT:-8193}"
 LOCK=.lab.lock
 export LAB_RUN=.run
 mkdir -p "$LAB_RUN"
@@ -51,7 +53,7 @@ try:
         except ProcessLookupError:
             pass
         else:
-            print(f"The lab is already running from this folder (pid {owner}): http://localhost:8193")
+            print(f"The lab is already running from this folder (pid {owner}). Use the URL printed in its terminal.")
             sys.exit(2)
     pid_file.write_text(sys.argv[2] + "\n")
 finally:
@@ -85,22 +87,25 @@ panel_url_host="$panel_address"
 case "$panel_address" in
     *:*) panel_url_host="[$panel_address]" ;;
 esac
-export PANEL_URL="${PANEL_URL:-http://$panel_url_host:8193}"
+export PANEL_URL="${PANEL_URL:-http://$panel_url_host:$PANEL_PORT}"
 
-"$PY" - "$PANEL_HOST" "$panel_address" <<'PYEOF'
+"$PY" - "$PANEL_HOST" "$panel_address" "$PANEL_PORT" <<'PYEOF'
 import errno
 import socket
 import sys
 
-host, address = sys.argv[1:]
-busy = f"Port 8193 is already in use on {host}."
+host, address, value = sys.argv[1:]
+if not value.isascii() or not value.isdecimal() or not 1 <= int(value) <= 65535:
+    sys.exit("PANEL_PORT must be an integer from 1 to 65535.")
+port = int(value)
+busy = f"Port {port} is already in use on {host}. Try PANEL_PORT=18090 ./run.sh."
 try:
-    with socket.create_connection((address, 8193), timeout=0.3):
+    with socket.create_connection((address, port), timeout=0.3):
         sys.exit(busy)
 except OSError:
     pass
 
-family, kind, protocol, _, bind_address = socket.getaddrinfo(host, 8193, type=socket.SOCK_STREAM)[0]
+family, kind, protocol, _, bind_address = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)[0]
 with socket.socket(family, kind, protocol) as listener:
     listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     try:
@@ -119,7 +124,7 @@ fi
 .venv/bin/python -m pip install -q --disable-pip-version-check -r requirements.txt
 
 uv=(.venv/bin/python -m uvicorn --log-level warning --timeout-graceful-shutdown 2)
-"${uv[@]}" panel.main:app --host "$PANEL_HOST" --port 8193 &
+"${uv[@]}" panel.main:app --host "$PANEL_HOST" --port "$PANEL_PORT" &
 pids+=("$!")
 
 if ! "$PY" - "$panel_address" "${pids[@]}" <<'PYEOF'
@@ -138,7 +143,7 @@ while time.monotonic() < deadline:
         sys.exit(1)
 
     try:
-        with socket.create_connection((host, 8193), timeout=0.2):
+        with socket.create_connection((host, int(os.environ["PANEL_PORT"])), timeout=0.2):
             sys.exit(0)
     except OSError:
         time.sleep(0.1)
@@ -148,9 +153,9 @@ then
     echo "The lab did not start; see the process errors above." >&2
     exit 1
 fi
-echo "Control panel: http://localhost:8193"
+echo "Control panel: $PANEL_URL"
 if [ "${NO_OPEN:-0}" != 1 ]; then
-    .venv/bin/python -m webbrowser -t http://localhost:8193 >/dev/null 2>&1 || true
+    .venv/bin/python -m webbrowser -t "$PANEL_URL" >/dev/null 2>&1 || true
 fi
 
 while true; do

@@ -3,6 +3,7 @@
   "steps": [
     {
       "id": "fixed",
+      "preset": "fixed",
       "run": "[data-preset=\"fixed\"]",
       "en": {
         "title": "A burst across two windows",
@@ -15,6 +16,7 @@
     },
     {
       "id": "sliding",
+      "preset": "sliding",
       "run": "[data-preset=\"sliding\"]",
       "en": {
         "title": "Count the last second",

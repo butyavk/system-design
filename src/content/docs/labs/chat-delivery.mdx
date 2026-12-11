@@ -6,6 +6,11 @@ sidebar:
   label: 'Chat delivery'
 ---
 
+import LabQuick from '~/components/LabQuick.astro';
+import LabPanelStart from '~/components/LabPanelStart.astro';
+
+<LabQuick slug="chat-delivery" />
+
 A message reaches the server and the recipient, but the sender gets no acknowledgement. It retries. Then the recipient goes offline, and two live notifications go by. Follow the sender, the SQLite log and the recipient through each event.
 
 ## Run it
@@ -16,7 +21,9 @@ cd system-design/labs/chat-delivery
 ./run.sh
 ```
 
-Use Python 3.11 or later, or run `docker compose up --build`. Open [the panel](http://localhost:8200) and select **Guided walkthrough**. **Narration** plays the explanation for each experiment. You can pause the delivery trace or jump to any event.
+Use Python 3.11 or later. You can also start with `docker compose up --build --wait`. Stop with Ctrl+C or `docker compose down`. You can pause the delivery trace or jump to any event.
+
+<LabPanelStart port={8200} />
 
 ## What to compare
 

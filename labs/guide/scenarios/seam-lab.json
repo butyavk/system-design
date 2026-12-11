@@ -3,6 +3,7 @@
   "steps": [
     {
       "id": "wallet",
+      "preset": "wallet",
       "run": "#billing-burst",
       "en": {
         "title": "Eight charges, one wallet",
@@ -16,6 +17,7 @@
     },
     {
       "id": "race",
+      "preset": "race",
       "run": "#billing-burst",
       "en": {
         "title": "Read-then-write breaks the check",

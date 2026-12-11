@@ -18,7 +18,7 @@ const CLEAN = [
   {flag: "cleanup_addr", what: "cAddr"},
 ];
 document.getElementById("clean").innerHTML = CLEAN.map(c =>
-  `<div class="row"><span class="what">${t(c.what)}</span><button data-toggle="${c.flag}">${t("run")}</button><span class="why" id="why_${c.flag}"></span></div>`).join("");
+  `<div class="row"><span class="what">${t(c.what)}</span><button aria-label="${t("run")} · ${t(c.what)}" data-toggle="${c.flag}">${t("run")}</button><span class="why" id="why_${c.flag}"></span></div>`).join("");
 const PROC = {monolith: t("procMono"), "user-service": "user-service", verifier: t("procVerifier")};
 const SRC = {verifier: t("srcVerifier"), app: t("srcApp")};
 const PS = t("perSec");
@@ -39,6 +39,7 @@ document.querySelectorAll(".knob").forEach(k => {
   });
   [0, 1, 5, 25, 50, 100].forEach(p => {
     const b = document.createElement("button"); b.textContent = p + "%";
+    b.setAttribute("aria-label", b.textContent + " · " + k.querySelector(".t").textContent);
     b.onclick = () => { range.value = p; v.textContent = p + "%"; editing[name] = Date.now(); setFlag(name, p); };
     q.appendChild(b);
   });

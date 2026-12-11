@@ -8,11 +8,21 @@ sidebar:
     text: New
     variant: tip
 ---
+
+import LabQuick from '~/components/LabQuick.astro';
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+<LabQuick slug="video-premiere-cdn" lang="ru" />
 
 Вышла новая серия. Шестьдесят зрителей почти одновременно нажимают «Смотреть». На трёх узлах CDN кэши пусты, а источник может отдавать данные по четырём запросам одновременно. Сколько зрители будут ждать первого кадра? Что они увидят, если один из узлов откажет посреди серии?
 
+<details>
+<summary>Как выглядит локальная панель</summary>
+
 ![Панель холодной премьеры. На пунктирной отметке растёт поток запросов, очередь источника заполняется до 40, следом растут ошибки. p99 ожидания первого кадра достигает 21,7 с, а остановки занимают 77,4% времени после начала воспроизведения.](../../../../assets/labs/video-premiere-cdn-ru.png)
+
+</details>
 
 ## Цель
 
@@ -35,11 +45,14 @@ cd system-design/labs/video-premiere-cdn
 ```sh
 git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/video-premiere-cdn
-docker compose up --build
+docker compose up --build --wait
 ```
-Откройте `http://localhost:8197`. Для остановки нажмите Ctrl+C, затем выполните `docker compose down --rmi local`, чтобы удалить контейнер и образ.
+
+Для остановки выполните `docker compose down`. Добавьте `--rmi local`, чтобы удалить образ лабы.
 </TabItem>
 </Tabs>
+
+<LabPanelStart port={8197} lang="ru" />
 
 | Процесс | Подключение | Роль |
 |---|---|---|

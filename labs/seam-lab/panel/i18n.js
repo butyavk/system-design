@@ -228,15 +228,7 @@ const T = {
   },
 };
 
-const LANG = (() => {
-  const asked = new URLSearchParams(location.search).get("lang");
-  if (asked === "en" || asked === "ru") {
-    try { localStorage.setItem("lab-lang", asked); } catch (e) { /* private mode */ }
-    return asked;
-  }
-  try { const saved = localStorage.getItem("lab-lang"); if (saved === "en" || saved === "ru") return saved; } catch (e) { /* private mode */ }
-  return (navigator.language || "en").toLowerCase().startsWith("ru") ? "ru" : "en";
-})();
+const LANG = document.documentElement.lang;
 
 function t(key, vars) {
   let s = (T[LANG] && T[LANG][key]) ?? T.en[key] ?? key;

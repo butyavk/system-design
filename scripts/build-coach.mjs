@@ -3,7 +3,6 @@
 // site never disagree:
 //   plugins/system-design-map-coach/skills/system-design-coach/references/*.md  (committed)
 //   plugins/system-design-map-coach/skills/system-design-coach/assets/trainer.html (committed)
-//   public/downloads/system-design-coach.zip                                (built, for claude.ai)
 //
 // Usage:
 //   node scripts/build-coach.mjs          regenerate the references

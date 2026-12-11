@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script src="/guide/language.js"></script>
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -91,7 +92,7 @@ svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}
 </section>
 </main>
 <script>
-const ru = new URLSearchParams(location.search).get('lang') === 'ru';
+const ru = document.documentElement.lang === 'ru';
 const lang = ru ? 'ru' : 'en';
 document.documentElement.lang = lang;
 document.querySelector('.langs a[href="?lang=' + lang + '"]').setAttribute('aria-current', 'true');
@@ -282,15 +283,26 @@ function show(stats) {
     points.push(p);
   }
   const age = Math.max(0, ...points.map(p => p.age ?? 0));
+  const peakLatency = metric => Math.max(0, ...points.map(p => p[metric] ?? 0));
+  const latency = metric => points.some(p => p[metric] !== undefined)
+    ? Math.round(peakLatency(metric)) + tr(' ms', ' мс') : '—';
   const herd = run?.trigger === 'hot' ? hot.attempts || 0 : '—';
   const tiles = [
-    [herd, tr('Hot-key DB attempts', 'Попытки загрузить горячий ключ')],
+    [herd, tr('Hot-key DB attempts', 'Попытки загрузить горячий ключ'), true],
+    [Math.max(0, ...Object.values(db).map(d => d.concurrent || 0)), tr('Peak concurrent DB queries', 'Одновременных запросов к БД на пике'), true],
+    [peakLatency('queue'), tr('Peak DB queue', 'Пик очереди БД')],
+    [points.reduce((sum, p) => sum + (p.otherErrors || 0), 0), tr('Errors on other keys', 'Ошибки по другим ключам'), true],
+    [latency('p50'), tr('Peak p50 latency', 'Пик задержки p50')],
+    [latency('p99'), tr('Peak p99 latency', 'Пик задержки p99'), true],
     [Math.max(0, ...points.map(p => p.attempts)), tr('Peak DB attempts/s', 'Пик попыток к БД/с')],
     [Object.values(users).reduce((n, r) => n + (r.stale || 0), 0), tr('Stale answers', 'Устаревшие ответы')],
     [Math.round(age) + tr(' ms', ' мс'), tr('Max. stale age beyond TTL', 'Макс. возраст после TTL')],
   ];
-  document.querySelector('#tiles').innerHTML = tiles.map(([n,l]) =>
-    '<div class="tile"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>').join('');
+  document.querySelector('#tiles').innerHTML = tiles.map(([n,l,primary]) =>
+    '<div class="tile'+(primary ? '' : ' secondary-metric')+'"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>').join('');
+  document.querySelector('#tiles').dataset.guideRun = JSON.stringify([
+    run?.name ?? '', signature, error || run?.error ? 'error' : active ? 'active' : run ? 'complete' : 'idle',
+  ]);
   document.querySelector('#charts').innerHTML = [
     chart(tr('Database · queries/s', 'База данных · запросов/с'), ['attempts','done','capacity', ...(run?.cfg.xfetch ? ['early'] : [])], points.length ? points : [{t:-10,capacity},{t:8,capacity}], capacity, true),
     chart(tr('Latency · ms', 'Задержка · мс'), ['p50','p99'], points, 10),
@@ -313,6 +325,7 @@ async function refresh() {
     if (!busy) show(payload);
   } catch (err) {
     status.textContent = err.message;
+    document.querySelector('#tiles').dataset.guideRun = JSON.stringify(['', lastRun, 'error']);
     status.className = 'status bad';
     setDisabled(false);
   } finally {

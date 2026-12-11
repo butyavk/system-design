@@ -2,6 +2,7 @@
 # Seam lab: users and billing. Stop with Ctrl+C.
 # NO_OPEN=1 skips opening the browser. PANEL_HOST=0.0.0.0 exposes the panel (used in Docker).
 set -euo pipefail
+echo "Starting the lab. Wait for the panel URL before opening the browser."
 cd "$(dirname "$0")"
 # A usable Python: 3.11 or newer, and not built with SQLite 3.51.0-3.51.1, whose unix locking can
 # deadlock when one thread opens the database while another closes it (fixed in SQLite 3.51.2).
@@ -31,8 +32,24 @@ if [ -z "$PY" ]; then
     exit 1
 fi
 
-# One lab per folder. The lock is taken before the venv or the database is touched and held while the
-# lab runs, so a second start (a new terminal, say) never wipes a running lab.
+if ! PANEL_PORT=$("$PY" - "${PANEL_PORT:-8090}" <<'PYEOF'
+import sys
+
+value = sys.argv[1]
+if not value.isascii() or not value.isdecimal():
+    sys.exit(1)
+port = int(value)
+if not 1 <= port <= 65535 or port in {8000, 8001, 8002, 8003, 8080}:
+    sys.exit(1)
+print(port)
+PYEOF
+); then
+    echo "Choose a panel port from 1 to 65535 other than the internal ports (8000–8003 and 8080)." >&2
+    exit 1
+fi
+panel_url="http://localhost:$PANEL_PORT"
+
+# The lock prevents a second start from changing a running lab's venv or database.
 LOCK=.lab.lock
 take_lock() { mkdir "$LOCK" 2>/dev/null && echo $$ > "$LOCK/pid"; }
 if ! take_lock; then
@@ -43,7 +60,7 @@ if ! take_lock; then
         sleep 0.2
     done
     if [ -n "$owner" ] && kill -0 "$owner" 2>/dev/null; then
-        echo "The lab is already running from this folder (pid $owner): http://localhost:8090"
+        echo "The lab is already running from this folder (pid $owner). Use the URL printed in its terminal."
         exit 0
     fi
     rm -rf "$LOCK"                           # left by a lab that was killed
@@ -68,7 +85,7 @@ if [ -d .venv ] && { ! usable .venv/bin/python || [ "$(base .venv/bin/python)" !
 fi
 [ -d .venv ] || "$PY" -m venv .venv
 .venv/bin/pip install -q --disable-pip-version-check -r requirements.txt
-PORTS="8000 8001 8002 8003 8080 8090"
+PORTS="8000 8001 8002 8003 8080 $PANEL_PORT"
 # Prints the ports that already accept connections (wait=N: first wait up to N seconds for all of them).
 ports_up() {
     "$PY" - "$@" $PORTS <<'PYEOF'
@@ -89,7 +106,7 @@ PYEOF
 }
 busy=$(ports_up 0)
 if [ -n "$busy" ]; then
-    echo "Ports already in use: $busy. Stop whatever uses them and run again." >&2
+    echo "Ports already in use: $busy. Set PANEL_PORT if the panel port is busy. If an internal port is busy, use Docker (docker compose up --build --wait)." >&2
     exit 1
 fi
 export LAB_DB="$PWD/lab.db"
@@ -106,7 +123,7 @@ PROCESS=monolith USERS_SERVICE_URL=http://127.0.0.1:8001 USERS_API_URL=http://12
 pids+=("$!")
 $UV ingress.main:app --port 8080 &
 pids+=("$!")
-PROCESS=verifier $UV panel.main:app --host "${PANEL_HOST:-127.0.0.1}" --port 8090 &
+PROCESS=verifier $UV panel.main:app --host "${PANEL_HOST:-127.0.0.1}" --port "$PANEL_PORT" &
 pids+=("$!")
 # Ready means every port answers and every one of our six processes is still alive.
 ready=$( [ "$(ports_up 20)" = "$PORTS" ] && echo yes || echo no )
@@ -115,8 +132,8 @@ if [ "$ready" != yes ]; then
     echo "Not every process started; see the errors above." >&2
     exit 1
 fi
-echo "Control panel: http://localhost:8090"
+echo "Control panel: $panel_url"
 if [ -z "${NO_OPEN:-}" ]; then
-    .venv/bin/python -m webbrowser -t http://localhost:8090 >/dev/null 2>&1 || true
+    .venv/bin/python -m webbrowser -t "$panel_url" >/dev/null 2>&1 || true
 fi
 wait

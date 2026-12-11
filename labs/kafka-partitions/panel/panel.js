@@ -1,4 +1,4 @@
-const ru = new URLSearchParams(location.search).get('lang') === 'ru';
+const ru = document.documentElement.lang === 'ru';
 const l = (en, russian) => ru ? russian : en;
 const $ = id => document.getElementById(id);
 const n = new Intl.NumberFormat(ru ? 'ru' : 'en', { maximumFractionDigits: 2 });
@@ -52,6 +52,7 @@ function build() {
   $('experiments').textContent = l('Experiments', 'Эксперименты');
   $('switches').textContent = l('Settings', 'Настройки');
   $('custom').textContent = l('Run with these settings', 'Запустить с этими настройками');
+  $('chart-data-title').textContent = l('Chart data for the completed run', 'Данные графиков завершённого опыта');
   $('details-title').textContent = l('Assignments and outcomes', 'Назначения и результаты');
   for (const [title, variants] of groups) {
     const row = document.createElement('li');
@@ -60,6 +61,7 @@ function build() {
       const variant = document.createElement('div');
       variant.className = 'row';
       variant.innerHTML = `<span class="name">${name}</span><button type="button" disabled>${l('Run', 'Запуск')}</button>`;
+      variant.querySelector('button').setAttribute('aria-label', `${l('Run', 'Запуск')} · ${title} · ${name}`);
       variant.querySelector('button').onclick = () => start({ preset: id });
       variant.id = 'preset-' + id;
       row.append(variant);
@@ -163,6 +165,33 @@ function chart(title, series, container = "charts") {
   }
 }
 
+let tableEpoch;
+function renderChartData() {
+  const details = $('chart-data');
+  details.hidden = pending || state.running || Boolean(state.error) || !state.history.length;
+  if (details.hidden || tableEpoch === state.epoch) return;
+  details.open = false;
+  tableEpoch = state.epoch;
+  const columns = [
+    [l('Time, s', 'Время, с'), point => point.t],
+    ...state.history[0].lag.map((_, i) => [l('Lag ', 'Отставание ') + parts(i), point => point.lag[i]]),
+    [l('Oldest, s', 'Старейший заказ, с'), point => point.oldest],
+    [l('Produced', 'Вход'), point => point.produced],
+    [l('Processed', 'Обработка'), point => point.processed],
+    [l('Rebalances', 'Перераспределения'), point => point.rebalances],
+    [l('Pause, s', 'Пауза, с'), point => point.paused],
+    [l('Lost', 'Потери'), point => point.lost],
+    [l('Extra notifications', 'Лишние уведомления'), point => point.duplicates],
+    [l('Late arrivals', 'Поздние события'), point => point.out_of_order],
+  ];
+  const head = columns.map(([title]) => `<th scope="col">${title}</th>`).join('');
+  const rows = state.history.map(point => {
+    const cells = columns.slice(1).map(([, value]) => `<td>${fmt(value(point))}</td>`).join('');
+    return `<tr><th scope="row">${fmt(point.t)}</th>${cells}</tr>`;
+  }).join('');
+  $('chart-table').innerHTML = `<thead><tr>${head}</tr></thead><tbody>${rows}</tbody>`;
+}
+
 function render() {
   if (!state) return;
   if (generation !== state.epoch) {
@@ -181,6 +210,9 @@ function render() {
       ` · ${fmt(state.running ? s.t : state.duration)} / ${state.duration} ${l('model s', 'с модели')} · ${l('max wall lag', 'отставание от реального времени')}: ${fmt(state.wall_lag)} ${l('s', 'с')}`;
   }
   $('status').textContent = error || status;
+  $('tiles').dataset.guideRun = JSON.stringify([
+    state.preset ?? '', state.epoch, error ? 'error' : state.running ? 'active' : hasRun ? 'complete' : 'idle',
+  ]);
   const hot = state.settings.hot && hasRun && s.hot_produced > 0;
   const outcome = hot ? [
     [l('Store #3 orders in view / sent', 'Заказы магазина № 3 в витрине / отправлено'), `${fmt(s.store_count)} / ${fmt(s.hot_produced)}`],
@@ -196,6 +228,7 @@ function render() {
     [l('Oldest event, peak seconds', 'Возраст старейшего события, пик в секундах'), fmt(hasRun ? Math.max(...s.peak_age) : null)],
     ...outcome,
   ].map(([label, value]) => `<div class="tile"><div class="n">${value}</div><div class="l">${label}</div></div>`).join('');
+  renderChartData();
   const example = $('example');
   example.hidden = !hasRun;
   if (!hasRun) {
