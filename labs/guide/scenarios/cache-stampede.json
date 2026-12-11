@@ -3,6 +3,7 @@
   "steps": [
     {
       "id": "expiry",
+      "preset": "naive",
       "run": "[data-name=\"naive\"] button",
       "en": {
         "title": "A hot key expires",
@@ -15,6 +16,7 @@
     },
     {
       "id": "lease",
+      "preset": "lease",
       "run": "[data-name=\"lease\"] button",
       "en": {
         "title": "One loader per key",

@@ -3,6 +3,7 @@
   "steps": [
     {
       "id": "unbounded",
+      "preset": "unbounded",
       "run": "[data-preset=\"unbounded\"]",
       "en": {
         "title": "The queue absorbs the burst",
@@ -15,6 +16,7 @@
     },
     {
       "id": "bounded",
+      "preset": "bounded",
       "run": "[data-preset=\"bounded\"]",
       "en": {
         "title": "Reject work at the limit",

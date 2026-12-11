@@ -3,6 +3,7 @@
   "steps": [
     {
       "id": "cold",
+      "preset": "cold",
       "run": "[data-preset=\"cold\"]",
       "en": {
         "title": "A cold premiere",
@@ -15,6 +16,7 @@
     },
     {
       "id": "collapse",
+      "preset": "collapse",
       "run": "[data-preset=\"collapse\"]",
       "en": {
         "title": "Share one fetch at each edge",

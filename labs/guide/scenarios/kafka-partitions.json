@@ -3,6 +3,7 @@
   "steps": [
     {
       "id": "hot",
+      "preset": "hot",
       "run": "#preset-hot button",
       "en": {
         "title": "One hot store",
@@ -15,6 +16,7 @@
     },
     {
       "id": "salt",
+      "preset": "salt",
       "run": "#preset-salt button",
       "en": {
         "title": "Spread the hot key",
@@ -27,6 +29,7 @@
     },
     {
       "id": "replay",
+      "preset": "idempotent",
       "run": "#preset-idempotent button",
       "en": {
         "title": "Recover after a crash",

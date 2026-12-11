@@ -282,15 +282,23 @@ function show(stats) {
     points.push(p);
   }
   const age = Math.max(0, ...points.map(p => p.age ?? 0));
+  const peakLatency = metric => Math.max(0, ...points.map(p => p[metric] ?? 0));
+  const latency = metric => points.some(p => p[metric] !== undefined)
+    ? Math.round(peakLatency(metric)) + tr(' ms', ' мс') : '—';
   const herd = run?.trigger === 'hot' ? hot.attempts || 0 : '—';
   const tiles = [
     [herd, tr('Hot-key DB attempts', 'Попытки загрузить горячий ключ')],
+    [latency('p50'), tr('Peak p50 latency', 'Пик задержки p50')],
+    [latency('p99'), tr('Peak p99 latency', 'Пик задержки p99')],
     [Math.max(0, ...points.map(p => p.attempts)), tr('Peak DB attempts/s', 'Пик попыток к БД/с')],
     [Object.values(users).reduce((n, r) => n + (r.stale || 0), 0), tr('Stale answers', 'Устаревшие ответы')],
     [Math.round(age) + tr(' ms', ' мс'), tr('Max. stale age beyond TTL', 'Макс. возраст после TTL')],
   ];
   document.querySelector('#tiles').innerHTML = tiles.map(([n,l]) =>
     '<div class="tile"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>').join('');
+  document.querySelector('#tiles').dataset.guideRun = JSON.stringify([
+    run?.name ?? '', signature, error || run?.error ? 'error' : active ? 'active' : run ? 'complete' : 'idle',
+  ]);
   document.querySelector('#charts').innerHTML = [
     chart(tr('Database · queries/s', 'База данных · запросов/с'), ['attempts','done','capacity', ...(run?.cfg.xfetch ? ['early'] : [])], points.length ? points : [{t:-10,capacity},{t:8,capacity}], capacity, true),
     chart(tr('Latency · ms', 'Задержка · мс'), ['p50','p99'], points, 10),
@@ -313,6 +321,7 @@ async function refresh() {
     if (!busy) show(payload);
   } catch (err) {
     status.textContent = err.message;
+    document.querySelector('#tiles').dataset.guideRun = JSON.stringify(['', lastRun, 'error']);
     status.className = 'status bad';
     setDisabled(false);
   } finally {

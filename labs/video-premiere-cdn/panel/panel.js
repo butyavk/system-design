@@ -194,6 +194,9 @@ function paint() {
   if (state.lag >= .15) message += ' · ' + tr('Display fell behind by ', 'Отставание показа ') + seconds(state.lag)
     + tr(' wall time. Metrics use model time.', ' реального времени. Метрики рассчитаны по времени модели.');
   status.textContent = error || message;
+  $('#tiles').dataset.guideRun = JSON.stringify([
+    state.preset ?? '', state.epoch, error ? 'error' : state.running ? 'active' : point ? 'complete' : 'idle',
+  ]);
   const s = state.summary;
   const failover = state.settings.event === 'down';
   const tiles = [

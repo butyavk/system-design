@@ -201,6 +201,7 @@ async function action(path, body) {
     error = exc.message;
     $('#status').textContent = error;
     $('#status').className = 'status bad';
+    $('#tiles').dataset.guideRun = JSON.stringify(['', seenEpoch, 'error']);
   } finally {
     busy = false;
     disableControls();
@@ -244,6 +245,14 @@ function show(state) {
     seenEpoch = state.epoch ?? null;
   }
   disableControls();
+  const selected = Object.keys(configurations.presets).find(key => {
+    const config = {...configurations.defaults, ...configurations.presets[key]};
+    return Object.keys(config).every(field => state.config[field] === config[field]);
+  });
+  const active = state.state === 'starting' || state.state === 'running';
+  $('#tiles').dataset.guideRun = JSON.stringify([
+    selected ?? '', state.epoch, error || state.error ? 'error' : active ? 'active' : state.state === 'done' ? 'complete' : 'idle',
+  ]);
   if (error || state.error) {
     $('#status').textContent = error || state.error;
     $('#status').className = 'status bad';
@@ -255,10 +264,6 @@ function show(state) {
       running: t < 0 ? tr('Baseline traffic', 'Трафик до сбоя') : tr('After trigger', 'После начала сбоя'),
       done: tr('Finished', 'Завершено'),
     };
-    const selected = Object.keys(configurations.presets).find(key => {
-      const config = {...configurations.defaults, ...configurations.presets[key]};
-      return Object.keys(config).every(field => state.config[field] === config[field]);
-    });
     const name = state.epoch ? (names[selected] || tr('Custom run', 'Свой опыт')) : '';
     $('#status').textContent = [descriptions[state.state], name].filter(Boolean).join(' · ');
     document.querySelectorAll('[data-preset]').forEach(button => {

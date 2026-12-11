@@ -244,6 +244,7 @@ function draw(canvas,series,state) {
 }
 
 let busy = false, latest, runLabel = '', epoch, issue = '';
+let selectedPreset, selectedEpoch;
 async function control(body, label = '') {
   if (busy) return;
   busy = true;
@@ -258,10 +259,13 @@ async function control(body, label = '') {
       throw new Error(data.detail);
     }
     runLabel = label;
+    selectedPreset = body.preset;
+    selectedEpoch = data.epoch;
     render(data);
   } catch (error) {
     issue = error.message;
     $('#status').textContent = issue;
+    $('#tiles').dataset.guideRun = JSON.stringify([selectedPreset ?? '', latest?.epoch, 'error']);
   } finally {
     busy = false;
     disable(latest?.running || !latest);
@@ -286,6 +290,10 @@ function render(state) {
   const status = state.running ? tr('Running','Идёт прогон') : last ? tr('Run complete','Прогон завершён') : tr('Choose an experiment','Выберите эксперимент');
   $('#status').textContent = state.error || issue || (runLabel ? status + ' · ' + runLabel : status);
   $('#status').classList.toggle('bad',Boolean(state.error || issue));
+  $('#tiles').dataset.guideRun = JSON.stringify([
+    state.epoch === selectedEpoch ? selectedPreset ?? '' : '', state.epoch,
+    state.error || issue ? 'error' : state.running ? 'active' : last ? 'complete' : 'idle',
+  ]);
   const tiles = [
     [tr('Ordinary delivery p99','Доставка обычных постов p99'),ms(r.burst[1])],
     [tr('Feed open p99','Открытие ленты p99'),ms(r.p99)],

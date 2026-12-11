@@ -272,6 +272,12 @@ function render() {
     settingsEpoch = snapshot.epoch;
   }
   const metrics = snapshot.summary?.all || {};
+  const phase = snapshot.state;
+  $('#tiles').dataset.guideRun = JSON.stringify([
+    snapshot.preset ?? '', snapshot.epoch,
+    error || snapshot.error || phase === 'failed' ? 'error'
+      : phase === 'starting' || phase === 'running' ? 'active' : phase === 'complete' ? 'complete' : 'idle',
+  ]);
   const tiles = [
     [metrics.ryw, tr('Own writes missed','Свои записи не видны')],
     [metrics.monotonic, tr('Reads went backward','Возвраты к старому имени')],

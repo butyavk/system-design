@@ -3,11 +3,24 @@
 The lab panel opens the walkthrough in its current language. Each step describes a
 hypothesis and the measurements to watch. The Run button starts the same experiment
 as the panel's own preset. Learners choose when to move to the next experiment.
+The guide opens the current run's measurements after it starts and keeps one
+summary per completed step for comparison. Narration can be played, paused and
+restarted on each step.
 
 Put a new lab's steps in `scenarios/LAB.json`. Each step has a stable ID, a selector
 for the lab's existing run button, and an English and Russian title and explanation.
-Set `target` to the section that displays the measurements. Include the walkthrough
-module in the panel and mount this directory at `/guide`, as the Kafka lab does.
+Set `preset` to the preset key and `target` to the element that displays the
+measurements. When the panel renders the run, set the target's `data-guide-run`
+to a JSON array with the preset key, a unique run ID and the phase (`idle`,
+`active`, `trace` for a ready time line the learner advances, `complete` or
+`error`). A reset or a new run must change the ID. Update the measurements in
+the same render so the guide can save the values when the run completes. A target
+can contain metric tiles with `.n` and `.l` for the value and label, respectively.
+
+Include the walkthrough module in the panel and mount this directory at
+`/guide`, as the Kafka lab does. To verify focus, stale results and comparison
+after changing the shared guide, start Chat Delivery and run
+`node scripts/check-lab-walkthrough.mjs` from the repository root.
 
 The browser uses a recorded MP3 when available and falls back to its speech synthesizer.
 Record or replace a track with the [ElevenLabs speech API](https://elevenlabs.io/docs/api-reference/text-to-speech/convert).

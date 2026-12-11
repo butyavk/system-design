@@ -35,7 +35,10 @@ document.querySelectorAll("[data-lang]").forEach(a => a.addEventListener("click"
 
 const burstButton = document.getElementById("billing-burst");
 const burstResult = document.getElementById("billing-burst-result");
+let burstNumber = 0;
 async function runBillingBurst(variant) {
+  const id = ++burstNumber;
+  burstResult.dataset.guideRun = JSON.stringify([variant ?? '', id, 'active']);
   burstButton.disabled = true;
   burstResult.textContent = t("burstRunning");
   try {
@@ -54,8 +57,10 @@ async function runBillingBurst(variant) {
     const b = await r.json();
     burstResult.textContent = b.error ? t(b.error)
       : t("burstResult", {ok: b.ok, business: b.business, balance: money(b.balance)});
+    burstResult.dataset.guideRun = JSON.stringify([variant ?? '', id, b.error ? 'error' : 'complete']);
   } catch (e) {
     burstResult.textContent = t("burstUnavailable");
+    burstResult.dataset.guideRun = JSON.stringify([variant ?? '', id, 'error']);
   } finally {
     burstButton.disabled = false;
   }

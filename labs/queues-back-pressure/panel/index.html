@@ -267,6 +267,12 @@ function render() {
     $('#form').reset();
   }
   loadedEpoch = snapshot.epoch;
+  const phase = state;
+  $('#tiles').dataset.guideRun = JSON.stringify([
+    snapshot.preset ?? '', snapshot.epoch,
+    error || snapshot.error || phase === 'failed' ? 'error'
+      : phase === 'starting' || phase === 'running' ? 'active' : phase === 'complete' ? 'complete' : 'idle',
+  ]);
   const tiles = [
     [summary.accepted, tr('Accepted','Принято')],
     [summary.completed, tr('Completed','Завершено')],

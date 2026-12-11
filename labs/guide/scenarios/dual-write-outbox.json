@@ -3,6 +3,7 @@
   "steps": [
     {
       "id": "gap",
+      "preset": "db-first",
       "run": "[data-preset=\"db-first\"]",
       "en": {
         "title": "The gap after commit",
@@ -15,6 +16,7 @@
     },
     {
       "id": "replay",
+      "preset": "outbox",
       "run": "[data-preset=\"outbox\"]",
       "en": {
         "title": "The relay can publish twice",
@@ -27,6 +29,7 @@
     },
     {
       "id": "dedup",
+      "preset": "dedup",
       "run": "[data-preset=\"dedup\"]",
       "en": {
         "title": "Deduplicate the effect",

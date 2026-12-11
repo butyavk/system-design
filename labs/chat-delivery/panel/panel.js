@@ -41,6 +41,7 @@ for (const [preset, title] of Object.entries(presets)) {
   button.type = 'button';
   button.dataset.preset = preset;
   button.onclick = () => run(preset);
+  button.addEventListener('lab-guide-run', () => run(preset, true));
   get('presets').append(button);
 }
 
@@ -76,6 +77,8 @@ function list(id, entries) {
   get(id).replaceChildren(...(items.length ? items : [el('li', tr('Empty', 'Пока пусто'), 'empty')]));
 }
 
+let runNumber = 0;
+let currentRun;
 function display() {
   const state = frames[index];
   get('event').textContent = describe(state);
@@ -88,6 +91,7 @@ function display() {
   }
   const metrics = [
     [state.attempts, tr('Send attempts', 'Попыток отправки')],
+    [state.stored.length, tr('Server log rows', 'Записей в журнале')],
     [state.duplicates, tr('Duplicates at recipient', 'Дублей у получателя')],
     [state.missing.length, tr('Stored rows not yet received', 'Записей ещё нет у получателя')],
   ];
@@ -96,6 +100,9 @@ function display() {
     tile.append(el('strong', String(value)), el('span', label));
     return tile;
   }));
+  get('results').dataset.guideRun = JSON.stringify([
+    currentRun.preset, currentRun.id, index === frames.length - 1 ? 'complete' : timer === null ? 'trace' : 'active',
+  ]);
   [...get('timeline').querySelectorAll('button')].forEach((button, frame) => {
     button.setAttribute('aria-current', String(index === frame));
   });
@@ -137,8 +144,9 @@ get('play').onclick = () => {
   }
 };
 
-async function run(preset) {
+async function run(preset, guided = false) {
   stop();
+  const id = ++runNumber;
   const buttons = [...get('presets').querySelectorAll('button')];
   buttons.forEach(button => { button.disabled = true; });
   get('status').textContent = tr('Loading experiment…', 'Загружаем эксперимент…');
@@ -146,6 +154,7 @@ async function run(preset) {
     const response = await fetch('/api/run?' + new URLSearchParams({preset}));
     if (!response.ok) throw new Error(response.status);
     ({frames} = await response.json());
+    currentRun = {preset, id};
     index = 0;
     get('timeline').replaceChildren(...frames.map((frame, number) => {
       const item = el('li');
@@ -159,10 +168,12 @@ async function run(preset) {
     get('results').hidden = false;
     get('clients').hidden = false;
     get('status').textContent = presets[preset];
-    play();
+    if (guided || window.matchMedia('(prefers-reduced-motion: reduce)').matches) display();
+    else play();
   } catch {
     get('status').textContent = tr('Could not load this experiment. Try again.', 'Не удалось загрузить эксперимент. Попробуйте ещё раз.');
     if (frames.length) display();
+    get('results').dataset.guideRun = JSON.stringify([preset, id, 'error']);
   } finally {
     buttons.forEach(button => { button.disabled = false; });
   }

@@ -116,8 +116,8 @@ svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}
 </section>
 
 <section>
-  <div class="card">
-    <div class="status" id="status">…</div>
+  <div class="card" id="measurements">
+    <div class="status" id="status" role="status">…</div>
     <div class="big">
       <div class="tile" id="t_ok"><div class="n">–</div><div class="l" data-i="tOk"></div></div>
       <div class="tile" id="t_amp"><div class="n">–</div><div class="l" data-i="tAmp"></div></div>
@@ -298,6 +298,10 @@ const EXPERIMENTS = [
 const LEAD = 10;
 const CAPACITY = 20;          // the backend handles 20 requests per second
 let current = null, countdown = null, runId = 0, cfg = {};
+let triggered = false;
+const progress = phase => {
+  document.getElementById('measurements').dataset.guideRun = JSON.stringify([current ?? '', runId, phase]);
+};
 
 async function api(path, body) {
   const r = await fetch(path, body === undefined ? {} : {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
@@ -311,6 +315,8 @@ function cancelRun() {
   runId += 1;
   clearInterval(countdown);
   countdown = null;
+  triggered = false;
+  progress('idle');
 }
 
 async function runExperiment(e) {
@@ -333,10 +339,19 @@ async function runExperiment(e) {
     if (left > 0) return renderExperiments(t("fireIn", {n: left}));
     clearInterval(timer);
     renderExperiments("");
-    await api("/api/trigger", {name: e.trigger || "backend_stall", seconds: 5});
-    refresh();
+    try {
+      await api("/api/trigger", {name: e.trigger || "backend_stall", seconds: 5});
+      if (id === runId) {
+        triggered = true;
+        refresh();
+      }
+    } catch (error) {
+      if (id === runId) progress('error');
+      console.error(error);
+    }
   }, 1000);
   countdown = timer;
+  progress('active');
   refresh();
 }
 
@@ -352,7 +367,13 @@ function renderExperiments(note) {
     const b = li.querySelector("button");
     b.dataset.preset = e.id;
     b.textContent = t("run");
-    b.onclick = () => runExperiment(e).catch(console.error);
+    b.onclick = () => {
+      const id = runId + 1;
+      runExperiment(e).catch(error => {
+        if (id === runId) progress('error');
+        console.error(error);
+      });
+    };
     ol.appendChild(li);
   }
 }
@@ -371,9 +392,14 @@ function buildSwitches() {
     current = null; cancelRun(); renderExperiments("");
     setSwitch(b.dataset.toggle, cfg[b.dataset.toggle] ? 0 : 1).then(refresh);
   });
-  document.querySelectorAll("[data-trigger]").forEach(b => b.onclick = () =>
-    api("/api/trigger", {name: b.dataset.trigger, seconds: 5}).then(refresh));
-  document.getElementById("traffic").onclick = () => setSwitch("traffic_on", cfg.traffic_on ? 0 : 1).then(refresh);
+  document.querySelectorAll("[data-trigger]").forEach(b => b.onclick = () => {
+    current = null; cancelRun(); renderExperiments("");
+    api("/api/trigger", {name: b.dataset.trigger, seconds: 5}).then(refresh);
+  });
+  document.getElementById("traffic").onclick = () => {
+    current = null; cancelRun(); renderExperiments("");
+    setSwitch("traffic_on", cfg.traffic_on ? 0 : 1).then(refresh);
+  };
   document.getElementById("reset").onclick = () => {
     current = null; cancelRun(); renderExperiments("");
     api("/api/reset", {}).then(refresh);
@@ -518,6 +544,9 @@ function render(state) {
     else { recText = t("recNo"); recCls = sinceEnd >= 8 ? "bad" : ""; }
   }
   tile("t_rec", recText, recCls);
+  if (current && triggered && !triggerOn && rec.end >= 0 && (rec.after !== null || sinceEnd >= 40)) {
+    progress('complete');
+  }
 
   chart("c_users", ms, ["users", "ok", "failed"]);
   chart("c_back", ms, ["arrived"], CAPACITY);

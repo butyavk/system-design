@@ -112,9 +112,11 @@ function render(result) {
   get('results').hidden = false;
 }
 
+let runNumber = 0;
 async function run(values, preset) {
   if (busy) return;
   busy = true;
+  const id = ++runNumber;
   const buttons = [...document.querySelectorAll('main button')];
   buttons.forEach(button => { button.disabled = true; });
   get('status').textContent = tr('Calculating…', 'Считаем…');
@@ -122,11 +124,13 @@ async function run(values, preset) {
     const response = await fetch('/api/measure?' + new URLSearchParams(values));
     if (!response.ok) throw new Error(response.status);
     render(await response.json());
+    get('tiles').dataset.guideRun = JSON.stringify([preset ?? '', id, 'complete']);
     document.querySelectorAll('[data-preset]').forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.preset === preset));
     });
     get('status').textContent = tr('All bars use a 0–100% scale.', 'Для всех полос используется шкала 0–100%.');
   } catch {
+    get('tiles').dataset.guideRun = JSON.stringify([preset ?? '', id, 'error']);
     get('status').textContent = tr('Could not run the experiment. Check the settings and try again.', 'Не удалось запустить опыт. Проверьте настройки и попробуйте снова.');
   } finally {
     busy = false;
