@@ -1,0 +1,28 @@
+---
+title: 'Lab: Chat retries and delivery after reconnect'
+description: 'Trace a lost acknowledgement, deduplicate a send, and replay a chat log after reconnecting.'
+sidebar:
+  order: 12
+  label: 'Chat delivery'
+---
+
+A message reaches the server and the recipient, but the sender gets no acknowledgement. It retries. Then the recipient goes offline, and two live notifications go by. Follow the sender, the SQLite log and the recipient through each event.
+
+## Run it
+
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/chat-delivery
+./run.sh
+```
+
+Use Python 3.11 or later, or run `docker compose up --build`. Open [the panel](http://localhost:8200) and select **Guided walkthrough**. **Narration** plays the explanation for each experiment. You can pause the delivery trace or jump to any event.
+
+## What to compare
+
+1. **Lost acknowledgement.** One client message ID appears twice in the log, with two server sequence numbers. Count the duplicates on the recipient’s screen.
+2. **Deduplicated send.** The retry uses the same client message ID. A unique key in the log makes the server return the first row number. Count the attempts and the resulting rows.
+3. **Reconnect to live only.** The recipient sees a new row after reconnecting. Two earlier rows are still missing from that device.
+4. **Replay from the last contiguous row.** Read the missed rows in sequence. A delayed notification overlaps with the replay, so the recipient checks the row number before adding another copy.
+
+The lab uses one sender and one chat, with a fresh SQLite log per run. In a multi-user service the idempotency key also needs a sender and conversation scope. The [chat design exercise](/ood/online-chat/) covers the surrounding messaging model.

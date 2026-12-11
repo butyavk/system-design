@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat delivery lab</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f9;--card:#fff;--fg:#17202b;--mu:#535f6f;--bd:#cbd4df;--pr:#155b9b;--sec:#eef2f6}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#171c23;--fg:#e6ebf1;--mu:#a8b4c6;--bd:#3a4555;--pr:#70bbfa;--sec:#222c39}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1100px;padding:0 16px 24px;background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,sans-serif}
+header,.actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+header{justify-content:space-between;margin:14px 0}
+h1{font-size:20px;margin:0}
+h2{font-size:16px;margin:0 0 10px}
+p{margin:6px 0}
+nav a{margin-left:6px;color:var(--mu)}
+nav a[aria-current=true]{font-weight:700;color:var(--fg)}
+main{display:grid;gap:12px}
+.card{min-width:0;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px}
+button{font:inherit;color:inherit;background:var(--sec);border:1px solid var(--bd);border-radius:6px;padding:5px 9px;cursor:pointer}
+button:hover,button[aria-current=true]{border-color:var(--pr)}
+button:disabled{cursor:default;opacity:.55}
+#event{margin:10px 0;min-height:3em;font-weight:600}
+.cols,.tiles{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.cols[hidden]{display:none}
+.tile{background:var(--sec);border-radius:8px;padding:8px}
+.tile strong{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.list{list-style:none;margin:8px 0 0;padding:0}
+.message{margin:4px 0;padding:5px 8px;background:var(--sec);border-radius:6px;overflow-wrap:anywhere}
+.message small{display:block;color:var(--mu)}
+.empty{color:var(--mu)}
+#timeline{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 0;padding:0;list-style:none}
+#timeline button{min-width:2rem}
+#timeline button[aria-current=true]{font-weight:700;color:var(--pr)}
+@media(max-width:660px){.cols{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Chat delivery lab</h1>
+  <nav aria-label="Language / Язык"><a href="?lang=en">EN</a><a href="?lang=ru">RU</a></nav>
+</header>
+<main>
+  <section class="card" aria-labelledby="experiments-title">
+    <h2 id="experiments-title"></h2>
+    <div class="actions" id="presets"></div>
+    <p id="status" role="status"></p>
+  </section>
+  <section class="card" id="results" hidden aria-labelledby="trace-title">
+    <h2 id="trace-title"></h2>
+    <div class="actions">
+      <button type="button" id="previous"></button>
+      <button type="button" id="play"></button>
+      <button type="button" id="next"></button>
+    </div>
+    <p id="event" aria-live="polite"></p>
+    <ol id="timeline"></ol>
+    <div class="tiles" id="tiles"></div>
+  </section>
+  <div class="cols" id="clients" hidden>
+    <section class="card"><h2 id="sender-title"></h2><ul class="list" id="sender"></ul></section>
+    <section class="card"><h2 id="store-title"></h2><ul class="list" id="stored"></ul></section>
+    <section class="card"><h2 id="recipient-title"></h2><p id="connection"></p><ul class="list" id="delivered"></ul></section>
+  </div>
+</main>
+<script src="/panel.js" defer></script>
+<script type="module" src="/guide/walkthrough.js" data-lab="chat-delivery"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{
+  "target": "#results",
+  "steps": [
+    {
+      "id": "duplicate",
+      "run": "[data-preset=\"duplicate\"]",
+      "en": {
+        "title": "The server wrote it, but the sender never got the answer",
+        "text": "Follow message A from the sender to the log. The server saves the first attempt and the recipient sees it. The acknowledgement is lost. The sender retries with ID A, and the server appends a second row. Watch the two row numbers beside the same message."
+      },
+      "ru": {
+        "title": "Сервер записал сообщение, но ответ потерялся",
+        "text": "Проследите за сообщением А. Сервер сохраняет первую попытку, и получатель видит сообщение. Подтверждение теряется. Отправитель повторяет запрос с тем же идентификатором, а сервер создаёт вторую запись. Посмотрите на два номера рядом с одним и тем же сообщением."
+      }
+    },
+    {
+      "id": "dedup",
+      "run": "[data-preset=\"dedup\"]",
+      "en": {
+        "title": "The retry returns the existing row number",
+        "text": "Drop the same acknowledgement again. This time the server stores the client ID as a unique key. On retry it finds the existing row and returns its number. Compare the send attempts with the number of rows and the messages on the recipient’s screen."
+      },
+      "ru": {
+        "title": "Повтор возвращает номер существующей записи",
+        "text": "Снова потеряем то же подтверждение. Теперь сервер хранит идентификатор сообщения как уникальный ключ. При повторе он находит существующую запись и возвращает её номер. Сравните число попыток с числом записей в журнале и сообщений у получателя."
+      }
+    },
+    {
+      "id": "live-only",
+      "run": "[data-preset=\"live-only\"]",
+      "en": {
+        "title": "Reconnecting leaves a gap",
+        "text": "The recipient sees the first row and then goes offline. The server still saves rows two and three. The recipient reconnects in time for row four. Watch the recipient’s list and the count of missing rows. Live notifications did not replay rows two and three."
+      },
+      "ru": {
+        "title": "Переподключение оставляет пропуск",
+        "text": "Получатель видит первую запись и теряет связь. Сервер сохраняет вторую и третью записи. Получатель возвращается к четвёртой. Посмотрите на список сообщений и счётчик пропущенных записей. Подключение вернуло новые уведомления, а история осталась с пропуском."
+      }
+    },
+    {
+      "id": "catch-up",
+      "run": "[data-preset=\"catch-up\"]",
+      "en": {
+        "title": "Catch up from the last continuous position",
+        "text": "On reconnect, the recipient asks for everything after the last contiguous row, number one. The read returns rows two, three and four in order. Then a delayed live notification announces row four again. The app already has that row number, so it keeps one copy."
+      },
+      "ru": {
+        "title": "Дочитываем с последнего номера без пропусков",
+        "text": "После подключения получатель запрашивает все записи после последнего номера без пропусков. Здесь это номер один. Из истории приходят записи два, три и четыре по порядку. Затем приходит задержанное уведомление о четвёртой записи. Приложение уже знает её номер и оставляет одну копию."
+      }
+    }
+  ]
+}

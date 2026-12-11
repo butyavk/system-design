@@ -161,7 +161,7 @@ Reference: Order is per chat: the service gives each message the next number in 
 
 Points: order per chat; the service assigns the number; apps sort by it; no global order
 
-Read more: [Design an online chat](https://butyavk.github.io/system-design/ood/online-chat/) · [API styles beyond REST](https://butyavk.github.io/system-design/communication/api-styles/) · [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
+Read more: [Design an online chat](https://butyavk.github.io/system-design/ood/online-chat/) · [API styles beyond REST](https://butyavk.github.io/system-design/communication/api-styles/) · [Lab: Chat retries and delivery after reconnect](https://butyavk.github.io/system-design/labs/chat-delivery/) · [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
 
 ## News feed (`feed`)
 
