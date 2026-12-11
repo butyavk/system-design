@@ -99,6 +99,7 @@ Every page with its address. Link to these when you explain or assign reading.
 - [Lab: replication lag, read-your-writes, monotonic reads and failover](https://butyavk.github.io/system-design/labs/replication-lag/)
 - [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
 - [Lab: A news feed, fan-out and the celebrity problem](https://butyavk.github.io/system-design/labs/news-feed-fan-out/)
+- [Lab: Rate limiting, windows, buckets and a shared counter](https://butyavk.github.io/system-design/labs/rate-limiter/)
 
 ## ood
 

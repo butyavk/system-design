@@ -1,0 +1,13 @@
+# Rate limiting: windows, buckets and a shared counter
+
+[По-русски](README.ru.md)
+
+Compare fixed and sliding windows and a token bucket. Distribute a key across four gateways, then compare a local quota with one shared atomic quota. Slow down or disconnect the counter store and compare who still gets a response.
+
+From this directory, run `./run.sh` with Python 3.11+ or `docker compose up --build`. Visit [the panel](http://localhost:8196) and choose EN or RU. The Python launcher opens the panel unless `NO_OPEN=1` is set. Press Ctrl+C to stop. After a Docker run, `docker compose down --rmi local` removes the container and lab image.
+
+**Run** resets the lab and starts a six-second experiment. The dashed line marks the event. **Run with these settings** uses the selected switches. The six experiment groups follow the [guided lab](https://butyavk.github.io/system-design/labs/rate-limiter/).
+
+The FastAPI panel dispatches synthetic requests in round-robin order. The four gateways, in-memory counter store and bounded backend each have a Unix socket and a separate process. `GET /api/demo` sends one request with a separate key while the panel is idle and exposes the actual HTTP status and `Retry-After` when rejected.
+
+With the panel running, use `python3 check_limiter.py` to run the comparisons or pass preset IDs, for example `python3 check_limiter.py fixed sliding token`. The checker uses the standard library.

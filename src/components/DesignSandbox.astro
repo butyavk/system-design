@@ -117,7 +117,7 @@ const clientData = {
     prompt: pick(d.prompt),
     lanes: d.lanes.map((ln) => ({ title: pick(ln.title), start: ln.start ? pick(ln.start) : null, slots: ln.slots.map((s) => ({ id: s.id, role: pick(s.role), answer: s.answer, accept: s.accept ?? [] })) })),
     distractors: d.distractors,
-    failures: d.failures.map((f) => ({ id: f.id, title: pick(f.title), slot: f.slot, guard: pick(f.guard), options: f.options.map((o) => ({ t: pick(o.t), ok: !!o.ok, why: pick(o.why) })) })),
+    failures: d.failures.map((f) => ({ id: f.id, title: pick(f.title), slot: f.slot, guard: pick(f.guard), reading: f.reading ? { href: href(f.reading), title: titleOf(f.reading) } : null, options: f.options.map((o) => ({ t: pick(o.t), ok: !!o.ok, why: pick(o.why) })) })),
     say: d.say.map((s) => ({ what: pick(s.what), ref: pick(s.ref), points: s.points.map(pick) })),
     links: d.links.map((p) => ({ href: href(p), title: titleOf(p) })),
   })),
@@ -179,7 +179,7 @@ for (const d of designs) {
   interface CSlot { id: string; role: string; answer: string; accept: string[] }
   interface CLane { title: string; start: string | null; slots: CSlot[] }
   interface COpt { t: string; ok: boolean; why: string }
-  interface CFail { id: string; title: string; slot: string; guard: string; options: COpt[] }
+  interface CFail { id: string; title: string; slot: string; guard: string; reading: { href: string; title: string } | null; options: COpt[] }
   interface CSay { what: string; ref: string; points: string[] }
   interface CDesign { id: string; title: string; prompt: string; lanes: CLane[]; distractors: string[]; failures: CFail[]; say: CSay[]; links: { href: string; title: string }[] }
   interface Data { t: Record<string, any>; blocks: CBlock[]; designs: CDesign[]; blocksHref: string }
@@ -336,6 +336,7 @@ for (const d of designs) {
           ${picked !== null ? `<div class="sbx-verdict ${picked === okIdx ? 'ok' : 'bad'}">
               ${picked !== okIdx ? `<p><b>✗</b> ${esc(f.options[picked].why)}</p>` : ''}
               <p><b>✓ ${esc(t.answer)}:</b> ${esc(f.options[okIdx].t)}. ${esc(f.options[okIdx].why)}</p>
+              ${f.reading ? `<p><a href="${esc(f.reading.href)}">${esc(f.reading.title)}</a></p>` : ''}
             </div>
             <div class="sbx-actions"><button type="button" class="sbx-btn primary" data-${fi + 1 < d.failures.length ? 'nextfail' : 'go="2"'}>${esc(fi + 1 < d.failures.length ? t.nextFail : t.toSay)}</button></div>` : ''}
         </div>`;

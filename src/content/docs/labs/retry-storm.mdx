@@ -148,7 +148,7 @@ The trigger is gone after step 1, but the loop does not need it. This is what Br
 
 - [Resilience patterns](/reliability/resilience-patterns/): each experiment is one pattern from that page, with numbers.
 - [Rate limiting](/reliability/rate-limiting/): a retry budget is a rate limit on retries, and load shedding is a server-side limit on work in progress.
-- [Booking in the design sandbox](/practice/sandbox/): "retry every 429 right away" is a wrong answer there for the reason in experiment 1. The lab shows what bounds retries instead (a budget, a breaker, shedding); it does not model `Retry-After`, which is the server telling the client when to come back.
+- [Booking in the design sandbox](/practice/sandbox/): "retry every 429 right away" is a wrong answer there for the reason in experiment 1. The lab shows what bounds retries instead (a budget, a breaker, shedding); it does not model `Retry-After`, which is the server telling the client when to come back. See the [rate limiting lab](/labs/rate-limiter/) for how a gateway decides when to return 429 and sets the header.
 
 ## Check yourself
 

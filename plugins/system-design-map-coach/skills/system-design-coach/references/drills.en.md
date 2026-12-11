@@ -98,7 +98,7 @@ Reference: 302, so every click reaches us: we can count it, change the target or
 
 Points: 302 by default; count clicks; change or expire the link; 301 is cached by browsers
 
-Read more: [Design Pastebin or a URL shortener](https://butyavk.github.io/system-design/practice/url-shortener-pastebin/) · [Cache strategies](https://butyavk.github.io/system-design/caching/cache-strategies/) · [Lab: a cache stampede](https://butyavk.github.io/system-design/labs/cache-stampede/) · [Lab: replication lag, read-your-writes, monotonic reads and failover](https://butyavk.github.io/system-design/labs/replication-lag/)
+Read more: [Design Pastebin or a URL shortener](https://butyavk.github.io/system-design/practice/url-shortener-pastebin/) · [Cache strategies](https://butyavk.github.io/system-design/caching/cache-strategies/) · [Lab: a cache stampede](https://butyavk.github.io/system-design/labs/cache-stampede/) · [Lab: replication lag, read-your-writes, monotonic reads and failover](https://butyavk.github.io/system-design/labs/replication-lag/) · [Lab: Rate limiting, windows, buckets and a shared counter](https://butyavk.github.io/system-design/labs/rate-limiter/)
 
 ## Chat (`chat`)
 
@@ -498,4 +498,4 @@ Reference: Every day I match our bookings and ledger with the provider's report 
 
 Points: daily, by reference id; both ways; webhooks deduplicated by event id; an alert to the owner
 
-Read more: [Resilience patterns](https://butyavk.github.io/system-design/reliability/resilience-patterns/) · [Cache strategies](https://butyavk.github.io/system-design/caching/cache-strategies/) · [Rate limiting](https://butyavk.github.io/system-design/reliability/rate-limiting/) · [Lab: moving users and billing out of a monolith](https://butyavk.github.io/system-design/labs/seam-lab/) · [Lab: a retry storm](https://butyavk.github.io/system-design/labs/retry-storm/) · [Lab: a cache stampede](https://butyavk.github.io/system-design/labs/cache-stampede/) · [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
+Read more: [Resilience patterns](https://butyavk.github.io/system-design/reliability/resilience-patterns/) · [Cache strategies](https://butyavk.github.io/system-design/caching/cache-strategies/) · [Rate limiting](https://butyavk.github.io/system-design/reliability/rate-limiting/) · [Lab: moving users and billing out of a monolith](https://butyavk.github.io/system-design/labs/seam-lab/) · [Lab: a retry storm](https://butyavk.github.io/system-design/labs/retry-storm/) · [Lab: a cache stampede](https://butyavk.github.io/system-design/labs/cache-stampede/) · [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/) · [Lab: Rate limiting, windows, buckets and a shared counter](https://butyavk.github.io/system-design/labs/rate-limiter/)

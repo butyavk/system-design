@@ -11,6 +11,8 @@ import { Aside } from '@astrojs/starlight/components';
 
 A rate limiter caps how many requests a client may make in a period of time and rejects or delays the rest. It keeps one noisy client from using up shared capacity, slows down abuse such as credential stuffing and scraping, keeps costs predictable and enforces pricing tiers. Almost every public API has one, and "design a rate limiter" is a classic interview question.
 
+Run the [rate limiting lab](/labs/rate-limiter/) to compare burst handling, local and shared quotas, and the cost of a counter-store outage.
+
 <Aside type="tip" title="TL;DR">
 - Limit in layers: per IP at the edge, per API key or user at the gateway, and concurrency limits inside each service.
 - The **token bucket** is the default. It allows bursts up to the bucket size and enforces a steady average rate, with two numbers stored per key.

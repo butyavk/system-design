@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rate limiting lab</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#17202b;--mu:#5a6573;--bd:#d0d7e0;--pr:#1971c2;--ac:#e3effa;--ok:#2f9e44;--bad:#e03131;--queue:#548511;--warn:#e8590c;--sec:#eef2f6;--vi:#7048e8}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#171c23;--fg:#e6ebf1;--mu:#94a0ae;--bd:#2c3440;--pr:#4dabf7;--ac:#13263a;--ok:#51cf66;--queue:#a9e34b;--bad:#ff6b6b;--warn:#ffa94d;--sec:#1d242d;--vi:#9775fa}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--bd);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+h1{font-size:18px;margin:0}
+.top{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.top button{padding:6px 10px}
+@media (max-width:700px){.top{margin-left:0;width:100%}}
+.langs{display:flex;gap:4px}
+.langs a{color:var(--mu);text-decoration:none;font-size:12.5px;padding:2px 6px;border-radius:4px}
+.langs a[aria-current=true]{color:var(--fg);background:var(--sec);font-weight:600}
+main{display:grid;grid-template-columns:380px minmax(0,1fr);gap:16px;padding:16px 20px}
+main>section{min-width:0}
+@media (max-width:1000px){main{grid-template-columns:minmax(0,1fr);padding:16px}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.card h2{font-size:14px;margin:0 0 10px}
+button{font:inherit;font-size:12.5px;border:1px solid var(--bd);background:var(--sec);color:var(--fg);border-radius:6px;padding:4px 9px;cursor:pointer}
+button:hover{border-color:var(--pr)}
+button:disabled{cursor:default;opacity:.6}
+ol.exps{margin:0;padding-left:20px}
+ol.exps li{margin:0 0 10px}
+ol.exps .row{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+ol.exps .name{font-weight:600}
+ol.exps .row + .row{margin-top:4px}
+ol.exps .row.cur .name{color:var(--pr)}
+ol.exps button{flex:none}
+.status{font-weight:600;padding:10px 12px;border-radius:8px;background:var(--sec);margin-bottom:12px}
+.status.ok{color:var(--ok)}
+.status.bad{color:var(--bad)}
+.big{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:700px){.big{grid-template-columns:1fr 1fr}}
+.tile{background:var(--sec);border-radius:8px;padding:8px 10px}
+.tile .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .l{color:var(--mu);font-size:12px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-bottom:4px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.charts .card{margin:0;padding:8px 10px}
+.charts h2{margin-bottom:3px}
+canvas{width:100%;height:112px;display:block}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.controls label{display:flex;flex-direction:column;align-items:flex-start;color:var(--mu)}
+select,input{font:inherit;color:var(--fg);background:var(--sec);border:1px solid var(--bd);border-radius:4px;max-width:100%}
+select{width:100%}
+input{width:80px}
+#example{margin:10px 0 0}
+@media(max-width:850px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.charts{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <nav class="langs" aria-label="Language / Язык"><a href="?lang=en">EN</a><a href="?lang=ru">RU</a></nav>
+  <div class="top"><button id="reset" disabled></button></div>
+</header>
+<main>
+<section>
+  <div class="card">
+    <h2 id="experiments"></h2>
+    <ol class="exps" id="exps"></ol>
+  </div>
+  <form class="card" id="form">
+    <h2 id="switches"></h2>
+    <div class="controls" id="controls"></div>
+    <button id="custom" disabled></button>
+  </form>
+</section>
+<section>
+  <div class="status" id="status" role="status"></div>
+  <div class="big" id="tiles"></div>
+  <p class="status" id="example" hidden></p>
+  <div class="charts" id="charts"></div>
+  <div class="card" style="margin-top:12px">
+    <h2 id="details-title"></h2>
+    <div id="details"></div>
+  </div>
+</section>
+</main>
+<script>
+const ru = new URLSearchParams(location.search).get('lang') === 'ru';
+const tr = (en, russian) => ru ? russian : en;
+const $ = selector => document.querySelector(selector);
+const lang = ru ? 'ru' : 'en';
+document.documentElement.lang = lang;
+$('.langs a[href="?lang=' + lang + '"]').setAttribute('aria-current', 'true');
+const fmt = new Intl.NumberFormat(lang, {maximumFractionDigits: 1});
+const number = value => value == null ? '—' : fmt.format(value);
+const ms = value => value == null ? '—' : number(value) + tr(' ms',' мс');
+
+const groups = [
+  [['unlimited','No limit','Без лимита'],['protected','Shared limit','Общий лимит']],
+  [['fixed','Fixed window at the boundary','Фиксированное окно на границе']],
+  [['sliding','Sliding log','Скользящее окно'],['token','Token bucket','Корзина токенов'],['token-steady','Token bucket under sustained load','Корзина токенов под нагрузкой']],
+  [['local','Four local counters','Четыре локальных счётчика'],['protected','One shared counter','Один общий счётчик']],
+  [['split','GET + SET','GET + SET'],['atomic','Atomic check','Атомарная проверка']],
+  [['slow-open','Slow store · fail open','Хранилище тормозит · пропуск'],
+   ['down-open','Store down · fail open','Хранилище недоступно · пропуск'],
+   ['down-closed','Store down · fail closed','Хранилище недоступно · отказ'],
+   ['down-local','Store down · local fallback','Хранилище недоступно · локальный лимит']],
+];
+const switches = [
+  ['algorithm','Algorithm','Алгоритм',[['off','Off','Выключен'],['fixed','Fixed window','Фиксированное окно'],['sliding','Sliding log','Скользящее окно'],['token','Token bucket','Корзина токенов']]],
+  ['scope','Counters','Счётчики',[['shared','Shared','Общие'],['local','Local','Локальные']]],
+  ['write','Update','Обновление',[['atomic','Atomic','Атомарное'],['split','GET + SET','GET + SET']]],
+  ['event','Event','Событие',[['flood','Sustained load','Постоянная нагрузка'],['boundary','Window boundary','Граница окна'],
+    ['batch','Concurrent batch','Пакет запросов'],['slow','Slow store','Медленное хранилище'],['down','Store unavailable','Хранилище недоступно']]],
+  ['fallback','Store fault policy','При сбое хранилища',[['open','Pass through','Пропускать'],['closed','Reject','Отклонять'],['local','Local limit','Локальный лимит']]],
+];
+
+function element(tag, text = '', className = '') {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  node.className = className;
+  return node;
+}
+
+$('#title').textContent = tr('Rate limiting lab','Лабораторная: ограничение частоты запросов');
+$('#experiments').textContent = tr('Experiments','Эксперименты');
+$('#switches').textContent = tr('Settings','Настройки');
+$('#custom').textContent = tr('Run with these settings','Запустить с этими настройками');
+$('#reset').textContent = tr('Reset','Сбросить');
+$('#details-title').textContent = tr('Outcomes after the event','Результаты после события');
+groups.forEach(group => {
+  const item = element('li');
+  for (const [preset,en,russian] of group) {
+    const row = element('div','','row');
+    const button = element('button',tr('Run','Запустить'));
+    const label = tr(en,russian);
+    button.setAttribute('aria-label',tr('Run ','Запустить ') + label);
+    button.onclick = () => control({action:'run',preset},label);
+    row.append(element('span',label,'name'),button);
+    item.append(row);
+  }
+  $('#exps').append(item);
+});
+for (const [name,en,russian,options] of switches) {
+  const label = element('label',tr(en,russian));
+  const select = element('select');
+  select.name = name;
+  for (const [key,english,translated] of options) {
+    const option = element('option',tr(english,translated));
+    option.value = key;
+    select.append(option);
+  }
+  label.append(select);
+  $('#controls').append(label);
+}
+$('#form').onsubmit = event => {
+  event.preventDefault();
+  control({action:'run',settings:Object.fromEntries(new FormData(event.target))},tr('Custom run','Свои настройки'));
+};
+$('#reset').onclick = () => control({action:'reset'});
+
+const cohorts = [['ordinary',tr('Ordinary','Обычные')],['app',tr('App open','Запуск приложения')],['bot',tr('Bot','Бот')]];
+const perKind = field => cohorts.map(([key,label]) => [label,r => r.cohorts?.[key]?.[field] ?? 0]);
+const chartSpecs = [
+  [tr('Bot key · admitted in the last 1 s','Ключ бота · допущено за последнюю секунду'),[[tr('Bot','Бот'),r => r.rolling ?? 0],[tr('1 s quota','Квота на 1 с'),(_,s) => s.limit]]],
+  [tr('Backend · requests','Бэкенд · запросы'),[[tr('Active','В работе'),r => r.active],[tr('Queue','В очереди'),r => r.queue],[tr('Active slots','Слотов'),(_,s) => s.capacity]],true],
+  [tr('Ordinary latency · ms','Задержка обычных запросов · мс'),[['p50',r => r.cohorts?.ordinary.p50],['p99',r => r.cohorts?.ordinary.p99]]],
+  [tr('Admitted / 100 ms','Допущено за 100 мс'),perKind('admitted')],
+  [tr('Rejected (429) / 100 ms','Отклонено (429) за 100 мс'),perKind('rejected')],
+  [tr('Ordinary errors / 100 ms','Ошибки обычных клиентов за 100 мс'),[[tr('503 responses','Ответы 503'),r => r.cohorts?.ordinary.errors ?? 0]]],
+  [tr('Limiter decision p99 · ms','Решение ограничителя p99 · мс'),[['p99',r => r.decision]]],
+  [tr('Bot over aligned 1 s quotas / 100 ms','Бот сверх квоты в целых секундах, за 100 мс'),[[tr('Excess admits','Допущено сверх квоты'),r => r.over ?? 0]]],
+  [tr('Counter store','Хранилище счётчиков'),[[tr('Operations/s','Операций/с'),r => r.ops]],true],
+  [tr('State for the bot key','Состояние для ключа бота'),[[tr('Fields or entries','Полей или записей'),r => r.state]],true],
+];
+const colors = ['--pr','--warn','--queue'];
+const charts = chartSpecs.map(([title, series, sampled]) => {
+  const card = element('div','','card');
+  const canvas = element('canvas');
+  canvas.setAttribute('role','img');
+  canvas.setAttribute('aria-label',title);
+  const legend = element('div','','legend');
+  series.forEach(([label],index) => {
+    const item = element('span');
+    const swatch = element('i');
+    swatch.style.background = 'var(' + colors[index] + ')';
+    item.append(swatch,label);
+    legend.append(item);
+  });
+  card.append(element('h2',title),legend,canvas);
+  $('#charts').append(card);
+  return [canvas,series,sampled];
+});
+function draw(canvas,series,state,rows) {
+  const w = canvas.clientWidth, h = canvas.clientHeight, dpr = window.devicePixelRatio || 1;
+  canvas.width = w*dpr;
+  canvas.height = h*dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+  const theme = getComputedStyle(canvas);
+  const left = 43, right = w-8, bottom = h-19, top = 10;
+  const x = t => left + Math.min(t,state.duration) / state.duration * (right-left);
+  const data = series.map(([,read]) => rows.map(row => read(row,state)));
+  const peak = Math.max(1, ...data.flat().filter(value => value != null));
+  const max = peak < 2 ? 1 : Math.ceil(peak/10)*10;
+  const y = value => bottom - value/max * (bottom-top);
+  ctx.font = '11px system-ui';
+  ctx.fillStyle = theme.getPropertyValue('--mu');
+  ctx.fillText(number(max), 0, top+4);
+  ctx.fillText('0', 0, bottom);
+  ctx.fillText('0', left, h-3);
+  ctx.fillText(state.duration + tr(' s',' с'), right-25, h-3);
+  ctx.strokeStyle = theme.getPropertyValue('--mu');
+  ctx.beginPath();
+  ctx.moveTo(left,top);ctx.lineTo(left,bottom);ctx.lineTo(right,bottom);ctx.stroke();
+  ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(x(state.trigger),top);ctx.lineTo(x(state.trigger),bottom);ctx.stroke();
+  ctx.setLineDash([]);
+  data.forEach((values,index) => {
+    const isReference = ['1 s quota','Квота на 1 с','Active slots','Слотов'].includes(series[index][0]);
+    ctx.setLineDash(isReference ? [3,4] : []);
+    ctx.strokeStyle = ctx.fillStyle = theme.getPropertyValue(colors[index]);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    let previous = false;
+    values.forEach((value,i) => {
+      if (value == null) {
+        previous = false;
+        return;
+      }
+      const px = x(rows[i].t), py = y(value);
+      if (previous) ctx.lineTo(px,py);
+      else ctx.moveTo(px,py);
+      previous = true;
+    });
+    ctx.stroke();
+    values.forEach((value,i) => {
+      if (!isReference && value != null) ctx.fillRect(x(rows[i].t)-1,y(value)-1,2,2);
+    });
+  });
+}
+
+let busy = false, latest, runLabel = '', epoch, issue = '';
+function disable(value) {
+  document.querySelectorAll('button, select').forEach(node => { node.disabled = value; });
+}
+async function control(body, label = '') {
+  if (busy || latest?.running) return;
+  busy = true;
+  issue = '';
+  disable(true);
+  try {
+    const response = await fetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data = await response.json();
+    if (response.status === 422) {
+      throw new Error(tr('GET + SET requires a shared fixed window.','Для GET + SET нужно общее фиксированное окно.'));
+    }
+    if (!response.ok) throw new Error(data.detail);
+    runLabel = label;
+    render(data);
+  } catch (error) {
+    issue = error.message;
+    $('#status').textContent = issue;
+  } finally {
+    busy = false;
+    disable(latest?.running || !latest);
+  }
+}
+
+function render(state) {
+  if (state.resetting) {
+    disable(true);
+    return;
+  }
+  latest = state;
+  if (epoch !== state.epoch) {
+    epoch = state.epoch;
+    for (const [key,value] of Object.entries(state.settings)) $('#form').elements[key].value = value;
+  }
+  disable(state.running || busy);
+  const last = state.history.at(-1);
+  const status = state.running ? tr('Running','Идёт прогон') : last ? tr('Run complete','Прогон завершён') : tr('Choose an experiment','Выберите эксперимент');
+  $('#status').textContent = state.error || issue || (runLabel ? status + ' · ' + runLabel : status);
+  $('#status').classList.toggle('bad',Boolean(state.error || issue));
+  const ordinary = state.after.ordinary;
+  const tiles = [
+    [tr('Ordinary latency p99','Обычные запросы p99'),ms(ordinary.p99)],
+    [tr('Ordinary errors (503)','Ошибки обычных клиентов (503)'),number(last ? ordinary.errors : null)],
+    [tr('Peak backend queue','Пик очереди бэкенда'),number(last ? state.queue : null)],
+    [tr(`Bot peak in any 1 s (quota ${state.limit})`,`Бот, пик за любую секунду (квота ${state.limit})`),number(last ? state.peak_rolling : null)],
+  ];
+  $('#tiles').replaceChildren(...tiles.map(([label,value]) => {
+    const tile = element('div','','tile');
+    tile.append(element('div',value,'n'),element('div',label,'l'));
+    return tile;
+  }));
+  const bot = state.after.bot.admitted;
+  const example = state.settings.event === 'boundary'
+    ? tr(`Bot key: ${bot} requests admitted in 200 ms across a window boundary. The nominal rate is ${state.limit}/s.`,
+         `Ключ бота: за 200 мс на границе окон пропущено ${bot} запросов. Номинальный лимит — ${state.limit}/с.`)
+    : tr(`Ordinary clients: ${ordinary.errors} backend errors and ${ordinary.rejected} limiter rejections after the event.`,
+         `Обычные клиенты после события: ${ordinary.errors} ошибок бэкенда и ${ordinary.rejected} отказов ограничителя.`);
+  $('#example').hidden = !last;
+  $('#example').textContent = example;
+  const details = cohorts.map(([key,label]) => {
+    const r = state.after[key];
+    return [label,`${r.admitted} / ${r.rejected} / ${r.errors} · ${ms(r.p50)} / ${ms(r.p99)}`];
+  });
+  details.push(
+    [tr('Ordinary p99 before event','p99 обычных клиентов до события'),ms(state.before.ordinary.p99)],
+    [tr('Limiter decision p99','Решение ограничителя p99'),ms(state.decision)],
+    [tr('Peak state for bot key','Пиковое состояние ключа бота'),number(state.peak_state)],
+    [tr('Requests using the fault policy','Запросы по политике сбоя'),number(state.degraded)],
+  );
+  $('#details').replaceChildren(
+    element('div',tr('Admitted / 429 / 503 · p50 / p99','Допущено / 429 / 503 · p50 / p99')),
+    ...details.map(([label,value]) => {
+      const line = element('div');
+      line.append(label + ' · ',element('strong',value));
+      return line;
+    }),
+  );
+  const bins = Array.from({length:last ? Math.min(60,Math.floor(last.t*10)+1) : 0},(_,i) =>
+    ({t:i/10+.05,rolling:state.rolling?.[i],...state.bins[i]}));
+  charts.forEach(([canvas,series,sampled]) => draw(canvas,series,state,sampled ? state.history : bins));
+}
+
+async function poll() {
+  try {
+    if (!busy) {
+      const response = await fetch('/api/state');
+      if (!response.ok) throw new Error(response.status);
+      const state = await response.json();
+      if (!busy) render(state);
+    }
+  } catch (error) {
+    $('#status').textContent = tr('Panel unavailable','Панель недоступна') + ' · ' + error.message;
+    disable(true);
+  } finally {
+    setTimeout(poll,300);
+  }
+}
+poll();
+</script>
+</body>
+</html>

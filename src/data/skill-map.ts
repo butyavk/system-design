@@ -189,6 +189,7 @@ export const skillNodes: SkillNode[] = [
   n('labs/replication-lag/', ['data/replication/', 'fundamentals/consistency-patterns/', 'fundamentals/cap-theorem/'], { en: 'Replication lag lab', ru: 'Лаба: отставание реплик' }),
   n('labs/queues-back-pressure/', ['async/queues-and-back-pressure/', 'reliability/rate-limiting/', 'reliability/resilience-patterns/'], { en: 'Queues and back pressure lab', ru: 'Лаба: очереди и обратное давление' }),
   n('labs/news-feed-fan-out/', ['practice/twitter-timeline/', 'caching/cache-strategies/', 'async/queues-and-back-pressure/'], { en: 'News feed fan-out lab', ru: 'Лаба: рассылка в новостной ленте' }),
+  n('labs/rate-limiter/', ['reliability/rate-limiting/', 'reliability/resilience-patterns/'], { en: 'Rate limiting lab', ru: 'Лаба: ограничение частоты запросов' }),
   // Practice: OOD
   n('ood/hash-map/', [], { en: 'Hash map', ru: 'Хеш-таблица' }),
   n('ood/lru-cache/', [], { en: 'LRU cache', ru: 'LRU-кэш' }),
