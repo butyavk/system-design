@@ -161,7 +161,7 @@
 
 Пункты: порядок внутри чата; номер выдаёт сервис; приложения сортируют по нему; без глобального порядка
 
-Подробнее: [Проектируем онлайн-чат](https://butyavk.github.io/system-design/ru/ood/online-chat/) · [Стили API помимо REST](https://butyavk.github.io/system-design/ru/communication/api-styles/) · [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
+Подробнее: [Проектируем онлайн-чат](https://butyavk.github.io/system-design/ru/ood/online-chat/) · [Стили API помимо REST](https://butyavk.github.io/system-design/ru/communication/api-styles/) · [Лабораторная: повторы и доставка сообщений после переподключения](https://butyavk.github.io/system-design/ru/labs/chat-delivery/) · [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
 
 ## Лента новостей (`feed`)
 

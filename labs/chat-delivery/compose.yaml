@@ -1,0 +1,8 @@
+services:
+  lab:
+    build:
+      context: ..
+      dockerfile: chat-delivery/Dockerfile
+    ports:
+      - "127.0.0.1:8200:8200"
+    init: true
