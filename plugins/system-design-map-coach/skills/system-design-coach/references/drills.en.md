@@ -98,7 +98,7 @@ Reference: 302, so every click reaches us: we can count it, change the target or
 
 Points: 302 by default; count clicks; change or expire the link; 301 is cached by browsers
 
-Read more: [Design Pastebin or a URL shortener](https://butyavk.github.io/system-design/practice/url-shortener-pastebin/) · [Cache strategies](https://butyavk.github.io/system-design/caching/cache-strategies/) · [Lab: a cache stampede](https://butyavk.github.io/system-design/labs/cache-stampede/)
+Read more: [Design Pastebin or a URL shortener](https://butyavk.github.io/system-design/practice/url-shortener-pastebin/) · [Cache strategies](https://butyavk.github.io/system-design/caching/cache-strategies/) · [Lab: a cache stampede](https://butyavk.github.io/system-design/labs/cache-stampede/) · [Lab: replication lag, read-your-writes, monotonic reads and failover](https://butyavk.github.io/system-design/labs/replication-lag/)
 
 ## Chat (`chat`)
 
@@ -288,7 +288,7 @@ Reference: Assignment is one transaction with conditional updates: the trip must
 
 Points: one transaction; conditional updates; nothing changes on failure; offer the next driver
 
-Read more: [NoSQL databases](https://butyavk.github.io/system-design/data/nosql/) · [Consistency patterns](https://butyavk.github.io/system-design/fundamentals/consistency-patterns/)
+Read more: [NoSQL databases](https://butyavk.github.io/system-design/data/nosql/) · [Consistency patterns](https://butyavk.github.io/system-design/fundamentals/consistency-patterns/) · [Lab: replication lag, read-your-writes, monotonic reads and failover](https://butyavk.github.io/system-design/labs/replication-lag/)
 
 ## Video streaming (`video`)
 

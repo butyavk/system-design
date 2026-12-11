@@ -96,6 +96,7 @@ Every page with its address. Link to these when you explain or assign reading.
 - [Lab: a retry storm](https://butyavk.github.io/system-design/labs/retry-storm/)
 - [Lab: a cache stampede](https://butyavk.github.io/system-design/labs/cache-stampede/)
 - [Lab: dual write and the transactional outbox](https://butyavk.github.io/system-design/labs/dual-write-outbox/)
+- [Lab: replication lag, read-your-writes, monotonic reads and failover](https://butyavk.github.io/system-design/labs/replication-lag/)
 
 ## ood
 

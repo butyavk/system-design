@@ -96,6 +96,7 @@
 - [Лаба: шторм повторов](https://butyavk.github.io/system-design/ru/labs/retry-storm/)
 - [Лаба: лавина запросов к БД](https://butyavk.github.io/system-design/ru/labs/cache-stampede/)
 - [Лаба: двойная запись и transactional outbox](https://butyavk.github.io/system-design/ru/labs/dual-write-outbox/)
+- [Лаба: отставание реплик, гарантии сессии и переключение при сбое](https://butyavk.github.io/system-design/ru/labs/replication-lag/)
 
 ## ood
 

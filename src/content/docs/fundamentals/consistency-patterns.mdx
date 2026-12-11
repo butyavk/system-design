@@ -107,6 +107,8 @@ These are guarantees for **one client's session**, and they are cheap.
 - **Monotonic reads:** if you saw version 5, you never then see version 4. Refreshing a page must not make a new message vanish. The usual fix is to keep the client on the same replica, or send an "at least version V" token with each read.
 - Related guarantees: **monotonic writes** (a client's writes apply in order) and **writes-follow-reads** (a write is ordered after the data it was based on). Azure Cosmos DB's default **Session** level gives a client read-your-writes and writes-follow-reads through a session token it sends with each request.
 
+Measure which reloads miss a user's own write and which go back to a version already seen in the [replication lag lab](/labs/replication-lag/).
+
 ### Bounded staleness
 
 Reads may be stale, but by no more than a stated amount: K versions or T seconds. Examples: Cosmos DB's *bounded staleness* level, Spanner's bounded-staleness reads, CockroachDB's `with_max_staleness()` follower reads.

@@ -86,6 +86,8 @@ The position-based fix is precise and cheap. After a write, the application stor
 
 Also expose lag as a metric and alert on it. Take a replica out of the read pool when its lag exceeds what the product tolerates.
 
+Watch a saved profile change disappear from a read and then test which acknowledgements survive promotion in the [replication lag lab](/labs/replication-lag/).
+
 ## Failover, promotion and split brain
 
 When the leader dies, a follower must be promoted:

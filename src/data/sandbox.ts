@@ -190,7 +190,7 @@ export const designs: Design[] = [
         points: [l('302 by default', '302 по умолчанию'), l('count clicks', 'считаем клики'), l('change or expire the link', 'можно поменять или отключить ссылку'), l('301 is cached by browsers', '301 кэшируется браузером')],
       },
     ],
-    links: ['practice/url-shortener-pastebin/', 'caching/cache-strategies/', 'labs/cache-stampede/'],
+    links: ['practice/url-shortener-pastebin/', 'caching/cache-strategies/', 'labs/cache-stampede/', 'labs/replication-lag/'],
   },
   {
     id: 'chat',
@@ -461,7 +461,7 @@ export const designs: Design[] = [
         points: [l('one transaction', 'одна транзакция'), l('conditional updates', 'условные обновления'), l('nothing changes on failure', 'при неудаче ничего не меняется'), l('offer the next driver', 'предлагаем следующего')],
       },
     ],
-    links: ['data/nosql/', 'fundamentals/consistency-patterns/'],
+    links: ['data/nosql/', 'fundamentals/consistency-patterns/', 'labs/replication-lag/'],
   },
   {
     id: 'video',

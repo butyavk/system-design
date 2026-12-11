@@ -90,6 +90,8 @@ Daniel Abadi's **PACELC** extends CAP: *if there is a Partition, choose Availabi
 
 The pattern in modern databases is **consistent by default, latency on request**. You get strong guarantees unless you explicitly ask for a stale read from a nearby replica (Spanner stale reads, CockroachDB follower reads, DynamoDB eventually consistent reads).
 
+The [replication lag lab](/labs/replication-lag/) lets you compare stale answers, primary overload and bounded waits while reachable replicas fall behind.
+
 ## Quorums in brief
 
 With `N` replicas, a write waits for `W` acknowledgements and a read queries `R` replicas. If `R + W > N`, every read set overlaps every write set in at least one replica, so a read can see the latest acknowledged write.

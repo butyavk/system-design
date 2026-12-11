@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Replication lag</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#17202b;--mu:#5a6573;--bd:#d0d7e0;--pr:#1971c2;--ac:#e3effa;--ok:#2f9e44;--bad:#e03131;--warn:#e8590c;--sec:#eef2f6;--vi:#7048e8;--stall:rgba(232,89,12,.14);--down:rgba(224,49,49,.14)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#171c23;--fg:#e6ebf1;--mu:#94a0ae;--bd:#2c3440;--pr:#4dabf7;--ac:#13263a;--ok:#51cf66;--bad:#ff6b6b;--warn:#ffa94d;--sec:#1d242d;--vi:#9775fa;--stall:rgba(255,169,77,.16);--down:rgba(255,107,107,.16)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--bd);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+h1{font-size:18px;margin:0}
+.top{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.top button{padding:6px 10px}
+@media (max-width:700px){.top{margin-left:0;width:100%}}
+.langs{display:flex;gap:4px}
+.langs a{color:var(--mu);text-decoration:none;font-size:12.5px;padding:2px 6px;border-radius:4px}
+.langs a[aria-current=true]{color:var(--fg);background:var(--sec);font-weight:600}
+main{display:grid;grid-template-columns:380px minmax(0,1fr);gap:16px;padding:16px 20px}
+main>section{min-width:0}
+@media (max-width:1000px){main{grid-template-columns:minmax(0,1fr);padding:16px}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.card h2{font-size:14px;margin:0 0 10px}
+button{font:inherit;font-size:12.5px;border:1px solid var(--bd);background:var(--sec);color:var(--fg);border-radius:6px;padding:4px 9px;cursor:pointer}
+button:hover{border-color:var(--pr)}
+button:disabled{cursor:default;opacity:.6}
+.triggers{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.triggers button{padding:8px 9px;text-align:left}
+ol.exps{margin:0;padding-left:20px}
+ol.exps li{margin:0 0 10px}
+ol.exps .row{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+ol.exps .name{font-weight:600}
+ol.exps .row + .row{margin-top:4px}
+ol.exps .row.cur .name{color:var(--pr)}
+ol.exps button{flex:none}
+.status{font-weight:600;padding:10px 12px;border-radius:8px;background:var(--sec);margin-bottom:12px}
+.status.ok{color:var(--ok)}
+.status.bad{color:var(--bad)}
+.status.warn{color:var(--warn)}
+.big{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:700px){.big{grid-template-columns:1fr 1fr}}
+.tile{background:var(--sec);border-radius:8px;padding:8px 10px}
+.tile .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .l{color:var(--mu);font-size:12px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-bottom:4px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+svg{width:100%;height:auto;display:block}
+svg .grid{stroke:var(--bd);stroke-width:1}
+svg .ax{font-size:10.5px;fill:var(--mu)}
+svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}
+.hint{color:var(--mu);font-size:12.5px;margin:6px 0 0}
+</style>
+<style>
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.charts .card{margin:0;padding:8px 10px}
+.charts h2{margin-bottom:3px}
+canvas{width:100%;height:90px;display:block}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.controls label{display:flex;flex-direction:column;align-items:flex-start;color:var(--mu)}
+select,input{font:inherit;color:var(--fg);background:var(--sec);border:1px solid var(--bd);border-radius:4px;max-width:100%}
+select{width:100%}
+input{width:80px}
+#example{margin:10px 0 0}
+@media(max-width:850px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.charts{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <nav class="langs" aria-label="Language / Язык"><a href="?lang=en">EN</a><a href="?lang=ru">RU</a></nav>
+  <div class="top"><button id="reset" disabled></button></div>
+</header>
+<main>
+<section>
+  <div class="card">
+    <h2 id="experiments"></h2>
+    <ol class="exps" id="exps"></ol>
+    <p class="hint" id="hint"></p>
+  </div>
+  <form class="card" id="form">
+    <h2 id="switches"></h2>
+    <div class="controls" id="controls"></div>
+    <button id="custom" disabled></button>
+  </form>
+</section>
+<section>
+  <p class="status" id="status" role="status"></p>
+  <div class="big" id="tiles"></div>
+  <p class="status" id="example" hidden></p>
+  <div class="charts" id="charts"></div>
+</section>
+</main>
+<script>
+const ru = new URLSearchParams(location.search).get('lang') === 'ru';
+const tr = (en, russian) => ru ? russian : en;
+const $ = selector => document.querySelector(selector);
+document.documentElement.lang = ru ? 'ru' : 'en';
+$('.langs a[href="?lang=' + document.documentElement.lang + '"]').setAttribute('aria-current', 'true');
+const labels = {
+  title: tr('Replication lag · profile edits', 'Отставание реплик · правка профиля'),
+  reset: tr('Stop and reset', 'Остановить и сбросить'),
+  experiments: tr('Experiments', 'Эксперименты'),
+  hint: tr('Run resets the lab and starts traffic. The dashed line marks the trigger.',
+           'Запуск сбрасывает стенд и включает трафик. Пунктир отмечает момент сбоя.'),
+  switches: tr('Settings', 'Настройки'),
+  custom: tr('Run with these settings', 'Запустить с этими настройками'),
+};
+for (const [id, label] of Object.entries(labels)) $('#' + id).textContent = label;
+document.title = labels.title;
+
+let snapshot = {};
+let busy = false;
+let error = '';
+let generation = 0;
+let settingsEpoch;
+const groups = [
+  [['any', tr('Any replica', 'Любая реплика')]],
+  [['window', tr('Primary after save', 'Primary после записи')]],
+  [['write-lsn', tr('Last-write LSN', 'LSN последней записи')]],
+  [['sticky', tr('Sticky replica', 'Закреплённая реплика')], ['seen-lsn', tr('Max LSN seen', 'Максимальная прочитанная LSN')]],
+  [['all-primary', tr('All reads to primary', 'Все чтения с primary')], ['bounded', tr('Bounded replica wait', 'Ожидание реплики с таймаутом')]],
+  [['async-crash', tr('Async failover', 'Failover с async')], ['semi-crash', tr('Semi-sync failover', 'Failover с semi-sync')], ['no-ack', tr('Semi-sync without ACK', 'Semi-sync без ACK')]],
+];
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+for (const group of groups) {
+  const li = element('li');
+  for (const [key, name] of group) {
+    const row = element('div', '', 'row');
+    const button = element('button', tr('Run', 'Запуск'));
+    button.dataset.preset = key;
+    button.disabled = true;
+    button.onclick = () => control({action: 'run', preset: key});
+    row.append(element('span', name, 'name'), button);
+    li.append(row);
+  }
+  $('#exps').append(li);
+}
+const options = {
+  route: [tr('Read route', 'Маршрут чтения'), [['round-robin', groups[0][0][1]], ['window', groups[1][0][1]], ['write-lsn', groups[2][0][1]], ...groups[3], ['primary', groups[4][0][1]], ['bounded', groups[4][1][1]]]],
+  fault: [tr('Trigger', 'Сбой'), [['none', tr('None', 'Нет')], ['spike', tr('Replica B lags', 'Отстаёт реплика B')], ['heavy', tr('Both replicas lag', 'Отстают обе реплики')], ['crash', tr('Primary crashes', 'Сбой primary')]]],
+  commit: [tr('Write ACK', 'Подтверждение записи'), [['async', 'async'], ['semi-sync', 'semi-sync']]],
+};
+const numbers = {
+  base_ms: [tr('Base lag (ms)', 'Базовое отставание (мс)'), 20, 800, 260],
+  jitter_ms: [tr('Lag jitter (ms)', 'Случайная прибавка (мс)'), 0, 400, 100],
+  spike_ms: [tr('Added lag (ms)', 'Добавка при сбое (мс)'), 1200, 5000, 2800],
+  window_ms: [tr('Primary window (ms)', 'Окно чтения с primary (мс)'), 0, 3000, 650],
+  wait_ms: [tr('Replica wait (ms)', 'Лимит ожидания реплики (мс)'), 0, 1500, 400],
+};
+for (const [key, [title, choices]] of Object.entries(options)) {
+  const label = element('label', title);
+  const select = element('select');
+  select.name = key;
+  for (const [value, name] of choices) {
+    const option = element('option', name);
+    option.value = value;
+    select.append(option);
+  }
+  label.append(select);
+  $('#controls').append(label);
+}
+for (const [key, [title, min, max, value]] of Object.entries(numbers)) {
+  const label = element('label', title);
+  const input = element('input');
+  Object.assign(input, {name: key, type: 'number', min, max, value, required: true});
+  label.append(input);
+  $('#controls').append(label);
+}
+$('#form').onsubmit = event => {
+  event.preventDefault();
+  const settings = Object.fromEntries(new FormData(event.currentTarget));
+  for (const key of Object.keys(numbers)) settings[key] = Number(settings[key]);
+  control({action: 'run', settings});
+};
+$('#reset').onclick = () => control({action: 'reset'});
+
+const chartSpecs = [
+  [tr('Replica lag · s', 'Отставание реплик · с'), [['lag1','A','pr'], ['lag2','B','warn']]],
+  [tr('Log entries behind', 'Пропущено записей лога'), [['behind1','A','pr'], ['behind2','B','warn']]],
+  [tr('Violations per second', 'Нарушения в секунду'), [['ryw_rate',tr('Own writes','Свои записи'),'bad'], ['mono_rate',tr('Monotonicity','Монотонность'),'vi']]],
+  [tr('Stale read age p99 · ms', 'Возраст устаревших чтений p99 · мс'), [['stale99','p99','warn']]],
+  [tr('Primary read slots', 'Слоты чтения primary'), [['busy',tr('Busy','Занято'),'pr'], ['capacity',tr('Capacity','Всего'),'mu']]],
+  [tr('Read errors per second', 'Ошибки чтения в секунду'), [['overload_rate',tr('Overload','Перегрузка'),'bad'], ['timeout_rate',tr('Wait timeout','Таймаут'),'warn']]],
+  [tr('Read latency · ms', 'Задержка чтения · мс'), [['read50','p50','pr'], ['read99','p99','vi']]],
+  [tr('Write latency · ms', 'Задержка записи · мс'), [['write50','p50','pr'], ['write99','p99','vi']]],
+  [tr('Write outcomes', 'Исходы записи'), [['lost',tr('Acknowledged, then lost','Подтверждены и потеряны'),'bad'], ['ack_timeout',tr('ACK timeout','Таймаут ACK'),'warn']]],
+];
+const charts = chartSpecs.map(([title, lines]) => {
+  const card = element('div', '', 'card');
+  const legend = element('div', '', 'legend');
+  for (const [, title, color] of lines) {
+    const span = element('span');
+    const swatch = element('i');
+    swatch.style.background = 'var(--' + color + ')';
+    span.append(swatch, title);
+    legend.append(span);
+  }
+  const canvas = element('canvas');
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', title);
+  card.append(element('h2', title), legend, canvas);
+  $('#charts').append(card);
+  return [canvas, lines];
+});
+function plot(canvas, lines, history) {
+  const width = canvas.clientWidth;
+  if (!width) return;
+  const height = 90;
+  const dpi = window.devicePixelRatio || 1;
+  canvas.width = width * dpi;
+  canvas.height = height * dpi;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpi, dpi);
+  const css = getComputedStyle(canvas);
+  const color = name => css.getPropertyValue('--' + name).trim();
+  const max = Math.max(1, ...history.flatMap(row => lines.map(([key]) => row[key])));
+  const x = value => 34 + (value + 3) / 7.5 * (width - 44);
+  const y = value => 70 - value / max * 58;
+  ctx.font = '10px system-ui';
+  for (const value of [0, max / 2, max]) {
+    ctx.strokeStyle = color('bd');
+    ctx.beginPath(); ctx.moveTo(34, y(value)); ctx.lineTo(width - 10, y(value)); ctx.stroke();
+    ctx.fillStyle = color('mu');
+    ctx.fillText(Number(value.toPrecision(3)), 0, y(value) + 3);
+  }
+  ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = color('mu');
+  ctx.beginPath(); ctx.moveTo(x(0), 10); ctx.lineTo(x(0), 70); ctx.stroke();
+  ctx.setLineDash([]);
+  for (const t of [-3, 0, 4]) ctx.fillText(t + 's', x(t) - 6, 86);
+  for (const [key, , tint] of lines) {
+    ctx.strokeStyle = color(tint);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    history.forEach((row, index) => {
+      if (index) ctx.lineTo(x(row.t), y(row[key]));
+      else ctx.moveTo(x(row.t), y(row[key]));
+    });
+    ctx.stroke();
+  }
+}
+function render() {
+  const names = {
+    idle: tr('Choose an experiment', 'Выберите эксперимент'),
+    starting: tr('Starting services…', 'Запускаем процессы…'),
+    running: tr('Traffic running', 'Идёт трафик'),
+    complete: tr('Experiment complete', 'Эксперимент завершён'),
+    failed: tr('Experiment failed', 'Эксперимент завершился ошибкой'),
+  };
+  const status = $('#status');
+  const history = snapshot.history || [];
+  status.textContent = error || ((names[snapshot.state] || names.idle) +
+    (snapshot.error ? ' · ' + snapshot.error : '') +
+    (snapshot.leader && snapshot.leader !== 'primary' ? ' · ' + tr('Promoted', 'Новый primary') + ' ' + snapshot.leader : ''));
+  status.classList.toggle('bad', Boolean(error) || snapshot.state === 'failed');
+  status.classList.toggle('ok', !error && snapshot.state === 'complete');
+  const active = ['starting', 'running'].includes(snapshot.state);
+  for (const button of document.querySelectorAll('button')) {
+    button.disabled = busy || !snapshot.epoch || (active && button.id !== 'reset');
+    if (button.dataset.preset) button.parentElement.classList.toggle('cur', button.dataset.preset === snapshot.preset);
+  }
+  if (snapshot.config && settingsEpoch !== snapshot.epoch) {
+    for (const [key, value] of Object.entries(snapshot.config)) $('#form').elements[key].value = value;
+    settingsEpoch = snapshot.epoch;
+  }
+  const metrics = snapshot.summary?.all || {};
+  const tiles = [
+    [metrics.ryw, tr('Own writes missed','Свои записи не видны')],
+    [metrics.monotonic, tr('Reads went backward','Возвраты к старому имени')],
+    [metrics.fallback, tr('Primary fallbacks','Переходы на primary')],
+    [metrics.lost, tr('Acknowledged writes lost','Потери после «Сохранено»')],
+  ];
+  $('#tiles').replaceChildren(...tiles.map(([value, label]) => {
+    const card = element('div', '', 'tile');
+    card.append(element('div', String(value ?? '–'), 'n'), element('div', label, 'l'));
+    return card;
+  }));
+  const example = snapshot.crash_example || snapshot.stale_example;
+  const box = $('#example');
+  box.hidden = !example && !metrics.ack_timeout;
+  if (!example && metrics.ack_timeout) {
+    box.textContent = tr(
+      `“Save could not be confirmed” for ${metrics.ack_timeout} writes. The primary may already have committed them.`,
+      `«Не удалось подтвердить сохранение» для ${metrics.ack_timeout} записей. Primary мог уже их сохранить.`);
+  } else if (example) {
+    const {user, saved, shown, store, written, applied, monotonic} = example;
+    box.textContent = tr(
+      `User #${user} saved “${saved}” (LSN ${written}). ${monotonic ? 'It appeared, then a later reload showed' : 'Reload showed'} “${shown}” (${store}, applied LSN ${applied}).`,
+      `Пользователь №${user} сохранил «${saved}» (LSN ${written}). ${monotonic ? 'Имя появилось, а позже при загрузке вернулось' : 'После загрузки видно'} «${shown}» (${store}, применено до LSN ${applied}).`);
+  }
+  for (const [canvas, lines] of charts) plot(canvas, lines, history);
+}
+async function control(body) {
+  if (busy || !snapshot.epoch) return;
+  busy = true;
+  error = '';
+  generation++;
+  render();
+  try {
+    const res = await fetch('/api/control', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({...body, epoch: snapshot.epoch}),
+    });
+    const next = await res.json();
+    if (!res.ok) throw new Error(next.detail);
+    snapshot = next;
+  } catch (err) {
+    error = err.message;
+  } finally {
+    busy = false;
+    render();
+  }
+}
+async function poll() {
+  const token = generation;
+  try {
+    if (busy) return;
+    const res = await fetch('/api/state', {cache: 'no-store'});
+    if (!res.ok) throw new Error(res.status);
+    const next = await res.json();
+    if (token === generation && !busy) {
+      snapshot = next;
+      render();
+    }
+  } catch (err) {
+    if (token === generation && !busy) {
+      error = tr('Panel connection failed', 'Нет связи с панелью') + ' · ' + err.message;
+      render();
+    }
+  } finally {
+    setTimeout(poll, 350);
+  }
+}
+render();
+poll();
+window.addEventListener('resize', render);
+</script>
+</body>
+</html>
