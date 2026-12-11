@@ -1,0 +1,6 @@
+services:
+  lab:
+    build: .
+    ports:
+      - "127.0.0.1:8191:8191"   # this machine only: the panel has no login
+    init: true

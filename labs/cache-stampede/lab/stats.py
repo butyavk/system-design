@@ -1,0 +1,31 @@
+"""Per-second user samples, bucketed by send time relative to the trigger."""
+import math
+from collections import Counter
+
+
+def percentile(samples, p):
+    return sorted(samples)[math.ceil(len(samples) * p) - 1] if samples else 0
+
+
+class Series:
+    def __init__(self):
+        self.buckets = {}
+
+    def add(self, second, status, latency, age, hot):
+        row, samples, ages = self.buckets.setdefault(second, (Counter(), [], []))
+        row["sent"] += 1
+        row[status] += 1
+        if hot:
+            row["hot_" + status] += 1
+        samples.append(latency * 1000)
+        if status == "stale":
+            ages.append(age * 1000)
+
+    def rows(self):
+        return {
+            second: dict(row, p50=round(percentile(samples, .50), 2),
+                         p99=round(percentile(samples, .99), 2),
+                         max_ms=round(max(samples, default=0), 2),
+                         stale_ms=round(max(ages, default=0), 2))
+            for second, (row, samples, ages) in self.buckets.items()
+        }

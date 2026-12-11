@@ -1,0 +1,171 @@
+---
+title: 'Lab: a cache stampede'
+description: 'Expire a hot key, align a wave of expiries, and restart a cache. Measure which defences protect the database and what each costs.'
+sidebar:
+  order: 3
+  label: 'Cache stampede'
+  badge:
+    text: New
+    variant: tip
+---
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+Expire a popular key while requests are coming in. How many callers reach the database before any of them puts the key back? Then flush the whole cache and see what changes when callers miss on different keys.
+
+![The panel after naive cache-aside finishes. It shows 49 hot-key DB attempts, a peak of 64 attempts/s, a queue of up to 12 and p99 near 1.26 s. Errors on other keys continue for several seconds after expiry.](../../../assets/labs/cache-stampede-en.png)
+
+<Aside type="tip" title="How to work through the lab">
+For each experiment, predict the charts before pressing **Run**. Then explain what changed and which requests paid for it.
+</Aside>
+
+## Goal
+
+- Distinguish duplicate work on one key from a surge of work across many keys.
+- Compare process-local request coalescing, shared leases, stale responses and early refresh.
+- Explain when to spread deadlines and when to cap concurrent misses.
+
+## Run it
+
+The code is in [the lab folder](https://github.com/butyavk/system-design/tree/main/labs/cache-stampede). No accounts or keys are needed.
+
+<Tabs>
+<TabItem label="Python 3.11+">
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/cache-stampede
+./run.sh
+```
+The launcher creates a virtual environment, installs FastAPI and Uvicorn, and opens the panel at `http://localhost:8191`. Stop it with Ctrl+C. Set `NO_OPEN=1` to skip opening the browser.
+</TabItem>
+<TabItem label="Docker">
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/cache-stampede
+docker compose up --build
+```
+Open `http://localhost:8191`. Stop Compose with Ctrl+C.
+</TabItem>
+</Tabs>
+
+| Process | Listens on | Role |
+|---|---|---|
+| Panel | port 8191 | Switches, charts and open-loop traffic |
+| Four app instances | one Unix socket each | Read the cache and load misses |
+| Cache | Unix socket | In-memory values with TTL and atomic expiring leases |
+| Database | Unix socket | Four workers, up to 12 calls waiting |
+
+Traffic starts off. **Run** picks a preset, resets all processes, starts traffic and schedules the trigger 10 seconds later. Traffic continues for eight seconds after the trigger. Use **EN/RU** to switch languages. To vary a setting, edit the switches while stopped and choose a trigger.
+
+The generator sends about 300 reads/s across four app instances without waiting for previous responses. Most reads follow a Zipf distribution over 1,000 known keys. One in 20 reads goes to a new key. These ordinary misses give us a way to see how one hot key affects other traffic.
+
+## How a cache stampede happens
+
+With cache-aside, the app looks in the cache first. On a miss, it reads the database and writes the result back. Until the first fill finishes, every new reader of that key still sees a miss.
+
+**Hot-key load attempts ≈ requests per second for the key × seconds until the refill.** About 50 reads/s reach the hottest key. Its value takes 900 ms to recompute, like a query that builds an aggregate, so we expect roughly 50 × 0.9 ≈ 45 attempts during one refill. An ordinary query takes 100 ms. A hot-key load holds a worker for nine times as long. Four such loads can leave every other miss waiting behind them.
+
+The app waits at most 1.25 s for a hot-key load and 250 ms for an ordinary one. Once the database accepts work, it finishes it even if the app times out. The app has stopped listening, so a late result cannot refill the cache. The first naive loads here finish in time to refill the hot key, and already queued duplicates keep the workers busy after that. If every load finished after its deadline, the key could keep missing.
+
+## Read the charts
+
+- The orange marker is the scheduled event at 0 s. XFetch and jitter can move work to its left.
+- Database attempts include requests the database turns away when its waiting queue is full. Completions also include queries whose callers have gone away. The 40 queries/s line shows what four workers can do when every query takes 100 ms. The queue chart shows the most requests waiting at once in each second.
+- Latency includes successful answers and errors. A fast rejection can bring p99 down while users are still seeing failures. Check **Failed responses/s** for timeouts, local shedding and errors on keys other than the hot key.
+- Fresh hits are reads served from a value before its TTL, even if the reader also starts an early refresh. The stale charts show how often readers get expired values and how far those values are past soft expiry. The hot-key counter covers the whole run, including early loads and attempts rejected at the database.
+
+## Experiments
+
+The figures come from two local runs. Peak p99 and database attempts/s are the highest one-second values. Counts cover the full 18-second run. A second counts toward user impact if at least one request fails, at least one answer is stale, or p99 exceeds 150 ms. That last threshold sits above the ordinary 100 ms misses.
+
+### 1. Naive cache-aside
+
+Run **Naive cache-aside**. Only the hot key expires at 0 s.
+
+*Predict.* Will a reader of a different key notice this expiry? How long after the cache has a fresh value will the database still be busy?
+
+*Watch.* Readers of the hot key sent 49 attempts to the database. Fourteen got in and the queue reached its limit of 12 waiting queries. Peak attempts rose from about 17/s on a warm cache to 64/s, and p99 rose from about 107 ms to 1.25 s. About 100 reads failed across four seconds, including about 55 for other keys. The first fill puts the key back in the cache after about a second. The database still has accepted duplicates to finish, so some ordinary misses keep failing.
+
+### 2. Single-flight per instance
+
+Run **Single-flight per instance**. Each instance shares a load for a key among its own callers.
+
+*Predict.* With four app instances and four DB workers, how many workers can this one key still occupy?
+
+*Watch.* Hot-key attempts dropped from 49 to four, and peak database attempts fell from 64/s to about 19/s. p99 fell from 1.25 s to about 910 ms. All four workers still spent almost a second on the same key. Other-key misses accounted for about 18 errors, and impact dropped from four to two seconds.
+
+### 3. Shared lease
+
+Run **Shared lease**. The cache grants a 1.5-second lease to one loader across all instances. Other readers poll for its result with a bounded wait. The cache checks the lease token on writes so an expired holder cannot overwrite a newer fill.
+
+*Predict.* Which readers still have to wait, and which can now use the other three workers?
+
+*Watch.* Four hot-key loads became one. Database attempts peaked at 17/s, the queue stayed empty, and errors fell to zero. The hot-key readers that arrived right after expiry still waited close to 900 ms. The peak p99 was about 900 ms in that one affected second.
+
+### 4. Stale-while-revalidate
+
+Run **Stale-while-revalidate**. After soft expiry the cache can serve the previous value for up to three seconds while the lease holder refreshes in the background. Hard expiry ends that grace period.
+
+*Predict.* How much latency can callers avoid by accepting a value past its soft TTL? How old will the oldest answer be?
+
+*Watch.* The database still saw one hot-key load, 17 peak attempts/s and an empty queue. Errors stayed at zero. Peak p99 dropped from about 900 ms to about 108 ms, close to the warm-cache baseline with ordinary misses. In the one affected second, the app served about 49 stale answers. The oldest was about 830 ms past soft expiry.
+
+### 5. Probabilistic early refresh (XFetch)
+
+Run **XFetch + lease**. The hot key starts with a scheduled expiry at 0 s. XFetch refreshes when `now − δ·β·ln(rand()) ≥ expiry`, so the chance of refresh rises as the expiry approaches. Here δ is the recorded refill time, β is 2, and `rand()` is uniform in (0, 1]. The lease limits concurrent refreshes. [Vattani et al., XFetch algorithm](https://www.vldb.org/pvldb/vol8/p886-vattani.pdf).
+
+*Predict.* Which side of the orange line will show the early load, and which user pays for it?
+
+*Watch.* One load began in the bucket 9 s before expiry and finished before the trigger. Peak database attempts stayed at 17/s and peak p99 stayed at 108–118 ms. Stale answers fell from about 49 to zero and errors stayed at zero. The reader that won the lease spent about 900 ms refreshing, and one slow answer among roughly 300 did not move that second’s p99. The other hot-key readers could use the still-fresh cached value. Refreshing ahead of expiry can increase the total number of refreshes over time.
+
+### 6. Synchronized expiry and TTL jitter
+
+Run **Synchronized expiry**, then **With TTL jitter**. With jitter, the initial TTL spans 5–15 seconds instead of clustering at 10 seconds.
+
+*Predict.* Will spacing out the deadlines keep new database work under capacity? What happens when the expensive key reaches its own deadline?
+
+*Watch.* Jitter lowered peak database attempts from 291–292/s to 205/s and errors from about 2,030–2,060 to 1,420. The queue still hit 12, and the peak p99 with jitter was 1.25 s, at the high end of the synchronized runs. The impact spread from 8 to 12 seconds. With more space between deadlines, fewer readers hit the worst of the wave. When the hot key expired, there was still a stampede on that key. The synchronized run still had errors when the chart ended.
+
+### 7. Cold cache and a load limit
+
+Run **Cold cache with per-key protection**, then **Cold cache with a load limit**. The trigger flushes all values and leases. The limit allows one load per app. Once all four slots are occupied, the apps reject new loads immediately (load shedding). Readers already sharing an admitted load can still get its result.
+
+*Predict.* How much can coalescing help when many different keys miss? Where will requests be rejected after the limit is enabled?
+
+*Watch.* The load limit cut peak DB attempts from about 237/s to 36/s and user errors from roughly 1,840 to 760. The queue fell from 12 to zero, and database rejections and user timeouts disappeared. The apps still turned away hundreds of reads, and the hot-key fill kept peak p99 around 900 ms. Errors continued through the eight-second post-flush window.
+
+### 8. Everything together
+
+Run **Everything together** with the same cold-cache trigger.
+
+*Predict.* Which defences can act before the first value has made it back into the cache?
+
+*Watch.* As with the load limit alone, peak database attempts were 35–36/s and p99 about 900 ms. The apps shed 721–756 reads and users still saw errors throughout the eight-second post-flush window. There were no stale answers. A flush removes the values that stale serving or early refresh would need, and jitter spreads only the TTLs of new fills. The concurrency cap applies from the first miss.
+
+## What to take away
+
+- Estimate hot-key fan-out using the key's own request rate and refill time. A few expensive duplicates can occupy every worker and block unrelated cache misses.
+- Single-flight shares a load inside one process. A shared lease can collapse duplicate work across instances. Missing readers still wait for the fill.
+- Stale-while-revalidate trades freshness for latency. XFetch can finish before expiry by starting earlier, and the reader doing the refresh can still wait.
+- Jitter spreads deadlines across keys. A flush removes the deadlines and forces each distinct key to load again.
+- Limit concurrent fallback work before it reaches the database. During a cold start, count requests shed by the apps as user errors.
+
+## How this maps to the designs
+
+In the [search-query cache](/practice/search-query-cache/), a viral query is the hot key and an index-version rollout can send many different queries to the source at once. A lease helps with the viral query. A warm-up plan and a cap on fallback concurrency protect the source across query keys. See [cache strategies](/caching/cache-strategies/) for the read and write paths.
+
+## Check yourself
+
+1. If you double the app count, which hot-key experiment can double the database calls?
+2. What determines how long callers can get an old value? What should happen when hard expiry passes?
+3. For the cold-cache run, where do rejected calls show up after you enable the load limit?
+
+## Limits of the lab
+
+The database sleeps and returns a synthetic value. A stale answer describes the age of the cached entry. The model has no data changes to tell us whether a late refresh affected correctness. The cache has no eviction policy or replication. **Restart** flushes data and leases without interrupting connections. The traffic and initial expiry spread are seeded and server timings vary. The lab lease uses an expiring token and fenced writes. Production leases also need a failure model for the cache and its clients.
+
+## Further reading
+
+- Nishtala et al., [Scaling Memcache at Facebook](https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala) (NSDI 2013), section 3.2.1 on leases.
+- Vattani, Chierichetti and Lowenstein, [Optimal Probabilistic Cache Stampede Prevention](https://www.vldb.org/pvldb/vol8/p886-vattani.pdf) (VLDB 2015), the XFetch algorithm.
+- Mark Nottingham, [RFC 5861](https://www.rfc-editor.org/rfc/rfc5861.html), stale-while-revalidate for HTTP caches.
+- Go, [golang.org/x/sync/singleflight](https://pkg.go.dev/golang.org/x/sync/singleflight), suppressing duplicate calls for a key.

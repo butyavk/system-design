@@ -98,7 +98,7 @@
 
 Пункты: 302 по умолчанию; считаем клики; можно поменять или отключить ссылку; 301 кэшируется браузером
 
-Подробнее: [Проектируем Pastebin или сокращатель ссылок](https://butyavk.github.io/system-design/ru/practice/url-shortener-pastebin/) · [Стратегии кэширования](https://butyavk.github.io/system-design/ru/caching/cache-strategies/)
+Подробнее: [Проектируем Pastebin или сокращатель ссылок](https://butyavk.github.io/system-design/ru/practice/url-shortener-pastebin/) · [Стратегии кэширования](https://butyavk.github.io/system-design/ru/caching/cache-strategies/) · [Лаба: лавина запросов к БД](https://butyavk.github.io/system-design/ru/labs/cache-stampede/)
 
 ## Чат (`chat`)
 
@@ -498,4 +498,4 @@
 
 Пункты: ежедневно по reference id; в обе стороны; вебхуки с дедупом по id события; алерт владельцу
 
-Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Стратегии кэширования](https://butyavk.github.io/system-design/ru/caching/cache-strategies/) · [Ограничение частоты запросов](https://butyavk.github.io/system-design/ru/reliability/rate-limiting/) · [Лаба: выносим users и billing из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/) · [Лаба: шторм повторов](https://butyavk.github.io/system-design/ru/labs/retry-storm/)
+Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Стратегии кэширования](https://butyavk.github.io/system-design/ru/caching/cache-strategies/) · [Ограничение частоты запросов](https://butyavk.github.io/system-design/ru/reliability/rate-limiting/) · [Лаба: выносим users и billing из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/) · [Лаба: шторм повторов](https://butyavk.github.io/system-design/ru/labs/retry-storm/) · [Лаба: лавина запросов к БД](https://butyavk.github.io/system-design/ru/labs/cache-stampede/)

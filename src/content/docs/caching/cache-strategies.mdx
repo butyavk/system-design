@@ -237,6 +237,8 @@ Two newer FIFO-based policies from CMU and Emory researchers, **S3-FIFO** (SOSP 
 
 A popular key expires, or the cache restarts, and hundreds of concurrent requests miss at once and all hit the database with the same expensive query.
 
+Compare these defences in the [Cache stampede lab](/labs/cache-stampede/).
+
 ```mermaid
 sequenceDiagram
   participant R1 as Request 1

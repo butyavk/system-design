@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cache stampede lab</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#17202b;--mu:#5a6573;--bd:#d0d7e0;--pr:#1971c2;--ac:#e3effa;--ok:#2f9e44;--bad:#e03131;--warn:#e8590c;--sec:#eef2f6;--vi:#7048e8;--stall:rgba(232,89,12,.14);--down:rgba(224,49,49,.14)}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#171c23;--fg:#e6ebf1;--mu:#94a0ae;--bd:#2c3440;--pr:#4dabf7;--ac:#13263a;--ok:#51cf66;--bad:#ff6b6b;--warn:#ffa94d;--sec:#1d242d;--vi:#9775fa;--stall:rgba(255,169,77,.16);--down:rgba(255,107,107,.16)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--bd);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+h1{font-size:18px;margin:0}
+.top{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.top button{padding:6px 10px}
+@media (max-width:700px){.top{margin-left:0;width:100%}}
+.langs{display:flex;gap:4px}
+.langs a{color:var(--mu);text-decoration:none;font-size:12.5px;padding:2px 6px;border-radius:4px}
+.langs a[aria-current=true]{color:var(--fg);background:var(--sec);font-weight:600}
+main{display:grid;grid-template-columns:380px minmax(0,1fr);gap:16px;padding:16px 20px}
+main>section{min-width:0}
+@media (max-width:1000px){main{grid-template-columns:minmax(0,1fr);padding:16px}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.card h2{font-size:14px;margin:0 0 10px}
+button{font:inherit;font-size:12.5px;border:1px solid var(--bd);background:var(--sec);color:var(--fg);border-radius:6px;padding:4px 9px;cursor:pointer}
+button:hover{border-color:var(--pr)}
+button:disabled{cursor:default;opacity:.6}
+.triggers{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.triggers button{padding:8px 9px;text-align:left}
+ol.exps{margin:0;padding-left:20px}
+ol.exps li{margin:0 0 10px}
+ol.exps .row{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+ol.exps .name{font-weight:600}
+ol.exps .row + .row{margin-top:4px}
+ol.exps .row.cur .name{color:var(--pr)}
+ol.exps button{flex:none}
+.status{font-weight:600;padding:10px 12px;border-radius:8px;background:var(--sec);margin-bottom:12px}
+.status.ok{color:var(--ok)}
+.status.bad{color:var(--bad)}
+.status.warn{color:var(--warn)}
+.big{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:700px){.big{grid-template-columns:1fr 1fr}}
+.tile{background:var(--sec);border-radius:8px;padding:8px 10px}
+.tile .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .l{color:var(--mu);font-size:12px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-bottom:4px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+svg{width:100%;height:auto;display:block}
+svg .grid{stroke:var(--bd);stroke-width:1}
+svg .ax{font-size:10.5px;fill:var(--mu)}
+svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}
+.hint{color:var(--mu);font-size:12.5px;margin:6px 0 0}
+</style>
+<style>
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.controls label{display:flex;align-items:center;gap:6px}
+.controls input[type=number]{width:65px;font:inherit;color:var(--fg);background:var(--sec);border:1px solid var(--bd);border-radius:4px;padding:3px}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.charts .card{margin:0}
+.charts .wide{grid-column:1/-1}
+#status{margin:0 0 12px}
+@media(max-width:680px){.charts{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i="title"></h1>
+  <nav class="langs" aria-label="Language / Язык"><a href="?lang=en">EN</a><a href="?lang=ru">RU</a></nav>
+  <div class="top"><button id="reset" data-i="reset"></button></div>
+</header>
+<main>
+<section>
+  <div class="card">
+    <h2 data-i="experiments"></h2>
+    <ol class="exps" id="exps"></ol>
+    <p class="hint" data-i="hint"></p>
+  </div>
+  <div class="card">
+    <h2 data-i="switches"></h2>
+    <div class="controls" id="controls"></div>
+    <p class="hint" data-i="custom"></p>
+    <div class="triggers" id="triggers"></div>
+  </div>
+</section>
+<section>
+  <p class="status" id="status" role="status"></p>
+  <div class="big" id="tiles"></div>
+  <div class="charts" id="charts"></div>
+  <p class="hint" data-i="axis"></p>
+</section>
+</main>
+<script>
+const ru = new URLSearchParams(location.search).get('lang') === 'ru';
+const lang = ru ? 'ru' : 'en';
+document.documentElement.lang = lang;
+document.querySelector('.langs a[href="?lang=' + lang + '"]').setAttribute('aria-current', 'true');
+const tr = (en, ruText) => ru ? ruText : en;
+const words = {
+  title: tr('Cache stampede lab', 'Лаба: лавина запросов к БД'),
+  reset: tr('Stop and reset', 'Остановить и сбросить'),
+  experiments: tr('Experiments', 'Эксперименты'),
+  hint: tr('Run resets the lab and starts traffic. The trigger is at 10 s.',
+           'Запуск сбрасывает стенд и включает трафик. Событие запланировано через 10 с.'),
+  switches: tr('Switches', 'Настройки'),
+  custom: tr('Change the switches, then choose a trigger.',
+             'Измените настройки и выберите событие.'),
+  axis: tr('Time in seconds relative to the trigger. User metrics use the send second. The current bucket is partial.',
+           'Время в секундах относительно события. Метрики клиентов привязаны к секунде отправки. Текущая секунда ещё набирается.'),
+};
+document.title = words.title;
+document.querySelectorAll('[data-i]').forEach(e => { e.textContent = words[e.dataset.i]; });
+const presets = [
+  ['naive', tr('Naive cache-aside', 'Кэширование по запросу без защиты')],
+  ['single', tr('Single-flight per instance', 'Объединение запросов на экземпляре')],
+  ['lease', tr('Shared lease', 'Общая аренда')],
+  ['swr', tr('Stale-while-revalidate', 'Устаревший ответ с фоновым обновлением')],
+  ['xfetch', tr('XFetch + lease', 'XFetch с арендой')],
+  ['wave', tr('Synchronized expiry', 'Одновременное истечение')],
+  ['jitter', tr('With TTL jitter', 'С разбросом TTL'), 'wave'],
+  ['cold', tr('Cold cache with per-key protection', 'Холодный кэш с защитой по ключу')],
+  ['limit', tr('Cold cache with a load limit', 'Холодный кэш с лимитом загрузок'), 'cold'],
+  ['all', tr('Everything together', 'Все защиты вместе')],
+];
+const experiments = document.querySelector('#exps');
+for (const [id, title, group] of presets) {
+  const item = group ? experiments.querySelector('#preset-' + group) : document.createElement('li');
+  if (!group) {
+    item.id = 'preset-' + id;
+    experiments.append(item);
+  }
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.dataset.name = id;
+  row.innerHTML = '<span class="name"></span><button></button>';
+  row.querySelector('span').textContent = title;
+  const button = row.querySelector('button');
+  button.textContent = tr('Run', 'Запуск');
+  button.setAttribute('aria-label', button.textContent + ' — ' + title);
+  button.addEventListener('click', () => action('run', {name: id}));
+  item.append(row);
+}
+const controls = document.querySelector('#controls');
+const switches = [
+  ['single', tr('Single-flight', 'Объединение')],
+  ['lease', tr('Shared lease', 'Общая аренда')],
+  ['swr', 'Stale-while-revalidate'],
+  ['xfetch', 'XFetch'],
+  ['rate', tr('Requests/s', 'Запросов/с'), 50, 500, 1],
+  ['beta', 'β', .1, 5, .1],
+  ['jitter', tr('TTL jitter ±%', 'Разброс TTL ±%'), 0, 50, 1],
+  ['limit', tr('Loads/app (0 = off)', 'Загрузок на экземпляр (0 = выкл.)'), 0, 4, 1],
+];
+for (const [key, title, min, max, step] of switches) {
+  const label = document.createElement('label');
+  const input = document.createElement('input');
+  label.append(title, input);
+  input.name = key;
+  input.type = min === undefined ? 'checkbox' : 'number';
+  if (input.type === 'number') Object.assign(input, {min, max, step, required: true});
+  controls.append(label);
+}
+for (const [trigger, title] of [
+  ['hot', tr('Expire hot key', 'Истечение горячего ключа')],
+  ['wave', tr('Expiry wave', 'Волна истечений')],
+  ['cold', tr('Restart cache', 'Перезапуск кэша')],
+]) {
+  const button = document.createElement('button');
+  button.textContent = title;
+  button.addEventListener('click', () => {
+    const inputs = [...controls.querySelectorAll('input')];
+    if (inputs.some(input => !input.reportValidity())) return;
+    const cfg = Object.fromEntries(inputs.map(e => [e.name, e.type === 'checkbox' ? e.checked : e.valueAsNumber]));
+    action('run', {name: 'custom', trigger, cfg});
+  });
+  document.querySelector('#triggers').append(button);
+}
+document.querySelector('#reset').onclick = () => action('reset', {});
+
+let busy = false;
+let error = '';
+let lastRun;
+const status = document.querySelector('#status');
+const runButtons = document.querySelectorAll('#exps button, #triggers button');
+const setDisabled = (active) => {
+  runButtons.forEach(button => { button.disabled = busy || active; });
+  controls.querySelectorAll('input').forEach(input => { input.disabled = busy || active; });
+  document.querySelector('#reset').disabled = busy;
+};
+
+async function action(path, body) {
+  busy = true;
+  error = '';
+  setDisabled(true);
+  try {
+    const r = await fetch('/api/' + path, {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
+    });
+    if (!r.ok) throw new Error((await r.json()).detail);
+  } catch (err) {
+    error = err.message;
+  } finally {
+    busy = false;
+    await refresh();
+  }
+}
+
+const pc = (n, total) => total ? n / total * 100 : 0;
+const errorStatuses = ['timeout', 'shed', 'db_reject', 'unavailable'];
+const errors = (row, prefix = '') => errorStatuses.reduce((total, status) => total + (row[prefix + status] || 0), 0);
+const labels = {
+  attempts: tr('DB attempts', 'Попытки обращения'),
+  done: tr('DB completions', 'Завершено БД'),
+  capacity: tr('Capacity at 100 ms/query', 'Пропускная способность при 100 мс/запрос'),
+  early: tr('Early loads', 'Ранние загрузки'),
+  queue: tr('Peak queue', 'Пик очереди'),
+  fresh: tr('Fresh hits', 'Свежие попадания'),
+  stale: tr('Stale share', 'Доля устаревших'),
+  age: tr('Oldest stale answer', 'Макс. время после TTL'),
+  errors: tr('All errors', 'Все ошибки'),
+  otherErrors: tr('Errors on other keys', 'Ошибки по другим ключам'),
+  timeouts: tr('Timeouts', 'Тайм-ауты'),
+  shed: tr('Local shedding', 'Локальные отказы'),
+};
+const lines = {
+  attempts: 'pr', done: 'ok', capacity: 'mu', early: 'vi', queue: 'pr', fresh: 'ok', stale: 'warn', age: 'warn',
+  p50: 'pr', p99: 'vi', errors: 'bad', otherErrors: 'pr', timeouts: 'warn', shed: 'vi',
+};
+
+function chart(title, metrics, points, floor, wide = false) {
+  const w = wide ? 920 : 450, h = wide ? 144 : 112;
+  const x = t => 40 + (t + 10) * (w - 53) / 18;
+  const peak = Math.max(floor, ...points.flatMap(p => metrics.map(k => p[k] ?? 0)));
+  const max = Math.ceil(peak / Math.pow(10, Math.floor(Math.log10(peak)))) * Math.pow(10, Math.floor(Math.log10(peak)));
+  const y = n => h - 22 - n / max * (h - 31);
+  const grid = [0, max / 2, max].map(n =>
+    '<path class="grid" d="M40 '+y(n)+'H'+(w-13)+'"/><text class="ax" x="2" y="'+(y(n)+4)+'">'+n+'</text>').join('');
+  const ticks = [-10, -5, 0, 5, 8].map(n =>
+    '<text class="ax" text-anchor="middle" x="'+x(n)+'" y="'+(h-4)+'">'+n+'</text>').join('');
+  const data = metrics.map(k => {
+    const coords = points.filter(p => p[k] !== undefined).map(p => x(p.t) + ',' + y(p[k]));
+    return '<polyline stroke="var(--'+lines[k]+')" ' + (k === 'capacity' ? 'stroke-dasharray="5 4"' : '') +
+      ' points="'+coords.join(' ')+'"/>' +
+      (coords.length === 1 ? '<circle cx="'+coords[0].split(',')[0]+'" cy="'+coords[0].split(',')[1]+'" r="3" fill="var(--'+lines[k]+')"/>' : '');
+  }).join('');
+  const legend = metrics.map(k => '<span><i style="background:var(--'+lines[k]+')"></i>'+(labels[k] || k)+'</span>').join('');
+  return '<div class="card '+(wide ? 'wide' : '')+'"><h2>'+title+'</h2><div class="legend">'+legend+
+    '</div><svg role="img" aria-label="'+title+'" viewBox="0 0 '+w+' '+h+'">'+grid+ticks+
+    '<path stroke="var(--warn)" stroke-dasharray="4 4" d="M'+x(0)+' 8V'+(h-22)+'"/>'+data+'</svg></div>';
+}
+
+function show(stats) {
+  const {run, db, users, capacity, hot, defaults} = stats;
+  const active = run?.active;
+  setDisabled(active);
+  const signature = run?.at ?? 'empty';
+  if (signature !== lastRun) {
+    for (const e of controls.querySelectorAll('input')) {
+      const value = (run?.cfg || defaults)[e.name];
+      if (e.type === 'checkbox') e.checked = value;
+      else e.value = value;
+    }
+    lastRun = signature;
+  }
+  experiments.querySelectorAll('.row').forEach(row => row.classList.toggle('cur', row.dataset.name === run?.name));
+  const title = presets.find(([key]) => key === run?.name)?.[1] || tr('Custom run', 'Свой эксперимент');
+  const timing = active
+    ? (run.elapsed < 0 ? tr('Trigger in ', 'До события ') + Math.ceil(-run.elapsed) + tr(' s', ' с')
+       : tr('After trigger ', 'После события ') + Math.floor(run.elapsed) + tr(' s', ' с'))
+    : tr('Finished', 'Завершено');
+  status.className = 'status ' + (error || run?.error ? 'bad' : active ? 'ok' : '');
+  status.textContent = error || run?.error || (run ? title + ' · ' + timing : tr('Traffic off', 'Трафик выключен'));
+  const points = [];
+  for (let t = -10; t < 8 && run && t <= run.elapsed; t++) {
+    const d = db[t] || {}, u = users[t];
+    const p = {t, attempts: d.attempts || 0, done: d.done || 0, early: d.early || 0, queue: d.queue || 0, capacity};
+    if (u) Object.assign(p, {
+      p50: u.p50, p99: u.p99, fresh: pc(u.hit || 0, u.sent),
+      stale: pc(u.stale || 0, u.sent), age: u.stale_ms,
+      errors: errors(u), otherErrors: errors(u) - errors(u, 'hot_'), timeouts: u.timeout || 0, shed: u.shed || 0,
+    });
+    points.push(p);
+  }
+  const age = Math.max(0, ...points.map(p => p.age ?? 0));
+  const herd = run?.trigger === 'hot' ? hot.attempts || 0 : '—';
+  const tiles = [
+    [herd, tr('Hot-key DB attempts', 'Попытки загрузить горячий ключ')],
+    [Math.max(0, ...points.map(p => p.attempts)), tr('Peak DB attempts/s', 'Пик попыток к БД/с')],
+    [Object.values(users).reduce((n, r) => n + (r.stale || 0), 0), tr('Stale answers', 'Устаревшие ответы')],
+    [Math.round(age) + tr(' ms', ' мс'), tr('Max. stale age beyond TTL', 'Макс. возраст после TTL')],
+  ];
+  document.querySelector('#tiles').innerHTML = tiles.map(([n,l]) =>
+    '<div class="tile"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>').join('');
+  document.querySelector('#charts').innerHTML = [
+    chart(tr('Database · queries/s', 'База данных · запросов/с'), ['attempts','done','capacity', ...(run?.cfg.xfetch ? ['early'] : [])], points.length ? points : [{t:-10,capacity},{t:8,capacity}], capacity, true),
+    chart(tr('Latency · ms', 'Задержка · мс'), ['p50','p99'], points, 10),
+    chart(tr('Fresh cache hit rate · %', 'Доля свежих попаданий · %'), ['fresh'], points, 100),
+    chart(tr('Failed responses/s', 'Ошибок/с'), ['errors','otherErrors','timeouts','shed'], points, 5),
+    chart(tr('Stale answers · %', 'Доля устаревших ответов · %'), ['stale'], points, 10),
+    chart(tr('Max. time since soft TTL · ms', 'Время после мягкого TTL · мс'), ['age'], points, 10),
+    chart(tr('Waiting DB queries', 'Запросы в очереди БД'), ['queue'], points, 12),
+  ].join('');
+}
+
+let polling = false;
+async function refresh() {
+  if (polling || busy) return;
+  polling = true;
+  try {
+    const r = await fetch('/api/stats');
+    if (!r.ok) throw new Error((await r.json()).detail);
+    const payload = await r.json();
+    if (!busy) show(payload);
+  } catch (err) {
+    status.textContent = err.message;
+    status.className = 'status bad';
+    setDisabled(false);
+  } finally {
+    polling = false;
+  }
+}
+refresh();
+setInterval(refresh, 350);
+</script>
+</body>
+</html>

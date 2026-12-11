@@ -276,6 +276,8 @@ together, keep it fresh:
 3. **Node failure.** Give each shard a replica. A failed primary is replaced by its replica in seconds. Without replicas, a dead node turns its share of traffic into misses and sends them all to the search backend.
 4. **Hot keys.** One viral query can overload the node that owns it. Keep a small **in-process LRU cache** (a few thousand entries, TTL of a few seconds) in each Query API server, so the hottest keys never cross the network. For the worst cases, copy a key to several nodes with suffixes such as `key#1..k`.
 5. **Stampedes.** When a hot entry expires, thousands of requests miss at once. Use **request coalescing**: one request recomputes while the others wait, implemented with a short lock or Memcached-style leases. Also use **probabilistic early refresh**, where each reader may refresh a little before the TTL, with a probability that grows near expiry.
+
+   Compare these defences in the [Cache stampede lab](/labs/cache-stampede/).
 6. **Backend protection.** If the cache cluster is degraded, limit the miss traffic to the index (rate limits, load shedding) instead of letting a cache outage take down search as well.
 
 ```python title="hash_ring.py"

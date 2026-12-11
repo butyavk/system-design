@@ -190,7 +190,7 @@ export const designs: Design[] = [
         points: [l('302 by default', '302 по умолчанию'), l('count clicks', 'считаем клики'), l('change or expire the link', 'можно поменять или отключить ссылку'), l('301 is cached by browsers', '301 кэшируется браузером')],
       },
     ],
-    links: ['practice/url-shortener-pastebin/', 'caching/cache-strategies/'],
+    links: ['practice/url-shortener-pastebin/', 'caching/cache-strategies/', 'labs/cache-stampede/'],
   },
   {
     id: 'chat',
@@ -761,6 +761,6 @@ export const designs: Design[] = [
         points: [l('daily, by reference id', 'ежедневно по reference id'), l('both ways', 'в обе стороны'), l('webhooks deduplicated by event id', 'вебхуки с дедупом по id события'), l('an alert to the owner', 'алерт владельцу')],
       },
     ],
-    links: ['reliability/resilience-patterns/', 'caching/cache-strategies/', 'reliability/rate-limiting/', 'labs/seam-lab/', 'labs/retry-storm/'],
+    links: ['reliability/resilience-patterns/', 'caching/cache-strategies/', 'reliability/rate-limiting/', 'labs/seam-lab/', 'labs/retry-storm/', 'labs/cache-stampede/'],
   },
 ];
