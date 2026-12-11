@@ -153,6 +153,8 @@ Run **Everything together** with the same cold-cache trigger.
 
 In the [search-query cache](/practice/search-query-cache/), a viral query is the hot key and an index-version rollout can send many different queries to the source at once. A lease helps with the viral query. A warm-up plan and a cap on fallback concurrency protect the source across query keys. See [cache strategies](/caching/cache-strategies/) for the read and write paths.
 
+The [video premiere lab](/labs/video-premiere-cdn/) applies the same single-flight idea to concurrent misses at a CDN edge.
+
 ## Check yourself
 
 1. If you double the app count, which hot-key experiment can double the database calls?

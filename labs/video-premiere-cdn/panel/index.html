@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video premiere lab</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#17202b;--mu:#5a6573;--bd:#d0d7e0;--pr:#1971c2;--ac:#e3effa;--ok:#2f9e44;--bad:#e03131;--queue:#548511;--warn:#e8590c;--sec:#eef2f6;--vi:#7048e8}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#171c23;--fg:#e6ebf1;--mu:#94a0ae;--bd:#2c3440;--pr:#4dabf7;--ac:#13263a;--ok:#51cf66;--queue:#a9e34b;--bad:#ff6b6b;--warn:#ffa94d;--sec:#1d242d;--vi:#9775fa}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--bd);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+h1{font-size:18px;margin:0}
+.top{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.top button{padding:6px 10px}
+@media (max-width:700px){.top{margin-left:0;width:100%}}
+.langs{display:flex;gap:4px}
+.langs a{color:var(--mu);text-decoration:none;font-size:12.5px;padding:2px 6px;border-radius:4px}
+.langs a[aria-current=true]{color:var(--fg);background:var(--sec);font-weight:600}
+main{display:grid;grid-template-columns:380px minmax(0,1fr);gap:16px;padding:16px 20px}
+main>section{min-width:0}
+@media (max-width:1000px){main{grid-template-columns:minmax(0,1fr);padding:16px}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.card h2{font-size:14px;margin:0 0 10px}
+button{font:inherit;font-size:12.5px;border:1px solid var(--bd);background:var(--sec);color:var(--fg);border-radius:6px;padding:4px 9px;cursor:pointer}
+button:hover{border-color:var(--pr)}
+button:disabled{cursor:default;opacity:.6}
+ol.exps{margin:0;padding-left:20px}
+ol.exps li{margin:0 0 10px}
+ol.exps .row{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+ol.exps .name{font-weight:600}
+ol.exps .row + .row{margin-top:4px}
+ol.exps .row.cur .name{color:var(--pr)}
+ol.exps button{flex:none}
+.status{font-weight:600;padding:10px 12px;border-radius:8px;background:var(--sec);margin-bottom:12px}
+.status.ok{color:var(--ok)}
+.status.bad{color:var(--bad)}
+.big{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:700px){.big{grid-template-columns:1fr 1fr}}
+.tile{background:var(--sec);border-radius:8px;padding:8px 10px}
+.tile .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .l{color:var(--mu);font-size:12px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-bottom:4px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.charts .card{margin:0;padding:8px 10px}
+.charts h2{margin-bottom:3px}
+canvas{width:100%;height:112px;display:block}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.controls label{display:flex;flex-direction:column;align-items:flex-start;color:var(--mu)}
+select,input{font:inherit;color:var(--fg);background:var(--sec);border:1px solid var(--bd);border-radius:4px;max-width:100%}
+select{width:100%}
+input{width:80px}
+#example{margin:10px 0 0}
+@media(max-width:850px){.charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.charts{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <nav class="langs" aria-label="Language / Язык"><a href="?lang=en">EN</a><a href="?lang=ru">RU</a></nav>
+  <div class="top"><button id="reset" disabled></button></div>
+</header>
+<main>
+<section>
+  <div class="card">
+    <h2 id="experiments"></h2>
+    <ol class="exps" id="exps"></ol>
+  </div>
+  <form class="card" id="form">
+    <h2 id="switches"></h2>
+    <div class="controls" id="controls"></div>
+    <button id="custom" disabled></button>
+  </form>
+</section>
+<section>
+  <div class="status" id="status" role="status"></div>
+  <div class="big" id="tiles"></div>
+  <p class="status" id="example" hidden></p>
+  <div class="charts" id="charts"></div>
+  <div class="card" style="margin-top:12px">
+    <h2 id="details-title"></h2>
+    <div id="details"></div>
+  </div>
+</section>
+</main>
+<script src="/panel.js" defer></script>
+</body>
+</html>

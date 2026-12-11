@@ -500,6 +500,7 @@ export const designs: Design[] = [
     failures: [
       {
         id: 'video-premiere',
+        reading: 'labs/video-premiere-cdn/',
         title: l('A premiere: 5 million people press play at 20:00.', 'Премьера: 5 миллионов человек нажимают «play» в 20:00.'),
         slot: 'cdn',
         guard: l('pre-warm', 'прогрев'),
@@ -555,7 +556,7 @@ export const designs: Design[] = [
         points: [l('adaptive bitrate', 'адаптивный битрейт'), l('segments of a few seconds', 'фрагменты по несколько секунд'), l('fast start, no stalls', 'быстрый старт, без остановок'), l('price: storage', 'цена: хранение')],
       },
     ],
-    links: ['traffic/cdn/', 'data/object-storage/', 'labs/queues-back-pressure/'],
+    links: ['traffic/cdn/', 'data/object-storage/', 'labs/queues-back-pressure/', 'labs/video-premiere-cdn/'],
   },
   {
     id: 'payout',

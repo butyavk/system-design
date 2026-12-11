@@ -353,7 +353,7 @@ Reference: Adaptive bitrate: the player picks the quality of each few-second seg
 
 Points: adaptive bitrate; segments of a few seconds; fast start, no stalls; price: storage
 
-Read more: [Content delivery networks (CDN)](https://butyavk.github.io/system-design/traffic/cdn/) · [Object storage](https://butyavk.github.io/system-design/data/object-storage/) · [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
+Read more: [Content delivery networks (CDN)](https://butyavk.github.io/system-design/traffic/cdn/) · [Object storage](https://butyavk.github.io/system-design/data/object-storage/) · [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/) · [Lab: A video premiere, CDN edges, an origin shield and DNS failover](https://butyavk.github.io/system-design/labs/video-premiere-cdn/)
 
 ## Payouts (`payout`)
 
