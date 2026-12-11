@@ -1,11 +1,12 @@
 # Control panel: the page, flags and a summary of the last 10 seconds.
-import pathlib
+from pathlib import Path
 import time
 
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from lab import db
@@ -13,7 +14,7 @@ from lab.billing_db import CLEANUP, PERCENT_FLAGS
 from panel import traffic, billing_state, billing_traffic
 
 WINDOW = 10
-PAGE = pathlib.Path(__file__).with_name("index.html")
+PAGE = Path(__file__).with_name("index.html")
 
 
 @asynccontextmanager
@@ -24,6 +25,7 @@ async def lifespan(_app):
 
 
 app = FastAPI(lifespan=lifespan)
+app.mount("/guide", StaticFiles(directory=Path(__file__).resolve().parents[2] / "guide"), name="guide")
 
 
 @app.get("/", response_class=HTMLResponse)

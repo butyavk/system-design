@@ -8,6 +8,7 @@ import time
 
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from lab import config as c
 from lab.services import DIRECTORY
@@ -280,6 +281,7 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
+app.mount("/guide", StaticFiles(directory=Path(__file__).resolve().parents[2] / "guide"), name="guide")
 
 
 @app.get("/")

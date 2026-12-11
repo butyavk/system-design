@@ -1,0 +1,29 @@
+{
+  "target": "#status",
+  "steps": [
+    {
+      "id": "storm",
+      "run": "[data-preset=\"e1\"]",
+      "en": {
+        "title": "Retries amplify a stall",
+        "text": "The backend stalls after the countdown. Watch retries, backend traffic and successful responses together. A client timeout can trigger another attempt even while the original request is still using capacity."
+      },
+      "ru": {
+        "title": "Повторы усиливают перегрузку",
+        "text": "По окончании отсчёта бэкенд замедлится. Следите за повторами, трафиком на бэкенде и успешными ответами. Тайм-аут клиента может запустить новый запрос, пока исходный всё ещё занимает ресурсы."
+      }
+    },
+    {
+      "id": "budget",
+      "run": "[data-preset=\"e4\"]",
+      "en": {
+        "title": "Limit the retry budget",
+        "text": "Wait for the same stall. Compare retry traffic and recovery. When the budget runs out or the client stops retrying, some calls fail sooner, but new calls face less competition for backend capacity."
+      },
+      "ru": {
+        "title": "Ограничиваем бюджет повторов",
+        "text": "Дождитесь того же замедления. Сравните трафик повторов и восстановление. Когда заканчивается бюджет или клиент прекращает повторять, часть вызовов завершается ошибкой раньше, зато новым запросам проще получить ресурсы бэкенда."
+      }
+    }
+  ]
+}

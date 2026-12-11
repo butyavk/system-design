@@ -1,6 +1,8 @@
 services:
   lab:
-    build: .
+    build:
+      context: ..
+      dockerfile: dual-write-outbox/Dockerfile
     ports:
       - "127.0.0.1:8192:8192"   # this machine only: the panel has no login
     init: true

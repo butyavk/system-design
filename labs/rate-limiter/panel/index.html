@@ -135,6 +135,7 @@ groups.forEach(group => {
   for (const [preset,en,russian] of group) {
     const row = element('div','','row');
     const button = element('button',tr('Run','Запустить'));
+    button.dataset.preset = preset;
     const label = tr(en,russian);
     button.setAttribute('aria-label',tr('Run ','Запустить ') + label);
     button.onclick = () => control({action:'run',preset},label);
@@ -344,5 +345,6 @@ async function poll() {
 }
 poll();
 </script>
+<script type="module" src="/guide/walkthrough.js" data-lab="rate-limiter"></script>
 </body>
 </html>

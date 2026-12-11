@@ -1,0 +1,28 @@
+---
+title: 'Lab: Sharding and consistent hashing'
+description: 'Measure key movement during a topology change, then compare key balance with traffic balance.'
+sidebar:
+  order: 11
+  label: 'Consistent hashing'
+---
+
+A four-node cache is about to get a fifth node. If placement uses `hash(key) % N`, many keys move between existing nodes as well as to the new one. How much movement can a hash ring save, and will the new distribution hold up under uneven traffic?
+
+## Run it
+
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/consistent-hashing
+./run.sh
+```
+
+Use Python 3.11 or later, or start the lab with `docker compose up --build`. Open [the panel](http://localhost:8199) and select **Guided walkthrough**. Choose **Narration** to hear each step. Press Ctrl+C to stop and use `docker compose down --rmi local` to clean up a Docker run.
+
+## What to compare
+
+1. Add a fifth node with modulo placement and with a hash ring. Keep the key sample the same and compare the share that changes owners.
+2. On the ring, change the number of tokens per node from one to 128. Compare the largest shard's share of keys before and after.
+3. Send 40% of traffic to one key. Find the busiest shard by requests and compare its traffic share with its key share.
+4. Remove a node. Check which keys can move when the remaining token positions stay fixed.
+
+The panel measures ownership for 10,000 fixed key hashes and estimates the share of requests on each shard. Use [Partitioning and sharding](/data/partitioning-and-sharding/) to connect the result to replica placement and resharding.

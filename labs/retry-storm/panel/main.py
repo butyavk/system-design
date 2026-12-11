@@ -2,7 +2,7 @@
 # requests arrive at random (a Poisson process) at the chosen rate, whatever happens to earlier ones.
 import asyncio
 import math
-import pathlib
+from pathlib import Path
 import random
 import time
 from contextlib import asynccontextmanager
@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 import httpx
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from lab import config, wire
@@ -18,7 +19,7 @@ from lab.stats import Series
 
 TIMEOUT = 1.0                 # the client waits 1 s per attempt
 WINDOW = 60                   # seconds shown on the charts
-PAGE = pathlib.Path(__file__).with_name("index.html")
+PAGE = Path(__file__).with_name("index.html")
 
 stats = Series()
 budget = Budget()
@@ -40,6 +41,7 @@ async def lifespan(_app):
 
 
 app = FastAPI(lifespan=lifespan)
+app.mount("/guide", StaticFiles(directory=Path(__file__).resolve().parents[2] / "guide"), name="guide")
 
 
 async def generate() -> None:

@@ -1,0 +1,41 @@
+{
+  "target": "#tiles",
+  "steps": [
+    {
+      "id": "gap",
+      "run": "[data-preset=\"db-first\"]",
+      "en": {
+        "title": "The gap after commit",
+        "text": "Watch committed orders and published events. A crash after the database commit can leave an order with no event. The broker has no record of what the application still owed it."
+      },
+      "ru": {
+        "title": "Разрыв после коммита",
+        "text": "Следите за сохранёнными заказами и опубликованными событиями. Если процесс падает после коммита базы, заказ может остаться без события. Брокер не знает, что приложение ещё должно было отправить."
+      }
+    },
+    {
+      "id": "replay",
+      "run": "[data-preset=\"outbox\"]",
+      "en": {
+        "title": "The relay can publish twice",
+        "text": "The order and its outbox row commit together. The relay can retry the row after a crash, but the first publish may already have reached the broker. Look at duplicate deliveries and effects."
+      },
+      "ru": {
+        "title": "Ретранслятор может отправить дважды",
+        "text": "Заказ и запись в таблице исходящих событий сохраняются одной транзакцией. Ретранслятор повторит отправку после сбоя, хотя первая попытка уже могла дойти до брокера. Сравните повторные доставки и побочные эффекты."
+      }
+    },
+    {
+      "id": "dedup",
+      "run": "[data-preset=\"dedup\"]",
+      "en": {
+        "title": "Deduplicate the effect",
+        "text": "Run the same failure with consumer deduplication. Repeated deliveries may still appear. Compare them with duplicate effects: the consumer records the event ID when it commits the effect."
+      },
+      "ru": {
+        "title": "Дедупликация побочного эффекта",
+        "text": "Повторите сбой с дедупликацией на стороне получателя. Повторные доставки могут сохраниться. Сравните их с повторными побочными эффектами: получатель записывает идентификатор события вместе с эффектом."
+      }
+    }
+  ]
+}

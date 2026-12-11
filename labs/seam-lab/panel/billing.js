@@ -35,11 +35,22 @@ document.querySelectorAll("[data-lang]").forEach(a => a.addEventListener("click"
 
 const burstButton = document.getElementById("billing-burst");
 const burstResult = document.getElementById("billing-burst-result");
-burstButton.onclick = async () => {
+async function runBillingBurst(variant) {
   burstButton.disabled = true;
   burstResult.textContent = t("burstRunning");
   try {
+    if (variant) {
+      location.hash = "#billing";
+      selectPanel();
+      const change = await fetch("/api/flags", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({name: "billing_bug_select", value: Number(variant === "race")}),
+      });
+      if (!change.ok) throw new Error("Could not set the billing fault");
+    }
     const r = await fetch("/api/billing/burst", { method: "POST" });
+    if (!r.ok) throw new Error("Could not run the concurrent charges");
     const b = await r.json();
     burstResult.textContent = b.error ? t(b.error)
       : t("burstResult", {ok: b.ok, business: b.business, balance: money(b.balance)});
@@ -48,7 +59,9 @@ burstButton.onclick = async () => {
   } finally {
     burstButton.disabled = false;
   }
-};
+}
+burstButton.onclick = () => runBillingBurst();
+burstButton.addEventListener("lab-guide-run", event => runBillingBurst(event.detail));
 
 const billingTile = (label, value, error = false) =>
   `<div class="tile ${error ? "bad" : ""}"><div class="n">${value}</div><div class="l">${label}</div></div>`;

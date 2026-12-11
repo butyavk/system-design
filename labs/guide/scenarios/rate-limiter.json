@@ -1,0 +1,29 @@
+{
+  "target": "#tiles",
+  "steps": [
+    {
+      "id": "fixed",
+      "run": "[data-preset=\"fixed\"]",
+      "en": {
+        "title": "A burst across two windows",
+        "text": "Watch how many bot requests pass in a rolling second. The fixed counter resets at the boundary. Requests immediately before and after it can spend two separate quotas almost back to back."
+      },
+      "ru": {
+        "title": "Всплеск на стыке окон",
+        "text": "Следите за тем, сколько запросов бота проходит за скользящую секунду. Фиксированный счётчик сбрасывается на границе окна. Запросы до и после границы могут потратить две квоты почти подряд."
+      }
+    },
+    {
+      "id": "sliding",
+      "run": "[data-preset=\"sliding\"]",
+      "en": {
+        "title": "Count the last second",
+        "text": "Compare the same burst with a sliding window. Requests from just before the boundary still count until they age out. Watch the admitted peak and the requests rejected by the limiter."
+      },
+      "ru": {
+        "title": "Считаем последнюю секунду",
+        "text": "Сравните тот же всплеск со скользящим окном. Запросы до границы ещё учитываются, пока с момента их прихода не пройдёт секунда. Следите за пиком пропущенных запросов и отказами лимитера."
+      }
+    }
+  ]
+}

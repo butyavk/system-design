@@ -1,0 +1,29 @@
+{
+  "target": "#tiles",
+  "steps": [
+    {
+      "id": "stale",
+      "run": "[data-preset=\"any\"]",
+      "en": {
+        "title": "Read from any replica",
+        "text": "Watch stale reads after the write and during the lag spike. The primary acknowledged the update, but an arbitrary replica can still be behind the log position of that write."
+      },
+      "ru": {
+        "title": "Читаем с любой реплики",
+        "text": "Следите за устаревшими чтениями после записи и во время всплеска отставания. Основной узел уже подтвердил обновление, а случайная реплика ещё может не дойти до позиции этой записи в журнале."
+      }
+    },
+    {
+      "id": "lsn",
+      "run": "[data-preset=\"write-lsn\"]",
+      "en": {
+        "title": "Carry the write position",
+        "text": "The client carries the log position of its write. A replica behind that position cannot serve the read, so the request can go to the primary. Compare stale reads and read routing."
+      },
+      "ru": {
+        "title": "Передаём позицию записи",
+        "text": "Клиент передаёт позицию своей записи в журнале. Реплика, которая ещё до неё не дошла, не может обслужить чтение. Запрос может уйти на основной узел. Сравните устаревшие чтения и распределение запросов."
+      }
+    }
+  ]
+}

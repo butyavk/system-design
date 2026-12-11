@@ -1,0 +1,41 @@
+{
+  "target": "#tiles",
+  "steps": [
+    {
+      "id": "hot",
+      "run": "#preset-hot button",
+      "en": {
+        "title": "One hot store",
+        "text": "Orders from one store share a key, so they land on one partition. Watch the lag split by partition after the traffic shift. Other consumers can be idle even while the busiest partition is falling behind."
+      },
+      "ru": {
+        "title": "Один горячий магазин",
+        "text": "Заказы одного магазина имеют общий ключ и идут в одну партицию. Следите за отставанием по партициям после изменения трафика. Другие потребители могут простаивать, пока самая загруженная партиция отстаёт."
+      }
+    },
+    {
+      "id": "salt",
+      "run": "#preset-salt button",
+      "en": {
+        "title": "Spread the hot key",
+        "text": "Split the store key into several variants to spread orders over partitions. Compare peak lag and out-of-order orders. Consumers make progress in parallel, so an older order can reach the store view after a newer one."
+      },
+      "ru": {
+        "title": "Разбиваем горячий ключ",
+        "text": "Добавим к ключу магазина один из нескольких суффиксов. Сравните пик отставания и число заказов вне порядка. Потребители работают параллельно, поэтому старый заказ может попасть в витрину после нового."
+      }
+    },
+    {
+      "id": "replay",
+      "run": "#preset-idempotent button",
+      "en": {
+        "title": "Recover after a crash",
+        "text": "This run commits the offset after processing and deduplicates at the receiver. Watch replayed attempts and extra notifications. A crash between processing and commit can replay an order whose effect has already happened."
+      },
+      "ru": {
+        "title": "Восстановление после сбоя",
+        "text": "В этом прогоне смещение фиксируется после обработки, а получатель устраняет дубли. Следите за повторными попытками и лишними уведомлениями. Сбой между обработкой и коммитом может вернуть заказ, эффект которого уже произошёл."
+      }
+    }
+  ]
+}

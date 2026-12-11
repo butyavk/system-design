@@ -11,6 +11,7 @@ import time
 
 from fastapi import Body, FastAPI, HTTPException
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from lab.config import AFTER, CHOICES, DEFAULTS, LEAD, PRESETS, RANGES, SERVICES, TICK, settings
 from lab.wire import Disconnected, call
@@ -183,6 +184,7 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
+app.mount("/guide", StaticFiles(directory=Path(__file__).resolve().parents[2] / "guide"), name="guide")
 
 
 @app.get("/")

@@ -222,6 +222,8 @@ These systems still need a good key design. A monotonic primary key creates a ho
 - Common mistakes: sharding by timestamp; forgetting global secondary indexes; promising cross-shard ACID without mentioning 2PC's cost.
 </Aside>
 
+The [consistent hashing lab](/labs/consistent-hashing/) compares how many keys move when you add or remove a node, then shows how a single hot key can dominate traffic on an otherwise balanced ring.
+
 In the [event streaming lab](/labs/kafka-partitions/), a hot key overloads one log partition. Salting spreads the work and changes which ordering the consumer can rely on.
 
 ## Further reading

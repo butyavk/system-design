@@ -1,6 +1,8 @@
 services:
   lab:
-    build: .
+    build:
+      context: ..
+      dockerfile: video-premiere-cdn/Dockerfile
     ports:
       - "127.0.0.1:8197:8197"   # this machine only: the panel has no login
     init: true

@@ -1,0 +1,8 @@
+**/.venv
+**/.run
+**/.lab.lock
+**/__pycache__
+**/*.pyc
+**/.DS_Store
+**/lab.db
+**/lab.db-*

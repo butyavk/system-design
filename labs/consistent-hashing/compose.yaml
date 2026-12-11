@@ -1,0 +1,8 @@
+services:
+  lab:
+    build:
+      context: ..
+      dockerfile: consistent-hashing/Dockerfile
+    ports:
+      - "127.0.0.1:8199:8199"
+    init: true
