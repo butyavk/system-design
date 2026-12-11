@@ -4,5 +4,10 @@ services:
       context: ..
       dockerfile: consistent-hashing/Dockerfile
     ports:
-      - "127.0.0.1:8199:8199"
+      - "127.0.0.1:${PANEL_PORT:-8199}:8199"
     init: true
+    healthcheck:
+      test: ["CMD", ".venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8199/', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 10

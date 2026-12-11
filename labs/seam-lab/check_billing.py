@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """End-to-end check of the billing seam. Resets the lab data and restores the default switches."""
+import os
 import time
 from uuid import uuid4
 
@@ -7,7 +8,7 @@ import httpx
 
 from lab.billing_db import CLEANUP, PERCENT_FLAGS
 
-PANEL = "http://127.0.0.1:8090"
+PANEL = os.environ.get("PANEL_URL", "http://127.0.0.1:8090")
 INGRESS = "http://127.0.0.1:8080"
 MONOLITH = "http://127.0.0.1:8000"
 client = httpx.Client(timeout=6)
