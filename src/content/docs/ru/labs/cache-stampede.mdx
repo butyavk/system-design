@@ -9,11 +9,14 @@ sidebar:
     variant: tip
 ---
 
+import CacheFilm from '~/components/CacheFilm.astro';
 import LabQuick from '~/components/LabQuick.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
-<LabQuick slug="cache-stampede" lang="ru" />
+<CacheFilm />
+
+<LabQuick slug="cache-stampede" lang="ru" afterFilm />
 
 У популярной записи истёк срок жизни. Сколько запросов дойдёт до базы, пока кто-нибудь вернёт запись в кэш? Затем очистите кэш целиком и посмотрите, что меняется, когда читатели промахиваются по разным ключам.
 

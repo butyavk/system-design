@@ -1,0 +1,120 @@
+---
+import film from '../../scripts/cache-film/chapters.json';
+import shortStory from '../../scripts/cache-film/short.txt?raw';
+import story from '../../scripts/cache-film/story.txt?raw';
+const root = import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'cache-film/';
+const clock = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2, '0');
+---
+<section class="film not-content" id="quick" aria-label="Видеоразбор распродажи">
+  <div class="headline"><strong>Разбор кейса · {clock(film.duration)}</strong><a href="#experiment">К опытам ↓</a></div>
+  <video controls playsinline preload="none" aria-label="Почему распродажа смартфона помешала купить чехол?" poster={root+'cover.jpg'}>
+    <source media="(max-width: 640px) and (orientation: portrait)" src={root+'phone.mp4'} type="video/mp4" />
+    <source src={root+'wide.mp4'} type="video/mp4" />
+    <track kind="captions" srclang="ru" label="Русский" src={root+'ru.vtt'} />
+    <a href={root+'wide.mp4'}>Открыть видео</a>
+  </video>
+  <div class="launch" hidden>
+    <button class="start">▶ Со звуком</button>
+    <button class="switch">▶ За 55 секунд</button>
+  </div>
+  <noscript><a href={root+'short-wide.mp4'}>Короткая версия · 0:55</a></noscript>
+  <div class="tools" hidden>
+    <select aria-label="Перейти к главе">
+      {film.chapters.map(([time,title]) => <option value={time}>{clock(Number(time))} · {title}</option>)}
+    </select>
+    <select aria-label="Скорость воспроизведения">
+      {[0.75,1,1.25,1.5,2].map(rate => <option value={rate} selected={rate===1}>{rate}×</option>)}
+    </select>
+  </div>
+  <p role="alert" hidden>Не удалось загрузить разбор. <a href={root+'wide.mp4'}>Открыть видео отдельно</a></p>
+  <details>
+    <summary>Текст разбора</summary>
+    <p class="brief" hidden>{shortStory}</p>
+    <div class="full">{story.trim().split('\n').map(line => <p>{line}</p>)}</div>
+  </details>
+</section>
+<script>
+  const film = document.querySelector<HTMLElement>('.film')!;
+  const video = film.querySelector('video')!;
+  const [chapter, speed] = film.querySelectorAll('select');
+  const replay = document.querySelector<HTMLVideoElement>('#narration')!;
+  const alert = film.querySelector<HTMLElement>('[role="alert"]')!;
+  const phone = matchMedia('(max-width: 640px) and (orientation: portrait)');
+  if (phone.matches) video.poster = video.poster.replace('cover.jpg','cover-phone.jpg');
+  film.querySelector<HTMLElement>('.tools')!.hidden = false;
+  const start = film.querySelector<HTMLButtonElement>('.start')!;
+  film.querySelector<HTMLElement>('.launch')!.hidden = false;
+  const swap = film.querySelector<HTMLButtonElement>('.switch')!;
+  const title = film.querySelector('strong')!;
+  const original = title.textContent;
+  const captions = video.querySelector('track')!;
+  const root = new URL('.', captions.src).href;
+  let short = false;
+  let resume = 0;
+  swap.onclick = () => {
+    if (!short) resume = video.ended ? 0 : video.currentTime;
+    short = !short;
+    video.pause();
+    pending = short ? 0 : resume;
+    const url = root + (short ? 'short-' : '') + (phone.matches ? 'phone' : 'wide') + '.mp4';
+    video.src = url;
+    captions.src = root + (short ? 'short' : 'ru') + '.vtt';
+    alert.querySelector('a')!.href = url;
+    title.textContent = short ? 'Короткая версия · 0:55' : original;
+    swap.textContent = short ? (resume ? '▶ Продолжить разбор' : '▶ Полный разбор · 6:02') : '▶ За 55 секунд';
+    chapter.hidden = short;
+    film.querySelector<HTMLElement>('.brief')!.hidden = !short;
+    film.querySelector<HTMLElement>('.full')!.hidden = short;
+    video.play().catch(e => { if (e.name !== 'AbortError') alert.hidden = false; });
+  };
+  start.onclick = () => {
+    video.muted = false;
+    video.play().catch(e => { if (e.name !== 'AbortError') alert.hidden = false; });
+  };
+  video.onplay = () => {
+    start.hidden = true;
+    replay.pause();
+    alert.hidden = true;
+    if (phone.matches) video.scrollIntoView({block:'center'});
+  };
+  replay.addEventListener('play', () => video.pause());
+  film.querySelector('a')!.addEventListener('click', () => video.pause());
+  video.onerror = () => { alert.hidden = false; };
+  video.querySelector('source:last-of-type')!.addEventListener('error', () => { alert.hidden = false; });
+  let pending: number | undefined;
+  chapter.onchange = () => {
+    const at = Number(chapter.value);
+    if (video.readyState) video.currentTime = at;
+    else pending = at;
+    video.play().catch(e => { if (e.name !== 'AbortError') alert.hidden = false; });
+  };
+  video.onloadedmetadata = () => {
+    if (pending !== undefined) video.currentTime = pending;
+    pending = undefined;
+    video.playbackRate = Number(speed.value);
+  };
+  video.ontimeupdate = () => {
+    if (short || pending !== undefined || document.activeElement === chapter) return;
+    chapter.selectedIndex = Array.from(chapter.options).filter(o => Number(o.value) <= video.currentTime).length - 1;
+  };
+  speed.onchange = () => { video.playbackRate = Number(speed.value); };
+  video.onratechange = () => { speed.value = String(video.playbackRate); };
+</script>
+<style>
+  .film { scroll-margin-top: 7rem; }
+  .headline, .tools { display:flex; align-items:center; gap:.5rem; justify-content:space-between; flex-wrap:wrap; font-size:.93rem; }
+  video { display:block; width:100%; aspect-ratio:16/9; object-fit:contain; background:#091629; border-radius:.8rem; margin:.6rem auto; }
+  @media (max-width:640px) and (orientation:portrait) {
+    video { aspect-ratio:2/3; max-width:calc((100svh - 10rem) * .66667); }
+  }
+  .film [hidden] { display:none; }
+  .launch { display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:.6rem; }
+  .launch button { flex:auto; font:inherit; font-weight:650; font-size:.92rem; padding:.55rem .35rem; min-height:44px; border-radius:.55rem; cursor:pointer; }
+  .switch { color:var(--sl-color-text-accent); background:transparent; border:1px solid currentColor; }
+  .start { background:var(--sl-color-text-accent); border:0; color:var(--sl-color-bg); font:inherit; font-weight:650;  }
+
+  select { font:inherit; color:inherit; background:var(--sl-color-bg); border:1px solid var(--sl-color-gray-4); border-radius:.55rem; padding:.45rem; min-height:44px; min-width:0; max-width:100%; }
+  select:first-child { flex:1; }
+  summary { cursor:pointer; color:var(--sl-color-accent-high); }
+  details { margin: .65rem 0 1.2rem; }
+</style>

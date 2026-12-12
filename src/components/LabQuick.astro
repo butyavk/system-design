@@ -3,10 +3,10 @@ import { existsSync } from 'node:fs';
 import { intros } from '../data/lab-intros';
 import recordings from '../data/lab-recordings.json';
 
-interface Props { slug: keyof typeof recordings; lang?: 'ru' | 'en' }
+interface Props { slug: keyof typeof recordings; lang?: 'ru' | 'en'; afterFilm?: boolean }
 interface Copy { title: string; text: string }
 interface Scenario { steps: { id: string; en: Copy; ru: Copy }[] }
-const { slug, lang = 'en' } = Astro.props;
+const { slug, lang = 'en', afterFilm = false } = Astro.props;
 const ru = lang === 'ru';
 const tr = (en: string, ruText: string) => ru ? ruText : en;
 const scenarios = import.meta.glob<Scenario>('../../labs/guide/scenarios/*.json', { eager: true, import: 'default' });
@@ -34,8 +34,8 @@ const intro = intros[slug];
 const alternative = intro.alternative ?? 1;
 const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#как-запустить' : '#запуск') : '#run-it';
 ---
-<section class="quick not-content" id="quick" aria-labelledby="lab-question">
-  <p class="eyebrow">{tr('Video walkthrough · no installation', 'Видеоразбор · без установки')}</p>
+<section class="quick not-content" id={afterFilm ? 'experiment' : 'quick'} aria-labelledby="lab-question">
+  <p class="eyebrow">{afterFilm ? 'Два коротких опыта · без установки' : tr('Video walkthrough · no installation', 'Видеоразбор · без установки')}</p>
   <h2 id="lab-question">{tr(...intro.question)}</h2>
   <div id="summary">
     <table>
