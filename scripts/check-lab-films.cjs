@@ -17,7 +17,7 @@ const base = process.argv[2],
         });
         page.setDefaultTimeout(5500);
         page.on('pageerror', (err) => failures.push(err.message));
-        await page.route('**/*', (route) =>
+        await page.route(/^https?:/, (route) =>
           route.request().url().startsWith(base)
             ? route.continue()
             : route.abort(),
@@ -54,7 +54,14 @@ const base = process.argv[2],
               ),
             );
           };
+          const cc = panel.locator('.captions');
+          const sound = panel.locator('.sound');
+          assert.equal(await cc.getAttribute('aria-checked'), 'false');
+          assert.equal(await video.evaluate(v => v.textTracks[0].mode), 'disabled');
+          await cc.click();
           await play();
+          await sound.click();
+          assert(await video.evaluate(v => v.muted));
           await panel.locator('select').nth(1).selectOption('1.5');
           await panel.locator('select').first().selectOption({ index: 1 });
           await page.waitForFunction(
@@ -69,6 +76,9 @@ const base = process.argv[2],
             ),
           );
           assert.equal(await video.evaluate((v) => v.playbackRate), 1.5);
+          await panel.locator('.sound[aria-checked=false]').waitFor();
+          await panel.locator('.captions[aria-checked=true]').waitFor();
+          await sound.click();
           await play();
           await panel.locator('select').first().selectOption({ index: 2 });
           await video.evaluate((v) => (v.currentTime += 3));
@@ -93,7 +103,9 @@ const base = process.argv[2],
         }
         for (const type of ['plan', 'sandbox', 'interview']) {
           try {
-            await page.goto(url);
+            // Reuse the page reached by the previous return link. Reloading it
+            // immediately can abort the pending navigation and its modules.
+            if (page.url() !== url) await page.goto(url);
             if (type === 'plan') {
               await find('aside a[href*="?step=queues"]').click();
               const row = find('.sp-step[data-step=queues]');
@@ -124,6 +136,9 @@ const base = process.argv[2],
                 .click();
               assert.equal(page.url(), url);
             }
+            await page.waitForLoadState('load');
+            await find('lab-film [data-version=short] film-options').waitFor();
+            await checkWidth('return from ' + type);
             console.log('PASS', type, lang, w);
           } catch (e) {
             failures.push([type, lang, w, e.message]);

@@ -1,4 +1,5 @@
 ---
+import FilmOptions from './FilmOptions.astro';
 import film from '../../scripts/cache-film/chapters.json';
 import shortDuration from '../../scripts/cache-film/short-duration.json';
 import shortStory from '../../scripts/cache-film/short.txt?raw';
@@ -7,7 +8,7 @@ const root = import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'cache-film/';
 const clock = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2, '0');
 ---
 <section class="film not-content" data-duration={clock(film.duration)} data-short={clock(shortDuration)} id="quick" aria-label="Видеоразбор распродажи">
-  <div class="headline"><strong>Разбор кейса · {clock(film.duration)}</strong><button hidden type="button" class="sound" aria-label="Звук" aria-pressed="true">Со звуком</button></div>
+  <div class="headline"><strong>Разбор кейса · {clock(film.duration)}</strong><FilmOptions lang="ru" /></div>
   <div class="launch" hidden>
     <button class="start">▶ Смотреть</button>
     <button class="switch">▶ Кратко {clock(shortDuration)}</button>
@@ -15,7 +16,7 @@ const clock = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).p
   <video controls playsinline preload="none" aria-label="Почему распродажа смартфона помешала купить чехол?" poster={root+'cover.jpg'}>
     <source media="(max-width: 640px) and (orientation: portrait)" src={root+'phone.mp4'} type="video/mp4" />
     <source src={root+'wide.mp4'} type="video/mp4" />
-    <track default kind="captions" srclang="ru" label="Русский" src={root+'ru.vtt'} />
+    <track kind="captions" srclang="ru" label="Русский" src={root+'ru.vtt'} />
     <a href={root+'wide.mp4'}>Открыть видео</a>
   </video>
     <a class="practice" href="#experiment" hidden>Сравнить два опыта ↓</a>
@@ -29,7 +30,8 @@ const clock = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).p
     </select>
   </div>
   <p role="alert" hidden>Не удалось загрузить разбор. <a href={root+'wide.mp4'}>Открыть видео отдельно</a></p>
-  <div class="paths"><a href="#experiment">К опытам ↓</a><a href="#запуск">Запустить локально</a></div>
+  <p>Хотите увидеть лавину на своих графиках? Запустите лабу на компьютере, измените нагрузку и сравните работу базы с общей арендой и без неё.</p>
+  <div class="paths"><a href="#experiment">Сравнить записи ↓</a><a href="#запуск">Как запустить лабу</a></div>
   <details>
     <summary>Текст разбора</summary>
     <p class="brief" hidden>{shortStory}</p>
@@ -48,16 +50,7 @@ const clock = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).p
   const start = film.querySelector<HTMLButtonElement>('.start')!;
   film.querySelector<HTMLElement>('.launch')!.hidden = false;
   const swap = film.querySelector<HTMLButtonElement>('.switch')!;
-  const sound = film.querySelector<HTMLButtonElement>('.sound')!;
   const practice = film.querySelector<HTMLAnchorElement>('.practice')!;
-  sound.hidden = false;
-  function updateSound() {
-    sound.textContent = video.muted ? 'Без звука' : 'Со звуком';
-    sound.setAttribute('aria-pressed', String(!video.muted));
-  }
-  sound.onclick = () => { video.muted = !video.muted; updateSound(); };
-  video.onvolumechange = updateSound;
-  updateSound();
   video.onended = () => {
     practice.hidden = false;
     const box = video.getBoundingClientRect();
@@ -68,7 +61,6 @@ const clock = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).p
   const original = title.textContent;
   const shortLabel = swap.textContent;
   const captions = video.querySelector('track')!;
-  captions.track.mode = 'showing';
   const root = new URL('.', captions.src).href;
   let short = false;
   let resume = 0;
@@ -139,7 +131,6 @@ const clock = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).p
   select { font:inherit; color:inherit; background:var(--sl-color-bg); border:1px solid var(--sl-color-gray-4); border-radius:.55rem; padding:.45rem; min-height:44px; min-width:0; max-width:100%; }
   .tools select:first-of-type { flex:1; }
   .paths { display:flex; flex-wrap:wrap; gap:.4rem 1.25rem; margin:.6rem 0; }
-  .headline .sound { font:inherit; color:var(--sl-color-text-accent); border:1px solid currentColor; background:transparent; border-radius:.55rem; padding:.45rem; min-height:44px; cursor:pointer; }
   .practice { display:block; width:100%; text-align:center; background:var(--sl-color-text-accent); color:var(--sl-color-bg); font-weight:650; border-radius:.55rem; padding:.65rem; }
 
   summary { cursor:pointer; color:var(--sl-color-accent-high); }

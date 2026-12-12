@@ -1,5 +1,6 @@
 ## 12 December 2026 · Try all 12 labs in your browser
 
+- All 12 Russian labs have new narration, updated transcripts and synchronized subtitles. Sound starts on and subtitles start off. Separate controls show both settings. Each film links to recorded experiments and local setup instructions.
 - Eleven more labs now have short and full narrated walkthroughs in English and Russian. Jump to a chapter, enable subtitles and compare the recorded runs below the video.
 - Move between labs, study steps, design exercises and mock interviews. The trainer can prioritize tasks using your product, role and constraints. Your profile stays separate from progress exports and is only shared for a review when you opt in.
 - Explore 30 recorded experiments without installing Python or Docker. Pause the replay, move through the measurements or jump to the result.

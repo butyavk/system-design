@@ -1,5 +1,11 @@
 import { chromium, webkit } from 'playwright';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const load = name => JSON.parse(readFileSync(new URL('./cache-film/' + name, import.meta.url)));
+const fullDuration = load('chapters.json').duration;
+const shortDuration = load('short-duration.json');
+const clock = seconds => Math.floor(seconds / 60) + ':' + String(Math.floor(seconds % 60)).padStart(2, '0');
 
 const browser = await (
   process.env.BROWSER === 'webkit' ? webkit : chromium
@@ -26,9 +32,12 @@ try {
     const chapter = root.locator('select').first();
     assert(await root.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
     const shortLabel = await root.locator('.switch').textContent();
-    assert.match(shortLabel, /Кратко 0:55/);
+    assert.equal(shortLabel, '▶ Кратко ' + clock(shortDuration));
     const sound = root.locator('.sound');
-    for (const selector of ['.sound', '.start', '.switch']) {
+    const cc = root.locator('.captions');
+    assert.equal(await sound.getAttribute('aria-checked'), 'true');
+    assert.equal(await cc.getAttribute('aria-checked'), 'false');
+    for (const selector of ['.sound', '.captions', '.start', '.switch']) {
       const box = await root.locator(selector).boundingBox();
       assert(box.y >= 0 && box.y + box.height <= height, selector);
     }
@@ -43,7 +52,7 @@ try {
     await sound.tap();
     assert(
       await movie.evaluate(
-        (v) => !v.muted && !v.paused && v.duration > 447 && v.duration < 448,
+        (v, duration) => !v.muted && !v.paused && Math.abs(v.duration - duration) < 0.15, fullDuration,
       ),
     );
     assert(
@@ -51,6 +60,15 @@ try {
         width < 640 ? 'phone.mp4' : 'wide.mp4',
       ),
     );
+    assert.equal(await movie.evaluate((v) => v.textTracks[0].mode), 'disabled');
+    await movie.evaluate((v) => { v.volume = 0.35; });
+    await page.waitForFunction(() => document.querySelector('.film video').volume > 0);
+    await movie.evaluate((v) => { v.volume = 0; });
+    await root.locator('.sound[aria-checked=false]').waitFor();
+    await sound.tap();
+    assert(await movie.evaluate((v) => !v.muted && v.volume > 0));
+    await cc.tap();
+    assert.equal(await cc.getAttribute('aria-checked'), 'true');
     assert.equal(await movie.evaluate((v) => v.textTracks[0].mode), 'showing');
     await page.waitForFunction(
       () =>
@@ -73,17 +91,17 @@ try {
       );
     }
     await root.locator('.switch').tap();
-    await page.waitForFunction(() => {
+    await page.waitForFunction((duration) => {
       const v = document.querySelector('.film video');
       return (
-        v.duration > 54 &&
-        v.duration < 56 &&
+        Math.abs(v.duration - duration) < 0.15 &&
         v.currentTime > 0.1 &&
         !v.paused &&
         v.textTracks[0].activeCues?.length
       );
-    });
+    }, shortDuration);
     assert(await chapter.isHidden());
+    assert.equal(await cc.getAttribute('aria-checked'), 'true');
     await movie.evaluate((v) => (v.currentTime = v.duration - 0.3));
     await root.locator('.practice').waitFor();
     assert.equal(
@@ -96,16 +114,15 @@ try {
       ),
     );
     await root.locator('.switch').tap();
-    await page.waitForFunction(() => {
+    await page.waitForFunction((duration) => {
       const v = document.querySelector('.film video');
       return (
-        v.duration > 447 &&
-        v.duration < 448 &&
+        Math.abs(v.duration - duration) < 0.15 &&
         v.currentTime > 150 &&
         !v.paused &&
         v.textTracks[0].cues?.length > 80
       );
-    });
+    }, fullDuration);
     assert.equal(await root.locator('.switch').textContent(), shortLabel);
     assert(await root.locator('.practice').isHidden());
     await page.locator('lab-replay .play').tap();

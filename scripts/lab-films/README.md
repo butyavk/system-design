@@ -4,7 +4,18 @@ The site serves committed MP4, JPEG and WebVTT files. The ordinary Astro build n
 
 Each seven-line block of cases.txt starts with the lab slug, sandbox design, study step and localized titles. Six bilingual lines cover the incident, cause, intervention, result, cost and follow-up. Full cuts insert the experiments in labs/guide/scenarios order. The renderer uses scripts/lab-scenes.json and src/data/lab-recordings.json. Dots illustrate the request path. Sample values are recorded observations, retimed for narration. They do not indicate real-time playback. Caption times follow synthesized sentences, with proportional breaks within a sentence.
 
-## Rebuild from the repository root
+## Published Russian films
+
+The Russian films use Darian (ElevenLabs v3). The final transcripts and
+chapter times are in `src/data/lab-films.json`. Each cut has one WebVTT file
+shared by both layouts. Keep the H.264 and AAC streams in the site MP4s and
+serve captions separately so the player offers one caption track.
+
+## Generate alternate offline recordings
+
+The following commands synthesize new voices and replace the published
+assets and timelines. Run them in a scratch copy to preserve the edited
+Russian narration.
 
 Use Python 3.12 with piper-tts 1.9.1, Node with @napi-rs/canvas 1.2.1, FFmpeg with libx264 and AAC, and Arial. Keep work files outside the repository. Download the ONNX and ONNX JSON files for [Russian Denis medium](https://huggingface.co/rhasspy/piper-voices/tree/main/ru/ru_RU/denis/medium) and [US English LJSpeech medium](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium) into WORK as ru.onnx, ru.onnx.json, en.onnx and en.onnx.json. Model weights stay outside Git. Synthesis runs locally.
 

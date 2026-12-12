@@ -125,7 +125,7 @@ const clientData = { t: { of: T.of, steps: T.steps, stepsOne: T.stepsOne, confir
               <input type="checkbox" id={`${uid}-${step.id}`} aria-labelledby={`${uid}-${step.id}-l`} />
               <div><a id={`${uid}-${step.id}-l`} href={href(step.path)}>{step.task[locale]}</a>
                 {Object.entries(related).filter(([,lab])=>lab.step===step.id).map(([slug,lab])=>
-                  <div><a href={href('labs/'+slug+'/#quick')}>{locale==='ru'?'Лаба':'Lab'} · {lab[locale]}</a></div>)}
+                  <div><a data-astro-prefetch="false" href={href('labs/'+slug+'/#quick')}>{locale==='ru'?'Лаба':'Lab'} · {lab[locale]}</a></div>)}
               </div>
             </li>
           ))}

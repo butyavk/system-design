@@ -38,7 +38,7 @@ const intro = intros[slug];
 const alternative = intro.alternative ?? 1;
 const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#как-запустить' : '#запуск') : '#run-it';
 ---
-{hasFilm && <LabFilm slug={slug} lang={lang}/> }
+{hasFilm && <LabFilm slug={slug} lang={lang} local={local}/> }
 <section class="quick not-content" id={afterFilm || hasFilm ? 'experiment' : 'quick'} aria-labelledby="lab-question">
   <p class="eyebrow">{afterFilm || hasFilm ? tr('Recorded experiments · no installation','Записи опытов · без установки') : tr('Video walkthrough · no installation', 'Видеоразбор · без установки')}</p>
   <h2 id="lab-question">{tr(...intro.question)}</h2>
