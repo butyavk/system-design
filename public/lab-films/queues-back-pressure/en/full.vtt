@@ -1,0 +1,148 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.052
+After an upload viewers see
+
+00:00:02.052 --> 00:00:04.180
+a blank cover for too long.
+
+00:00:04.340 --> 00:00:06.081
+Thumbnail jobs arrive faster
+
+00:00:06.081 --> 00:00:08.008
+than workers can process them.
+
+00:00:08.168 --> 00:00:09.782
+Accepting everything hides
+
+00:00:09.782 --> 00:00:11.210
+overload in the queue.
+
+00:00:11.370 --> 00:00:13.607
+New jobs wait behind old ones even
+
+00:00:13.607 --> 00:00:15.910
+when a result is no longer useful.
+
+00:00:16.350 --> 00:00:18.149
+Trace the path on the diagram.
+
+00:00:18.309 --> 00:00:20.863
+Where can a delay or repeated work appear?
+
+00:00:21.023 --> 00:00:22.246
+Latency counts only
+
+00:00:22.246 --> 00:00:24.112
+successful acknowledgements.
+
+00:00:24.272 --> 00:00:25.781
+Rejections and unfinished
+
+00:00:25.781 --> 00:00:27.592
+work are outside that number.
+
+00:00:27.752 --> 00:00:30.353
+Before the first run, make a prediction.
+
+00:00:30.513 --> 00:00:32.579
+Which measurement would reveal the problem?
+
+00:00:33.019 --> 00:00:35.098
+Watch queue depth and time in the queue.
+
+00:00:35.258 --> 00:00:37.767
+When arrivals exceed worker capacity,
+
+00:00:37.767 --> 00:00:40.548
+accepting every job turns the burst into
+
+00:00:40.548 --> 00:00:42.990
+a backlog that takes time to drain.
+
+00:00:43.150 --> 00:00:45.007
+Follow the measurements in this run.
+
+00:00:45.167 --> 00:00:47.129
+What might change if you repeated it?
+
+00:00:47.569 --> 00:00:50.344
+Compare queue wait with rejected jobs.
+
+00:00:50.504 --> 00:00:52.320
+Once the bounded queue fills,
+
+00:00:52.320 --> 00:00:54.324
+additional arrivals fail early.
+
+00:00:54.484 --> 00:00:57.135
+Workers can keep serving admitted jobs while
+
+00:00:57.135 --> 00:00:59.906
+callers get an immediate signal to slow down.
+
+00:01:00.066 --> 00:01:02.098
+Compare this with the previous run.
+
+00:01:02.258 --> 00:01:03.825
+Which conditions changed?
+
+00:01:04.265 --> 00:01:06.076
+Bound the work we accept.
+
+00:01:06.236 --> 00:01:09.375
+When capacity runs out, the producer immediately
+
+00:01:09.375 --> 00:01:12.122
+learns that the new job was not admitted.
+
+00:01:12.282 --> 00:01:14.019
+Peak waiting jobs fell from
+
+00:01:14.019 --> 00:01:15.498
+eighty seven to seven.
+
+00:01:15.658 --> 00:01:17.331
+But only a hundred and twenty
+
+00:01:17.331 --> 00:01:19.234
+four of two hundred and ten jobs
+
+00:01:19.234 --> 00:01:20.906
+were accepted and completed.
+
+00:01:21.346 --> 00:01:23.067
+Which jobs can you drop and
+
+00:01:23.067 --> 00:01:24.597
+which should you defer?
+
+00:01:24.757 --> 00:01:26.539
+Check whether all rejected
+
+00:01:26.539 --> 00:01:28.321
+jobs will return at once.
+
+00:01:28.761 --> 00:01:30.932
+Choose the first experiment below.
+
+00:01:31.092 --> 00:01:33.228
+Pause before the readings change.
+
+00:01:33.388 --> 00:01:34.771
+Run the next variant and
+
+00:01:34.771 --> 00:01:36.326
+compare the final numbers.
+
+00:01:36.486 --> 00:01:38.362
+Find the component responsible
+
+00:01:38.362 --> 00:01:39.551
+in the design lab.
+
+00:01:39.711 --> 00:01:42.465
+In the interview, explain what you measured,
+
+00:01:42.465 --> 00:01:44.657
+what you changed and what it cost.

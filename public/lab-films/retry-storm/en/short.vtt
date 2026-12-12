@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.486
+A booking service slows
+
+00:00:01.486 --> 00:00:02.972
+down for five seconds.
+
+00:00:03.132 --> 00:00:05.305
+The slowdown ends but customers
+
+00:00:05.305 --> 00:00:06.847
+still get no answers.
+
+00:00:07.007 --> 00:00:08.493
+The client retries.
+
+00:00:08.653 --> 00:00:10.418
+The gateway retries too.
+
+00:00:10.578 --> 00:00:12.401
+While old work occupies the
+
+00:00:12.401 --> 00:00:14.560
+server even more copies arrive.
+
+00:00:15.000 --> 00:00:16.690
+Disable client retries and
+
+00:00:16.690 --> 00:00:18.704
+bound the shared retry budget.
+
+00:00:18.864 --> 00:00:21.360
+We are changing two conditions together.
+
+00:00:21.520 --> 00:00:24.083
+In the last five seconds the answer rate
+
+00:00:24.083 --> 00:00:26.454
+rose from zero to sixty six percent.
+
+00:00:26.614 --> 00:00:28.112
+Recovery took twenty seven
+
+00:00:28.112 --> 00:00:29.668
+seconds after the trigger.
+
+00:00:30.108 --> 00:00:32.163
+Some work still goes to waste.
+
+00:00:32.323 --> 00:00:34.488
+Look at requests that keep the server
+
+00:00:34.488 --> 00:00:36.595
+busy after the caller has given up.
+
+00:00:37.035 --> 00:00:38.823
+Compare the experiments below.

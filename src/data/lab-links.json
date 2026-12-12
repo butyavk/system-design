@@ -1,0 +1,74 @@
+{
+  "cache-stampede": {
+    "design": "url",
+    "step": "cache-strat",
+    "ru": "Лавина запросов к БД",
+    "en": "Cache stampede"
+  },
+  "chat-delivery": {
+    "design": "chat",
+    "step": "queues",
+    "ru": "Доставка сообщений",
+    "en": "Message delivery"
+  },
+  "consistent-hashing": {
+    "design": "url",
+    "step": "sharding",
+    "ru": "Добавляем узел кэша",
+    "en": "Adding a cache node"
+  },
+  "dual-write-outbox": {
+    "design": "booking",
+    "step": "queues",
+    "ru": "Заказ без отгрузки",
+    "en": "An order with no shipment"
+  },
+  "kafka-partitions": {
+    "design": "ride",
+    "step": "streams",
+    "ru": "Заказы одного магазина",
+    "en": "One busy store"
+  },
+  "news-feed-fan-out": {
+    "design": "feed",
+    "step": "queues",
+    "ru": "Пост, который задержал ленту",
+    "en": "A post that stalls the feed"
+  },
+  "queues-back-pressure": {
+    "design": "video",
+    "step": "queues",
+    "ru": "Очередь миниатюр",
+    "en": "Thumbnail backlog"
+  },
+  "rate-limiter": {
+    "design": "url",
+    "step": "ratelimit",
+    "ru": "Лимит на границе секунды",
+    "en": "A burst across the boundary"
+  },
+  "replication-lag": {
+    "design": "url",
+    "step": "replication",
+    "ru": "Имя вернулось назад",
+    "en": "A name changes back"
+  },
+  "retry-storm": {
+    "design": "booking",
+    "step": "resilience",
+    "ru": "Шторм повторов",
+    "en": "Retry storm"
+  },
+  "seam-lab": {
+    "design": "payout",
+    "step": "micro",
+    "ru": "Граница сервиса оплаты",
+    "en": "A payment service boundary"
+  },
+  "video-premiere-cdn": {
+    "design": "video",
+    "step": "cdn",
+    "ru": "Премьера без первого кадра",
+    "en": "Waiting for the first frame"
+  }
+}

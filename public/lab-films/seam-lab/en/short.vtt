@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.823
+A wallet holds ten dollars.
+
+00:00:01.983 --> 00:00:03.376
+Eight purchases of seven
+
+00:00:03.376 --> 00:00:04.769
+dollars start together.
+
+00:00:04.929 --> 00:00:06.427
+How many should succeed?
+
+00:00:06.587 --> 00:00:08.328
+Start with the safe design.
+
+00:00:08.488 --> 00:00:10.677
+One owner of the balance checks and
+
+00:00:10.677 --> 00:00:13.179
+debits it in a single atomic operation.
+
+00:00:13.619 --> 00:00:15.767
+Now separate the check from the debit.
+
+00:00:15.927 --> 00:00:17.881
+Several requests can read the
+
+00:00:17.881 --> 00:00:20.037
+same balance before it changes.
+
+00:00:20.197 --> 00:00:22.126
+One purchase succeeds in the
+
+00:00:22.126 --> 00:00:24.469
+first run, leaving three dollars.
+
+00:00:24.629 --> 00:00:26.580
+In the second all eight succeed.
+
+00:00:26.740 --> 00:00:29.096
+The balance is negative forty six.
+
+00:00:29.536 --> 00:00:31.615
+You can split the services, but keep
+
+00:00:31.615 --> 00:00:33.925
+one authority for changing the balance.
+
+00:00:34.085 --> 00:00:36.593
+Include the condition in the write itself.
+
+00:00:37.033 --> 00:00:38.844
+Compare the experiments below.

@@ -162,6 +162,7 @@ for (const locale of ['en', 'ru']) {
 // The same exercise data also powers the standalone trainer bundled with the skill.
 const trainerSource = path => readFileSync(new URL(`src/trainer/${path}`, root), 'utf8');
 const trainerData = {
+  labLinks: JSON.parse(readFileSync(new URL('src/data/lab-links.json', root), 'utf8')),
   site: SITE, timelines, phases: studyPhases, blocks, designs, cards: flashcards, sections: flashSections,
 };
 const json = Object.entries(trainerData).map(([key, value]) => {
@@ -172,7 +173,7 @@ const json = Object.entries(trainerData).map(([key, value]) => {
 }).join(',\n').replace(/</g, '\\u003c');
 const trainer = trainerSource('index.html')
   .replace('/* TRAINER_CSS */', () => trainerSource('trainer.css'))
-  .replace('/* TRAINER_JS */', () => ['voice.js', 'interview.js', 'trainer.js'].map(trainerSource).join('\n'))
+  .replace('/* TRAINER_JS */', () => ['voice.js', 'interview.js', 'profile.js', 'trainer.js'].map(trainerSource).join('\n'))
   .replace('/* TRAINER_DATA */', () => `{\n${json}\n}`);
 
 // ---- write or check ----

@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.509
+A store starts a sale.
+
+00:00:01.669 --> 00:00:03.918
+Orders keep arriving, but the operator
+
+00:00:03.918 --> 00:00:06.522
+dashboard still does not show some of them.
+
+00:00:06.682 --> 00:00:08.318
+All orders from the store
+
+00:00:08.318 --> 00:00:10.084
+land in one log partition.
+
+00:00:10.244 --> 00:00:12.171
+Its consumer falls behind.
+
+00:00:12.331 --> 00:00:13.737
+Idle consumers on other
+
+00:00:13.737 --> 00:00:15.814
+partitions cannot take that work.
+
+00:00:16.254 --> 00:00:19.075
+Split the store traffic across four keys.
+
+00:00:19.235 --> 00:00:22.138
+Multiple consumers can now work in parallel.
+
+00:00:22.298 --> 00:00:24.156
+Peak lag fell from a hundred and
+
+00:00:24.156 --> 00:00:25.897
+twenty three records to four.
+
+00:00:26.057 --> 00:00:27.906
+But the recording shows fifty
+
+00:00:27.906 --> 00:00:29.563
+nine ordering violations.
+
+00:00:30.003 --> 00:00:32.575
+At the end of the first run we see a hundred
+
+00:00:32.575 --> 00:00:35.030
+and three of a hundred and eighty orders.
+
+00:00:35.190 --> 00:00:36.700
+The rest may appear later.
+
+00:00:36.860 --> 00:00:38.286
+Lag includes work before
+
+00:00:38.286 --> 00:00:39.890
+the position is committed.
+
+00:00:40.330 --> 00:00:42.222
+Compare the experiments below.

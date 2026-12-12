@@ -1,0 +1,229 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.730
+You send a friend an address.
+
+00:00:01.890 --> 00:00:03.799
+The phone loses its connection
+
+00:00:03.799 --> 00:00:05.071
+and sends it again.
+
+00:00:05.231 --> 00:00:07.716
+Your friend sees two identical messages.
+
+00:00:07.876 --> 00:00:09.333
+The server already saved
+
+00:00:09.333 --> 00:00:10.790
+the message in its log.
+
+00:00:10.950 --> 00:00:12.287
+Only the acknowledgement
+
+00:00:12.287 --> 00:00:13.736
+was lost on the way back.
+
+00:00:13.896 --> 00:00:15.858
+The sender cannot tell what happened.
+
+00:00:16.298 --> 00:00:18.109
+Trace the path on the diagram.
+
+00:00:18.269 --> 00:00:20.812
+Where can a delay or repeated work appear?
+
+00:00:20.972 --> 00:00:23.433
+What about messages missed while offline?
+
+00:00:23.593 --> 00:00:26.052
+On reconnect, read the log after the
+
+00:00:26.052 --> 00:00:28.307
+last contiguous sequence number.
+
+00:00:28.467 --> 00:00:31.033
+Before the first run, make a prediction.
+
+00:00:31.193 --> 00:00:33.306
+Which measurement would reveal the problem?
+
+00:00:33.746 --> 00:00:36.474
+Follow message A from the sender to the log.
+
+00:00:36.634 --> 00:00:38.530
+The server saves the first attempt
+
+00:00:38.530 --> 00:00:40.036
+and the recipient sees it.
+
+00:00:40.196 --> 00:00:42.065
+The acknowledgement is lost.
+
+00:00:42.225 --> 00:00:44.286
+The sender retries with ID A, and
+
+00:00:44.286 --> 00:00:46.346
+the server appends a second row.
+
+00:00:46.506 --> 00:00:47.981
+Watch the two row numbers
+
+00:00:47.981 --> 00:00:49.455
+beside the same message.
+
+00:00:49.615 --> 00:00:51.392
+Follow the measurements in this run.
+
+00:00:51.552 --> 00:00:53.502
+What might change if you repeated it?
+
+00:00:53.942 --> 00:00:55.951
+Drop the same acknowledgement again.
+
+00:00:56.111 --> 00:00:57.889
+This time the server stores
+
+00:00:57.889 --> 00:00:59.930
+the client ID as a unique key.
+
+00:01:00.090 --> 00:01:01.946
+On retry it finds the existing
+
+00:01:01.946 --> 00:01:03.678
+row and returns its number.
+
+00:01:03.838 --> 00:01:05.433
+Compare the send attempts with
+
+00:01:05.433 --> 00:01:07.348
+the number of rows and the messages
+
+00:01:07.348 --> 00:01:08.784
+on the recipient’s screen.
+
+00:01:08.944 --> 00:01:10.929
+Compare this with the previous run.
+
+00:01:11.089 --> 00:01:12.633
+Which conditions changed?
+
+00:01:13.073 --> 00:01:14.876
+The recipient sees the first
+
+00:01:14.876 --> 00:01:16.614
+row and then goes offline.
+
+00:01:16.774 --> 00:01:19.537
+The server still saves rows two and three.
+
+00:01:19.697 --> 00:01:21.242
+The recipient reconnects
+
+00:01:21.242 --> 00:01:22.658
+in time for row four.
+
+00:01:22.818 --> 00:01:24.645
+Watch the recipient’s list and
+
+00:01:24.645 --> 00:01:26.289
+the count of missing rows.
+
+00:01:26.449 --> 00:01:28.181
+Live notifications did not
+
+00:01:28.181 --> 00:01:29.979
+replay rows two and three.
+
+00:01:30.139 --> 00:01:32.124
+Compare this with the previous run.
+
+00:01:32.284 --> 00:01:33.828
+Which conditions changed?
+
+00:01:34.268 --> 00:01:37.245
+On reconnect, the recipient asks for everything
+
+00:01:37.245 --> 00:01:39.969
+after the last contiguous row, number one.
+
+00:01:40.129 --> 00:01:42.052
+The read returns rows two,
+
+00:01:42.052 --> 00:01:43.902
+three and four in order.
+
+00:01:44.062 --> 00:01:46.611
+Then a delayed live notification
+
+00:01:46.611 --> 00:01:48.683
+announces row four again.
+
+00:01:48.843 --> 00:01:50.675
+The app already has that row
+
+00:01:50.675 --> 00:01:52.639
+number, so it keeps one copy.
+
+00:01:52.799 --> 00:01:54.784
+Compare this with the previous run.
+
+00:01:54.944 --> 00:01:56.489
+Which conditions changed?
+
+00:01:56.929 --> 00:01:58.675
+Store the message identifier
+
+00:01:58.675 --> 00:02:00.609
+as a unique key on the server.
+
+00:02:00.769 --> 00:02:02.739
+On a retry, the server returns
+
+00:02:02.739 --> 00:02:04.774
+the result of the first write.
+
+00:02:04.934 --> 00:02:06.838
+Both runs have two attempts.
+
+00:02:06.998 --> 00:02:09.831
+The log now contains one row instead of two.
+
+00:02:09.991 --> 00:02:11.930
+Your friend sees no duplicate.
+
+00:02:12.370 --> 00:02:14.634
+An identifier handles duplicates.
+
+00:02:14.794 --> 00:02:16.512
+A log restores history.
+
+00:02:16.672 --> 00:02:18.350
+Check what happens if message
+
+00:02:18.350 --> 00:02:20.318
+three arrives before message two.
+
+00:02:20.758 --> 00:02:22.917
+Choose the first experiment below.
+
+00:02:23.077 --> 00:02:25.214
+Pause before the readings change.
+
+00:02:25.374 --> 00:02:26.789
+Run the next variant and
+
+00:02:26.789 --> 00:02:28.381
+compare the final numbers.
+
+00:02:28.541 --> 00:02:30.474
+Find the component responsible
+
+00:02:30.474 --> 00:02:31.699
+in the design lab.
+
+00:02:31.859 --> 00:02:34.458
+In the interview, explain what you measured,
+
+00:02:34.458 --> 00:02:36.526
+what you changed and what it cost.

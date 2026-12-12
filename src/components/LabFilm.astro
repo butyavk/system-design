@@ -1,0 +1,94 @@
+---
+import films from '../data/lab-films.json';
+interface Props { slug: string; lang: 'en'|'ru' }
+const {slug,lang}=Astro.props;
+const key = `${slug}/${lang}`;
+const film=films[key as keyof typeof films];
+const base=import.meta.env.BASE_URL.replace(/\/?$/, '/')+'lab-films/'+key+'/';
+const ru=lang==='ru';
+const clock=(time:number)=>Math.floor(time/60)+':'+String(Math.floor(time%60)).padStart(2,'0');
+const cuts=['short','full'] as const;
+---
+<lab-film class="not-content" id="quick">
+  <div class="versions">
+    {cuts.map(cut=><button type="button" aria-pressed={cut==='short'?'true':'false'} data-cut={cut}>
+      {cut==='short'?(ru?'Кратко':'Quick'):(ru?'Полный разбор':'Full case')} · {clock(film[cut].duration)}
+    </button>)}
+  </div>
+  {cuts.map(cut=><div data-version={cut} hidden={cut==='full'}>
+    <video controls playsinline preload="none" aria-label={film.title} poster={base+cut+'-wide.jpg'} data-phone={base+cut+'-phone.jpg'}>
+      <source media="(max-width: 650px) and (orientation: portrait)" src={base+cut+'-phone.mp4'} type="video/mp4"/>
+      <source src={base+cut+'-wide.mp4'} type="video/mp4"/>
+      <track kind="captions" label={ru?'Русский':'English'} srclang={lang} src={base+cut+'.vtt'} default/>
+    </video>
+    <p data-fallback hidden role="alert">
+      {ru?'Не удалось загрузить видео. Откройте файл отдельно или прочитайте текст ниже.':'Video unavailable. Open the file directly or read the transcript below.'}
+      <a href={base+cut+'-phone.mp4'}>{ru?'Вертикальный':'Portrait'}</a>
+      <a href={base+cut+'-wide.mp4'}>{ru?'Широкий':'Wide'}</a>
+    </p>
+    <div class="tools">
+      <select aria-label={ru?'Глава':'Chapter'}>{film[cut].sections.map(s=><option value={s.at}>{clock(s.at)} · {s.title}</option>)}</select>
+      <select aria-label={ru?'Скорость':'Speed'}>{[0.75,1,1.25,1.5,2].map(rate=><option selected={rate===1} value={rate}>{rate}×</option>)}</select>
+    </div>
+    <details><summary>{ru?'Текст разбора':'Transcript'}</summary>
+      {film[cut].sections.map(s=><p><strong>{clock(s.at)} · {s.title}</strong><br/>{s.text}</p>)}
+    </details>
+  </div>)}
+  <a href="#experiment">{ru?'Сравнить опыты ↓':'Compare experiments ↓'}</a>
+</lab-film>
+<script>
+  class LabFilm extends HTMLElement {
+    connectedCallback(){
+      const videos=this.querySelectorAll('video');
+      this.querySelector<HTMLAnchorElement>('a[href="#experiment"]')!.onclick=()=>videos.forEach(v=>v.pause());
+      const replay=document.querySelector<HTMLVideoElement>('#narration');
+      replay?.addEventListener('play',()=>videos.forEach(v=>v.pause()));
+      this.querySelectorAll<HTMLDivElement>('[data-version]').forEach(panel=>{
+        const video=panel.querySelector('video')!;
+        // WebKit may leave a default track disabled until explicitly enabled.
+        video.querySelector('track')!.track.mode='showing';
+        if(matchMedia('(max-width: 650px) and (orientation: portrait)').matches) video.poster=video.dataset.phone!;
+        const [chapter,speed]=panel.querySelectorAll('select');
+        chapter.onchange=()=>{video.currentTime=Number(chapter.value)};
+        speed.onchange=()=>{video.playbackRate=Number(speed.value)};
+        video.onplay=()=>replay?.pause();
+        video.onratechange=()=>{if(Array.from(speed.options).some(o=>Number(o.value)===video.playbackRate))speed.value=String(video.playbackRate)};
+        video.onerror=()=>{panel.querySelector<HTMLElement>('[data-fallback]')!.hidden=false};
+        video.ontimeupdate=()=>{
+          if(document.activeElement!==chapter)chapter.selectedIndex=Math.max(0,Array.from(chapter.options).filter(o=>Number(o.value)<=video.currentTime).length-1);
+        };
+        video.onended=()=>this.querySelector('a[href="#experiment"]')?.classList.add('ready');
+      });
+      const buttons=this.querySelectorAll<HTMLButtonElement>('[data-cut]');
+      buttons.forEach(b=>b.onclick=()=>{
+        if(b.getAttribute('aria-pressed')==='true')return;
+        const from=this.querySelector<HTMLVideoElement>('[data-version]:not([hidden]) video')!;
+        from.pause();
+        buttons.forEach(item=>item.setAttribute('aria-pressed',String(item===b)));
+        this.querySelectorAll<HTMLDivElement>('[data-version]').forEach(panel=>{
+          panel.hidden=panel.dataset.version!==b.dataset.cut;
+          if(panel.hidden)return;
+          const video=panel.querySelector('video')!;
+          video.muted=from.muted;
+          video.playbackRate=from.playbackRate;
+          panel.querySelectorAll('select')[1].value=String(video.playbackRate);
+          if(from.textTracks[0] && video.textTracks[0])video.textTracks[0].mode=from.textTracks[0].mode;
+        });
+      });
+    }
+  }
+  customElements.define('lab-film',LabFilm);
+</script>
+<style>
+ lab-film{display:block;margin-block:1rem;scroll-margin-top:8rem}
+ .versions,.tools{display:flex;gap:.5rem;margin-block:.5rem;flex-wrap:wrap}
+ button,select,a,summary{min-height:44px;cursor:pointer;font:inherit}
+ button,select,a{padding:.45rem .65rem;border:1px solid var(--sl-color-gray-4);border-radius:.55rem;color:inherit;background:var(--sl-color-bg)}
+ button{flex:auto;font-size:.92rem}
+ button[aria-pressed=true],a.ready{background:var(--sl-color-text-accent);color:var(--sl-color-bg)}
+ select:first-child{flex:1;min-width:0;text-overflow:ellipsis}
+ video{display:block;width:100%;aspect-ratio:16/9;max-height:68svh;background:#0a1c30;border-radius:.65rem}
+ a{display:inline-block;color:var(--sl-color-text-accent)}
+ summary{padding-block:.45rem}
+ @media(max-width:650px) and (orientation:portrait){ video{aspect-ratio:2/3} }
+</style>

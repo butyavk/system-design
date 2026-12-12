@@ -1,0 +1,145 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.881
+A celebrity posts a photo.
+
+00:00:02.041 --> 00:00:03.538
+Suddenly even a post from
+
+00:00:03.538 --> 00:00:05.094
+your friend arrives late.
+
+00:00:05.254 --> 00:00:07.536
+On publication we copy posts
+
+00:00:07.536 --> 00:00:09.411
+into subscriber feeds.
+
+00:00:09.571 --> 00:00:12.049
+Copies of one popular post compete with
+
+00:00:12.049 --> 00:00:14.273
+ordinary posts for the same queue.
+
+00:00:14.713 --> 00:00:16.547
+Trace the path on the diagram.
+
+00:00:16.707 --> 00:00:19.284
+Where can a delay or repeated work appear?
+
+00:00:19.444 --> 00:00:21.732
+For readers in the slow tail, opening
+
+00:00:21.732 --> 00:00:24.143
+the feed now takes about a hundred and
+
+00:00:24.143 --> 00:00:26.677
+forty seven milliseconds instead of two.
+
+00:00:26.837 --> 00:00:29.380
+Before the first run, make a prediction.
+
+00:00:29.540 --> 00:00:31.572
+Which measurement would reveal the problem?
+
+00:00:32.012 --> 00:00:34.337
+Watch how long a friend’s post takes to
+
+00:00:34.337 --> 00:00:36.842
+reach the feed after the celebrity posts.
+
+00:00:37.002 --> 00:00:39.924
+The same workers must first put the celebrity’s
+
+00:00:39.924 --> 00:00:42.224
+post into thousands of feeds, so the
+
+00:00:42.224 --> 00:00:44.711
+small job can sit behind the large one.
+
+00:00:44.871 --> 00:00:46.717
+Follow the measurements in this run.
+
+00:00:46.877 --> 00:00:48.769
+What might change if you repeated it?
+
+00:00:49.209 --> 00:00:50.940
+Compare the friend’s delivery
+
+00:00:50.940 --> 00:00:52.611
+time and feed-read latency.
+
+00:00:52.771 --> 00:00:55.372
+When large accounts are merged at read time,
+
+00:00:55.372 --> 00:00:57.856
+they no longer block the fan-out workers.
+
+00:00:58.016 --> 00:00:59.651
+Readers who follow many such
+
+00:00:59.651 --> 00:01:01.754
+accounts do more work on each open.
+
+00:01:01.914 --> 00:01:03.853
+Compare this with the previous run.
+
+00:01:04.013 --> 00:01:05.569
+Which conditions changed?
+
+00:01:06.009 --> 00:01:08.888
+Keep delivering ordinary posts ahead of time.
+
+00:01:09.048 --> 00:01:10.729
+Merge celebrity posts when
+
+00:01:10.729 --> 00:01:12.345
+a reader opens the feed.
+
+00:01:12.505 --> 00:01:14.725
+Peak pending work fell from two
+
+00:01:14.725 --> 00:01:17.089
+thousand four hundred and ninety
+
+00:01:17.089 --> 00:01:19.309
+five operations to ninety six.
+
+00:01:19.469 --> 00:01:21.501
+Ordinary posts arrive sooner.
+
+00:01:21.941 --> 00:01:23.841
+Publishing, delivery and reading
+
+00:01:23.841 --> 00:01:25.563
+are three different moments.
+
+00:01:25.723 --> 00:01:28.235
+Where would you set the popularity threshold
+
+00:01:28.235 --> 00:01:30.518
+if many followers rarely open the feed?
+
+00:01:30.958 --> 00:01:33.152
+Choose the first experiment below.
+
+00:01:33.312 --> 00:01:35.448
+Pause before the readings change.
+
+00:01:35.608 --> 00:01:37.018
+Run the next variant and
+
+00:01:37.018 --> 00:01:38.604
+compare the final numbers.
+
+00:01:38.764 --> 00:01:40.619
+Find the component responsible
+
+00:01:40.619 --> 00:01:41.794
+in the design lab.
+
+00:01:41.954 --> 00:01:44.476
+In the interview, explain what you measured,
+
+00:01:44.476 --> 00:01:46.482
+what you changed and what it cost.

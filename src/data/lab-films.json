@@ -1,0 +1,1922 @@
+{
+  "chat-delivery/ru": {
+    "title": "Доставка сообщений",
+    "nodes": [
+      "Автор",
+      "Журнал",
+      "Получатель"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "Вы отправили адрес другу. Телефон потерял связь и отправил его снова. Друг видит два одинаковых сообщения. Сервер уже записал сообщение в журнал. По дороге обратно потерялось только подтверждение. Отправитель не знает, что произошло."
+        },
+        {
+          "at": 18.005,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Сервер запомнит номер сообщения как уникальный ключ. При повторе сервер вернёт результат первой записи. В обоих опытах две попытки. Теперь в журнале одна запись вместо двух, у друга нет дубля."
+        },
+        {
+          "at": 32.207,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Но что делать с сообщениями, которые друг пропустил без связи? После подключения дочитаем журнал с последнего непрерывного номера."
+        },
+        {
+          "at": 41.038,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Сравните опыты под видео."
+        }
+      ],
+      "duration": 43.614
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "Вы отправили адрес другу. Телефон потерял связь и отправил его снова. Друг видит два одинаковых сообщения. Сервер уже записал сообщение в журнал. По дороге обратно потерялось только подтверждение. Отправитель не знает, что произошло."
+        },
+        {
+          "at": 18.005,
+          "title": "Путь запроса",
+          "kind": "path",
+          "text": "Проследите путь на схеме. Где возникает задержка или повторная работа? Но что делать с сообщениями, которые друг пропустил без связи? После подключения дочитаем журнал с последнего непрерывного номера. Перед первым запуском попробуйте предсказать результат. Какой показатель выдаст проблему?"
+        },
+        {
+          "at": 38.993,
+          "title": "Сервер записал сообщение, но ответ потерялся",
+          "kind": "duplicate",
+          "text": "Проследите за сообщением А. Сервер сохраняет первую попытку, и получатель видит сообщение. Подтверждение теряется. Отправитель повторяет запрос с тем же идентификатором, а сервер создаёт вторую запись. Посмотрите на два номера рядом с одним и тем же сообщением. Посмотрите, как меняются показания в этой записи. Что изменится, если повторить опыт?"
+        },
+        {
+          "at": 65.216,
+          "title": "Повтор возвращает номер существующей записи",
+          "kind": "dedup",
+          "text": "Снова потеряем то же подтверждение. Теперь сервер хранит идентификатор сообщения как уникальный ключ. При повторе он находит существующую запись и возвращает её номер. Сравните число попыток с числом записей в журнале и сообщений у получателя. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 87.388,
+          "title": "Переподключение оставляет пропуск",
+          "kind": "live-only",
+          "text": "Получатель видит первую запись и теряет связь. Сервер сохраняет вторую и третью записи. Получатель возвращается к четвёртой. Посмотрите на список сообщений и счётчик пропущенных записей. Подключение вернуло новые уведомления, а история осталась с пропуском. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 111.161,
+          "title": "Дочитываем с последнего номера без пропусков",
+          "kind": "catch-up",
+          "text": "После подключения получатель запрашивает все записи после последнего номера без пропусков. Здесь это номер один. Из истории приходят записи два, три и четыре по порядку. Затем приходит задержанное уведомление о четвёртой записи. Приложение уже знает её номер и оставляет одну копию. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 136.872,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Сервер запомнит номер сообщения как уникальный ключ. При повторе сервер вернёт результат первой записи. В обоих опытах две попытки. Теперь в журнале одна запись вместо двух, у друга нет дубля."
+        },
+        {
+          "at": 151.074,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Уникальный номер защищает от повтора. Историю восстанавливает журнал. Проверьте, что произойдёт, если третье сообщение придёт раньше второго."
+        },
+        {
+          "at": 161.726,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Под видео выберите первый опыт. Остановитесь перед изменением показателей. Затем запустите следующий вариант и сравните итоговые числа. В конструкторе найдите компонент, который принимает это решение. На интервью объясните, что вы измерили, что изменили и какую цену заплатили."
+        }
+      ],
+      "duration": 181.254
+    }
+  },
+  "chat-delivery/en": {
+    "title": "Message delivery",
+    "nodes": [
+      "Sender",
+      "Log",
+      "Recipient"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "You send a friend an address. The phone loses its connection and sends it again. Your friend sees two identical messages. The server already saved the message in its log. Only the acknowledgement was lost on the way back. The sender cannot tell what happened."
+        },
+        {
+          "at": 16.298,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Store the message identifier as a unique key on the server. On a retry, the server returns the result of the first write. Both runs have two attempts. The log now contains one row instead of two. Your friend sees no duplicate."
+        },
+        {
+          "at": 31.74,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "What about messages missed while offline? On reconnect, read the log after the last contiguous sequence number."
+        },
+        {
+          "at": 39.515,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Compare the experiments below."
+        }
+      ],
+      "duration": 41.801
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "You send a friend an address. The phone loses its connection and sends it again. Your friend sees two identical messages. The server already saved the message in its log. Only the acknowledgement was lost on the way back. The sender cannot tell what happened."
+        },
+        {
+          "at": 16.298,
+          "title": "Request path",
+          "kind": "path",
+          "text": "Trace the path on the diagram. Where can a delay or repeated work appear? What about messages missed while offline? On reconnect, read the log after the last contiguous sequence number. Before the first run, make a prediction. Which measurement would reveal the problem?"
+        },
+        {
+          "at": 33.746,
+          "title": "The server wrote it, but the sender never got the answer",
+          "kind": "duplicate",
+          "text": "Follow message A from the sender to the log. The server saves the first attempt and the recipient sees it. The acknowledgement is lost. The sender retries with ID A, and the server appends a second row. Watch the two row numbers beside the same message. Follow the measurements in this run. What might change if you repeated it?"
+        },
+        {
+          "at": 53.942,
+          "title": "The retry returns the existing row number",
+          "kind": "dedup",
+          "text": "Drop the same acknowledgement again. This time the server stores the client ID as a unique key. On retry it finds the existing row and returns its number. Compare the send attempts with the number of rows and the messages on the recipient’s screen. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 73.073,
+          "title": "Reconnecting leaves a gap",
+          "kind": "live-only",
+          "text": "The recipient sees the first row and then goes offline. The server still saves rows two and three. The recipient reconnects in time for row four. Watch the recipient’s list and the count of missing rows. Live notifications did not replay rows two and three. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 94.268,
+          "title": "Catch up from the last continuous position",
+          "kind": "catch-up",
+          "text": "On reconnect, the recipient asks for everything after the last contiguous row, number one. The read returns rows two, three and four in order. Then a delayed live notification announces row four again. The app already has that row number, so it keeps one copy. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 116.929,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Store the message identifier as a unique key on the server. On a retry, the server returns the result of the first write. Both runs have two attempts. The log now contains one row instead of two. Your friend sees no duplicate."
+        },
+        {
+          "at": 132.37,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "An identifier handles duplicates. A log restores history. Check what happens if message three arrives before message two."
+        },
+        {
+          "at": 140.758,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Choose the first experiment below. Pause before the readings change. Run the next variant and compare the final numbers. Find the component responsible in the design lab. In the interview, explain what you measured, what you changed and what it cost."
+        }
+      ],
+      "duration": 156.966
+    }
+  },
+  "consistent-hashing/ru": {
+    "title": "Добавляем узел кэша",
+    "nodes": [
+      "Ключи",
+      "Хеш",
+      "Узлы"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "Сервис коротких ссылок вырос. Мы добавили пятый сервер кэша. Почему сразу после этого стало больше обращений к базе? Мы выбирали сервер по остатку от деления на число узлов. Делитель изменился. Теперь даже старые ссылки часто попадают на пустой сервер."
+        },
+        {
+          "at": 19.27,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Разместим узлы на кольце. Для каждого ключа идём по часовой стрелке до первой отметки сервера. Дадим каждому серверу много отметок. Из десяти тысяч ключей раньше переехало почти восемь тысяч. На кольце со ста двадцатью восемью отметками на узел переехало меньше двух тысяч."
+        },
+        {
+          "at": 39.495,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Одна отметка дала ещё меньше переездов. Но один сервер получил больше половины ключей. Посчитайте и долю запросов."
+        },
+        {
+          "at": 48.893,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Сравните опыты под видео."
+        }
+      ],
+      "duration": 51.469
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "Сервис коротких ссылок вырос. Мы добавили пятый сервер кэша. Почему сразу после этого стало больше обращений к базе? Мы выбирали сервер по остатку от деления на число узлов. Делитель изменился. Теперь даже старые ссылки часто попадают на пустой сервер."
+        },
+        {
+          "at": 19.27,
+          "title": "Путь запроса",
+          "kind": "path",
+          "text": "Проследите путь на схеме. Где возникает задержка или повторная работа? Одна отметка дала ещё меньше переездов. Но один сервер получил больше половины ключей. Посчитайте и долю запросов. Перед первым запуском попробуйте предсказать результат. Какой показатель выдаст проблему?"
+        },
+        {
+          "at": 40.628,
+          "title": "Остаток от деления после добавления узла",
+          "kind": "modulo",
+          "text": "Было четыре узла, стало пять. При новом делителе остаток того же хеша может измениться. Ключи перемещаются и между старыми узлами. Посмотрите на долю ключей, сменивших владельца. Посмотрите, как меняются показания в этой записи. Что изменится, если повторить опыт?"
+        },
+        {
+          "at": 60.92,
+          "title": "Один токен на кольце",
+          "kind": "sparse",
+          "text": "У каждого узла одна точка на кольце. Узлу принадлежит интервал перед ней. Новый узел забирает ключи только у прежнего владельца этого интервала. Сравните перенос ключей и долю самого крупного шарда. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 80.875,
+          "title": "Виртуальные узлы распределяют ключи",
+          "kind": "ring",
+          "text": "Дадим каждому узлу сто двадцать восемь точек вместо одной. Теперь каждый физический узел владеет множеством небольших интервалов. Сравните распределение тех же ключей при том же изменении топологии. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 99.521,
+          "title": "Ключи распределились, трафик перекосило",
+          "kind": "hot",
+          "text": "Направим сорок процентов трафика на один ключ, а остальной трафик распределим равномерно. Запросы горячего ключа всё равно идут к одному владельцу. Сравните его долю ключей с его долей трафика. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 118.411,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Разместим узлы на кольце. Для каждого ключа идём по часовой стрелке до первой отметки сервера. Дадим каждому серверу много отметок. Из десяти тысяч ключей раньше переехало почти восемь тысяч. На кольце со ста двадцатью восемью отметками на узел переехало меньше двух тысяч."
+        },
+        {
+          "at": 138.636,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Даже равные доли ключей не спасают от одной популярной ссылки. Как распределить чтения, сохранив актуальность ответа?"
+        },
+        {
+          "at": 146.91,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Под видео выберите первый опыт. Остановитесь перед изменением показателей. Затем запустите следующий вариант и сравните итоговые числа. В конструкторе найдите компонент, который принимает это решение. На интервью объясните, что вы измерили, что изменили и какую цену заплатили."
+        }
+      ],
+      "duration": 166.484
+    }
+  },
+  "consistent-hashing/en": {
+    "title": "Adding a cache node",
+    "nodes": [
+      "Keys",
+      "Hash",
+      "Nodes"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "Our link shortener has grown. We add a fifth cache server. Why does the database suddenly get more requests? We used the remainder after dividing by the node count. The divisor changed. Even existing links now often reach a server with no cached copy."
+        },
+        {
+          "at": 17.064,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Place the nodes on a ring. For each key, move clockwise until the first server marker. Give each server many markers. Nearly eight thousand out of ten thousand keys moved before. With a hundred and twenty eight markers per node, fewer than two thousand move."
+        },
+        {
+          "at": 34.631,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "A single marker moved even fewer keys. But one server owned more than half the keys. Measure its traffic share too."
+        },
+        {
+          "at": 43.053,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Compare the experiments below."
+        }
+      ],
+      "duration": 45.293
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "Our link shortener has grown. We add a fifth cache server. Why does the database suddenly get more requests? We used the remainder after dividing by the node count. The divisor changed. Even existing links now often reach a server with no cached copy."
+        },
+        {
+          "at": 17.064,
+          "title": "Request path",
+          "kind": "path",
+          "text": "Trace the path on the diagram. Where can a delay or repeated work appear? A single marker moved even fewer keys. But one server owned more than half the keys. Measure its traffic share too. Before the first run, make a prediction. Which measurement would reveal the problem?"
+        },
+        {
+          "at": 35.009,
+          "title": "Modulo after adding a node",
+          "kind": "modulo",
+          "text": "Four nodes become five. The remainder of the same hash can change when the divisor changes, so keys move among old nodes too. Look at the percentage of keys that changed owners. Follow the measurements in this run. What might change if you repeated it?"
+        },
+        {
+          "at": 51.333,
+          "title": "One token on the ring",
+          "kind": "sparse",
+          "text": "Each node has one point on the ring and owns the interval before it. A new node takes keys only from that interval’s previous owner. Compare the movement and the share of keys on the largest shard. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 68.214,
+          "title": "Virtual nodes spread ownership",
+          "kind": "ring",
+          "text": "Give each node 128 points instead of one. Each physical node now owns many small intervals. Compare the key distribution across nodes, using the same keys and the same topology change. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 85.989,
+          "title": "Keys are balanced, traffic is not",
+          "kind": "hot",
+          "text": "Send forty percent of traffic to one key on top of the even background. Its requests still go to one owner. Compare the share of keys on that owner with its share of traffic. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 101.384,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Place the nodes on a ring. For each key, move clockwise until the first server marker. Give each server many markers. Nearly eight thousand out of ten thousand keys moved before. With a hundred and twenty eight markers per node, fewer than two thousand move."
+        },
+        {
+          "at": 118.95,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "Even equal shares of keys cannot protect against a single popular link. How would you distribute reads and still serve fresh results?"
+        },
+        {
+          "at": 127.7,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Choose the first experiment below. Pause before the readings change. Run the next variant and compare the final numbers. Find the component responsible in the design lab. In the interview, explain what you measured, what you changed and what it cost."
+        }
+      ],
+      "duration": 144.001
+    }
+  },
+  "dual-write-outbox/ru": {
+    "title": "Заказ без отгрузки",
+    "nodes": [
+      "Заказы",
+      "События",
+      "Отгрузка"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "Покупатель оплатил заказ. Заказ есть в базе, а склад ничего о нём не знает. Где оборвалась цепочка? Сервис сохранил заказ и остановился до отправки события. Повторный запуск уже не знает, что нужно отправить."
+        },
+        {
+          "at": 16.336,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Запишем событие вместе с заказом в одной транзакции. Отдельный процесс отправит его из таблицы исходящих событий. Склад запомнит номер события вместе с результатом. В первой записи пропущено семь заказов. Теперь пропусков нет. Даже тринадцать повторов не вызвали лишней отгрузки."
+        },
+        {
+          "at": 36.79,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Что если отправитель упал после отправки, но до отметки о ней? Сообщение придёт снова. Поэтому одной таблицы исходящих событий мало."
+        },
+        {
+          "at": 47.093,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Сравните опыты под видео."
+        }
+      ],
+      "duration": 49.658
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "Покупатель оплатил заказ. Заказ есть в базе, а склад ничего о нём не знает. Где оборвалась цепочка? Сервис сохранил заказ и остановился до отправки события. Повторный запуск уже не знает, что нужно отправить."
+        },
+        {
+          "at": 16.336,
+          "title": "Путь запроса",
+          "kind": "path",
+          "text": "Проследите путь на схеме. Где возникает задержка или повторная работа? Что если отправитель упал после отправки, но до отметки о ней? Сообщение придёт снова. Поэтому одной таблицы исходящих событий мало. Перед первым запуском попробуйте предсказать результат. Какой показатель выдаст проблему?"
+        },
+        {
+          "at": 38.529,
+          "title": "Разрыв после коммита",
+          "kind": "gap",
+          "text": "Следите за сохранёнными заказами и опубликованными событиями. Если процесс падает после коммита базы, заказ может остаться без события. Брокер не знает, что приложение ещё должно было отправить. Посмотрите, как меняются показания в этой записи. Что изменится, если повторить опыт?"
+        },
+        {
+          "at": 58.847,
+          "title": "Ретранслятор может отправить дважды",
+          "kind": "replay",
+          "text": "Заказ и запись в таблице исходящих событий сохраняются одной транзакцией. Ретранслятор повторит отправку после сбоя, хотя первая попытка уже могла дойти до брокера. Сравните повторные доставки и побочные эффекты. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 79.664,
+          "title": "Дедупликация побочного эффекта",
+          "kind": "dedup",
+          "text": "Повторите сбой с дедупликацией на стороне получателя. Повторные доставки могут сохраниться. Сравните их с повторными побочными эффектами: получатель записывает идентификатор события вместе с эффектом. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 99.192,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Запишем событие вместе с заказом в одной транзакции. Отдельный процесс отправит его из таблицы исходящих событий. Склад запомнит номер события вместе с результатом. В первой записи пропущено семь заказов. Теперь пропусков нет. Даже тринадцать повторов не вызвали лишней отгрузки."
+        },
+        {
+          "at": 119.646,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Если склад вызывает внешнюю службу, локальная транзакция не охватит её. Как передать ей тот же номер операции и проверить результат?"
+        },
+        {
+          "at": 128.942,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Под видео выберите первый опыт. Остановитесь перед изменением показателей. Затем запустите следующий вариант и сравните итоговые числа. В конструкторе найдите компонент, который принимает это решение. На интервью объясните, что вы измерили, что изменили и какую цену заплатили."
+        }
+      ],
+      "duration": 148.505
+    }
+  },
+  "dual-write-outbox/en": {
+    "title": "An order with no shipment",
+    "nodes": [
+      "Orders",
+      "Events",
+      "Shipping"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "A customer pays for an order. The database has it but the warehouse has never heard of it. Where did the chain break? The service committed the order and stopped before publishing the event. On restart it has no record of what to send."
+        },
+        {
+          "at": 14.176,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Save an outgoing event in the same transaction as the order. A separate process publishes it. The warehouse records the event identifier together with its effect. Seven orders went missing in the first recording. Now none are missing. Even thirteen redeliveries caused no extra shipment."
+        },
+        {
+          "at": 32.03,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "What if the publisher crashes after sending but before marking the event sent? It will deliver again. The outgoing table alone cannot fix this."
+        },
+        {
+          "at": 41.532,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Compare the experiments below."
+        }
+      ],
+      "duration": 43.876
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "A customer pays for an order. The database has it but the warehouse has never heard of it. Where did the chain break? The service committed the order and stopped before publishing the event. On restart it has no record of what to send."
+        },
+        {
+          "at": 14.176,
+          "title": "Request path",
+          "kind": "path",
+          "text": "Trace the path on the diagram. Where can a delay or repeated work appear? What if the publisher crashes after sending but before marking the event sent? It will deliver again. The outgoing table alone cannot fix this. Before the first run, make a prediction. Which measurement would reveal the problem?"
+        },
+        {
+          "at": 33.165,
+          "title": "The gap after commit",
+          "kind": "gap",
+          "text": "Watch committed orders and published events. A crash after the database commit can leave an order with no event. The broker has no record of what the application still owed it. Follow the measurements in this run. What might change if you repeated it?"
+        },
+        {
+          "at": 48.189,
+          "title": "The relay can publish twice",
+          "kind": "replay",
+          "text": "The order and its outbox row commit together. The relay can retry the row after a crash, but the first publish may already have reached the broker. Look at duplicate deliveries and effects. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 64.327,
+          "title": "Deduplicate the effect",
+          "kind": "dedup",
+          "text": "Run the same failure with consumer deduplication. Repeated deliveries may still appear. Compare them with duplicate effects: the consumer records the event ID when it commits the effect. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 80.21,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Save an outgoing event in the same transaction as the order. A separate process publishes it. The warehouse records the event identifier together with its effect. Seven orders went missing in the first recording. Now none are missing. Even thirteen redeliveries caused no extra shipment."
+        },
+        {
+          "at": 98.063,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "A local transaction cannot cover an external shipping service. How could you pass the same operation identifier and verify the result?"
+        },
+        {
+          "at": 107.522,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Choose the first experiment below. Pause before the readings change. Run the next variant and compare the final numbers. Find the component responsible in the design lab. In the interview, explain what you measured, what you changed and what it cost."
+        }
+      ],
+      "duration": 123.602
+    }
+  },
+  "kafka-partitions/ru": {
+    "title": "Заказы одного магазина",
+    "nodes": [
+      "Заказы",
+      "Партиции",
+      "Воркеры"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "Один магазин начал распродажу. Заказы поступают, а на экране оператора часть из них всё ещё не видна. Заказы магазина попадают в один раздел журнала. Его обработчик перегружен. Свободные обработчики других разделов не могут забрать эту работу."
+        },
+        {
+          "at": 18.181,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Разделим поток магазина по четырём ключам. Теперь несколько обработчиков работают параллельно. Пик отставания упал со ста двадцати трёх записей до четырёх. Но в этой записи порядок нарушился пятьдесят девять раз."
+        },
+        {
+          "at": 33.672,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "К концу первого опыта видны сто три заказа из ста восьмидесяти. Остальные могут появиться позже. Отставание учитывает и работу до фиксации позиции."
+        },
+        {
+          "at": 44.568,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Сравните опыты под видео."
+        }
+      ],
+      "duration": 47.144
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "Один магазин начал распродажу. Заказы поступают, а на экране оператора часть из них всё ещё не видна. Заказы магазина попадают в один раздел журнала. Его обработчик перегружен. Свободные обработчики других разделов не могут забрать эту работу."
+        },
+        {
+          "at": 18.181,
+          "title": "Путь запроса",
+          "kind": "path",
+          "text": "Проследите путь на схеме. Где возникает задержка или повторная работа? К концу первого опыта видны сто три заказа из ста восьмидесяти. Остальные могут появиться позже. Отставание учитывает и работу до фиксации позиции. Перед первым запуском попробуйте предсказать результат. Какой показатель выдаст проблему?"
+        },
+        {
+          "at": 40.99,
+          "title": "Один горячий магазин",
+          "kind": "hot",
+          "text": "Заказы одного магазина имеют общий ключ и идут в одну партицию. Следите за отставанием по партициям после изменения трафика. Другие потребители могут простаивать, пока самая загруженная партиция отстаёт. Посмотрите, как меняются показания в этой записи. Что изменится, если повторить опыт?"
+        },
+        {
+          "at": 61.656,
+          "title": "Разбиваем горячий ключ",
+          "kind": "salt",
+          "text": "Добавим к ключу магазина один из нескольких суффиксов. Сравните пик отставания и число заказов вне порядка. Потребители работают параллельно, поэтому старый заказ может попасть в витрину после нового. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 80.871,
+          "title": "Восстановление после сбоя",
+          "kind": "replay",
+          "text": "В этом прогоне смещение фиксируется после обработки, а получатель устраняет дубли. Следите за повторными попытками и лишними уведомлениями. Сбой между обработкой и коммитом может вернуть заказ, эффект которого уже произошёл. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 101.595,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Разделим поток магазина по четырём ключам. Теперь несколько обработчиков работают параллельно. Пик отставания упал со ста двадцати трёх записей до четырёх. Но в этой записи порядок нарушился пятьдесят девять раз."
+        },
+        {
+          "at": 117.086,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Нужен ли порядок всему магазину или только одному заказу? Выберите ключ по этому требованию и проверьте повтор после сбоя."
+        },
+        {
+          "at": 125.522,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Под видео выберите первый опыт. Остановитесь перед изменением показателей. Затем запустите следующий вариант и сравните итоговые числа. В конструкторе найдите компонент, который принимает это решение. На интервью объясните, что вы измерили, что изменили и какую цену заплатили."
+        }
+      ],
+      "duration": 144.9
+    }
+  },
+  "kafka-partitions/en": {
+    "title": "One busy store",
+    "nodes": [
+      "Orders",
+      "Partitions",
+      "Workers"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "A store starts a sale. Orders keep arriving, but the operator dashboard still does not show some of them. All orders from the store land in one log partition. Its consumer falls behind. Idle consumers on other partitions cannot take that work."
+        },
+        {
+          "at": 16.254,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Split the store traffic across four keys. Multiple consumers can now work in parallel. Peak lag fell from a hundred and twenty three records to four. But the recording shows fifty nine ordering violations."
+        },
+        {
+          "at": 30.003,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "At the end of the first run we see a hundred and three of a hundred and eighty orders. The rest may appear later. Lag includes work before the position is committed."
+        },
+        {
+          "at": 40.33,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Compare the experiments below."
+        }
+      ],
+      "duration": 42.662
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "A store starts a sale. Orders keep arriving, but the operator dashboard still does not show some of them. All orders from the store land in one log partition. Its consumer falls behind. Idle consumers on other partitions cannot take that work."
+        },
+        {
+          "at": 16.254,
+          "title": "Request path",
+          "kind": "path",
+          "text": "Trace the path on the diagram. Where can a delay or repeated work appear? At the end of the first run we see a hundred and three of a hundred and eighty orders. The rest may appear later. Lag includes work before the position is committed. Before the first run, make a prediction. Which measurement would reveal the problem?"
+        },
+        {
+          "at": 36.416,
+          "title": "One hot store",
+          "kind": "hot",
+          "text": "Orders from one store share a key, so they land on one partition. Watch the lag split by partition after the traffic shift. Other consumers can be idle even while the busiest partition is falling behind. Follow the measurements in this run. What might change if you repeated it?"
+        },
+        {
+          "at": 54.342,
+          "title": "Spread the hot key",
+          "kind": "salt",
+          "text": "Split the store key into several variants to spread orders over partitions. Compare peak lag and out-of-order orders. Consumers make progress in parallel, so an older order can reach the store view after a newer one. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 72.918,
+          "title": "Recover after a crash",
+          "kind": "replay",
+          "text": "This run commits the offset after processing and deduplicates at the receiver. Watch replayed attempts and extra notifications. A crash between processing and commit can replay an order whose effect has already happened. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 90.868,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Split the store traffic across four keys. Multiple consumers can now work in parallel. Peak lag fell from a hundred and twenty three records to four. But the recording shows fifty nine ordering violations."
+        },
+        {
+          "at": 104.617,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "Do you need order for the whole store or just one purchase? Pick the key accordingly and test a replay after failure."
+        },
+        {
+          "at": 112.763,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Choose the first experiment below. Pause before the readings change. Run the next variant and compare the final numbers. Find the component responsible in the design lab. In the interview, explain what you measured, what you changed and what it cost."
+        }
+      ],
+      "duration": 128.657
+    }
+  },
+  "news-feed-fan-out/ru": {
+    "title": "Пост, который задержал ленту",
+    "nodes": [
+      "Посты",
+      "Рассылка",
+      "Лента"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "Знаменитость публикует фото. Вдруг даже сообщение вашего друга появляется в ленте с задержкой. При публикации мы раскладываем копии по лентам подписчиков. Тысячи копий одной записи конкурируют с обычными постами за общую очередь."
+        },
+        {
+          "at": 16.315,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Обычные посты по-прежнему доставляем заранее. Посты популярных авторов добавляем, когда читатель открывает ленту. Пиковая очередь сократилась с двух тысяч четырёхсот девяноста пяти операций до девяноста шести. Обычные посты доходят быстрее."
+        },
+        {
+          "at": 33.698,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Зато среди самых медленных открытий ленты задержка выросла примерно с двух до ста сорока семи миллисекунд."
+        },
+        {
+          "at": 40.814,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Сравните опыты под видео."
+        }
+      ],
+      "duration": 43.425
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "Знаменитость публикует фото. Вдруг даже сообщение вашего друга появляется в ленте с задержкой. При публикации мы раскладываем копии по лентам подписчиков. Тысячи копий одной записи конкурируют с обычными постами за общую очередь."
+        },
+        {
+          "at": 16.315,
+          "title": "Путь запроса",
+          "kind": "path",
+          "text": "Проследите путь на схеме. Где возникает задержка или повторная работа? Зато среди самых медленных открытий ленты задержка выросла примерно с двух до ста сорока семи миллисекунд. Перед первым запуском попробуйте предсказать результат. Какой показатель выдаст проблему?"
+        },
+        {
+          "at": 35.437,
+          "title": "Рассылка при записи",
+          "kind": "write",
+          "text": "Следите, сколько времени пост друга идёт до ленты после публикации знаменитости. Те же воркеры сначала раскладывают пост знаменитости по тысячам лент. Маленькая задача может ждать за большой. Посмотрите, как меняются показания в этой записи. Что изменится, если повторить опыт?"
+        },
+        {
+          "at": 55.36,
+          "title": "Популярных авторов добавляем при чтении",
+          "kind": "hybrid",
+          "text": "Сравните время доставки поста друга и задержку открытия ленты. Посты крупных аккаунтов добавляются при чтении и освобождают воркеры рассылки. Каждое открытие обходится дороже тем, кто подписан на много таких аккаунтов. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 75.759,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Обычные посты по-прежнему доставляем заранее. Посты популярных авторов добавляем, когда читатель открывает ленту. Пиковая очередь сократилась с двух тысяч четырёхсот девяноста пяти операций до девяноста шести. Обычные посты доходят быстрее."
+        },
+        {
+          "at": 93.142,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Публикация, доставка и чтение — три разных момента. Как выбрать порог популярности, если многие подписчики давно не открывают ленту?"
+        },
+        {
+          "at": 102.716,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Под видео выберите первый опыт. Остановитесь перед изменением показателей. Затем запустите следующий вариант и сравните итоговые числа. В конструкторе найдите компонент, который принимает это решение. На интервью объясните, что вы измерили, что изменили и какую цену заплатили."
+        }
+      ],
+      "duration": 122.326
+    }
+  },
+  "news-feed-fan-out/en": {
+    "title": "A post that stalls the feed",
+    "nodes": [
+      "Posts",
+      "Fan-out",
+      "Feed"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "A celebrity posts a photo. Suddenly even a post from your friend arrives late. On publication we copy posts into subscriber feeds. Copies of one popular post compete with ordinary posts for the same queue."
+        },
+        {
+          "at": 14.713,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Keep delivering ordinary posts ahead of time. Merge celebrity posts when a reader opens the feed. Peak pending work fell from two thousand four hundred and ninety five operations to ninety six. Ordinary posts arrive sooner."
+        },
+        {
+          "at": 30.644,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "For readers in the slow tail, opening the feed now takes about a hundred and forty seven milliseconds instead of two."
+        },
+        {
+          "at": 38.317,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Compare the experiments below."
+        }
+      ],
+      "duration": 40.661
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "A celebrity posts a photo. Suddenly even a post from your friend arrives late. On publication we copy posts into subscriber feeds. Copies of one popular post compete with ordinary posts for the same queue."
+        },
+        {
+          "at": 14.713,
+          "title": "Request path",
+          "kind": "path",
+          "text": "Trace the path on the diagram. Where can a delay or repeated work appear? For readers in the slow tail, opening the feed now takes about a hundred and forty seven milliseconds instead of two. Before the first run, make a prediction. Which measurement would reveal the problem?"
+        },
+        {
+          "at": 32.012,
+          "title": "Fan out on write",
+          "kind": "write",
+          "text": "Watch how long a friend’s post takes to reach the feed after the celebrity posts. The same workers must first put the celebrity’s post into thousands of feeds, so the small job can sit behind the large one. Follow the measurements in this run. What might change if you repeated it?"
+        },
+        {
+          "at": 49.209,
+          "title": "Move popular authors to the read path",
+          "kind": "hybrid",
+          "text": "Compare the friend’s delivery time and feed-read latency. When large accounts are merged at read time, they no longer block the fan-out workers. Readers who follow many such accounts do more work on each open. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 66.009,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Keep delivering ordinary posts ahead of time. Merge celebrity posts when a reader opens the feed. Peak pending work fell from two thousand four hundred and ninety five operations to ninety six. Ordinary posts arrive sooner."
+        },
+        {
+          "at": 81.941,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "Publishing, delivery and reading are three different moments. Where would you set the popularity threshold if many followers rarely open the feed?"
+        },
+        {
+          "at": 90.958,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Choose the first experiment below. Pause before the readings change. Run the next variant and compare the final numbers. Find the component responsible in the design lab. In the interview, explain what you measured, what you changed and what it cost."
+        }
+      ],
+      "duration": 106.922
+    }
+  },
+  "queues-back-pressure/ru": {
+    "title": "Очередь миниатюр",
+    "nodes": [
+      "Задачи",
+      "Очередь",
+      "Воркеры"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "После загрузки видео зрители долго видят пустую обложку. Задания на миниатюры приходят быстрее, чем их успевают обработать. Если принимать всё подряд, очередь скроет перегрузку. Новое задание будет ждать позади старых, даже когда результат уже никому не нужен."
+        },
+        {
+          "at": 18.463,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Ограничим приём работы. Когда места заканчиваются, производитель сразу узнаёт, что новое задание не принято. Пик очереди упал с восьмидесяти семи заданий до семи. Но из двухсот десяти теперь принято и завершено только сто двадцать четыре."
+        },
+        {
+          "at": 35.114,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Задержку считаем только до успешного подтверждения. Отказы и незавершённая работа в эту цифру не входят."
+        },
+        {
+          "at": 42.924,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Сравните опыты под видео."
+        }
+      ],
+      "duration": 45.523
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "После загрузки видео зрители долго видят пустую обложку. Задания на миниатюры приходят быстрее, чем их успевают обработать. Если принимать всё подряд, очередь скроет перегрузку. Новое задание будет ждать позади старых, даже когда результат уже никому не нужен."
+        },
+        {
+          "at": 18.463,
+          "title": "Путь запроса",
+          "kind": "path",
+          "text": "Проследите путь на схеме. Где возникает задержка или повторная работа? Задержку считаем только до успешного подтверждения. Отказы и незавершённая работа в эту цифру не входят. Перед первым запуском попробуйте предсказать результат. Какой показатель выдаст проблему?"
+        },
+        {
+          "at": 38.221,
+          "title": "Очередь принимает весь всплеск",
+          "kind": "unbounded",
+          "text": "Следите за длиной очереди и временем ожидания. Когда задач приходит больше, чем успевают обработать воркеры, приём всех задач превращает всплеск в хвост, который ещё долго разгребать. Посмотрите, как меняются показания в этой записи. Что изменится, если повторить опыт?"
+        },
+        {
+          "at": 56.718,
+          "title": "Отклоняем задачи на пределе",
+          "kind": "bounded",
+          "text": "Сравните время ожидания и число отклонённых задач. Когда очередь заполняется, новые запросы получают быстрый отказ. Воркеры продолжают обрабатывать принятые задачи, а отправители сразу получают сигнал снизить нагрузку. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 77.384,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Ограничим приём работы. Когда места заканчиваются, производитель сразу узнаёт, что новое задание не принято. Пик очереди упал с восьмидесяти семи заданий до семи. Но из двухсот десяти теперь принято и завершено только сто двадцать четыре."
+        },
+        {
+          "at": 94.036,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Какие задания можно отбросить, а какие стоит отложить? Проверьте, не вернутся ли все отклонённые задания одновременно."
+        },
+        {
+          "at": 102.763,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Под видео выберите первый опыт. Остановитесь перед изменением показателей. Затем запустите следующий вариант и сравните итоговые числа. В конструкторе найдите компонент, который принимает это решение. На интервью объясните, что вы измерили, что изменили и какую цену заплатили."
+        }
+      ],
+      "duration": 122.395
+    }
+  },
+  "queues-back-pressure/en": {
+    "title": "Thumbnail backlog",
+    "nodes": [
+      "Jobs",
+      "Queue",
+      "Workers"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "After an upload viewers see a blank cover for too long. Thumbnail jobs arrive faster than workers can process them. Accepting everything hides overload in the queue. New jobs wait behind old ones even when a result is no longer useful."
+        },
+        {
+          "at": 16.35,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Bound the work we accept. When capacity runs out, the producer immediately learns that the new job was not admitted. Peak waiting jobs fell from eighty seven to seven. But only a hundred and twenty four of two hundred and ten jobs were accepted and completed."
+        },
+        {
+          "at": 33.431,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "Latency counts only successful acknowledgements. Rejections and unfinished work are outside that number."
+        },
+        {
+          "at": 40.439,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Compare the experiments below."
+        }
+      ],
+      "duration": 42.714
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "After an upload viewers see a blank cover for too long. Thumbnail jobs arrive faster than workers can process them. Accepting everything hides overload in the queue. New jobs wait behind old ones even when a result is no longer useful."
+        },
+        {
+          "at": 16.35,
+          "title": "Request path",
+          "kind": "path",
+          "text": "Trace the path on the diagram. Where can a delay or repeated work appear? Latency counts only successful acknowledgements. Rejections and unfinished work are outside that number. Before the first run, make a prediction. Which measurement would reveal the problem?"
+        },
+        {
+          "at": 33.019,
+          "title": "The queue absorbs the burst",
+          "kind": "unbounded",
+          "text": "Watch queue depth and time in the queue. When arrivals exceed worker capacity, accepting every job turns the burst into a backlog that takes time to drain. Follow the measurements in this run. What might change if you repeated it?"
+        },
+        {
+          "at": 47.569,
+          "title": "Reject work at the limit",
+          "kind": "bounded",
+          "text": "Compare queue wait with rejected jobs. Once the bounded queue fills, additional arrivals fail early. Workers can keep serving admitted jobs while callers get an immediate signal to slow down. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 64.265,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Bound the work we accept. When capacity runs out, the producer immediately learns that the new job was not admitted. Peak waiting jobs fell from eighty seven to seven. But only a hundred and twenty four of two hundred and ten jobs were accepted and completed."
+        },
+        {
+          "at": 81.346,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "Which jobs can you drop and which should you defer? Check whether all rejected jobs will return at once."
+        },
+        {
+          "at": 88.761,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Choose the first experiment below. Pause before the readings change. Run the next variant and compare the final numbers. Find the component responsible in the design lab. In the interview, explain what you measured, what you changed and what it cost."
+        }
+      ],
+      "duration": 105.097
+    }
+  },
+  "rate-limiter/ru": {
+    "title": "Лимит на границе секунды",
+    "nodes": [
+      "Бот",
+      "Лимит",
+      "Сервер"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "У клиента есть право на двенадцать запросов в секунду. Почему сервер видит вдвое больше? Бот отправляет двенадцать запросов перед сменой секунды и ещё двенадцать сразу после. Каждый отдельный счётчик честно соблюдает квоту."
+        },
+        {
+          "at": 15.502,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Перед каждым запросом посмотрим на последнюю секунду от текущего момента. Предыдущая пачка всё ещё учитывается. В любой такой секунде проходит двенадцать запросов вместо двадцати четырёх. Пиковая очередь сократилась с двадцати до восьми."
+        },
+        {
+          "at": 32.223,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Точное скользящее окно хранит время недавних запросов. Для множества клиентов нужно учитывать и цену этой памяти."
+        },
+        {
+          "at": 40.312,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Сравните опыты под видео."
+        }
+      ],
+      "duration": 42.923
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "У клиента есть право на двенадцать запросов в секунду. Почему сервер видит вдвое больше? Бот отправляет двенадцать запросов перед сменой секунды и ещё двенадцать сразу после. Каждый отдельный счётчик честно соблюдает квоту."
+        },
+        {
+          "at": 15.502,
+          "title": "Путь запроса",
+          "kind": "path",
+          "text": "Проследите путь на схеме. Где возникает задержка или повторная работа? Точное скользящее окно хранит время недавних запросов. Для множества клиентов нужно учитывать и цену этой памяти. Перед первым запуском попробуйте предсказать результат. Какой показатель выдаст проблему?"
+        },
+        {
+          "at": 35.434,
+          "title": "Всплеск на стыке окон",
+          "kind": "fixed",
+          "text": "Следите за тем, сколько запросов бота проходит за скользящую секунду. Фиксированный счётчик сбрасывается на границе окна. Запросы до и после границы могут потратить две квоты почти подряд. Посмотрите, как меняются показания в этой записи. Что изменится, если повторить опыт?"
+        },
+        {
+          "at": 54.986,
+          "title": "Считаем последнюю секунду",
+          "kind": "sliding",
+          "text": "Сравните тот же всплеск со скользящим окном. Запросы до границы ещё учитываются, пока с момента их прихода не пройдёт секунда. Следите за пиком пропущенных запросов и отказами лимитера. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 73.492,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Перед каждым запросом посмотрим на последнюю секунду от текущего момента. Предыдущая пачка всё ещё учитывается. В любой такой секунде проходит двенадцать запросов вместо двадцати четырёх. Пиковая очередь сократилась с двадцати до восьми."
+        },
+        {
+          "at": 90.213,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Если запросы одного клиента попадут на разные серверы, где хранить общий счётчик? Выберите между точностью и доступностью."
+        },
+        {
+          "at": 99.115,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Под видео выберите первый опыт. Остановитесь перед изменением показателей. Затем запустите следующий вариант и сравните итоговые числа. В конструкторе найдите компонент, который принимает это решение. На интервью объясните, что вы измерили, что изменили и какую цену заплатили."
+        }
+      ],
+      "duration": 118.875
+    }
+  },
+  "rate-limiter/en": {
+    "title": "A burst across the boundary",
+    "nodes": [
+      "Bot",
+      "Limit",
+      "Server"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "A client may make twelve requests per second. Why does the server see twice that many? A bot sends twelve requests just before the second changes and twelve more just after. Each individual counter respects its quota."
+        },
+        {
+          "at": 14.179,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "For each arrival look back one second from the current instant. The previous batch still counts. Any such second now admits twelve requests instead of twenty four. The peak queue shrank from twenty to eight."
+        },
+        {
+          "at": 27.707,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "An exact sliding window retains recent timestamps. Account for this memory when serving many clients."
+        },
+        {
+          "at": 34.356,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Compare the experiments below."
+        }
+      ],
+      "duration": 36.63
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "A client may make twelve requests per second. Why does the server see twice that many? A bot sends twelve requests just before the second changes and twelve more just after. Each individual counter respects its quota."
+        },
+        {
+          "at": 14.179,
+          "title": "Request path",
+          "kind": "path",
+          "text": "Trace the path on the diagram. Where can a delay or repeated work appear? An exact sliding window retains recent timestamps. Account for this memory when serving many clients. Before the first run, make a prediction. Which measurement would reveal the problem?"
+        },
+        {
+          "at": 30.674,
+          "title": "A burst across two windows",
+          "kind": "fixed",
+          "text": "Watch how many bot requests pass in a rolling second. The fixed counter resets at the boundary. Requests immediately before and after it can spend two separate quotas almost back to back. Follow the measurements in this run. What might change if you repeated it?"
+        },
+        {
+          "at": 47.938,
+          "title": "Count the last second",
+          "kind": "sliding",
+          "text": "Compare the same burst with a sliding window. Requests from just before the boundary still count until they age out. Watch the admitted peak and the requests rejected by the limiter. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 62.59,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "For each arrival look back one second from the current instant. The previous batch still counts. Any such second now admits twelve requests instead of twenty four. The peak queue shrank from twenty to eight."
+        },
+        {
+          "at": 76.119,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "If requests from one client reach different servers, where will you keep the shared count? Choose between accuracy and availability."
+        },
+        {
+          "at": 84.892,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Choose the first experiment below. Pause before the readings change. Run the next variant and compare the final numbers. Find the component responsible in the design lab. In the interview, explain what you measured, what you changed and what it cost."
+        }
+      ],
+      "duration": 101.065
+    }
+  },
+  "replication-lag/ru": {
+    "title": "Имя вернулось назад",
+    "nodes": [
+      "Клиент",
+      "Реплика",
+      "Чтение"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "Вы изменили имя и обновили страницу. На экране опять старое имя. Пропали ли данные? Основной узел подтвердил запись. Копия, с которой читается профиль, ещё не успела применить изменение."
+        },
+        {
+          "at": 15.209,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Запомним позицию записи в журнале. Читаем с копии, когда она догонит эту позицию. Если не успела, обращаемся к основному узлу. Вместо ста пятидесяти шести пропусков своей записи теперь ни одного. За это пришлось восемьдесят четыре раза читать с основного узла."
+        },
+        {
+          "at": 34.784,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "В этой лабораторной мы ждём копию до четырёхсот миллисекунд. При большом отставании основной узел получит дополнительную нагрузку."
+        },
+        {
+          "at": 43.534,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Сравните опыты под видео."
+        }
+      ],
+      "duration": 46.122
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "Вы изменили имя и обновили страницу. На экране опять старое имя. Пропали ли данные? Основной узел подтвердил запись. Копия, с которой читается профиль, ещё не успела применить изменение."
+        },
+        {
+          "at": 15.209,
+          "title": "Путь запроса",
+          "kind": "path",
+          "text": "Проследите путь на схеме. Где возникает задержка или повторная работа? В этой лабораторной мы ждём копию до четырёхсот миллисекунд. При большом отставании основной узел получит дополнительную нагрузку. Перед первым запуском попробуйте предсказать результат. Какой показатель выдаст проблему?"
+        },
+        {
+          "at": 35.977,
+          "title": "Читаем с любой реплики",
+          "kind": "stale",
+          "text": "Следите за устаревшими чтениями после записи и во время всплеска отставания. Основной узел уже подтвердил обновление, а случайная реплика ещё может не дойти до позиции этой записи в журнале. Посмотрите, как меняются показания в этой записи. Что изменится, если повторить опыт?"
+        },
+        {
+          "at": 55.276,
+          "title": "Передаём позицию записи",
+          "kind": "lsn",
+          "text": "Клиент передаёт позицию своей записи в журнале. Реплика, которая ещё до неё не дошла, не может обслужить чтение. Запрос может уйти на основной узел. Сравните устаревшие чтения и распределение запросов. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 75.487,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Запомним позицию записи в журнале. Читаем с копии, когда она догонит эту позицию. Если не успела, обращаемся к основному узлу. Вместо ста пятидесяти шести пропусков своей записи теперь ни одного. За это пришлось восемьдесят четыре раза читать с основного узла."
+        },
+        {
+          "at": 95.061,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Чтение своей записи не гарантирует сохранность при аварии. Какая позиция нужна, чтобы не потерять из виду и чужое обновление?"
+        },
+        {
+          "at": 103.707,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Под видео выберите первый опыт. Остановитесь перед изменением показателей. Затем запустите следующий вариант и сравните итоговые числа. В конструкторе найдите компонент, который принимает это решение. На интервью объясните, что вы измерили, что изменили и какую цену заплатили."
+        }
+      ],
+      "duration": 123.166
+    }
+  },
+  "replication-lag/en": {
+    "title": "A name changes back",
+    "nodes": [
+      "Client",
+      "Replica",
+      "Read"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "You change your name and refresh the page. The old name is back. Did the system lose the update? The primary acknowledged the write. The replica serving the profile has not applied the change yet."
+        },
+        {
+          "at": 12.876,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Remember the position of the write in the log. Read from a replica once it reaches that position. Fall back to the primary if necessary. Missed reads of our own write fell from a hundred and fifty six to zero. That cost eighty four reads from the primary."
+        },
+        {
+          "at": 28.19,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "In this lab we wait up to four hundred milliseconds. Under severe lag the primary receives additional traffic."
+        },
+        {
+          "at": 35.756,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Compare the experiments below."
+        }
+      ],
+      "duration": 38.042
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "You change your name and refresh the page. The old name is back. Did the system lose the update? The primary acknowledged the write. The replica serving the profile has not applied the change yet."
+        },
+        {
+          "at": 12.876,
+          "title": "Request path",
+          "kind": "path",
+          "text": "Trace the path on the diagram. Where can a delay or repeated work appear? In this lab we wait up to four hundred milliseconds. Under severe lag the primary receives additional traffic. Before the first run, make a prediction. Which measurement would reveal the problem?"
+        },
+        {
+          "at": 30.091,
+          "title": "Read from any replica",
+          "kind": "stale",
+          "text": "Watch stale reads after the write and during the lag spike. The primary acknowledged the update, but an arbitrary replica can still be behind the log position of that write. Follow the measurements in this run. What might change if you repeated it?"
+        },
+        {
+          "at": 45.082,
+          "title": "Carry the write position",
+          "kind": "lsn",
+          "text": "The client carries the log position of its write. A replica behind that position cannot serve the read, so the request can go to the primary. Compare stale reads and read routing. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 61.035,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Remember the position of the write in the log. Read from a replica once it reaches that position. Fall back to the primary if necessary. Missed reads of our own write fell from a hundred and fifty six to zero. That cost eighty four reads from the primary."
+        },
+        {
+          "at": 76.349,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "Reading your own write does not guarantee durability after a crash. What position should you carry to keep seeing another user's update too?"
+        },
+        {
+          "at": 85.331,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Choose the first experiment below. Pause before the readings change. Run the next variant and compare the final numbers. Find the component responsible in the design lab. In the interview, explain what you measured, what you changed and what it cost."
+        }
+      ],
+      "duration": 101.829
+    }
+  },
+  "retry-storm/ru": {
+    "title": "Шторм повторов",
+    "nodes": [
+      "Клиенты",
+      "Повторы",
+      "Сервер"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "Сервис бронирования замедлился на пять секунд. Сбой уже закончился, а клиенты всё ещё не получают ответов. Клиент повторяет запрос. Посредник тоже повторяет его. Пока старая работа занимает сервер, приходит ещё больше копий."
+        },
+        {
+          "at": 17.206,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Уберём повторы клиента и ограничим общий бюджет повторов. В этом опыте мы меняем сразу два условия. За последние пять секунд доля ответов выросла с нуля до шестидесяти шести процентов. Восстановление заняло двадцать семь секунд после события."
+        },
+        {
+          "at": 34.903,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Часть работы всё ещё никому не нужна. Смотрите и на запросы, которые продолжают занимать сервер после ухода клиента."
+        },
+        {
+          "at": 43.305,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Сравните опыты под видео."
+        }
+      ],
+      "duration": 45.834
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "Сервис бронирования замедлился на пять секунд. Сбой уже закончился, а клиенты всё ещё не получают ответов. Клиент повторяет запрос. Посредник тоже повторяет его. Пока старая работа занимает сервер, приходит ещё больше копий."
+        },
+        {
+          "at": 17.206,
+          "title": "Путь запроса",
+          "kind": "path",
+          "text": "Проследите путь на схеме. Где возникает задержка или повторная работа? Часть работы всё ещё никому не нужна. Смотрите и на запросы, которые продолжают занимать сервер после ухода клиента. Перед первым запуском попробуйте предсказать результат. Какой показатель выдаст проблему?"
+        },
+        {
+          "at": 37.487,
+          "title": "Повторы усиливают перегрузку",
+          "kind": "storm",
+          "text": "По окончании отсчёта бэкенд замедлится. Следите за повторами, трафиком на бэкенде и успешными ответами. Тайм-аут клиента может запустить новый запрос, пока исходный всё ещё занимает ресурсы. Посмотрите, как меняются показания в этой записи. Что изменится, если повторить опыт?"
+        },
+        {
+          "at": 57.375,
+          "title": "Ограничиваем бюджет повторов",
+          "kind": "budget",
+          "text": "Дождитесь того же замедления. Сравните трафик повторов и восстановление. Когда заканчивается бюджет или клиент прекращает повторять, часть вызовов завершается ошибкой раньше, зато новым запросам проще получить ресурсы бэкенда. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 78.227,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Уберём повторы клиента и ограничим общий бюджет повторов. В этом опыте мы меняем сразу два условия. За последние пять секунд доля ответов выросла с нуля до шестидесяти шести процентов. Восстановление заняло двадцать семь секунд после события."
+        },
+        {
+          "at": 95.923,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Перед повтором бронирования проверьте, можно ли безопасно повторить операцию. Как узнать, что номер уже забронирован?"
+        },
+        {
+          "at": 104.244,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Под видео выберите первый опыт. Остановитесь перед изменением показателей. Затем запустите следующий вариант и сравните итоговые числа. В конструкторе найдите компонент, который принимает это решение. На интервью объясните, что вы измерили, что изменили и какую цену заплатили."
+        }
+      ],
+      "duration": 123.76
+    }
+  },
+  "retry-storm/en": {
+    "title": "Retry storm",
+    "nodes": [
+      "Clients",
+      "Retries",
+      "Server"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "A booking service slows down for five seconds. The slowdown ends but customers still get no answers. The client retries. The gateway retries too. While old work occupies the server even more copies arrive."
+        },
+        {
+          "at": 15,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Disable client retries and bound the shared retry budget. We are changing two conditions together. In the last five seconds the answer rate rose from zero to sixty six percent. Recovery took twenty seven seconds after the trigger."
+        },
+        {
+          "at": 30.108,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "Some work still goes to waste. Look at requests that keep the server busy after the caller has given up."
+        },
+        {
+          "at": 37.035,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Compare the experiments below."
+        }
+      ],
+      "duration": 39.263
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "A booking service slows down for five seconds. The slowdown ends but customers still get no answers. The client retries. The gateway retries too. While old work occupies the server even more copies arrive."
+        },
+        {
+          "at": 15,
+          "title": "Request path",
+          "kind": "path",
+          "text": "Trace the path on the diagram. Where can a delay or repeated work appear? Some work still goes to waste. Look at requests that keep the server busy after the caller has given up. Before the first run, make a prediction. Which measurement would reveal the problem?"
+        },
+        {
+          "at": 31.507,
+          "title": "Retries amplify a stall",
+          "kind": "storm",
+          "text": "The backend stalls after the countdown. Watch retries, backend traffic and successful responses together. A client timeout can trigger another attempt even while the original request is still using capacity. Follow the measurements in this run. What might change if you repeated it?"
+        },
+        {
+          "at": 48.981,
+          "title": "Limit the retry budget",
+          "kind": "budget",
+          "text": "Wait for the same stall. Compare retry traffic and recovery. When the budget runs out or the client stops retrying, some calls fail sooner, but new calls face less competition for backend capacity. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 65.827,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Disable client retries and bound the shared retry budget. We are changing two conditions together. In the last five seconds the answer rate rose from zero to sixty six percent. Recovery took twenty seven seconds after the trigger."
+        },
+        {
+          "at": 80.935,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "Before retrying a booking, decide whether the operation is safe to repeat. How will you detect an existing reservation?"
+        },
+        {
+          "at": 88.686,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Choose the first experiment below. Pause before the readings change. Run the next variant and compare the final numbers. Find the component responsible in the design lab. In the interview, explain what you measured, what you changed and what it cost."
+        }
+      ],
+      "duration": 104.604
+    }
+  },
+  "seam-lab/ru": {
+    "title": "Граница сервиса оплаты",
+    "nodes": [
+      "8 оплат",
+      "Проверка",
+      "Кошелёк"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "На счету десять долларов. Восемь покупок по семь долларов стартуют одновременно. Сколько можно разрешить? Начнём с безопасного варианта. Один владелец счёта проверяет остаток и списывает деньги за одну неделимую операцию."
+        },
+        {
+          "at": 16.44,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Теперь разделим проверку и списание. Несколько запросов успеют прочитать один и тот же остаток до изменения. В первом опыте одобрена одна покупка, осталось три доллара. Во втором прошли все восемь. На счету минус сорок шесть."
+        },
+        {
+          "at": 33.82,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Разделять можно сервисы, но право менять баланс должно остаться у одного владельца. Проверка должна быть частью самой записи."
+        },
+        {
+          "at": 42.582,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Сравните опыты под видео."
+        }
+      ],
+      "duration": 45.124
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "На счету десять долларов. Восемь покупок по семь долларов стартуют одновременно. Сколько можно разрешить? Начнём с безопасного варианта. Один владелец счёта проверяет остаток и списывает деньги за одну неделимую операцию."
+        },
+        {
+          "at": 16.44,
+          "title": "Путь запроса",
+          "kind": "path",
+          "text": "Проследите путь на схеме. Где возникает задержка или повторная работа? Разделять можно сервисы, но право менять баланс должно остаться у одного владельца. Проверка должна быть частью самой записи. Перед первым запуском попробуйте предсказать результат. Какой показатель выдаст проблему?"
+        },
+        {
+          "at": 37.162,
+          "title": "Восемь списаний с одного кошелька",
+          "kind": "wallet",
+          "text": "Перейдём к платежам и отправим восемь параллельных списаний. Денег в кошельке хватает на одно. Посмотрите, сколько списаний прошло, сколько было отклонено и каким стал остаток. Посмотрите, как меняются показания в этой записи. Что изменится, если повторить опыт?"
+        },
+        {
+          "at": 56.028,
+          "title": "Раздельные чтение и запись создают гонку",
+          "kind": "race",
+          "text": "Повторим опыт со сломанной проверкой. Несколько запросов могут увидеть одинаковый баланс до первого списания. Сравните результат с атомарным обновлением, где проверка остатка и списание выполняются вместе. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 75.266,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Теперь разделим проверку и списание. Несколько запросов успеют прочитать один и тот же остаток до изменения. В первом опыте одобрена одна покупка, осталось три доллара. Во втором прошли все восемь. На счету минус сорок шесть."
+        },
+        {
+          "at": 92.646,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "При переносе оплаты между сервисами как остановить старого писателя? Что вы проверите перед откатом, чтобы не списать деньги дважды?"
+        },
+        {
+          "at": 101.699,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Под видео выберите первый опыт. Остановитесь перед изменением показателей. Затем запустите следующий вариант и сравните итоговые числа. В конструкторе найдите компонент, который принимает это решение. На интервью объясните, что вы измерили, что изменили и какую цену заплатили."
+        }
+      ],
+      "duration": 121.25
+    }
+  },
+  "seam-lab/en": {
+    "title": "A payment service boundary",
+    "nodes": [
+      "8 charges",
+      "Check",
+      "Wallet"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "A wallet holds ten dollars. Eight purchases of seven dollars start together. How many should succeed? Start with the safe design. One owner of the balance checks and debits it in a single atomic operation."
+        },
+        {
+          "at": 13.619,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Now separate the check from the debit. Several requests can read the same balance before it changes. One purchase succeeds in the first run, leaving three dollars. In the second all eight succeed. The balance is negative forty six."
+        },
+        {
+          "at": 29.536,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "You can split the services, but keep one authority for changing the balance. Include the condition in the write itself."
+        },
+        {
+          "at": 37.033,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Compare the experiments below."
+        }
+      ],
+      "duration": 39.284
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "A wallet holds ten dollars. Eight purchases of seven dollars start together. How many should succeed? Start with the safe design. One owner of the balance checks and debits it in a single atomic operation."
+        },
+        {
+          "at": 13.619,
+          "title": "Request path",
+          "kind": "path",
+          "text": "Trace the path on the diagram. Where can a delay or repeated work appear? You can split the services, but keep one authority for changing the balance. Include the condition in the write itself. Before the first run, make a prediction. Which measurement would reveal the problem?"
+        },
+        {
+          "at": 30.857,
+          "title": "Eight charges, one wallet",
+          "kind": "wallet",
+          "text": "Switch to Billing and run eight concurrent charges. The wallet holds enough for only one. Look at how many charges were accepted, how many were refused, and the final balance. Follow the measurements in this run. What might change if you repeated it?"
+        },
+        {
+          "at": 46.566,
+          "title": "Read-then-write breaks the check",
+          "kind": "race",
+          "text": "Repeat with the broken check enabled. Several requests can read the same balance before either deducts its charge. Compare the result with the atomic update, where checking the balance and deducting happen together. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 63.122,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Now separate the check from the debit. Several requests can read the same balance before it changes. One purchase succeeds in the first run, leaving three dollars. In the second all eight succeed. The balance is negative forty six."
+        },
+        {
+          "at": 79.04,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "When moving billing between services, how do you stop the old writer? What would you verify before rolling back to avoid charging twice?"
+        },
+        {
+          "at": 87.488,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Choose the first experiment below. Pause before the readings change. Run the next variant and compare the final numbers. Find the component responsible in the design lab. In the interview, explain what you measured, what you changed and what it cost."
+        }
+      ],
+      "duration": 103.463
+    }
+  },
+  "video-premiere-cdn/ru": {
+    "title": "Премьера без первого кадра",
+    "nodes": [
+      "Зрители",
+      "CDN",
+      "Источник"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "Началась премьера. Шестьдесят зрителей нажали кнопку одновременно. Почему они видят загрузку вместо первого кадра? Видео разбито на сегменты. На ближайшем узле пока нет копии. Каждый зритель может запустить отдельную загрузку одного и того же сегмента с источника."
+        },
+        {
+          "at": 19.595,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Объединим ожидание. Первый запрос загружает сегмент, остальные на этом узле разделят результат. В этой записи пиковая очередь источника упала с сорока до нуля. Вместо трёхсот пяти ошибок теперь ни одной."
+        },
+        {
+          "at": 34.645,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Другой узел может одновременно загружать тот же сегмент. Объединение действует только внутри одного узла и для одного сегмента."
+        },
+        {
+          "at": 43.859,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Сравните опыты под видео."
+        }
+      ],
+      "duration": 46.378
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "Ситуация",
+          "kind": "intro",
+          "text": "Началась премьера. Шестьдесят зрителей нажали кнопку одновременно. Почему они видят загрузку вместо первого кадра? Видео разбито на сегменты. На ближайшем узле пока нет копии. Каждый зритель может запустить отдельную загрузку одного и того же сегмента с источника."
+        },
+        {
+          "at": 19.595,
+          "title": "Путь запроса",
+          "kind": "path",
+          "text": "Проследите путь на схеме. Где возникает задержка или повторная работа? Другой узел может одновременно загружать тот же сегмент. Объединение действует только внутри одного узла и для одного сегмента. Перед первым запуском попробуйте предсказать результат. Какой показатель выдаст проблему?"
+        },
+        {
+          "at": 40.793,
+          "title": "Премьера с холодным кэшем",
+          "kind": "cold",
+          "text": "Следите за временем до первого кадра и долей времени на буферизацию. Зрители одновременно запрашивают одни и те же сегменты, а пустые кэши узлов отправляют источнику множество одинаковых запросов. Посмотрите, как меняются показания в этой записи. Что изменится, если повторить опыт?"
+        },
+        {
+          "at": 60.707,
+          "title": "Одна загрузка на узел",
+          "kind": "collapse",
+          "text": "На каждом узле запросы одного отсутствующего сегмента ждут общую загрузку. Сравните запросы к источнику, время до первого кадра и буферизацию с холодным запуском. Разные узлы всё ещё могут запросить один сегмент у источника. Сравните результат с предыдущим запуском. Какие условия изменились?"
+        },
+        {
+          "at": 81.605,
+          "title": "Два варианта",
+          "kind": "change",
+          "text": "Объединим ожидание. Первый запрос загружает сегмент, остальные на этом узле разделят результат. В этой записи пиковая очередь источника упала с сорока до нуля. Вместо трёхсот пяти ошибок теперь ни одной."
+        },
+        {
+          "at": 96.654,
+          "title": "Компромисс",
+          "kind": "cost",
+          "text": "Измерьте отдельно ожидание первого кадра и остановки после старта. Что стоит заранее положить на узлы перед премьерой?"
+        },
+        {
+          "at": 105.161,
+          "title": "Ваш ход",
+          "kind": "practice",
+          "text": "Под видео выберите первый опыт. Остановитесь перед изменением показателей. Затем запустите следующий вариант и сравните итоговые числа. В конструкторе найдите компонент, который принимает это решение. На интервью объясните, что вы измерили, что изменили и какую цену заплатили."
+        }
+      ],
+      "duration": 124.794
+    }
+  },
+  "video-premiere-cdn/en": {
+    "title": "Waiting for the first frame",
+    "nodes": [
+      "Viewers",
+      "CDN",
+      "Origin"
+    ],
+    "short": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "A premiere starts. Sixty viewers press play together. Why are they watching a spinner instead of the first frame? Video is split into segments. The nearby edge has no copy yet. Each viewer can trigger a separate fetch of the same segment from the origin."
+        },
+        {
+          "at": 17.529,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Combine the waiting requests. The first request fetches the segment and others on the same edge share the result. The peak origin queue fell from forty to zero in this recording. Three hundred and five errors became zero."
+        },
+        {
+          "at": 31.58,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "A different edge may fetch the same segment at the same time. Combining requests works within one edge for a single segment."
+        },
+        {
+          "at": 39.517,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Compare the experiments below."
+        }
+      ],
+      "duration": 41.792
+    },
+    "full": {
+      "sections": [
+        {
+          "at": 0,
+          "title": "The incident",
+          "kind": "intro",
+          "text": "A premiere starts. Sixty viewers press play together. Why are they watching a spinner instead of the first frame? Video is split into segments. The nearby edge has no copy yet. Each viewer can trigger a separate fetch of the same segment from the origin."
+        },
+        {
+          "at": 17.529,
+          "title": "Request path",
+          "kind": "path",
+          "text": "Trace the path on the diagram. Where can a delay or repeated work appear? A different edge may fetch the same segment at the same time. Combining requests works within one edge for a single segment. Before the first run, make a prediction. Which measurement would reveal the problem?"
+        },
+        {
+          "at": 35.023,
+          "title": "A cold premiere",
+          "kind": "cold",
+          "text": "Watch time to first frame and time spent buffering. Viewers ask for the same segments at once, and empty edge caches send many identical requests to the origin. Follow the measurements in this run. What might change if you repeated it?"
+        },
+        {
+          "at": 49.968,
+          "title": "Share one fetch at each edge",
+          "kind": "collapse",
+          "text": "Requests for the same missing segment wait behind a single fetch at each edge. Compare origin requests, time to first frame and buffering with the cold run. Different edges can still ask the origin for the same segment. Compare this with the previous run. Which conditions changed?"
+        },
+        {
+          "at": 67.534,
+          "title": "Two approaches",
+          "kind": "change",
+          "text": "Combine the waiting requests. The first request fetches the segment and others on the same edge share the result. The peak origin queue fell from forty to zero in this recording. Three hundred and five errors became zero."
+        },
+        {
+          "at": 81.585,
+          "title": "Trade-off",
+          "kind": "cost",
+          "text": "Measure time to the first frame separately from stalls after playback begins. What should be preloaded before the premiere?"
+        },
+        {
+          "at": 88.744,
+          "title": "Your turn",
+          "kind": "practice",
+          "text": "Choose the first experiment below. Pause before the readings change. Run the next variant and compare the final numbers. Find the component responsible in the design lab. In the interview, explain what you measured, what you changed and what it cost."
+        }
+      ],
+      "duration": 104.662
+    }
+  }
+}

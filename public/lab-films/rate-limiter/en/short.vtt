@@ -1,0 +1,49 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.763
+A client may make twelve requests per second.
+
+00:00:02.923 --> 00:00:05.512
+Why does the server see twice that many?
+
+00:00:05.672 --> 00:00:08.348
+A bot sends twelve requests just before the
+
+00:00:08.348 --> 00:00:11.024
+second changes and twelve more just after.
+
+00:00:11.184 --> 00:00:13.739
+Each individual counter respects its quota.
+
+00:00:14.179 --> 00:00:15.997
+For each arrival look back one
+
+00:00:15.997 --> 00:00:17.998
+second from the current instant.
+
+00:00:18.158 --> 00:00:20.306
+The previous batch still counts.
+
+00:00:20.466 --> 00:00:22.486
+Any such second now admits twelve
+
+00:00:22.486 --> 00:00:24.506
+requests instead of twenty four.
+
+00:00:24.666 --> 00:00:27.267
+The peak queue shrank from twenty to eight.
+
+00:00:27.707 --> 00:00:29.176
+An exact sliding window
+
+00:00:29.176 --> 00:00:30.900
+retains recent timestamps.
+
+00:00:31.060 --> 00:00:32.374
+Account for this memory
+
+00:00:32.374 --> 00:00:33.916
+when serving many clients.
+
+00:00:34.356 --> 00:00:36.190
+Compare the experiments below.
