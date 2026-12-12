@@ -1,3 +1,5 @@
+import { mountCacheStory } from './cache-story.js';
+
 // One column per second. The vertical line marks expiry, even before it happens.
 function plot(points, field, label, floor) {
   const samples = points.filter(p => Number.isFinite(p[field]));
@@ -25,7 +27,7 @@ const icons = [
   '<path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/>',
 ];
 
-export function mountCacheView(ui, tr, openGuide) {
+export function mountCacheView(ui, tr, openGuide, guide) {
   const get = id => ui.getElementById(id);
   const toggle = get('toggle');
   const style = document.createElement('link');
@@ -113,7 +115,10 @@ export function mountCacheView(ui, tr, openGuide) {
   function pressure(id, amount) {
     Array.from(get(id).children).forEach((slot, i) => slot.classList.toggle('used', i < amount));
   }
-  let mode = 'analysis';
+  // The opt-in preview replaces Brief only on the example link.
+  const story = new URLSearchParams(location.search).get('mode') === 'story'
+    ? mountCacheStory(ui, tr, guide) : null;
+  let mode = story ? 'brief' : 'analysis';
   let step, runId, phase, sample, selected, hover, inspected, visibleRun;
   let fullMode = false, manualId;
   const isManual = () => manualId != null && manualId === sample?.run?.at && runId !== manualId;
@@ -130,6 +135,7 @@ export function mountCacheView(ui, tr, openGuide) {
     metrics.textContent = open ? tr('Hide measurements','Скрыть измерения') : tr('All measurements','Все измерения');
   }
   function modes(full = false) {
+    story?.show(!full && mode === 'brief');
     toggle.textContent = tr('All experiments and settings', 'Все опыты и настройки');
     toggle.removeAttribute('aria-expanded');
     toggle.removeAttribute('aria-controls');
@@ -371,6 +377,7 @@ export function mountCacheView(ui, tr, openGuide) {
   document.addEventListener('cache-sample', e => {
     const previous = sample;
     sample = e.detail;
+    story?.sample(sample);
     if (sample.run?.active && !['naive','lease'].includes(sample.run.name)) manualId = sample.run.at;
     if (!previous || fullMode || runId != null || sample.error || previous?.error ||
         isManual() || previous?.run?.at !== sample.run?.at) render();
@@ -382,11 +389,13 @@ export function mountCacheView(ui, tr, openGuide) {
       step = selected;
       runId = id;
       phase = state;
+      if (state === 'error') story?.fail();
       if (!get('walkthrough').hidden) modes();
       render();
     },
     full() { modes(true); render(); },
     follow() {
+      if (story && !fullMode && mode === 'brief') return;
       scene.focus({preventScroll: true});
       if (fullMode) return scene.scrollIntoView({block:'start'});
       if (scene.getBoundingClientRect().bottom > innerHeight) {

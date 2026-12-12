@@ -97,7 +97,17 @@ const currentStep = () => scenario.steps[index];
 
 // The cache lab has an overview and a live diagram in addition to the original panel.
 const cacheView = lab === 'cache-stampede'
-  ? (await import('./cache-view.js')).mountCacheView(ui, tr, () => openGuide(false))
+  ? (await import('./cache-view.js')).mountCacheView(ui, tr, () => openGuide(false), {
+      stopNarration,
+      start(stepIndex) {
+        if (!scenario || locked() || document.querySelector(scenario.steps[stepIndex].run)?.disabled) return false;
+        index = stepIndex;
+        persistProgress();
+        showStep(false);
+        get('run').click();
+        return request?.phase === 'starting';
+      },
+    })
   : null;
 const locked = () => waitingForRetry() || Boolean(cacheView && ['starting', 'active'].includes(request?.phase));
 const validLine = line => typeof line === 'string' && line.trim() && line.length <= maxLineLength;
