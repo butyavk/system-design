@@ -10,27 +10,30 @@ const sequence = short ? require(work + '/short/scenes.json') : scenes;
 const cuts = [
   // Narration time, source scene, first and last animation times.
   [0, 0, 0, 12],
-  [7, 4, 4, 14.9],
-  [11.2, 6, 0, 5],
-  [17.6, 7, 3, 12],
-  [21.8, 10, 4, 16],
-  [26, 8, 7.8, 12],
-  [30.2, 13, 3, 14],
-  [36.3, 14, 1.9, 6],
-  [38.8, 16, 1, 7.96],
-  [42.2, 16, 8, 14],
-  [43.4, 16, 14, 17.21],
-  [46.6, 16, 17.22, 17.9],
-  [47.6, 18, 10, 20],
+  [6.7, 4, 4, 15],
+  [11.4, 6, 0, 5],
+  [15.4, 7, 1, 7],
+  [19.5, 10, 4, 9.47],
+  [21.5, 10, 9.47, 16],
+  [24.1, 8, 8.3, 12],
+  [25.8, 9, 0, 8],
+  [31.6, 13, 3, 14],
+  [35.9, 14, 2, 8.5],
+  [38.2, 16, 1, 7.96],
+  [41.3, 16, 8, 14],
+  [42.3, 16, 14, 17.21],
+  [45.8, 16, 17.22, 17.9],
+  [46.6, 18, 10, 17],
+  [48.9, 0, 14, 16],
 ];
 const runs = require('../../src/data/lab-recordings.json')['cache-stampede']
   .runs;
 const chapters = short
   ? [
       [0, 'Сбой на распродаже'],
-      [11.2, 'Лавина запросов'],
-      [30.2, 'Общая аренда'],
-      [38.8, 'Результат опыта'],
+      [11.4, 'Лавина запросов'],
+      [31.6, 'Общая аренда'],
+      [38.2, 'Результат опыта'],
     ]
   : require('./chapters.json').chapters;
 const W = tall ? 720 : 1280,
@@ -122,7 +125,7 @@ function device(x, y, color, cover) {
   }
 }
 function shop() {
-  const stuck = t > 3.5;
+  const stuck = t > 3.5 && t < 14;
   for (let k = 0; k < 2; k++) {
     let x = 172 + 316 * k,
       col = k ? gold : blue;
@@ -144,11 +147,13 @@ function shop() {
     c.restore();
   }
   label(
-    t < 3.5
-      ? 'Магазин открывается…'
-      : t < 7.6
-        ? 'Карточка не отвечает'
-        : 'Что связывает два товара?',
+    t >= 14
+      ? 'Чехол снова доступен'
+      : t < 3.5
+        ? 'Магазин открывается…'
+        : t < 7.6
+          ? 'Карточка не отвечает'
+          : 'Что связывает два товара?',
     stuck ? red : mint,
   );
 }
@@ -157,13 +162,13 @@ function node(x, y, s, col, w = 176) {
   txt(s, x, y, 25, col, 'center', w - 18);
 }
 function architecture() {
-  const miss = i === 6 || i === 7 || (i === 5 && t > 12.8);
+  const miss = i === 6 || i === 7 || (i === 5 && t > 10.47);
   const warm = i === 4 || (i === 5 && !miss) || (i === 3 && t > 8.7);
   const freeze = i === 6 && t > 5.1,
     old = t;
   if (freeze) t = 5.1;
-  const many = i === 7 && t > 4.7,
-    all = i >= 4;
+  const many = i === 7 && t > 1.8,
+    all = i >= 4 && i !== 6;
   flow(330, 48, 330, 113, blue, all ? 4 : 1);
   for (let k = 0; k < 4; k++) {
     const x = 105 + k * 150,
@@ -179,33 +184,46 @@ function architecture() {
       0.55,
       k / 4,
     );
-    node(x, 218, 'API ' + (k + 1), on ? blue : edge, 119);
+    // Cache-aside. Only the application talks to the database.
+    if (!warm && i !== 2 && (many || k === 1) && (i !== 6 || t > 2.9)) {
+      flow(x, 218, 506, 352, gold, many ? 4 : 1, i === 6 ? 0.18 : 0.55, k / 4);
+    }
   }
-  if (!warm && i !== 2) {
-    const active = i !== 6 || t > 2.9;
-    flow(
-      280,
-      352,
-      419,
-      352,
-      gold,
-      active ? (many ? 7 : 1) : 0,
-      i === 6 ? 0.18 : 0.55,
+  for (let k = 0; k < 4; k++)
+    node(
+      105 + k * 150,
+      218,
+      'API ' + (k + 1),
+      all || k === 1 ? blue : dim,
+      119,
     );
-  } else line(280, 352, 419, 352);
   node(330, 37, 'Покупатели', blue, 230);
-  node(330, 115, 'Балансировщик', blue, 265);
-  node(199, 352, miss ? 'Пусто' : 'Кэш', miss ? red : mint, 158);
+  node(330, 115, short ? 'Магазин' : 'Балансировщик', blue, 265);
+  node(199, 352, miss ? 'Нет копии' : 'Кэш', miss ? red : mint, 158);
   node(506, 352, 'База', warm ? edge : gold);
   if (i === 6 && freeze) {
     node(330, 115, 'Пауза  ·  запрос № 2', gold, 300);
   }
   if (i === 4 || i === 5) {
-    const remaining = i === 4 ? 1 - ease((t - 6) / 9) : 1 - ease((t - 9.8) / 3);
+    const remaining =
+      i === 4 ? 1 - ease((t - 6) / 9) : 1 - ease((t - 7.7) / 2.77);
     box(120, 395, 158, 8, 4, edge);
     if (remaining > 0.02) box(120, 395, 158 * remaining, 8, 4, mint);
   }
   t = old;
+  if (i === 7 && !short && t > 3.8)
+    return label(
+      t < 7.2
+        ? '≈ 50 чтений в секунду'
+        : t < 10.5
+          ? '50 в секунду × 0,9 с'
+          : '50 × 0,9 ≈ 45 попыток',
+      gold,
+    );
+  if (i === 5 && t > 12.5)
+    return label('−10 с   →   0  ·  истечение   →   +8 с', gold);
+  if (i === 6 && short) return label('Приложение читает из базы', gold);
+
   label(
     i === 2
       ? t < 4.7
@@ -267,10 +285,12 @@ function queue() {
         ? 'Мест нет  ·  отказ'
         : 'Ограниченная очередь'
       : t < 4
-        ? 'Чехол  ·  100 мс работы'
+        ? 'Чехла пока нет в кэше'
         : t < 8
           ? 'Очередь заполнена'
-          : 'Ожидание и чтение  ≤  250 мс',
+          : t < 14
+            ? 'Ожидание и чтение  ≤  250 мс'
+            : '100 мс на само чтение',
     waiting === 12 ? red : mint,
   );
 }
@@ -311,16 +331,20 @@ function chart() {
   txt('Начало', 54, 395, 21, dim, 'left');
   txt('Конец', 604, 395, 21, dim, 'right');
   label(
-    i === 10 ? 'Попытки ≠ выполненные запросы' : 'Итог по остальным товарам',
+    i === 10
+      ? 'Попытки ≠ выполненные запросы'
+      : t < 8
+        ? 'Итог по остальным товарам'
+        : 'Принятые дубли ещё в работе',
     col,
   );
 }
 function leases() {
   const local = i === 12,
-    cold = i === 20,
+    cold = i === 22,
     won = (i === 13 && t > 9) || i === 14 || i === 15;
-  const winner = i === 15 && t > 5 ? 3 : 1,
-    filled = i === 14 && t > 6.5;
+  const winner = i === 15 && t > 3.7 ? 3 : 1,
+    filled = i === 14 && t > 9.8;
   for (let k = 0; k < 4; k++) {
     let x = 99 + k * 154,
       ok = k === winner || local || cold,
@@ -339,7 +363,13 @@ function leases() {
     if (won && !ok && !filled) txt('ждёт', x, 25, 21, dim);
   }
   if (!local && !cold) {
-    flow(330, 209, 330, 349, mint, won && !filled ? 1 : 0);
+    if (won && !filled && (i !== 15 || t > 3.7)) {
+      const x = 99 + winner * 154;
+      const db = winner === 1 ? 105 : 550;
+      const reply = i === 14 && t > 7.5;
+      flow(...(reply ? [db, 349, x, 79] : [x, 79, db, 349]), gold, 1, 0.55);
+      node(x, 79, 'API ' + (winner + 1), mint, 129);
+    }
     node(
       330,
       209,
@@ -353,10 +383,24 @@ function leases() {
     );
     if (i === 15) {
       box(192, 259, 276, 10, 4, edge);
-      box(192, 259, Math.max(6, 276 * (1 - limit((t - 1) / 4))), 10, 4, gold);
+      box(192, 259, Math.max(6, 276 * (1 - limit((t - 1) / 2.7))), 10, 4, gold);
     }
   }
-  node(330, 349, 'База', gold, 186);
+  node(local || cold ? 330 : winner === 1 ? 105 : 550, 349, 'База', gold, 186);
+  if (i === 15 && t > 7.6)
+    return label('Старый токен  →  запись отклонена', red);
+  if (i === 14 && !short && t > 2.6 && t < 8.7)
+    return label(
+      t < 6.2 ? 'Проверка каждые 10 мс' : 'Ждём не дольше 1,25 с',
+      gold,
+    );
+  if (cold && t > 6.4)
+    return label(
+      t < 12
+        ? 'Лимит  ·  1 загрузка на приложение'
+        : 'Лишние загрузки отклоняет API',
+      t < 12 ? mint : red,
+    );
   label(
     local
       ? 'До четырёх загрузчиков'
@@ -365,7 +409,7 @@ function leases() {
           ? 'Разные ключи  ·  разные аренды'
           : 'Добавим лимит на загрузки'
         : i === 15
-          ? t < 5
+          ? t < 3.7
             ? 'Срок аренды  ·  1,5 с'
             : 'Другой загрузчик продолжит'
           : filled
@@ -373,6 +417,33 @@ function leases() {
             : won
               ? 'Только один загрузчик'
               : 'Кто первым получит право?',
+  );
+}
+function briefResult(elapsed) {
+  // Keep the two spoken comparisons visible until the return to the shop.
+  const rows = [
+    ['Попытки загрузки', 0, 38.2, 41.3],
+    ['Ошибки по другим товарам', 3, 42.3, 45.8],
+  ];
+  rows.forEach(([name, key, from, after], k) => {
+    if (elapsed < from) return;
+    const y = 18 + k * 200;
+    box(30, y, 600, 180, 22, card, edge);
+    txt(name, 330, y + 38, 30);
+    txt('Было', 155, y + 82, 22, dim);
+    txt(runs.expiry.at(-1)[key], 155, y + 133, 58, gold);
+    txt('→', 330, y + 120, 48, dim);
+    txt('Стало', 505, y + 82, 22, dim);
+    txt(
+      elapsed >= after ? runs.lease.at(-1)[key] : '…',
+      505,
+      y + 133,
+      58,
+      mint,
+    );
+  });
+  label(
+    elapsed >= 46.6 ? 'Первый читатель всё ещё ждёт' : 'Одна загрузка на товар',
   );
 }
 function compare() {
@@ -394,7 +465,7 @@ function compare() {
       if (i === 16 && j === 1 && t < [w.одна, 17, w.двух, w.нулю, 17][k])
         return;
       txt(v.replace('ms', 'мс'), x, y, 28, on ? col : dim);
-      if (on)
+      if (on && parseInt(v) > 0)
         box(
           x - 67,
           y + 19,
@@ -409,12 +480,14 @@ function compare() {
     i === 17
       ? 'Одинаковый пик, разная очередь'
       : i === 18
-        ? 'Одно чтение всё ещё долгое'
-        : 'Два записанных прогона',
+        ? t >= 17
+          ? 'Смотрите и на ошибки'
+          : 'Одно чтение всё ещё долгое'
+        : 'В этих двух записях',
   );
 }
 function options() {
-  const summary = i === 21,
+  const summary = i === 23,
     stale = i === 19;
   for (let k = 0; k < 2; k++) {
     const y = 45 + 189 * k,
@@ -465,7 +538,9 @@ function options() {
     summary
       ? 'Проверьте на холодном кэше'
       : stale
-        ? 'Для каких данных это допустимо?'
+        ? t < 10.6
+          ? 'До 3 с на фоновое обновление'
+          : 'Окно закрыто  ·  нужна свежая копия'
         : 'Записанные измерения лабы',
   );
 }
@@ -490,6 +565,8 @@ const titles = [
   'Обманчивый|график',
   'Почему p99|ещё высок?',
   'Можно ли|не ждать?',
+  'Обновить|заранее',
+  'Тысяча|записей',
   'А если исчез|весь кэш?',
   'Теперь|ваш ход',
 ];
@@ -514,9 +591,52 @@ const notes = [
   'Пик параллелизма',
   'Хвост задержек',
   'Фоновое обновление',
+  'XFetch',
+  'Разброс срока жизни',
   'Холодный старт',
   'Самостоятельный опыт',
 ];
+function timing() {
+  if (i === 20) {
+    txt('Вероятность обновления', 330, 54, 31);
+    const progress = limit((t - 2) / 12);
+    for (let k = 0; k <= 100; k++) {
+      const x = 59 + k * 5.35,
+        y = 340 - 222 * Math.exp((k - 100) / 18);
+      dot(x, y, 3, k / 100 <= progress ? mint : edge);
+    }
+    line(594, 103, 594, 352, gold, 3);
+    dot(
+      59 + 535 * progress,
+      340 - 222 * Math.exp(((progress - 1) * 100) / 18),
+      9,
+      mint,
+    );
+    txt('Раньше', 59, 382, 24, dim, 'left');
+    txt('Истечение', 594, 382, 24, gold, 'right');
+    label(
+      t < 14.4
+        ? 'Ближе к сроку  →  шанс выше'
+        : t < 18.4
+          ? 'Один ждёт, остальные читают'
+          : 'Цена  ·  больше пересчётов',
+    );
+  } else {
+    const spread = ease((t - 12.9) / 3);
+    txt(spread ? 'Разные сроки' : 'Один срок у всех', 330, 46, 32);
+    for (let k = 0; k < 35; k++) {
+      const x = 330 + spread * (((k * 19) % 35) - 17) * 15;
+      dot(x, 102 + 7 * k, 4.5, spread ? mint : red);
+    }
+    line(65, 360, 595, 360);
+    for (let k = 0; k < 3; k++)
+      txt(5 + 5 * k + ' с', 65 + k * 265, 388, 23, dim);
+    label(
+      spread ? 'Разброс снижает пик нагрузки' : 'Записи истекают вместе',
+      spread ? mint : gold,
+    );
+  }
+}
 function draw(index, f) {
   i = index;
   t = f / 24;
@@ -553,7 +673,9 @@ function draw(index, f) {
   dot(left + 7, 58, 7, mint);
   txt('СИСТЕМНЫЙ ДИЗАЙН     /     КЭШ', left + 28, 59, 19, dim, 'left');
   txt(
-    '0' + (chapter + 1) + '   /   0' + chapters.length,
+    String(chapter + 1).padStart(2, '0') +
+      '   /   ' +
+      String(chapters.length).padStart(2, '0'),
     W - left,
     59,
     21,
@@ -562,8 +684,27 @@ function draw(index, f) {
   );
   c.save();
   c.translate(left, (tall ? 126 : 212) + 14 * (1 - ease(t * 2)));
-  txt(notes[i], 0, 0, 26, mint, 'left', 420);
-  titles[i]
+  txt(
+    short && i === 0 && t >= 14
+      ? 'Итог опыта'
+      : short && i === 18
+        ? 'Время ожидания'
+        : notes[i],
+    0,
+    0,
+    26,
+    mint,
+    'left',
+    420,
+  );
+  (short && i === 0 && t >= 14
+    ? 'Покупка|удалась'
+    : short && i === 18
+      ? 'Почему всё|ещё ждём?'
+      : short && i === 6
+        ? 'Копия|устарела'
+        : titles[i]
+  )
     .split('|')
     .forEach((s, k) =>
       txt(
@@ -585,13 +726,55 @@ function draw(index, f) {
   c.scale(scale, scale);
   c.translate(-330, -252);
   if (i === 0) shop();
-  else if (i === 1 || i === 19 || i === 21) options();
+  else if (i === 1 || i === 19 || i === 23) options();
   else if (i <= 7) architecture();
   else if (i <= 9) queue();
   else if (i <= 11) chart();
-  else if (i <= 15 || i === 20) leases();
+  else if (i <= 15 || i === 22) leases();
+  else if (i === 20 || i === 21) timing();
+  else if (short) briefResult(elapsed);
   else compare();
   c.restore();
+  if (process.env.CAPTIONED) {
+    const cue = sequence[index].cues.find(
+      ([a, b]) => a <= elapsed && elapsed < b,
+    );
+    if (cue) {
+      const text = cue[2],
+        words = text.split(' ');
+      const size = tall ? 38 : 35,
+        max = W - 72;
+      c.font = '600 ' + size + 'px "Helvetica Neue", Arial';
+      const width = (s) => c.measureText(s).width;
+      let lines = [text];
+      if (width(text) > max) {
+        let best = Infinity;
+        for (let j = 1; j < words.length; j++) {
+          const parts = [words.slice(0, j).join(' '), words.slice(j).join(' ')];
+          const cost =
+            Math.max(...parts.map(width)) + (words[j - 1].length < 3 ? 28 : 0);
+          if (cost < best) {
+            best = cost;
+            lines = parts;
+          }
+        }
+      }
+      box(0, tall ? 845 : 594, W, tall ? 235 : 126, 0, dark);
+      const center = tall ? 928 : 650;
+      lines.forEach((line, k) =>
+        txt(
+          line,
+          W / 2,
+          center + (k - (lines.length - 1) / 2) * (size + 9),
+          size,
+          ink,
+          'center',
+          max,
+        ),
+      );
+    }
+    return;
+  }
   const y = tall ? 899 : 613;
   txt(chapters[chapter][1], left, y, 23, dim, 'left');
   const width = (W - left * 2 - (chapters.length - 1) * 8) / chapters.length;
@@ -609,7 +792,7 @@ function draw(index, f) {
 }
 for (let s = 0; s < sequence.length; s++) {
   if (preview) {
-    draw(s, Math.floor(scenes[s].n * 0.71));
+    draw(s, Math.floor(sequence[s].n * 0.71));
     fs.writeFileSync(
       work + '/' + process.argv[3] + s + '.jpg',
       canvas.toBuffer('image/jpeg', 90),

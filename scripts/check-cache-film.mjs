@@ -31,21 +31,21 @@ try {
       () => document.querySelector('.film video').currentTime > 0.15,
     );
     assert(
-      await movie.evaluate((v) => !v.muted && !v.paused && v.duration > 360),
+      await movie.evaluate((v) => !v.muted && !v.paused && v.duration > 413 && v.duration < 414),
     );
     assert(
       (await movie.evaluate((v) => v.currentSrc)).endsWith(
         width < 640 ? 'phone.mp4' : 'wide.mp4',
       ),
     );
-    await movie.evaluate((v) => (v.textTracks[0].mode = 'showing'));
+    assert.equal(await movie.evaluate(v => v.textTracks[0].mode), 'showing');
     await page.waitForFunction(
       () =>
         document.querySelector('.film video').textTracks[0].cues?.length > 80,
     );
     await root.locator('select').last().selectOption('1.5');
     assert.equal(await movie.evaluate((v) => v.playbackRate), 1.5);
-    for (const index of [7, 1, 0, 4]) {
+    for (const index of [9, 8, 7, 6, 5, 3, 2, 1, 0, 4]) {
       await chapter.selectOption({ index });
       await page.waitForFunction(
         (at) => {
@@ -63,8 +63,8 @@ try {
     await page.waitForFunction(() => {
       const v = document.querySelector('.film video');
       return (
-        v.duration > 53 &&
-        v.duration < 56 &&
+        v.duration > 51 &&
+        v.duration < 52 &&
         v.currentTime > 0.1 &&
         !v.paused &&
         v.textTracks[0].activeCues?.length
@@ -79,7 +79,7 @@ try {
     await root.locator('.switch').tap();
     await page.waitForFunction(() => {
       const v = document.querySelector('.film video');
-      return v.duration > 360 && v.currentTime > 150 && !v.paused && v.textTracks[0].cues?.length > 80;
+      return v.duration > 413 && v.duration < 414 && v.currentTime > 150 && !v.paused && v.textTracks[0].cues?.length > 80;
     });
     await page.locator('lab-replay .play').tap();
     await page.waitForFunction(

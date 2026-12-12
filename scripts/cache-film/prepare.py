@@ -14,7 +14,7 @@ short = '--short' in sys.argv
 lines = Path(__file__).with_name('short.txt' if short else 'story.txt').read_text().splitlines()
 fps = 24
 rate = 44100
-chapters = {0:'Кто сломал магазин?', 2:'Путь запроса', 5:'Исчезает одна запись', 8:'Очередь и отказы', 10:'Первый прогон', 12:'Один загрузчик', 16:'Сравниваем результаты', 19:'Когда аренды мало'}
+chapters = {0:'Кто сломал магазин?', 2:'Путь запроса', 5:'Исчезает одна запись', 8:'Очередь и отказы', 10:'Первый прогон', 12:'Один загрузчик', 16:'Сравниваем результаты', 19:'Свежесть и ожидание',21:'Много разных ключей',23:'Что проверить самому'}
 vtt = ['WEBVTT\n']
 scenes = []
 
@@ -42,7 +42,7 @@ with wave.open(str(work/'voice.wav'), 'wb') as master:
             costs = []
             for right in range(left+1, len(words)+1):
                 length = words[right-1].end()-words[left].start()
-                if length > 60:
+                if length > 52:
                     break
                 stop = start[words[right].start()] if right < len(words) else end[-1]+.15
                 duration = stop-start[words[left].start()]
@@ -62,7 +62,7 @@ with wave.open(str(work/'voice.wav'), 'wb') as master:
             begin = start[chunk[0].start()]
             finish = start[words[right].start()] if right < len(words) else end[-1]+.15
             text = line[chunk[0].start():chunk[-1].end()]
-            cues.append([begin, text])
+            cues.append([begin, finish, text])
             vtt.append(f'{stamp(t+begin)} --> {stamp(t+finish)}\n{text}\n')
         n = round((len(samples)/2/rate+.38)*fps)
         scenes.append(dict(frame=frame,n=n,cues=cues,words={m[0].lower().strip('.,?!'):start[m.start()] for m in re.finditer(r'\S+',line)}))

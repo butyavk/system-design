@@ -13,7 +13,7 @@ From the repository root, use Node, Python 3.11+, FFmpeg with libx264, and a
 machine with Helvetica Neue or Arial. Use a private working directory outside
 the checkout. Each line of story.txt is one narration take. short.txt is a
 separate single take. Put ElevenLabs with-timestamps JSON responses containing
-audio_base64 and alignment in 0.json through 21.json under the working
+audio_base64 and alignment in 0.json through 23.json under the working
 directory and the short take in short/0.json. The original voice was Adam
 (pNInz6obpgDQGcFmaJgB), eleven_multilingual_v2, stability 0.52, similarity
 0.78, speed 1.0. Regenerating narration consumes subscription credits.
@@ -33,6 +33,11 @@ done
 ffmpeg -y -ss 9 -i public/cache-film/wide.mp4 -frames:v 1 -q:v 2 public/cache-film/cover.jpg
 ffmpeg -y -ss 9 -i public/cache-film/phone.mp4 -frames:v 1 -q:v 2 public/cache-film/cover-phone.jpg
 ```
+
+To create standalone copies with open captions, set CAPTIONED to an existing
+absolute output directory outside the repository when running encode.sh.
+The site uses the clean versions with switchable WebVTT captions enabled
+initially. Both outputs use the same timestamped narration and cue sheet.
 
 Serve the built site with HTTP byte ranges enabled. Run
 `node scripts/check-cache-film.mjs "$BASE"` and

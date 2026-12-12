@@ -5,19 +5,19 @@ import story from '../../scripts/cache-film/story.txt?raw';
 const root = import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'cache-film/';
 const clock = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2, '0');
 ---
-<section class="film not-content" id="quick" aria-label="Видеоразбор распродажи">
+<section class="film not-content" data-duration={clock(film.duration)} id="quick" aria-label="Видеоразбор распродажи">
   <div class="headline"><strong>Разбор кейса · {clock(film.duration)}</strong><a href="#experiment">К опытам ↓</a></div>
   <video controls playsinline preload="none" aria-label="Почему распродажа смартфона помешала купить чехол?" poster={root+'cover.jpg'}>
     <source media="(max-width: 640px) and (orientation: portrait)" src={root+'phone.mp4'} type="video/mp4" />
     <source src={root+'wide.mp4'} type="video/mp4" />
-    <track kind="captions" srclang="ru" label="Русский" src={root+'ru.vtt'} />
+    <track default kind="captions" srclang="ru" label="Русский" src={root+'ru.vtt'} />
     <a href={root+'wide.mp4'}>Открыть видео</a>
   </video>
   <div class="launch" hidden>
     <button class="start">▶ Со звуком</button>
-    <button class="switch">▶ За 55 секунд</button>
+    <button class="switch">▶ За 52 секунды</button>
   </div>
-  <noscript><a href={root+'short-wide.mp4'}>Короткая версия · 0:55</a></noscript>
+  <noscript><a href={root+'short-wide.mp4'}>Короткая версия · 0:52</a></noscript>
   <div class="tools" hidden>
     <select aria-label="Перейти к главе">
       {film.chapters.map(([time,title]) => <option value={time}>{clock(Number(time))} · {title}</option>)}
@@ -48,6 +48,7 @@ const clock = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).p
   const title = film.querySelector('strong')!;
   const original = title.textContent;
   const captions = video.querySelector('track')!;
+  captions.track.mode = 'showing';
   const root = new URL('.', captions.src).href;
   let short = false;
   let resume = 0;
@@ -57,11 +58,13 @@ const clock = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).p
     video.pause();
     pending = short ? 0 : resume;
     const url = root + (short ? 'short-' : '') + (phone.matches ? 'phone' : 'wide') + '.mp4';
+    const captionMode = captions.track.mode;
     video.src = url;
     captions.src = root + (short ? 'short' : 'ru') + '.vtt';
+    captions.track.mode = captionMode;
     alert.querySelector('a')!.href = url;
-    title.textContent = short ? 'Короткая версия · 0:55' : original;
-    swap.textContent = short ? (resume ? '▶ Продолжить разбор' : '▶ Полный разбор · 6:02') : '▶ За 55 секунд';
+    title.textContent = short ? 'Короткая версия · 0:52' : original;
+    swap.textContent = short ? (resume ? '▶ Продолжить разбор' : '▶ Полный разбор · ' + film.dataset.duration) : '▶ За 52 секунды';
     chapter.hidden = short;
     film.querySelector<HTMLElement>('.brief')!.hidden = !short;
     film.querySelector<HTMLElement>('.full')!.hidden = short;
