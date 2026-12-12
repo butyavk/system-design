@@ -84,6 +84,60 @@ try {
     assert(await offlinePlayer.locator('#summary table').isVisible(), file);
   }
   console.log(labs.length, 'phone layouts and script-free comparisons passed');
+
+  // Replay the mobile case with the second cache experiment. Sample the DOM
+  // after presentation callbacks have run, without assuming a timeupdate rate.
+  await mobile.setViewportSize({ width: 390, height: 764 });
+  await mobile.goto(new URL('ru/labs/cache-stampede/#quick', base).href);
+  const player = mobile.locator('lab-replay');
+  await player.locator('.steps summary').tap();
+  await player.locator('.choice').selectOption('1');
+  await player.evaluate(el => {
+    const video = el.querySelector('video');
+    const frames = JSON.parse(el.dataset.steps)[1].frames;
+    const rows = [...el.querySelectorAll('tbody tr')];
+    window.replayCheck = { samples: 0, mismatches: 0 };
+    function sample(_, { mediaTime }) {
+      const fraction = Math.round(mediaTime * 15) / Math.round(video.duration * 15);
+      const expected = frames[Math.min(frames.length - 1, Math.floor(fraction * frames.length))];
+      requestAnimationFrame(() => {
+        window.replayCheck.samples++;
+        if (rows.some((row, i) => row.cells[1].textContent !== expected[i])) {
+          window.replayCheck.mismatches++;
+        }
+      });
+      if (!video.ended) video.requestVideoFrameCallback(sample);
+    }
+    video.requestVideoFrameCallback(sample);
+  });
+  await player.locator('.play').tap();
+  await mobile.waitForFunction(() => {
+    const v = document.querySelector('video');
+    return !v.paused && !v.muted && v.currentTime > 6;
+  }, null, { timeout: 15000 });
+  const copy = await player.locator('.copy').boundingBox();
+  assert(copy.y + copy.height <= mobile.viewportSize().height);
+  await player.locator('.next').waitFor({ timeout: 15000 });
+  const check = await mobile.evaluate(() => window.replayCheck);
+  assert(check.samples > 100);
+  assert.equal(check.mismatches, 0);
+  console.log('Cache lease playback and measurements stayed in sync for', check.samples, 'frames');
+  // Hold the response until the user jumps, then check the actual media position.
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await mobile.route('**/*.mp4', async route => {
+    await gate;
+    await route.continue();
+  });
+  await mobile.reload({ waitUntil: 'domcontentloaded' });
+  await player.locator('.play').tap();
+  await player.locator('.end').tap();
+  release();
+  await mobile.waitForFunction(() => {
+    const v = document.querySelector('video');
+    return v.paused && v.duration > 0 && Math.abs(v.currentTime - v.duration) < 0.07;
+  }, null, { timeout: 8000 });
+  console.log('Jump before video metadata arrived passed');
   assert.deepEqual(failures, []);
 } finally {
   await browser.close();

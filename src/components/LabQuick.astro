@@ -167,7 +167,13 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
           : playing ? tr('Playing', 'Идёт показ') : tr('Paused', 'Пауза');
         if (status.textContent !== message) status.textContent = message;
       }
+      let callback: number | undefined;
+      function stopTracking() {
+        if (callback !== undefined) video.cancelVideoFrameCallback(callback);
+        callback = undefined;
+      }
       function selectStep(i: number) {
+        stopTracking();
         video.pause();
         video.hidden = true;
         problem.hidden = true;
@@ -195,22 +201,47 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
         play.focus({preventScroll: true});
         play.scrollIntoView({block: 'center'});
       };
-      // One media clock drives the narration, animation and measurements.
-      function sync() {
+      // Match the 15 fps frame numbers used in render-lab-videos.py. The
+      // browser may round both duration and presentation timestamps to ms.
+      const fps = 15;
+      const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+      const time = find('.progress span');
+      function sync(mediaTime = video.currentTime, presented = false) {
         if (frame < 0) return;
-        const ratio = finished ? 1 : video.duration ? video.currentTime / video.duration : 0;
-        frame = Math.min(frames().length - 1, Math.floor(ratio * frames().length));
+        const total = Math.round(video.duration * fps);
+        const position = presented ? Math.round(mediaTime * fps) : Math.floor(mediaTime * fps);
+        const ratio = finished ? 1 : total ? Math.min(1, position / total) : 0;
+        const sample = Math.min(frames().length - 1, Math.floor(ratio * frames().length));
         range.value = String(Math.round(1000 * ratio));
-        const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-        find('.progress span').textContent = clock(video.currentTime) + ' / ' + (video.duration ? clock(video.duration) : '…');
-        render();
+        const text = clock(mediaTime) + ' / ' + (video.duration ? clock(video.duration) : '…');
+        if (time.textContent !== text) time.textContent = text;
+        if (!presented || sample !== frame) {
+          frame = sample;
+          render();
+        } else if (!steps[index].events) {
+          range.setAttribute('aria-valuetext', text);
+        }
       }
-      video.ontimeupdate = sync;
-      video.onloadedmetadata = sync;
-      video.onpause = sync;
-      video.onplaying = sync;
-      video.onended = () => { finished = true; sync(); };
-      video.onerror = () => { problem.hidden = false; };
+      function track() {
+        if (callback !== undefined || !video.requestVideoFrameCallback) return;
+        callback = video.requestVideoFrameCallback((_, metadata) => {
+          callback = undefined;
+          if (video.paused || finished) return;
+          sync(metadata.mediaTime, true);
+          track();
+        });
+      }
+      video.ontimeupdate = () => { if (!video.requestVideoFrameCallback) sync(); };
+      video.onloadedmetadata = () => {
+        // Jump to result can be pressed before the browser knows the duration.
+        if (finished) video.currentTime = video.duration;
+        sync();
+      };
+      video.onseeked = () => sync();
+      video.onpause = () => { stopTracking(); sync(); };
+      video.onplaying = () => { sync(); track(); };
+      video.onended = () => { stopTracking(); finished = true; sync(); };
+      video.onerror = () => { stopTracking(); problem.hidden = false; };
       function start(muted: boolean) {
         const first = frame < 0;
         video.muted = muted;
