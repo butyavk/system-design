@@ -7,21 +7,17 @@ sidebar:
     text: New
     variant: tip
 ---
-import { Aside } from '@astrojs/starlight/components';
 import DesignSandbox from '~/components/DesignSandbox.astro';
-
-Reading about designs is not the same as producing one under time pressure. The sandbox trains the three moves an interviewer watches for, one design at a time:
-
-1. **Build.** Put the right [building block](/start/building-blocks/) into each slot of the design. A wrong block comes back with what it is for and what the slot needs.
-2. **Break.** A failure hits the design: bots, a cold cache, a lost phone, a timeout from a provider. Pick what saves it; the fix is pinned to the board.
-3. **Say.** Explain two or three key decisions out loud in 30 seconds each, then open the reference and tick only the points you actually said.
-
-A round takes about ten minutes. The result shows what to work on, and weak spots from all your rounds collect at the bottom.
-
-<Aside type="tip" title="Make it harder">
-Turn off the hints in the slots, say each failure's fix before you look at the options, and keep the 30-second limit. When a design goes clean, open its case study and sketch it from scratch on paper.
-</Aside>
 
 <DesignSandbox />
 
-Results here stay in this browser. To keep progress across devices and have your answers checked, [study with Claude](/practice/with-claude/).
+<details>
+<summary>How to complete a ten-minute round</summary>
+
+1. Pick a design. Open “Change case conditions” to test an idea, or choose an empty slot and a [building block](/start/building-blocks/).
+2. Finish the diagram and see how it handles a failure. Try naming a fix before reading the options.
+3. Explain each key decision in 30 seconds. Open the reference and tick the points you mentioned.
+
+</details>
+
+Round results stay in this browser. For feedback on your answers, [study with Claude](/practice/with-claude/).

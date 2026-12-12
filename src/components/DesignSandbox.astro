@@ -1,4 +1,5 @@
 ---
+import '../styles/case-practice.css';
 import related from '../data/lab-links.json';
 // Design sandbox (/practice/sandbox/): pick a design, build it from blocks, break it with
 // failures, say the key decisions out loud and check yourself point by point. Results and
@@ -137,7 +138,7 @@ for (const d of designs) {
 }
 ---
 
-<div class="sbx not-content" data-sbx>
+<div class="sbx not-content" data-sbx lang={locale}>
   <script type="application/json" data-sbx-json set:html={JSON.stringify(clientData)} />
 
   <noscript><p class="sbx-noscript">{T.noscript}</p></noscript>
@@ -150,10 +151,10 @@ for (const d of designs) {
     ))}
   </div>
 
-  {designs.map((d,i)=><div data-related={d.id} hidden={i!==0}>
-    {Object.entries(related).filter(([,lab])=>lab.design===d.id).map(([slug,lab])=>
-      <div><a data-astro-prefetch="false" href={href('labs/'+slug+'/#quick')}>{locale==='ru'?'Лаба':'Lab'} · {lab[locale]}</a></div>)}
-  </div>)}
+  <details class="sbx-case" id="case-practice">
+    <summary>{locale === 'ru' ? 'Изменить условия кейса' : 'Change case conditions'} · <span data-case-name></span></summary>
+    <div class="case-practice"></div>
+  </details>
   <ol class="sbx-steps"  data-steps>
     {T.steps.map((s, i) => <li data-step={i}>{s}</li>)}
   </ol>
@@ -171,6 +172,10 @@ for (const d of designs) {
 
   <p class="sbx-live" aria-live="polite" data-live></p>
 
+  {designs.map((d,i)=><div data-related={d.id} hidden={i!==0}>
+    {Object.entries(related).filter(([,lab])=>lab.design===d.id).map(([slug,lab])=>
+      <div><a data-astro-prefetch="false" href={href('labs/'+slug+'/#quick')}>{locale==='ru'?'Лаба':'Lab'} · {lab[locale]}</a></div>)}
+  </div>)}
   <section class="sbx-weak">
     <h3 class="sbx-h">{T.weakAll}</h3>
     <div data-weakall><p class="sbx-muted">{T.weakAllNone}</p></div>
@@ -179,6 +184,7 @@ for (const d of designs) {
 </div>
 
 <script>
+  import { mountPractice } from './case-practice';
   type BlockKind = 'route' | 'logic' | 'store' | 'flow';
   interface CBlock { id: string; kind: BlockKind; name: string; what: string }
   interface CSlot { id: string; role: string; answer: string; accept: string[] }
@@ -243,6 +249,8 @@ for (const d of designs) {
 
     function startRound(id: string) {
       d = data.designs.find((x) => x.id === id) ?? data.designs[0];
+      $<HTMLElement>('[data-case-name]').textContent = d.title;
+      mountPractice($<HTMLElement>('.case-practice'), d.id, root.lang === 'ru');
       for (const links of root.querySelectorAll<HTMLElement>('[data-related]')) links.hidden = links.dataset.related !== d.id;
       step = 0; filled = {}; missed = new Set(); selSlot = null; selBlock = null; feedback = '';
       tray = shuffle([...new Set([...allSlots().map((s) => s.answer), ...d.distractors])]);
@@ -508,13 +516,28 @@ for (const d of designs) {
       if (tk) { const [i, j] = tk.split(':').map(Number); ticks[i][j] = el.checked; }
     });
 
-    startRound(new URLSearchParams(location.search).get('design') ?? data.designs[0].id);
+    const requested = new URLSearchParams(location.search).get('design');
+    startRound(requested ?? data.designs[0].id);
+    const practice = $<HTMLDetailsElement>('.sbx-case');
+    if (location.hash === '#case-practice') practice.open = true;
+    if (practice.open || (!location.hash && data.designs.some(x => x.id === requested))) {
+      practice.scrollIntoView({ block: 'start' });
+    }
   }
 </script>
 
 <style is:global>
   /* Global on purpose: the board, tray and steps are rendered by the script, which scoped styles do not reach. Every class is prefixed with sbx-. */
   .sbx { display: grid; gap: 1rem; margin-top: 1rem; }
+  .sbx-case { scroll-margin-top: calc(var(--sl-nav-height) + var(--sl-mobile-toc-height, 0px) + .5rem); }
+  .sbx-case summary { cursor: pointer; padding: .6rem .75rem; min-height: 44px; background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); border-radius: .6rem; }
+  @media (max-width: 40rem) {
+    .sbx { gap: .55rem; }
+    .sbx .sbx-prompt { font-size: 1rem; line-height: 1.35; }
+    .sbx .sbx-task, .sbx .sbx-board { padding: .55rem; }
+    .sbx .sbx-steps li { font-size: .82rem; padding: .12rem .45rem; gap: .25rem; }
+    .sbx .sbx-node.fixed { min-height: 2rem; padding-block: .2rem; }
+  }
   .sbx-noscript { padding: 0.75rem 1rem; border: 1px solid var(--sl-color-gray-5); border-radius: 0.5rem; }
   .sbx-muted { color: var(--sl-color-gray-3); }
   .sbx-small { font-size: var(--sl-text-xs); }

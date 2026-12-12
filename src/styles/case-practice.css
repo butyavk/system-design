@@ -1,0 +1,36 @@
+.case-practice {
+  display: grid;
+  gap: .8rem;
+  margin-top: .75rem;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.case-practice > :is(p, ol) { margin: 0; }
+.case-practice > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: .75rem;
+}
+.case-practice label { min-width: 0; font-size: .95rem; }
+.case-practice :is(select, input, button) {
+  display: block;
+  font: inherit;
+  color: inherit;
+  background: var(--sl-color-black, #162b41);
+  border: 1px solid var(--sl-color-gray-4, #6985a2);
+  border-radius: .5rem;
+  width: 100%;
+  min-height: 44px;
+  margin: .3rem 0 0;
+  padding-inline: .4rem;
+  cursor: pointer;
+}
+.case-practice button { width: fit-content; padding: .5rem .8rem; margin: 0; }
+.case-practice ol {
+  padding: .75rem 1rem .75rem 2.3rem;
+  border-radius: .6rem;
+  background: var(--sl-color-accent-low, #143346);
+  color: var(--sl-color-white, #eaf6ff);
+}
+.case-practice li + li { margin-top: .35rem; }
+.case-practice li::marker { font-weight: bold; color: var(--sl-color-accent-high, #74e3ce); }
