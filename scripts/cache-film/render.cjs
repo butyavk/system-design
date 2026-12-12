@@ -10,30 +10,30 @@ const sequence = short ? require(work + '/short/scenes.json') : scenes;
 const cuts = [
   // Narration time, source scene, first and last animation times.
   [0, 0, 0, 12],
-  [6.7, 4, 4, 15],
-  [11.4, 6, 0, 5],
-  [15.4, 7, 1, 7],
-  [19.5, 10, 4, 9.47],
-  [21.5, 10, 9.47, 16],
-  [24.1, 8, 8.3, 12],
-  [25.8, 9, 0, 8],
-  [31.6, 13, 3, 14],
-  [35.9, 14, 2, 8.5],
-  [38.2, 16, 1, 7.96],
-  [41.3, 16, 8, 14],
-  [42.3, 16, 14, 17.21],
-  [45.8, 16, 17.22, 17.9],
-  [46.6, 18, 10, 17],
-  [48.9, 0, 14, 16],
+  [6.82, 4, 4, 15],
+  [10.4, 6, 0, 5],
+  [14.37, 7, 1, 7],
+  [18.25, 10, 4, 9.47],
+  [20.11, 10, 9.47, 16],
+  [22.56, 8, 1, 5.6],
+  [24.95, 8, 5.6, 8.3],
+  [27, 8, 8.3, 12],
+  [28.17, 9, 0, 8],
+  [33.59, 13, 4, 14],
+  [38.14, 14, 2, 10.5],
+  [40.29, 16, 1, 17],
+  [47.96, 18, 10, 17],
+  [50.26, 0, 14, 16],
+  [51.97, 23, 0, 3],
 ];
 const runs = require('../../src/data/lab-recordings.json')['cache-stampede']
   .runs;
 const chapters = short
   ? [
       [0, 'Сбой на распродаже'],
-      [11.4, 'Лавина запросов'],
-      [31.6, 'Общая аренда'],
-      [38.2, 'Результат опыта'],
+      [10.4, 'Лавина запросов'],
+      [33.59, 'Одна загрузка'],
+      [40.29, 'Результат опыта'],
     ]
   : require('./chapters.json').chapters;
 const W = tall ? 720 : 1280,
@@ -193,12 +193,12 @@ function architecture() {
     node(
       105 + k * 150,
       218,
-      'API ' + (k + 1),
+      (short ? '№ ' : 'API ') + (k + 1),
       all || k === 1 ? blue : dim,
       119,
     );
   node(330, 37, 'Покупатели', blue, 230);
-  node(330, 115, short ? 'Магазин' : 'Балансировщик', blue, 265);
+  node(330, 115, short ? 'Сайт магазина' : 'Балансировщик', blue, 265);
   node(199, 352, miss ? 'Нет копии' : 'Кэш', miss ? red : mint, 158);
   node(506, 352, 'База', warm ? edge : gold);
   if (i === 6 && freeze) {
@@ -308,7 +308,7 @@ function chart() {
   const x = (k) => 54 + k * 61,
     y = (k) => 361 - values[k] * 4.2;
   txt(
-    i === 10 ? 'Попытки загрузки' : 'Ошибки по другим ключам',
+    i === 10 ? 'Попытки загрузки' : 'Ошибки по другим товарам',
     47,
     46,
     30,
@@ -332,18 +332,22 @@ function chart() {
   txt('Конец', 604, 395, 21, dim, 'right');
   label(
     i === 10
-      ? 'Попытки ≠ выполненные запросы'
+      ? short
+        ? 'Один товар  ·  много повторов'
+        : 'Попытки ≠ выполненные запросы'
       : t < 8
         ? 'Итог по остальным товарам'
-        : 'Принятые дубли ещё в работе',
+        : t < 15.8
+          ? 'База завершает повторы'
+          : 'Можно ли отменить лишнюю работу?',
     col,
   );
 }
 function leases() {
   const local = i === 12,
     cold = i === 22,
-    won = (i === 13 && t > 9) || i === 14 || i === 15;
-  const winner = i === 15 && t > 3.7 ? 3 : 1,
+    won = (i === 13 && t > (short ? 7.5 : 11.4)) || i === 14 || i === 15;
+  const winner = i === 15 && t > 9.8 ? 3 : 1,
     filled = i === 14 && t > 9.8;
   for (let k = 0; k < 4; k++) {
     let x = 99 + k * 154,
@@ -359,16 +363,16 @@ function leases() {
         filled ? mint : won ? clr : blue,
         won && !ok && !filled ? 0 : 2,
       );
-    node(x, 79, 'API ' + (k + 1), won ? clr : blue, 129);
+    node(x, 79, (short ? '№ ' : 'API ') + (k + 1), won ? clr : blue, 129);
     if (won && !ok && !filled) txt('ждёт', x, 25, 21, dim);
   }
   if (!local && !cold) {
-    if (won && !filled && (i !== 15 || t > 3.7)) {
+    if (won && !filled && (i !== 15 || t > 9.8)) {
       const x = 99 + winner * 154;
       const db = winner === 1 ? 105 : 550;
       const reply = i === 14 && t > 7.5;
       flow(...(reply ? [db, 349, x, 79] : [x, 79, db, 349]), gold, 1, 0.55);
-      node(x, 79, 'API ' + (winner + 1), mint, 129);
+      node(x, 79, (short ? '№ ' : 'API ') + (winner + 1), mint, 129);
     }
     node(
       330,
@@ -376,19 +380,25 @@ function leases() {
       filled
         ? 'Кэш заполнен'
         : won
-          ? 'Аренда у API ' + (winner + 1)
-          : 'Общая аренда',
+          ? (short ? 'Загружает № ' : 'Аренда у API ') + (winner + 1)
+          : short
+            ? 'Кто загрузит?'
+            : 'Общая аренда',
       mint,
       289,
     );
     if (i === 15) {
       box(192, 259, 276, 10, 4, edge);
-      box(192, 259, Math.max(6, 276 * (1 - limit((t - 1) / 2.7))), 10, 4, gold);
+      box(192, 259, Math.max(6, 276 * (1 - limit((t - 1) / 8.8))), 10, 4, gold);
     }
   }
   node(local || cold ? 330 : winner === 1 ? 105 : 550, 349, 'База', gold, 186);
-  if (i === 15 && t > 7.6)
+  if (i === 15 && t >= 5.1 && t < 9.8)
+    return label('Лимит ожидания 1,25 с  →  ошибка', red);
+  if (i === 15 && t > 14.7)
     return label('Старый токен  →  запись отклонена', red);
+  if (i === 13 && !short && t < 8.6)
+    return label('Аренда  ·  временное право загрузки');
   if (i === 14 && !short && t > 2.6 && t < 8.7)
     return label(
       t < 6.2 ? 'Проверка каждые 10 мс' : 'Ждём не дольше 1,25 с',
@@ -409,7 +419,7 @@ function leases() {
           ? 'Разные ключи  ·  разные аренды'
           : 'Добавим лимит на загрузки'
         : i === 15
-          ? t < 3.7
+          ? t < 9.8
             ? 'Срок аренды  ·  1,5 с'
             : 'Другой загрузчик продолжит'
           : filled
@@ -422,8 +432,8 @@ function leases() {
 function briefResult(elapsed) {
   // Keep the two spoken comparisons visible until the return to the shop.
   const rows = [
-    ['Попытки загрузки', 0, 38.2, 41.3],
-    ['Ошибки по другим товарам', 3, 42.3, 45.8],
+    ['Попытки загрузки', 0, 40.29, 43.65],
+    ['Ошибки по другим товарам', 3, 44.44, 47.48],
   ];
   rows.forEach(([name, key, from, after], k) => {
     if (elapsed < from) return;
@@ -443,32 +453,35 @@ function briefResult(elapsed) {
     );
   });
   label(
-    elapsed >= 46.6 ? 'Первый читатель всё ещё ждёт' : 'Одна загрузка на товар',
+    elapsed >= 47.96
+      ? 'Первый читатель всё ещё ждёт'
+      : 'Одна загрузка на товар',
   );
 }
 function compare() {
   const focus = i === 16 ? (t < 10.8 ? 0 : t < 13.9 ? 2 : 3) : i === 17 ? 1 : 4;
-  txt('Без защиты', 387, 47, 23, gold);
-  txt('Аренда', 562, 47, 23, mint);
+  const rows = i === 16 ? [0, 2, 3] : i === 17 ? [1, 2, 3] : [4, 3];
   const names = ['Попытки', 'В работе', 'Очередь', 'Ошибки', 'Пик p99'];
-  names.forEach((name, k) => {
-    const y = 111 + k * 67,
+  txt('Без защиты', 340, 50, 33, gold);
+  txt('Аренда', 552, 50, 33, mint);
+  rows.forEach((k, row) => {
+    const y = 141 + row * 105,
       a = runs.expiry.at(-1)[k],
       b = runs.lease.at(-1)[k],
       on = k === focus;
-    if (on) box(12, y - 30, 636, 60, 13, card, edge);
-    txt(name, 32, y, 27, on ? ink : dim, 'left');
+    if (on) box(8, y - 44, 644, 88, 16, card, edge);
+    txt(names[k], 26, y, 36, ink, 'left', 203);
     [a, b].forEach((v, j) => {
-      let x = 387 + j * 175,
-        col = j ? mint : gold;
-      const w = scenes[i].words;
+      const x = 340 + j * 212,
+        col = j ? mint : gold,
+        w = scenes[i].words;
       if (i === 16 && j === 1 && t < [w.одна, 17, w.двух, w.нулю, 17][k])
         return;
-      txt(v.replace('ms', 'мс'), x, y, 28, on ? col : dim);
+      txt(v.replace('ms', 'мс'), x, y, 39, on ? col : ink, 'center', 195);
       if (on && parseInt(v) > 0)
         box(
           x - 67,
-          y + 19,
+          y + 29,
           Math.max(4, ((134 * parseInt(v)) / parseInt(a)) * ease(t)),
           5,
           2,
@@ -478,15 +491,23 @@ function compare() {
   });
   label(
     i === 17
-      ? 'Одинаковый пик, разная очередь'
+      ? '4 рабочих места  ·  это предел'
       : i === 18
-        ? t >= 17
-          ? 'Смотрите и на ошибки'
-          : 'Одно чтение всё ещё долгое'
+        ? t >= 19
+          ? 'Сверяйте задержку с ошибками'
+          : t >= 14.4
+            ? '1 253 мс близко к тайм-ауту'
+            : 'Все товары  ·  включая отказы'
         : 'В этих двух записях',
   );
 }
 function options() {
+  if (short) {
+    node(330, 117, '1   Без защиты', gold, 490);
+    node(330, 243, '2   Один загрузчик', mint, 490);
+    label('Сравните опыты под видео ↓');
+    return;
+  }
   const summary = i === 23,
     stale = i === 19;
   for (let k = 0; k < 2; k++) {
@@ -538,7 +559,7 @@ function options() {
     summary
       ? 'Проверьте на холодном кэше'
       : stale
-        ? t < 10.6
+        ? t < 16.4
           ? 'До 3 с на фоновое обновление'
           : 'Окно закрыто  ·  нужна свежая копия'
         : 'Записанные измерения лабы',
@@ -591,14 +612,14 @@ const notes = [
   'Пик параллелизма',
   'Хвост задержек',
   'Фоновое обновление',
-  'XFetch',
+  'Раннее обновление',
   'Разброс срока жизни',
   'Холодный старт',
   'Самостоятельный опыт',
 ];
 function timing() {
   if (i === 20) {
-    txt('Вероятность обновления', 330, 54, 31);
+    txt('Шанс на одно чтение', 330, 54, 31);
     const progress = limit((t - 2) / 12);
     for (let k = 0; k <= 100; k++) {
       const x = 59 + k * 5.35,
@@ -615,14 +636,16 @@ function timing() {
     txt('Раньше', 59, 382, 24, dim, 'left');
     txt('Истечение', 594, 382, 24, gold, 'right');
     label(
-      t < 14.4
+      t < 18.4
         ? 'Ближе к сроку  →  шанс выше'
-        : t < 18.4
-          ? 'Один ждёт, остальные читают'
-          : 'Цена  ·  больше пересчётов',
+        : t < 22.5
+          ? 'В этом опыте  ·  за 9 с до срока'
+          : t < 26.8
+            ? 'Один ждёт, остальные читают'
+            : 'Цена  ·  больше пересчётов',
     );
   } else {
-    const spread = ease((t - 12.9) / 3);
+    const spread = ease((t - 10.7) / 3);
     txt(spread ? 'Разные сроки' : 'Один срок у всех', 330, 46, 32);
     for (let k = 0; k < 35; k++) {
       const x = 330 + spread * (((k * 19) % 35) - 17) * 15;
@@ -632,7 +655,11 @@ function timing() {
     for (let k = 0; k < 3; k++)
       txt(5 + 5 * k + ' с', 65 + k * 265, 388, 23, dim);
     label(
-      spread ? 'Разброс снижает пик нагрузки' : 'Записи истекают вместе',
+      t < 13.9
+        ? 'От старта  ·  оба опыта без аренды'
+        : t < 16.5
+          ? 'Сглаживаем общую волну'
+          : 'Повторы по одному товару остаются',
       spread ? mint : gold,
     );
   }
@@ -683,13 +710,19 @@ function draw(index, f) {
     'right',
   );
   c.save();
-  c.translate(left, (tall ? 126 : 212) + 14 * (1 - ease(t * 2)));
+  c.translate(left, (tall ? 102 : 212) + 14 * (1 - ease(t * 2)));
   txt(
     short && i === 0 && t >= 14
       ? 'Итог опыта'
       : short && i === 18
         ? 'Время ожидания'
-        : notes[i],
+        : short && i === 9
+          ? 'Отказ базы'
+          : short && i === 13
+            ? 'Одно правило'
+            : i === 21
+              ? 'Без аренды · от старта'
+              : notes[i],
     0,
     0,
     26,
@@ -697,21 +730,25 @@ function draw(index, f) {
     'left',
     420,
   );
-  (short && i === 0 && t >= 14
-    ? 'Покупка|удалась'
-    : short && i === 18
-      ? 'Почему всё|ещё ждём?'
-      : short && i === 6
-        ? 'Копия|устарела'
-        : titles[i]
+  (short && i === 13
+    ? 'Кто загрузит|карточку?'
+    : short && i === 16
+      ? 'Что|изменилось?'
+      : short && i === 0 && t >= 14
+        ? 'Покупка|удалась'
+        : short && i === 18
+          ? 'Почему всё|ещё ждём?'
+          : short && i === 6
+            ? 'Копия|устарела'
+            : titles[i]
   )
     .split('|')
     .forEach((s, k) =>
       txt(
         s,
         0,
-        79 + 69 * k,
-        tall ? 66 : 57,
+        64 + 61 * k,
+        tall ? 58 : 57,
         ink,
         'left',
         tall ? 625 : 444,
@@ -720,7 +757,7 @@ function draw(index, f) {
     );
   c.restore();
   c.save();
-  c.translate(tall ? 30 : 560, tall ? 317 : 90);
+  c.translate(tall ? 30 : 560, tall ? 268 : 56);
   const scale = 0.972 + 0.028 * ease(t * 1.65);
   c.translate(330, 252);
   c.scale(scale, scale);
@@ -775,20 +812,7 @@ function draw(index, f) {
     }
     return;
   }
-  const y = tall ? 899 : 613;
-  txt(chapters[chapter][1], left, y, 23, dim, 'left');
-  const width = (W - left * 2 - (chapters.length - 1) * 8) / chapters.length;
-  chapters.forEach(([at], k) => {
-    const x = left + (width + 8) * k;
-    box(x, y + 34, width, 5, 2, edge);
-    let v = limit(
-      (pos - at) /
-        ((chapters[k + 1]?.[0] ||
-          sequence.at(-1).n / 24 + sequence.at(-1).frame / 24) -
-          at),
-    );
-    if (v > 0.02) box(x, y + 34, width * v, 5, 2, mint);
-  });
+  // Keep the lower band free for native captions and transport controls.
 }
 for (let s = 0; s < sequence.length; s++) {
   if (preview) {

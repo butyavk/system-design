@@ -16,7 +16,7 @@ separate single take. Put ElevenLabs with-timestamps JSON responses containing
 audio_base64 and alignment in 0.json through 23.json under the working
 directory and the short take in short/0.json. The original voice was Adam
 (pNInz6obpgDQGcFmaJgB), eleven_multilingual_v2, stability 0.52, similarity
-0.78, speed 1.0. Regenerating narration consumes subscription credits.
+0.78, speed 1.0 for the full film and 1.05 for the short cut. Regenerating narration consumes subscription credits.
 Keep the original punctuation to align the captions. If recordings change,
 review the word cues, the cuts in render.cjs and the displayed durations.
 

@@ -25,20 +25,31 @@ try {
     const movie = root.locator('video');
     const chapter = root.locator('select').first();
     assert(await root.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    const sound = root.locator('.sound');
+    for (const selector of ['.sound', '.start', '.switch']) {
+      const box = await root.locator(selector).boundingBox();
+      assert(box.y >= 0 && box.y + box.height <= height, selector);
+    }
+    await sound.tap();
+    assert(await movie.evaluate((v) => v.muted));
     if (width === 320) await chapter.selectOption({ index: 3 });
     else await root.locator('.start').tap();
     await page.waitForFunction(
       () => document.querySelector('.film video').currentTime > 0.15,
     );
+    assert(await movie.evaluate((v) => v.muted && !v.paused));
+    await sound.tap();
     assert(
-      await movie.evaluate((v) => !v.muted && !v.paused && v.duration > 413 && v.duration < 414),
+      await movie.evaluate(
+        (v) => !v.muted && !v.paused && v.duration > 447 && v.duration < 448,
+      ),
     );
     assert(
       (await movie.evaluate((v) => v.currentSrc)).endsWith(
         width < 640 ? 'phone.mp4' : 'wide.mp4',
       ),
     );
-    assert.equal(await movie.evaluate(v => v.textTracks[0].mode), 'showing');
+    assert.equal(await movie.evaluate((v) => v.textTracks[0].mode), 'showing');
     await page.waitForFunction(
       () =>
         document.querySelector('.film video').textTracks[0].cues?.length > 80,
@@ -63,14 +74,20 @@ try {
     await page.waitForFunction(() => {
       const v = document.querySelector('.film video');
       return (
-        v.duration > 51 &&
-        v.duration < 52 &&
+        v.duration > 54 &&
+        v.duration < 56 &&
         v.currentTime > 0.1 &&
         !v.paused &&
         v.textTracks[0].activeCues?.length
       );
     });
     assert(await chapter.isHidden());
+    await movie.evaluate((v) => (v.currentTime = v.duration - 0.3));
+    await root.locator('.practice').waitFor();
+    assert.equal(
+      await root.locator('.practice').getAttribute('href'),
+      '#experiment',
+    );
     assert(
       (await movie.evaluate((v) => v.currentSrc)).endsWith(
         width < 640 ? 'short-phone.mp4' : 'short-wide.mp4',
@@ -79,7 +96,13 @@ try {
     await root.locator('.switch').tap();
     await page.waitForFunction(() => {
       const v = document.querySelector('.film video');
-      return v.duration > 413 && v.duration < 414 && v.currentTime > 150 && !v.paused && v.textTracks[0].cues?.length > 80;
+      return (
+        v.duration > 447 &&
+        v.duration < 448 &&
+        v.currentTime > 150 &&
+        !v.paused &&
+        v.textTracks[0].cues?.length > 80
+      );
     });
     await page.locator('lab-replay .play').tap();
     await page.waitForFunction(

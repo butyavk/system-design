@@ -71,6 +71,8 @@ with wave.open(str(work/'voice.wav'), 'wb') as master:
         master.writeframes(bytes(2*(round(frame/fps*rate)-master.getnframes())))
 (work/'scenes.json').write_text(json.dumps(scenes,ensure_ascii=False))
 (out/('short.vtt' if short else 'ru.vtt')).write_text('\n'.join(vtt))
-if not short:
+if short:
+    Path(__file__).with_name('short-duration.json').write_text(json.dumps(round(frame/fps))+'\n')
+else:
     Path(__file__).with_name('chapters.json').write_text(json.dumps(dict(duration=frame/fps,chapters=[[round(scenes[i]['frame']/fps,2),title] for i,title in chapters.items()]),ensure_ascii=False,indent=2)+'\n')
 print(frame,frame/fps)
