@@ -32,11 +32,11 @@ let clockInterval;
 
 function interviewPage() {
   if (!interview) {
-    const scenario = designs.find(item => item.id === interviewChoice) ?? designs[0];
+    const scenario = designs.find(item => item.id === interviewChoice) ?? suggestedDesign();
     const options = designs.map(item => `<option value="${item.id}" ${item === scenario ? 'selected' : ''}>${esc(local(item.title))}</option>`).join('');
     return `${heading(t('Пробное интервью', 'Mock interview'))}<section class="card">
       <div class="row between"><label class="field">${t('Задача', 'Scenario')}<select data-change="interview-design">${options}</select></label>${voiceLanguage()}</div>
-      <p>${esc(scenario.prompt[progress.speech])}</p>
+      <p>${esc(scenario.prompt[progress.speech])}</p>${profileNote()}${labList('design',scenario.id)}
       <ol class="list">${interviewStages.map(stage => `<li class="row between"><span>${esc(local(stage.label))}</span><span class="dim">${stage.minutes} ${t('мин', 'min')}</span></li>`).join('')}</ol>
       <div class="row">${button('interview-start', t(`Начать · ${interviewMinutes} мин`, `Start · ${interviewMinutes} min`), 'primary')}</div></section>`;
   }
@@ -59,7 +59,7 @@ function interviewResults() {
   const answers = interview.answers.filter(answer => answer.text.trim()).length;
   return `${heading(t('Итоги интервью', 'Interview results'))}<section class="card"><h2>${esc(local(interview.design.title))}</h2>
     <p>${t(`Этапы с ответом: ${answers} из ${interviewStages.length}`, `Stages with an answer: ${answers} of ${interviewStages.length}`)}</p>
-    ${review}${claudeStatus(interview)}<div class="row">${answers && !report && !interview.job ? button('interview-grade', t('Разобрать с Claude', 'Review with Claude'), 'primary') : ''}
+    ${review}${labList('design',interview.design.id)}${claudeStatus(interview)}${answers && !report && !interview.job ? shareChoice() : ''}<div class="row">${answers && !report && !interview.job ? button('interview-grade', t('Разобрать с Claude', 'Review with Claude'), 'primary') : ''}
     ${interview.job ? '' : button('interview-reset', t('Новый прогон', 'New interview'))}</div></section>
     <details class="card"><summary>${t('Расшифровка ответов', 'Answer transcripts')}</summary>${interviewStages.map((stage, index) => `<section class="transcript-section"><h3>${esc(local(stage.label))}</h3><p class="answer">${esc(interview.answers[index].text || t('Ответ пропущен', 'Skipped'))}</p></section>`).join('')}</details>`;
 }
@@ -80,7 +80,7 @@ function moveInterview(action) {
   if (action === 'interview-start') {
     const now = Date.now();
     interview = {
-      design: designs.find(item => item.id === interviewChoice) ?? designs[0], index: 0,
+      design: designs.find(item => item.id === interviewChoice) ?? suggestedDesign(), index: 0,
       status: 'in-progress', started: now, stageStarted: now, answers: interviewStages.map(newVoiceAnswer),
       speech: progress.speech,         // the language this interview is held in
       prompt: null, questions: [],     // the task and each question as shown when answered, for the review
@@ -109,6 +109,7 @@ function gradeInterview() {
   const session = interview;
   const { design, answers } = session;
   const input = {
+    ...gradingContext(),
     task: session.prompt ?? design.prompt[session.speech],
     transcript: interviewStages.map((stage, index) => ({ question: session.questions[index] ?? stage.question[session.speech], answer: answers[index].text.trim() })),
     reference: {

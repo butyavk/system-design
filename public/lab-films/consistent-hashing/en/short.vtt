@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.032
+Our link shortener has grown.
+
+00:00:02.192 --> 00:00:04.107
+We add a fifth cache server.
+
+00:00:04.267 --> 00:00:05.561
+Why does the database
+
+00:00:05.561 --> 00:00:07.286
+suddenly get more requests?
+
+00:00:07.446 --> 00:00:09.025
+We used the remainder after
+
+00:00:09.025 --> 00:00:10.662
+dividing by the node count.
+
+00:00:10.822 --> 00:00:12.285
+The divisor changed.
+
+00:00:12.445 --> 00:00:14.695
+Even existing links now often reach
+
+00:00:14.695 --> 00:00:16.624
+a server with no cached copy.
+
+00:00:17.064 --> 00:00:18.643
+Place the nodes on a ring.
+
+00:00:18.803 --> 00:00:20.644
+For each key, move clockwise
+
+00:00:20.644 --> 00:00:22.681
+until the first server marker.
+
+00:00:22.841 --> 00:00:24.850
+Give each server many markers.
+
+00:00:25.010 --> 00:00:26.911
+Nearly eight thousand out of
+
+00:00:26.911 --> 00:00:29.085
+ten thousand keys moved before.
+
+00:00:29.245 --> 00:00:31.686
+With a hundred and twenty eight markers
+
+00:00:31.686 --> 00:00:34.191
+per node, fewer than two thousand move.
+
+00:00:34.631 --> 00:00:37.568
+A single marker moved even fewer keys.
+
+00:00:37.728 --> 00:00:40.630
+But one server owned more than half the keys.
+
+00:00:40.790 --> 00:00:42.613
+Measure its traffic share too.
+
+00:00:43.053 --> 00:00:44.853
+Compare the experiments below.

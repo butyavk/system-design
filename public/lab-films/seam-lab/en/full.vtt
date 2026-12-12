@@ -1,0 +1,145 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.823
+A wallet holds ten dollars.
+
+00:00:01.983 --> 00:00:03.376
+Eight purchases of seven
+
+00:00:03.376 --> 00:00:04.769
+dollars start together.
+
+00:00:04.929 --> 00:00:06.427
+How many should succeed?
+
+00:00:06.587 --> 00:00:08.328
+Start with the safe design.
+
+00:00:08.488 --> 00:00:10.677
+One owner of the balance checks and
+
+00:00:10.677 --> 00:00:13.179
+debits it in a single atomic operation.
+
+00:00:13.619 --> 00:00:15.383
+Trace the path on the diagram.
+
+00:00:15.543 --> 00:00:18.202
+Where can a delay or repeated work appear?
+
+00:00:18.362 --> 00:00:20.441
+You can split the services, but keep
+
+00:00:20.441 --> 00:00:22.751
+one authority for changing the balance.
+
+00:00:22.911 --> 00:00:25.419
+Include the condition in the write itself.
+
+00:00:25.579 --> 00:00:28.168
+Before the first run, make a prediction.
+
+00:00:28.328 --> 00:00:30.417
+Which measurement would reveal the problem?
+
+00:00:30.857 --> 00:00:32.428
+Switch to Billing and run
+
+00:00:32.428 --> 00:00:34.062
+eight concurrent charges.
+
+00:00:34.222 --> 00:00:36.393
+The wallet holds enough for only one.
+
+00:00:36.553 --> 00:00:39.343
+Look at how many charges were accepted, how
+
+00:00:39.343 --> 00:00:42.067
+many were refused, and the final balance.
+
+00:00:42.227 --> 00:00:44.027
+Follow the measurements in this run.
+
+00:00:44.187 --> 00:00:46.126
+What might change if you repeated it?
+
+00:00:46.566 --> 00:00:48.574
+Repeat with the broken check enabled.
+
+00:00:48.734 --> 00:00:50.905
+Several requests can read the same
+
+00:00:50.905 --> 00:00:53.587
+balance before either deducts its charge.
+
+00:00:53.747 --> 00:00:55.492
+Compare the result with the atomic
+
+00:00:55.492 --> 00:00:57.288
+update, where checking the balance
+
+00:00:57.288 --> 00:00:58.879
+and deducting happen together.
+
+00:00:59.039 --> 00:01:00.978
+Compare this with the previous run.
+
+00:01:01.138 --> 00:01:02.682
+Which conditions changed?
+
+00:01:03.122 --> 00:01:05.270
+Now separate the check from the debit.
+
+00:01:05.430 --> 00:01:07.384
+Several requests can read the
+
+00:01:07.384 --> 00:01:09.540
+same balance before it changes.
+
+00:01:09.700 --> 00:01:11.629
+One purchase succeeds in the
+
+00:01:11.629 --> 00:01:13.972
+first run, leaving three dollars.
+
+00:01:14.132 --> 00:01:16.083
+In the second all eight succeed.
+
+00:01:16.243 --> 00:01:18.600
+The balance is negative forty six.
+
+00:01:19.040 --> 00:01:21.268
+When moving billing between services,
+
+00:01:21.268 --> 00:01:23.196
+how do you stop the old writer?
+
+00:01:23.356 --> 00:01:25.370
+What would you verify before rolling
+
+00:01:25.370 --> 00:01:27.048
+back to avoid charging twice?
+
+00:01:27.488 --> 00:01:29.520
+Choose the first experiment below.
+
+00:01:29.680 --> 00:01:31.851
+Pause before the readings change.
+
+00:01:32.011 --> 00:01:33.388
+Run the next variant and
+
+00:01:33.388 --> 00:01:34.936
+compare the final numbers.
+
+00:01:35.096 --> 00:01:36.987
+Find the component responsible
+
+00:01:36.987 --> 00:01:38.185
+in the design lab.
+
+00:01:38.345 --> 00:01:40.951
+In the interview, explain what you measured,
+
+00:01:40.951 --> 00:01:43.023
+what you changed and what it cost.

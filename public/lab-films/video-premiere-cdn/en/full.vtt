@@ -1,0 +1,145 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.533
+A premiere starts.
+
+00:00:01.693 --> 00:00:04.015
+Sixty viewers press play together.
+
+00:00:04.175 --> 00:00:05.730
+Why are they watching a spinner
+
+00:00:05.730 --> 00:00:07.135
+instead of the first frame?
+
+00:00:07.295 --> 00:00:09.466
+Video is split into segments.
+
+00:00:09.626 --> 00:00:12.145
+The nearby edge has no copy yet.
+
+00:00:12.305 --> 00:00:14.790
+Each viewer can trigger a separate fetch
+
+00:00:14.790 --> 00:00:17.089
+of the same segment from the origin.
+
+00:00:17.529 --> 00:00:19.328
+Trace the path on the diagram.
+
+00:00:19.488 --> 00:00:22.089
+Where can a delay or repeated work appear?
+
+00:00:22.249 --> 00:00:24.065
+A different edge may fetch the
+
+00:00:24.065 --> 00:00:25.941
+same segment at the same time.
+
+00:00:26.101 --> 00:00:27.924
+Combining requests works within
+
+00:00:27.924 --> 00:00:29.746
+one edge for a single segment.
+
+00:00:29.906 --> 00:00:32.368
+Before the first run, make a prediction.
+
+00:00:32.528 --> 00:00:34.583
+Which measurement would reveal the problem?
+
+00:00:35.023 --> 00:00:36.554
+Watch time to first frame
+
+00:00:36.554 --> 00:00:38.146
+and time spent buffering.
+
+00:00:38.306 --> 00:00:40.694
+Viewers ask for the same segments at
+
+00:00:40.694 --> 00:00:43.214
+once, and empty edge caches send many
+
+00:00:43.214 --> 00:00:45.469
+identical requests to the origin.
+
+00:00:45.629 --> 00:00:47.487
+Follow the measurements in this run.
+
+00:00:47.647 --> 00:00:49.528
+What might change if you repeated it?
+
+00:00:49.968 --> 00:00:52.226
+Requests for the same missing segment
+
+00:00:52.226 --> 00:00:54.728
+wait behind a single fetch at each edge.
+
+00:00:54.888 --> 00:00:57.151
+Compare origin requests, time to first
+
+00:00:57.151 --> 00:00:59.474
+frame and buffering with the cold run.
+
+00:00:59.634 --> 00:01:01.328
+Different edges can still ask
+
+00:01:01.328 --> 00:01:03.256
+the origin for the same segment.
+
+00:01:03.416 --> 00:01:05.424
+Compare this with the previous run.
+
+00:01:05.584 --> 00:01:07.094
+Which conditions changed?
+
+00:01:07.534 --> 00:01:09.391
+Combine the waiting requests.
+
+00:01:09.551 --> 00:01:11.725
+The first request fetches the segment and
+
+00:01:11.725 --> 00:01:13.952
+others on the same edge share the result.
+
+00:01:14.112 --> 00:01:16.136
+The peak origin queue fell from
+
+00:01:16.136 --> 00:01:18.291
+forty to zero in this recording.
+
+00:01:18.451 --> 00:01:21.145
+Three hundred and five errors became zero.
+
+00:01:21.585 --> 00:01:23.972
+Measure time to the first frame separately
+
+00:01:23.972 --> 00:01:25.962
+from stalls after playback begins.
+
+00:01:26.122 --> 00:01:28.304
+What should be preloaded before the premiere?
+
+00:01:28.744 --> 00:01:30.857
+Choose the first experiment below.
+
+00:01:31.017 --> 00:01:33.188
+Pause before the readings change.
+
+00:01:33.348 --> 00:01:34.709
+Run the next variant and
+
+00:01:34.709 --> 00:01:36.239
+compare the final numbers.
+
+00:01:36.399 --> 00:01:38.276
+Find the component responsible
+
+00:01:38.276 --> 00:01:39.464
+in the design lab.
+
+00:01:39.624 --> 00:01:42.185
+In the interview, explain what you measured,
+
+00:01:42.185 --> 00:01:44.222
+what you changed and what it cost.

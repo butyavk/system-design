@@ -1,4 +1,5 @@
 ---
+import related from '../data/lab-links.json';
 // Study plan: choose a timeline, tick off steps (saved per timeline in
 // localStorage), see progress. Server-renders the medium plan so it works
 // without JavaScript.
@@ -122,7 +123,10 @@ const clientData = { t: { of: T.of, steps: T.steps, stepsOne: T.stepsOne, confir
           {phase.steps.map((step) => (
             <li class="sp-step" data-step={step.id} data-key={keyOf.get(step.id)} data-tl={step.timelines.join(' ')} hidden={!step.timelines.includes(initial)}>
               <input type="checkbox" id={`${uid}-${step.id}`} aria-labelledby={`${uid}-${step.id}-l`} />
-              <a id={`${uid}-${step.id}-l`} href={href(step.path)}>{step.task[locale]}</a>
+              <div><a id={`${uid}-${step.id}-l`} href={href(step.path)}>{step.task[locale]}</a>
+                {Object.entries(related).filter(([,lab])=>lab.step===step.id).map(([slug,lab])=>
+                  <div><a href={href('labs/'+slug+'/#quick')}>{locale==='ru'?'Лаба':'Lab'} · {lab[locale]}</a></div>)}
+              </div>
             </li>
           ))}
         </ul>
@@ -361,6 +365,11 @@ const clientData = { t: { of: T.of, steps: T.steps, stepsOne: T.stepsOne, confir
         else delete bucket[id];
       });
 
+    const requested = new URLSearchParams(location.search).get('step');
+    const target = steps.find(item => item.dataset.step === requested);
+    const choices = target?.dataset.tl?.split(' ');
+    if (choices && !choices.includes(tl)) tl = choices[0];
+    if (target) requestAnimationFrame(() => target.scrollIntoView({block:'center'}));
     function render() {
       root.dataset.timeline = tl;
       for (const r of radios) r.checked = r.value === tl;

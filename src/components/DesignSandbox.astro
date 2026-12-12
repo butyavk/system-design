@@ -1,4 +1,5 @@
 ---
+import related from '../data/lab-links.json';
 // Design sandbox (/practice/sandbox/): pick a design, build it from blocks, break it with
 // failures, say the key decisions out loud and check yourself point by point. Results and
 // weak spots are kept in this browser only (localStorage, every access guarded).
@@ -149,7 +150,11 @@ for (const d of designs) {
     ))}
   </div>
 
-  <ol class="sbx-steps" data-steps>
+  {designs.map((d,i)=><div data-related={d.id} hidden={i!==0}>
+    {Object.entries(related).filter(([,lab])=>lab.design===d.id).map(([slug,lab])=>
+      <div><a href={href('labs/'+slug+'/#quick')}>{locale==='ru'?'Лаба':'Lab'} · {lab[locale]}</a></div>)}
+  </div>)}
+  <ol class="sbx-steps"  data-steps>
     {T.steps.map((s, i) => <li data-step={i}>{s}</li>)}
   </ol>
 
@@ -238,6 +243,7 @@ for (const d of designs) {
 
     function startRound(id: string) {
       d = data.designs.find((x) => x.id === id) ?? data.designs[0];
+      for (const links of root.querySelectorAll<HTMLElement>('[data-related]')) links.hidden = links.dataset.related !== d.id;
       step = 0; filled = {}; missed = new Set(); selSlot = null; selBlock = null; feedback = '';
       tray = shuffle([...new Set([...allSlots().map((s) => s.answer), ...d.distractors])]);
       fi = 0; fPicked = null; fMissed = new Set(); guards = {};
@@ -502,7 +508,7 @@ for (const d of designs) {
       if (tk) { const [i, j] = tk.split(':').map(Number); ticks[i][j] = el.checked; }
     });
 
-    startRound(data.designs[0].id);
+    startRound(new URLSearchParams(location.search).get('design') ?? data.designs[0].id);
   }
 </script>
 

@@ -1,0 +1,64 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.052
+After an upload viewers see
+
+00:00:02.052 --> 00:00:04.180
+a blank cover for too long.
+
+00:00:04.340 --> 00:00:06.081
+Thumbnail jobs arrive faster
+
+00:00:06.081 --> 00:00:08.008
+than workers can process them.
+
+00:00:08.168 --> 00:00:09.782
+Accepting everything hides
+
+00:00:09.782 --> 00:00:11.210
+overload in the queue.
+
+00:00:11.370 --> 00:00:13.607
+New jobs wait behind old ones even
+
+00:00:13.607 --> 00:00:15.910
+when a result is no longer useful.
+
+00:00:16.350 --> 00:00:18.161
+Bound the work we accept.
+
+00:00:18.321 --> 00:00:21.460
+When capacity runs out, the producer immediately
+
+00:00:21.460 --> 00:00:24.207
+learns that the new job was not admitted.
+
+00:00:24.367 --> 00:00:26.104
+Peak waiting jobs fell from
+
+00:00:26.104 --> 00:00:27.583
+eighty seven to seven.
+
+00:00:27.743 --> 00:00:29.415
+But only a hundred and twenty
+
+00:00:29.415 --> 00:00:31.318
+four of two hundred and ten jobs
+
+00:00:31.318 --> 00:00:32.991
+were accepted and completed.
+
+00:00:33.431 --> 00:00:34.653
+Latency counts only
+
+00:00:34.653 --> 00:00:36.519
+successful acknowledgements.
+
+00:00:36.679 --> 00:00:38.188
+Rejections and unfinished
+
+00:00:38.188 --> 00:00:39.999
+work are outside that number.
+
+00:00:40.439 --> 00:00:42.274
+Compare the experiments below.

@@ -28,8 +28,12 @@ class Collector(HTMLParser):
             self.links.append(a["href"])  # type: ignore[arg-type]
         elif tag == "link" and a.get("href") and a.get("rel") not in ("canonical", "alternate", "sitemap"):
             self.assets.append(a["href"])  # type: ignore[arg-type]
-        elif tag in ("script", "img", "source") and a.get("src"):
+        elif tag in ("script", "img", "source", "track", "video") and a.get("src"):
             self.assets.append(a["src"])  # type: ignore[arg-type]
+        if tag == "video":
+            for key in ("poster", "data-phone"):
+                if value := a.get(key):
+                    self.assets.append(value)
 
 
 def parse(path: Path) -> Collector:
@@ -54,12 +58,18 @@ def main() -> int:
         base = sys.argv[sys.argv.index("--base") + 1]
     pages = sorted(dist.rglob("*.html"))
     cache: dict[Path, Collector] = {}
+
+    def parsed(path: Path) -> Collector:
+        if path not in cache:
+            cache[path] = parse(path)
+        return cache[path]
+
     problems: list[str] = []
     checked = 0
     for page in pages:
         if page.name == "404.html":
             continue
-        col = cache.setdefault(page, parse(page))
+        col = parsed(page)
         for href in col.links:
             parts = urlsplit(href)
             if parts.scheme or parts.netloc:
@@ -79,7 +89,7 @@ def main() -> int:
                 continue  # relative links are rare here; skip
             checked += 1
             if frag and target.suffix == ".html":
-                tcol = cache.setdefault(target, parse(target))
+                tcol = parsed(target)
                 if frag not in tcol.ids and frag != "_top":
                     problems.append(f"{page.relative_to(dist)}: missing anchor -> {href}")
         for src in col.assets:

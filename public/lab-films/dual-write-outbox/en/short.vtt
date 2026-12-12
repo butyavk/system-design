@@ -1,0 +1,67 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.846
+A customer pays for an order.
+
+00:00:02.006 --> 00:00:03.479
+The database has it but the
+
+00:00:03.479 --> 00:00:05.280
+warehouse has never heard of it.
+
+00:00:05.440 --> 00:00:06.891
+Where did the chain break?
+
+00:00:07.051 --> 00:00:09.032
+The service committed the order and
+
+00:00:09.032 --> 00:00:11.126
+stopped before publishing the event.
+
+00:00:11.286 --> 00:00:13.736
+On restart it has no record of what to send.
+
+00:00:14.176 --> 00:00:15.961
+Save an outgoing event in the
+
+00:00:15.961 --> 00:00:17.868
+same transaction as the order.
+
+00:00:18.028 --> 00:00:19.932
+A separate process publishes it.
+
+00:00:20.092 --> 00:00:21.786
+The warehouse records the event
+
+00:00:21.786 --> 00:00:23.807
+identifier together with its effect.
+
+00:00:23.967 --> 00:00:25.318
+Seven orders went missing
+
+00:00:25.318 --> 00:00:26.614
+in the first recording.
+
+00:00:26.774 --> 00:00:28.121
+Now none are missing.
+
+00:00:28.281 --> 00:00:29.936
+Even thirteen redeliveries
+
+00:00:29.936 --> 00:00:31.590
+caused no extra shipment.
+
+00:00:32.030 --> 00:00:34.004
+What if the publisher crashes after
+
+00:00:34.004 --> 00:00:36.430
+sending but before marking the event sent?
+
+00:00:36.590 --> 00:00:37.925
+It will deliver again.
+
+00:00:38.085 --> 00:00:41.092
+The outgoing table alone cannot fix this.
+
+00:00:41.532 --> 00:00:43.436
+Compare the experiments below.

@@ -1,0 +1,202 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.032
+Our link shortener has grown.
+
+00:00:02.192 --> 00:00:04.107
+We add a fifth cache server.
+
+00:00:04.267 --> 00:00:05.561
+Why does the database
+
+00:00:05.561 --> 00:00:07.286
+suddenly get more requests?
+
+00:00:07.446 --> 00:00:09.025
+We used the remainder after
+
+00:00:09.025 --> 00:00:10.662
+dividing by the node count.
+
+00:00:10.822 --> 00:00:12.285
+The divisor changed.
+
+00:00:12.445 --> 00:00:14.695
+Even existing links now often reach
+
+00:00:14.695 --> 00:00:16.624
+a server with no cached copy.
+
+00:00:17.064 --> 00:00:18.899
+Trace the path on the diagram.
+
+00:00:19.059 --> 00:00:21.671
+Where can a delay or repeated work appear?
+
+00:00:21.831 --> 00:00:24.768
+A single marker moved even fewer keys.
+
+00:00:24.928 --> 00:00:27.831
+But one server owned more than half the keys.
+
+00:00:27.991 --> 00:00:29.814
+Measure its traffic share too.
+
+00:00:29.974 --> 00:00:32.435
+Before the first run, make a prediction.
+
+00:00:32.595 --> 00:00:34.569
+Which measurement would reveal the problem?
+
+00:00:35.009 --> 00:00:36.855
+Four nodes become five.
+
+00:00:37.015 --> 00:00:39.195
+The remainder of the same hash can
+
+00:00:39.195 --> 00:00:41.312
+change when the divisor changes,
+
+00:00:41.312 --> 00:00:43.493
+so keys move among old nodes too.
+
+00:00:43.653 --> 00:00:45.161
+Look at the percentage of
+
+00:00:45.161 --> 00:00:46.730
+keys that changed owners.
+
+00:00:46.890 --> 00:00:48.747
+Follow the measurements in this run.
+
+00:00:48.907 --> 00:00:50.893
+What might change if you repeated it?
+
+00:00:51.333 --> 00:00:53.663
+Each node has one point on the ring
+
+00:00:53.663 --> 00:00:55.860
+and owns the interval before it.
+
+00:00:56.020 --> 00:00:58.003
+A new node takes keys only from
+
+00:00:58.003 --> 00:01:00.049
+that interval’s previous owner.
+
+00:01:00.209 --> 00:01:02.220
+Compare the movement and the share
+
+00:01:02.220 --> 00:01:03.994
+of keys on the largest shard.
+
+00:01:04.154 --> 00:01:06.093
+Compare this with the previous run.
+
+00:01:06.253 --> 00:01:07.774
+Which conditions changed?
+
+00:01:08.214 --> 00:01:11.499
+Give each node 128 points instead of one.
+
+00:01:11.659 --> 00:01:13.171
+Each physical node now
+
+00:01:13.171 --> 00:01:15.026
+owns many small intervals.
+
+00:01:15.186 --> 00:01:17.190
+Compare the key distribution
+
+00:01:17.190 --> 00:01:19.622
+across nodes, using the same keys
+
+00:01:19.622 --> 00:01:21.769
+and the same topology change.
+
+00:01:21.929 --> 00:01:23.868
+Compare this with the previous run.
+
+00:01:24.028 --> 00:01:25.549
+Which conditions changed?
+
+00:01:25.989 --> 00:01:28.402
+Send forty percent of traffic to one
+
+00:01:28.402 --> 00:01:30.749
+key on top of the even background.
+
+00:01:30.909 --> 00:01:33.231
+Its requests still go to one owner.
+
+00:01:33.391 --> 00:01:35.278
+Compare the share of keys on that
+
+00:01:35.278 --> 00:01:37.164
+owner with its share of traffic.
+
+00:01:37.324 --> 00:01:39.263
+Compare this with the previous run.
+
+00:01:39.423 --> 00:01:40.944
+Which conditions changed?
+
+00:01:41.384 --> 00:01:42.963
+Place the nodes on a ring.
+
+00:01:43.123 --> 00:01:44.963
+For each key, move clockwise
+
+00:01:44.963 --> 00:01:47.001
+until the first server marker.
+
+00:01:47.161 --> 00:01:49.169
+Give each server many markers.
+
+00:01:49.329 --> 00:01:51.231
+Nearly eight thousand out of
+
+00:01:51.231 --> 00:01:53.404
+ten thousand keys moved before.
+
+00:01:53.564 --> 00:01:56.006
+With a hundred and twenty eight markers
+
+00:01:56.006 --> 00:01:58.510
+per node, fewer than two thousand move.
+
+00:01:58.950 --> 00:02:01.048
+Even equal shares of keys cannot
+
+00:02:01.048 --> 00:02:03.606
+protect against a single popular link.
+
+00:02:03.766 --> 00:02:05.484
+How would you distribute reads
+
+00:02:05.484 --> 00:02:07.260
+and still serve fresh results?
+
+00:02:07.700 --> 00:02:09.767
+Choose the first experiment below.
+
+00:02:09.927 --> 00:02:12.086
+Pause before the readings change.
+
+00:02:12.246 --> 00:02:13.601
+Run the next variant and
+
+00:02:13.601 --> 00:02:15.126
+compare the final numbers.
+
+00:02:15.286 --> 00:02:17.198
+Find the component responsible
+
+00:02:17.198 --> 00:02:18.409
+in the design lab.
+
+00:02:18.569 --> 00:02:21.349
+In the interview, explain what you measured,
+
+00:02:21.349 --> 00:02:23.561
+what you changed and what it cost.

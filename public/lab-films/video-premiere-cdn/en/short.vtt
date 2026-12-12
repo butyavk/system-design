@@ -1,0 +1,58 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.533
+A premiere starts.
+
+00:00:01.693 --> 00:00:04.015
+Sixty viewers press play together.
+
+00:00:04.175 --> 00:00:05.730
+Why are they watching a spinner
+
+00:00:05.730 --> 00:00:07.135
+instead of the first frame?
+
+00:00:07.295 --> 00:00:09.466
+Video is split into segments.
+
+00:00:09.626 --> 00:00:12.145
+The nearby edge has no copy yet.
+
+00:00:12.305 --> 00:00:14.790
+Each viewer can trigger a separate fetch
+
+00:00:14.790 --> 00:00:17.089
+of the same segment from the origin.
+
+00:00:17.529 --> 00:00:19.386
+Combine the waiting requests.
+
+00:00:19.546 --> 00:00:21.720
+The first request fetches the segment and
+
+00:00:21.720 --> 00:00:23.947
+others on the same edge share the result.
+
+00:00:24.107 --> 00:00:26.131
+The peak origin queue fell from
+
+00:00:26.131 --> 00:00:28.286
+forty to zero in this recording.
+
+00:00:28.446 --> 00:00:31.140
+Three hundred and five errors became zero.
+
+00:00:31.580 --> 00:00:33.395
+A different edge may fetch the
+
+00:00:33.395 --> 00:00:35.272
+same segment at the same time.
+
+00:00:35.432 --> 00:00:37.254
+Combining requests works within
+
+00:00:37.254 --> 00:00:39.077
+one edge for a single segment.
+
+00:00:39.517 --> 00:00:41.352
+Compare the experiments below.

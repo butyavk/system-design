@@ -7,11 +7,11 @@
       "run": "[data-name=\"naive\"] button",
       "en": {
         "title": "A hot key expires",
-        "text": "Watch the database when the hot key expires. Several requests miss the cache before any response can refill it, so each starts the same database query. Compare database concurrency and the slowest responses."
+        "text": "The cached copy expires. Before the first database read finishes, other app instances start the same work. Compare load attempts, queue length and errors on other items."
       },
       "ru": {
         "title": "Истекает горячий ключ",
-        "text": "Следите за базой, когда истечёт горячий ключ. Несколько запросов не найдут его в кэше до того, как первый успеет его заполнить. Каждый запустит один и тот же запрос к базе. Сравните число одновременных запросов к базе и задержку самых медленных ответов."
+        "text": "Копия устарела. Пока первое приложение получает ответ из базы, другие начинают такую же загрузку. Сравните число попыток, длину очереди и ошибки по другим товарам."
       }
     },
     {
@@ -20,11 +20,11 @@
       "run": "[data-name=\"lease\"] button",
       "en": {
         "title": "One loader per key",
-        "text": "A shared lease gives one worker the right to refill the key. Watch the database do less duplicate work. Requests can still wait for the refill, so compare latency as well as concurrency."
+        "text": "A lease gives one application instance temporary permission to refill the cache. Others wait. Compare attempts, queue length and errors. Why did peak database concurrency stay the same?"
       },
       "ru": {
         "title": "Один загрузчик на ключ",
-        "text": "Общая аренда даёт одному воркеру право заполнить кэш. Посмотрите, как уменьшается число повторных запросов к базе. Клиенты всё ещё могут ждать заполнения, поэтому сравните и задержку."
+        "text": "Аренда — это временное право заполнить кэш. Его получает один экземпляр приложения. Остальные ждут. Сравните попытки, очередь и ошибки. Почему пик одновременных запросов остался прежним?"
       }
     }
   ]

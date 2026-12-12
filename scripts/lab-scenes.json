@@ -1,8 +1,8 @@
 {
   "cache-stampede": {
-    "nodes": ["Requests|Запросы", "Cache|Кэш", "Database|База"],
-    "expiry": ["burst", 0, "The hot key expires|Запись устаревает", "Each miss starts a query|Каждый промах запускает запрос", "DB attempts|Запросы к БД по ключу"],
-    "lease": ["merge", 0, "Multiple callers miss|Записи нет в кэше", "One worker gets the lease|Один воркер получает аренду", "DB attempts|Запросы к БД по ключу"]
+    "nodes": ["Cache|Кэш", "Apps|Приложения", "Database|База"],
+    "expiry": ["burst", 0, "The hot key expires|Запись устаревает", "Each miss starts a query|Каждый промах запускает запрос", "DB attempts|Попытки загрузки"],
+    "lease": ["merge", 0, "Multiple callers miss|Записи нет в кэше", "One app gets the lease|Аренду получает одно приложение", "DB attempts|Попытки загрузки"]
   },
   "chat-delivery": {
     "nodes": ["Sender|Автор", "Log|Журнал", "Recipient|Получатель"],

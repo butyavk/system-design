@@ -1,0 +1,178 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.846
+A customer pays for an order.
+
+00:00:02.006 --> 00:00:03.479
+The database has it but the
+
+00:00:03.479 --> 00:00:05.280
+warehouse has never heard of it.
+
+00:00:05.440 --> 00:00:06.891
+Where did the chain break?
+
+00:00:07.051 --> 00:00:09.032
+The service committed the order and
+
+00:00:09.032 --> 00:00:11.126
+stopped before publishing the event.
+
+00:00:11.286 --> 00:00:13.736
+On restart it has no record of what to send.
+
+00:00:14.176 --> 00:00:15.952
+Trace the path on the diagram.
+
+00:00:16.112 --> 00:00:18.690
+Where can a delay or repeated work appear?
+
+00:00:18.850 --> 00:00:20.824
+What if the publisher crashes after
+
+00:00:20.824 --> 00:00:23.250
+sending but before marking the event sent?
+
+00:00:23.410 --> 00:00:24.745
+It will deliver again.
+
+00:00:24.905 --> 00:00:27.912
+The outgoing table alone cannot fix this.
+
+00:00:28.072 --> 00:00:30.464
+Before the first run, make a prediction.
+
+00:00:30.624 --> 00:00:32.725
+Which measurement would reveal the problem?
+
+00:00:33.165 --> 00:00:35.824
+Watch committed orders and published events.
+
+00:00:35.984 --> 00:00:38.042
+A crash after the database commit
+
+00:00:38.042 --> 00:00:40.163
+can leave an order with no event.
+
+00:00:40.323 --> 00:00:42.075
+The broker has no record of what
+
+00:00:42.075 --> 00:00:43.772
+the application still owed it.
+
+00:00:43.932 --> 00:00:45.720
+Follow the measurements in this run.
+
+00:00:45.880 --> 00:00:47.749
+What might change if you repeated it?
+
+00:00:48.189 --> 00:00:51.138
+The order and its outbox row commit together.
+
+00:00:51.298 --> 00:00:53.266
+The relay can retry the row after
+
+00:00:53.266 --> 00:00:55.355
+a crash, but the first publish may
+
+00:00:55.355 --> 00:00:57.323
+already have reached the broker.
+
+00:00:57.483 --> 00:00:59.968
+Look at duplicate deliveries and effects.
+
+00:01:00.128 --> 00:01:02.136
+Compare this with the previous run.
+
+00:01:02.296 --> 00:01:03.887
+Which conditions changed?
+
+00:01:04.327 --> 00:01:05.891
+Run the same failure with
+
+00:01:05.891 --> 00:01:07.392
+consumer deduplication.
+
+00:01:07.552 --> 00:01:09.827
+Repeated deliveries may still appear.
+
+00:01:09.987 --> 00:01:12.141
+Compare them with duplicate effects:
+
+00:01:12.141 --> 00:01:13.996
+the consumer records the event
+
+00:01:13.996 --> 00:01:15.851
+ID when it commits the effect.
+
+00:01:16.011 --> 00:01:18.019
+Compare this with the previous run.
+
+00:01:18.179 --> 00:01:19.770
+Which conditions changed?
+
+00:01:20.210 --> 00:01:21.994
+Save an outgoing event in the
+
+00:01:21.994 --> 00:01:23.902
+same transaction as the order.
+
+00:01:24.062 --> 00:01:25.966
+A separate process publishes it.
+
+00:01:26.126 --> 00:01:27.819
+The warehouse records the event
+
+00:01:27.819 --> 00:01:29.841
+identifier together with its effect.
+
+00:01:30.001 --> 00:01:31.351
+Seven orders went missing
+
+00:01:31.351 --> 00:01:32.648
+in the first recording.
+
+00:01:32.808 --> 00:01:34.155
+Now none are missing.
+
+00:01:34.315 --> 00:01:35.969
+Even thirteen redeliveries
+
+00:01:35.969 --> 00:01:37.623
+caused no extra shipment.
+
+00:01:38.063 --> 00:01:40.508
+A local transaction cannot cover
+
+00:01:40.508 --> 00:01:42.800
+an external shipping service.
+
+00:01:42.960 --> 00:01:45.108
+How could you pass the same operation
+
+00:01:45.108 --> 00:01:47.082
+identifier and verify the result?
+
+00:01:47.522 --> 00:01:49.705
+Choose the first experiment below.
+
+00:01:49.865 --> 00:01:51.989
+Pause before the readings change.
+
+00:01:52.149 --> 00:01:53.526
+Run the next variant and
+
+00:01:53.526 --> 00:01:55.075
+compare the final numbers.
+
+00:01:55.235 --> 00:01:57.111
+Find the component responsible
+
+00:01:57.111 --> 00:01:58.300
+in the design lab.
+
+00:01:58.460 --> 00:02:01.079
+In the interview, explain what you measured,
+
+00:02:01.079 --> 00:02:03.162
+what you changed and what it cost.

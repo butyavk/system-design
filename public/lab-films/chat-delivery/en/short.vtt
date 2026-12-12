@@ -1,0 +1,61 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.730
+You send a friend an address.
+
+00:00:01.890 --> 00:00:03.799
+The phone loses its connection
+
+00:00:03.799 --> 00:00:05.071
+and sends it again.
+
+00:00:05.231 --> 00:00:07.716
+Your friend sees two identical messages.
+
+00:00:07.876 --> 00:00:09.333
+The server already saved
+
+00:00:09.333 --> 00:00:10.790
+the message in its log.
+
+00:00:10.950 --> 00:00:12.287
+Only the acknowledgement
+
+00:00:12.287 --> 00:00:13.736
+was lost on the way back.
+
+00:00:13.896 --> 00:00:15.858
+The sender cannot tell what happened.
+
+00:00:16.298 --> 00:00:18.045
+Store the message identifier
+
+00:00:18.045 --> 00:00:19.979
+as a unique key on the server.
+
+00:00:20.139 --> 00:00:22.108
+On a retry, the server returns
+
+00:00:22.108 --> 00:00:24.144
+the result of the first write.
+
+00:00:24.304 --> 00:00:26.208
+Both runs have two attempts.
+
+00:00:26.368 --> 00:00:29.201
+The log now contains one row instead of two.
+
+00:00:29.361 --> 00:00:31.300
+Your friend sees no duplicate.
+
+00:00:31.740 --> 00:00:34.201
+What about messages missed while offline?
+
+00:00:34.361 --> 00:00:36.820
+On reconnect, read the log after the
+
+00:00:36.820 --> 00:00:39.075
+last contiguous sequence number.
+
+00:00:39.515 --> 00:00:41.361
+Compare the experiments below.

@@ -1,0 +1,148 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.798
+You change your name and refresh the page.
+
+00:00:02.958 --> 00:00:04.572
+The old name is back.
+
+00:00:04.732 --> 00:00:06.659
+Did the system lose the update?
+
+00:00:06.819 --> 00:00:08.874
+The primary acknowledged the write.
+
+00:00:09.034 --> 00:00:10.708
+The replica serving the profile
+
+00:00:10.708 --> 00:00:12.436
+has not applied the change yet.
+
+00:00:12.876 --> 00:00:14.675
+Trace the path on the diagram.
+
+00:00:14.835 --> 00:00:17.540
+Where can a delay or repeated work appear?
+
+00:00:17.700 --> 00:00:19.302
+In this lab we wait up to
+
+00:00:19.302 --> 00:00:21.032
+four hundred milliseconds.
+
+00:00:21.192 --> 00:00:22.978
+Under severe lag the primary
+
+00:00:22.978 --> 00:00:24.826
+receives additional traffic.
+
+00:00:24.986 --> 00:00:27.413
+Before the first run, make a prediction.
+
+00:00:27.573 --> 00:00:29.651
+Which measurement would reveal the problem?
+
+00:00:30.091 --> 00:00:31.648
+Watch stale reads after the
+
+00:00:31.648 --> 00:00:33.493
+write and during the lag spike.
+
+00:00:33.653 --> 00:00:35.846
+The primary acknowledged the update,
+
+00:00:35.846 --> 00:00:38.161
+but an arbitrary replica can still be
+
+00:00:38.161 --> 00:00:40.538
+behind the log position of that write.
+
+00:00:40.698 --> 00:00:42.567
+Follow the measurements in this run.
+
+00:00:42.727 --> 00:00:44.642
+What might change if you repeated it?
+
+00:00:45.082 --> 00:00:46.709
+The client carries the log
+
+00:00:46.709 --> 00:00:48.147
+position of its write.
+
+00:00:48.307 --> 00:00:50.294
+A replica behind that position
+
+00:00:50.294 --> 00:00:52.280
+cannot serve the read, so the
+
+00:00:52.280 --> 00:00:54.333
+request can go to the primary.
+
+00:00:54.493 --> 00:00:56.850
+Compare stale reads and read routing.
+
+00:00:57.010 --> 00:00:58.949
+Compare this with the previous run.
+
+00:00:59.109 --> 00:01:00.595
+Which conditions changed?
+
+00:01:01.035 --> 00:01:02.283
+Remember the position of
+
+00:01:02.283 --> 00:01:03.426
+the write in the log.
+
+00:01:03.586 --> 00:01:04.941
+Read from a replica once
+
+00:01:04.941 --> 00:01:06.408
+it reaches that position.
+
+00:01:06.568 --> 00:01:09.006
+Fall back to the primary if necessary.
+
+00:01:09.166 --> 00:01:11.024
+Missed reads of our own write fell
+
+00:01:11.024 --> 00:01:13.101
+from a hundred and fifty six to zero.
+
+00:01:13.261 --> 00:01:15.909
+That cost eighty four reads from the primary.
+
+00:01:16.349 --> 00:01:18.411
+Reading your own write does not
+
+00:01:18.411 --> 00:01:20.807
+guarantee durability after a crash.
+
+00:01:20.967 --> 00:01:23.038
+What position should you carry to keep
+
+00:01:23.038 --> 00:01:24.891
+seeing another user's update too?
+
+00:01:25.331 --> 00:01:27.537
+Choose the first experiment below.
+
+00:01:27.697 --> 00:01:29.891
+Pause before the readings change.
+
+00:01:30.051 --> 00:01:31.444
+Run the next variant and
+
+00:01:31.444 --> 00:01:33.012
+compare the final numbers.
+
+00:01:33.172 --> 00:01:35.098
+Find the component responsible
+
+00:01:35.098 --> 00:01:36.318
+in the design lab.
+
+00:01:36.478 --> 00:01:39.213
+In the interview, explain what you measured,
+
+00:01:39.213 --> 00:01:41.389
+what you changed and what it cost.

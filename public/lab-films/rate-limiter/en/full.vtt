@@ -1,0 +1,136 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.763
+A client may make twelve requests per second.
+
+00:00:02.923 --> 00:00:05.512
+Why does the server see twice that many?
+
+00:00:05.672 --> 00:00:08.348
+A bot sends twelve requests just before the
+
+00:00:08.348 --> 00:00:11.024
+second changes and twelve more just after.
+
+00:00:11.184 --> 00:00:13.739
+Each individual counter respects its quota.
+
+00:00:14.179 --> 00:00:16.048
+Trace the path on the diagram.
+
+00:00:16.208 --> 00:00:18.890
+Where can a delay or repeated work appear?
+
+00:00:19.050 --> 00:00:20.518
+An exact sliding window
+
+00:00:20.518 --> 00:00:22.242
+retains recent timestamps.
+
+00:00:22.402 --> 00:00:23.716
+Account for this memory
+
+00:00:23.716 --> 00:00:25.259
+when serving many clients.
+
+00:00:25.419 --> 00:00:27.949
+Before the first run, make a prediction.
+
+00:00:28.109 --> 00:00:30.234
+Which measurement would reveal the problem?
+
+00:00:30.674 --> 00:00:32.697
+Watch how many bot requests
+
+00:00:32.697 --> 00:00:34.645
+pass in a rolling second.
+
+00:00:34.805 --> 00:00:37.162
+The fixed counter resets at the boundary.
+
+00:00:37.322 --> 00:00:39.366
+Requests immediately before and
+
+00:00:39.366 --> 00:00:41.477
+after it can spend two separate
+
+00:00:41.477 --> 00:00:43.324
+quotas almost back to back.
+
+00:00:43.484 --> 00:00:45.353
+Follow the measurements in this run.
+
+00:00:45.513 --> 00:00:47.498
+What might change if you repeated it?
+
+00:00:47.938 --> 00:00:50.388
+Compare the same burst with a sliding window.
+
+00:00:50.548 --> 00:00:52.773
+Requests from just before the boundary
+
+00:00:52.773 --> 00:00:54.646
+still count until they age out.
+
+00:00:54.806 --> 00:00:56.473
+Watch the admitted peak and the
+
+00:00:56.473 --> 00:00:58.301
+requests rejected by the limiter.
+
+00:00:58.461 --> 00:01:00.458
+Compare this with the previous run.
+
+00:01:00.618 --> 00:01:02.150
+Which conditions changed?
+
+00:01:02.590 --> 00:01:04.409
+For each arrival look back one
+
+00:01:04.409 --> 00:01:06.410
+second from the current instant.
+
+00:01:06.570 --> 00:01:08.718
+The previous batch still counts.
+
+00:01:08.878 --> 00:01:10.898
+Any such second now admits twelve
+
+00:01:10.898 --> 00:01:12.918
+requests instead of twenty four.
+
+00:01:13.078 --> 00:01:15.679
+The peak queue shrank from twenty to eight.
+
+00:01:16.119 --> 00:01:18.621
+If requests from one client reach different
+
+00:01:18.621 --> 00:01:21.355
+servers, where will you keep the shared count?
+
+00:01:21.515 --> 00:01:24.452
+Choose between accuracy and availability.
+
+00:01:24.892 --> 00:01:26.936
+Choose the first experiment below.
+
+00:01:27.096 --> 00:01:29.209
+Pause before the readings change.
+
+00:01:29.369 --> 00:01:30.740
+Run the next variant and
+
+00:01:30.740 --> 00:01:32.283
+compare the final numbers.
+
+00:01:32.443 --> 00:01:34.341
+Find the component responsible
+
+00:01:34.341 --> 00:01:35.543
+in the design lab.
+
+00:01:35.703 --> 00:01:38.444
+In the interview, explain what you measured,
+
+00:01:38.444 --> 00:01:40.625
+what you changed and what it cost.

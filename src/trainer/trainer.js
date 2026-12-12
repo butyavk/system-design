@@ -1,4 +1,4 @@
-const { site, timelines, phases, blocks, designs, cards, sections } = JSON.parse(document.querySelector('#trainer-data').textContent);
+const { site, labLinks, timelines, phases, blocks, designs, cards, sections } = JSON.parse(document.querySelector('#trainer-data').textContent);
 const navigation = document.querySelector('#navigation');
 const view = document.querySelector('#view');
 const storageKey = 'system-design-map-trainer-v1';
@@ -137,7 +137,7 @@ const routes = {
   cards: ['Карточки', 'Flashcards'], interview: ['Интервью', 'Interview'], progress: ['Прогресс', 'Progress'],
 };
 let tab = 'today';
-let design = designs[0];
+let design = suggestedDesign();
 let run;
 let category = 'all';
 let queue;
@@ -157,7 +157,9 @@ const meter = (value, max, label) => `<progress class="progress" value="${value}
 const inline = value => esc(value).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\*([^*]+)\*/g, '<em>$1</em>');
 
 function planSteps() {
-  return phases.flatMap(phase => phase.steps.filter(step => step.timelines.includes(progress.timeline)));
+  const {steps} = preferences();
+  return phases.flatMap(phase => phase.steps.filter(step => step.timelines.includes(progress.timeline)))
+    .sort((a,b) => Number(steps.has(b.id)) - Number(steps.has(a.id)));
 }
 
 function daysUntil() {
@@ -184,6 +186,7 @@ function today() {
     <p class="dim">${t('Пройди план, собери архитектуру и проверь, что можешь объяснить решение.', 'Follow the plan, build an architecture and check that you can explain your decisions.')}</p>
     <div class="row">${button('nav', t('Открыть конструктор', 'Open design lab'), 'primary', 'drill')}${button('nav', t('Пробное интервью', 'Mock interview'), '', 'interview')}</div>
   </section>
+  ${profileForm()}
   <div class="tiles">
     <section class="card"><h2>${t('Следующий шаг', 'Next step')}</h2><p>${next ? anchor(next.path, local(next.task)) : t('План пройден', 'Plan complete')}</p>${meter(completed, steps.length, t('Готовность по плану', 'Plan completion'))}<p class="dim">${t(`${completed} из ${steps.length} шагов`, `${completed} of ${steps.length} steps`)}</p></section>
     <section class="card"><h2>${t('Карточки', 'Flashcards')}</h2><p>${t(`${cards.length} вопросов из Карты`, `${cards.length} questions from the Map`)}</p>${repeat ? `<p class="warn">${t(`На повторение: ${repeat}`, `To review: ${repeat}`)}</p>` : ''}${button('nav', t('Начать повторение', 'Review cards'), '', 'cards')}</section>
@@ -191,6 +194,7 @@ function today() {
 }
 
 function plan() {
+  const priority = preferences().steps;
   const groups = phases.map(phase => ({ ...phase, steps: phase.steps.filter(step => step.timelines.includes(progress.timeline)) })).filter(phase => phase.steps.length);
   const select = timelines.map(item => `<option value="${item.id}" ${item.id === progress.timeline ? 'selected' : ''}>${esc(local(item.name))} · ${esc(local(item.duration))}</option>`).join('');
   return `${heading(t('План подготовки', 'Study plan'))}
@@ -203,7 +207,7 @@ function plan() {
       return `<section class="card"><div class="row between"><h2>${esc(local(phase.title))}</h2><span class="dim">${completed} / ${phase.steps.length}</span></div>
         <p class="dim">${esc(local(phase.aim[progress.timeline]))}</p><ul class="list">${phase.steps.map(step => {
           const task = local(step.task);
-          return `<li class="step-row"><input type="checkbox" ${progress.done[step.id] ? 'checked' : ''} data-change="step" data-id="${step.id}" aria-label="${esc(task)}">${anchor(step.path, task)}</li>`;
+          return `<li class="step-row"><input type="checkbox" ${progress.done[step.id] ? 'checked' : ''} data-change="step" data-id="${step.id}" aria-label="${esc(task)}"><div>${priority.has(step.id) ? '<strong>'+t('Приоритет · ','Priority · ')+'</strong>' : ''}${anchor(step.path, task)}${labList('step',step.id)}</div></li>`;
         }).join('')}</ul></section>`;
     }).join('')}`;
 }
@@ -262,7 +266,7 @@ function drill() {
   const stageLabels = stages.map((label, index) => `<span class="${index === run.stage ? 'accent' : 'dim'}" ${index === run.stage ? 'aria-current="step"' : ''}>${label}</span>`).join('');
   const choices = bodyForDrill();
   return `${heading(t('Конструктор', 'Design lab'))}<div class="row between"><label class="field">${t('Задача', 'Scenario')}<select data-change="design">${options}</select></label><div class="row steps">${stageLabels}</div></div>
-    <section class="card"><h2>${esc(local(design.title))}</h2><p class="dim">${esc(local(design.prompt))}</p>${drillBoard()}</section>${choices}`;
+    <section class="card"><h2>${esc(local(design.title))}</h2><p class="dim">${esc(local(design.prompt))}</p>${profileNote()}${drillBoard()}${labList('design',design.id)}</section>${choices}`;
 }
 
 function bodyForDrill() {
@@ -297,7 +301,7 @@ function bodyForDrill() {
         <div class="row">${button('drill-next', t('Дальше', 'Next'), 'primary')}</div>`;
     } else {
       review = `${voicePanel(answer)}${claudeStatus(answer)}
-        ${answer.job ? '' : `<div class="row">${button('grade-speech', t('Разобрать с Claude', 'Review with Claude'), 'primary')}${button('reference', t('Свериться самостоятельно', 'Check reference answer'))}</div>`}`;
+        ${answer.job ? '' : `<div class="row">${shareChoice()}${button('grade-speech', t('Разобрать с Claude', 'Review with Claude'), 'primary')}${button('reference', t('Свериться самостоятельно', 'Check reference answer'))}</div>`}`;
     }
     return `<section class="card"><span class="eyebrow">${t('Ответ', 'Answer')} ${run.index + 1} / ${design.say.length}</span><h2 lang="${answerLanguage()}">${esc(item.what[answerLanguage()])}</h2>${review}</section>`;
   }
@@ -452,6 +456,7 @@ document.addEventListener('click', event => {
   if (!control) return;
   const { action, value, lang } = control.dataset;
   if (lang) return selectLanguage(lang);
+  if (action?.startsWith('profile-')) return updateProfile(action);
   if (action === 'nav') return selectTab(value);
   if (action === 'mic') return useMicrophone();
   if (action === 'read-question') return readQuestion();

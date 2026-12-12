@@ -1,12 +1,16 @@
 ---
+import LabFilm from './LabFilm.astro';
+import links from '../data/lab-links.json';
 import { existsSync } from 'node:fs';
 import { intros } from '../data/lab-intros';
 import recordings from '../data/lab-recordings.json';
 
-interface Props { slug: keyof typeof recordings; lang?: 'ru' | 'en' }
+interface Props { slug: keyof typeof recordings; lang?: 'ru' | 'en'; afterFilm?: boolean }
 interface Copy { title: string; text: string }
 interface Scenario { steps: { id: string; en: Copy; ru: Copy }[] }
-const { slug, lang = 'en' } = Astro.props;
+const { slug, lang = 'en', afterFilm = false } = Astro.props;
+const hasFilm = slug !== 'cache-stampede';
+const route = import.meta.env.BASE_URL.replace(/\/?$/, '/') + (lang === 'ru' ? 'ru/' : '');
 const ru = lang === 'ru';
 const tr = (en: string, ruText: string) => ru ? ruText : en;
 const scenarios = import.meta.glob<Scenario>('../../labs/guide/scenarios/*.json', { eager: true, import: 'default' });
@@ -34,8 +38,9 @@ const intro = intros[slug];
 const alternative = intro.alternative ?? 1;
 const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#как-запустить' : '#запуск') : '#run-it';
 ---
-<section class="quick not-content" id="quick" aria-labelledby="lab-question">
-  <p class="eyebrow">{tr('Video walkthrough · no installation', 'Видеоразбор · без установки')}</p>
+{hasFilm && <LabFilm slug={slug} lang={lang}/> }
+<section class="quick not-content" id={afterFilm || hasFilm ? 'experiment' : 'quick'} aria-labelledby="lab-question">
+  <p class="eyebrow">{afterFilm || hasFilm ? tr('Recorded experiments · no installation','Записи опытов · без установки') : tr('Video walkthrough · no installation', 'Видеоразбор · без установки')}</p>
   <h2 id="lab-question">{tr(...intro.question)}</h2>
   <div id="summary">
     <table>
@@ -91,6 +96,13 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
   </lab-replay>
   <p class="fallback">{tr('The step-by-step player has not loaded. You can compare the recorded results above.', 'Пошаговый просмотр не загрузился. Выше можно сравнить результаты двух опытов.')}</p>
 </section>
+<aside>
+  <strong>{tr('Interview practice','Задание для интервью')}</strong>
+  <p>{tr('Explain the bottleneck, cite a measurement and name one cost of your solution.','Объясните причину сбоя, приведите измерение и назовите цену решения.')}</p>
+  <a href={route+'start/study-plan/?step='+links[slug].step}>{tr('Study plan','План подготовки')}</a> ·
+  <a href={route+'practice/sandbox/?design='+links[slug].design}>{tr('Build the design','Собрать схему')}</a> ·
+  <a href={route+'start/interview-framework/#lab-interview'}>{tr('Mock interview','Пробное интервью')}</a>
+</aside>
 
 <script>
   class LabReplay extends HTMLElement {

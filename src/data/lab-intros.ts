@@ -14,8 +14,8 @@ interface Intro {
 export const intros: Record<keyof typeof recordings, Intro> = {
   'cache-stampede': {
     question: ['How many requests reach the database when a popular key expires?', 'Сколько запросов дойдёт до базы, когда истечёт срок жизни популярной записи?'],
-    before: ['No lock', 'Без защиты'], after: ['Lease', 'Аренда'], metrics: [0, 3, 4],
-    takeaway: ['A shared lease lets one worker refill the cache. Other keys face less competition for the database.', 'Общая аренда разрешает загрузку одному воркеру. Остальным ключам реже приходится ждать свободного подключения к базе.'],
+    before: ['No lock', 'Без защиты'], after: ['Lease', 'Аренда'], metrics: [0, 2, 3],
+    takeaway: ['One application instance refills the cache. Compare the queue and errors even when the database reaches the same concurrency limit.', 'Кэш заполняет один экземпляр приложения. При том же пике в четыре запроса очередь стала короче, а ошибки по другим товарам исчезли.'],
   },
   'chat-delivery': {
     question: ['Will a retry deliver the same message twice?', 'Получит ли собеседник два одинаковых сообщения после повтора?'],

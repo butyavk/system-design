@@ -1,0 +1,139 @@
+const { chromium, webkit } = require('playwright');
+const assert = require('node:assert/strict');
+const base = process.argv[2],
+  log = process.env.SCREENSHOTS;
+(async () => {
+  const browser = await (
+    process.env.BROWSER === 'webkit' ? webkit : chromium
+  ).launch();
+  const failures = [];
+  try {
+    for (const lang of ['ru', 'en'])
+      for (const w of [320, 1280]) {
+        const root = base + (lang === 'ru' ? 'ru/' : '');
+        const page = await browser.newPage({
+          locale: lang,
+          viewport: { width: w, height: 720 },
+        });
+        page.setDefaultTimeout(5500);
+        page.on('pageerror', (err) => failures.push(err.message));
+        await page.route('**/*', (route) =>
+          route.request().url().startsWith(base)
+            ? route.continue()
+            : route.abort(),
+        );
+        const find = (s) => page.locator(s);
+        async function checkWidth(label) {
+          const px = await page.evaluate(
+            () => document.documentElement.scrollWidth,
+          );
+          assert(px <= w, label + ' overflow ' + px);
+        }
+        const url = root + 'labs/chat-delivery/#quick';
+        try {
+          await page.goto(url);
+          await page.waitForFunction(
+            () => customElements.get('lab-film') != null,
+          );
+          await checkWidth('lab');
+          const video = find('lab-film video:visible'),
+            panel = find('lab-film [data-version]:visible');
+          const play = async () => {
+            await video.evaluate((v) => v.play());
+            await page.waitForFunction(() =>
+              Array.from(document.querySelectorAll('lab-film video')).some(
+                (v) =>
+                  !v.paused &&
+                  v.currentTime > 0.25 &&
+                  v.textTracks[0].cues?.length,
+              ),
+            );
+            assert(
+              (await video.evaluate((v) => v.currentSrc)).endsWith(
+                w === 320 ? 'phone.mp4' : 'wide.mp4',
+              ),
+            );
+          };
+          await play();
+          await panel.locator('select').nth(1).selectOption('1.5');
+          await panel.locator('select').first().selectOption({ index: 1 });
+          await page.waitForFunction(
+            () =>
+              document.querySelector('lab-film [data-version=short] video')
+                .currentTime > 5,
+          );
+          await find('lab-film [data-cut=full]').click();
+          assert(
+            await find('lab-film [data-version=short] video').evaluate(
+              (v) => v.paused,
+            ),
+          );
+          assert.equal(await video.evaluate((v) => v.playbackRate), 1.5);
+          await play();
+          await panel.locator('select').first().selectOption({ index: 2 });
+          await video.evaluate((v) => (v.currentTime += 3));
+          await page.waitForTimeout(350);
+          if (log)
+            await video.screenshot({ path: log + '/nav-' + lang + w + '.png' });
+          await find('lab-film a[href="#experiment"]').click();
+          assert(page.url().endsWith('#experiment'));
+          await find('lab-replay .play').click();
+          await page.waitForFunction(
+            () =>
+              !document.querySelector('#narration').paused &&
+              document.querySelector('#narration').currentTime > 0.3,
+          );
+          assert(await video.evaluate((v) => v.paused));
+          await play();
+          assert(await find('#narration').evaluate((v) => v.paused));
+          console.log('PASS playback', lang, w);
+        } catch (e) {
+          failures.push(['playback', lang, w, e.message]);
+          console.log(failures.at(-1));
+        }
+        for (const type of ['plan', 'sandbox', 'interview']) {
+          try {
+            await page.goto(url);
+            if (type === 'plan') {
+              await find('aside a[href*="?step=queues"]').click();
+              const row = find('.sp-step[data-step=queues]');
+              await row.waitFor();
+              const cb = row.locator('input');
+              assert(!(await cb.isChecked()));
+              await cb.check();
+              await page.reload();
+              assert(await cb.isChecked());
+              await checkWidth(type);
+              await row.locator('a[href*="chat-delivery"]').click();
+              assert.equal(page.url(), url);
+            } else if (type === 'sandbox') {
+              await find('aside a[href*="?design=chat"]').click();
+              await find('[data-design=chat][aria-pressed=true]').waitFor();
+              await checkWidth(type);
+              await find(
+                '[data-related=chat] a[href*="chat-delivery"]',
+              ).click();
+              assert.equal(page.url(), url);
+            } else {
+              await find('aside a[href$="#lab-interview"]').click();
+              await find('#lab-interview').waitFor({ state: 'attached' });
+              assert(page.url().endsWith('#lab-interview'));
+              await checkWidth(type);
+              await find('main a[href*="chat-delivery/#quick"]')
+                .first()
+                .click();
+              assert.equal(page.url(), url);
+            }
+            console.log('PASS', type, lang, w);
+          } catch (e) {
+            failures.push([type, lang, w, e.message]);
+            console.log(failures.at(-1));
+          }
+        }
+        await page.close();
+      }
+  } finally {
+    await browser.close();
+  }
+  assert.deepEqual(failures, []);
+})();

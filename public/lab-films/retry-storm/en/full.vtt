@@ -1,0 +1,148 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.486
+A booking service slows
+
+00:00:01.486 --> 00:00:02.972
+down for five seconds.
+
+00:00:03.132 --> 00:00:05.305
+The slowdown ends but customers
+
+00:00:05.305 --> 00:00:06.847
+still get no answers.
+
+00:00:07.007 --> 00:00:08.493
+The client retries.
+
+00:00:08.653 --> 00:00:10.418
+The gateway retries too.
+
+00:00:10.578 --> 00:00:12.401
+While old work occupies the
+
+00:00:12.401 --> 00:00:14.560
+server even more copies arrive.
+
+00:00:15.000 --> 00:00:16.753
+Trace the path on the diagram.
+
+00:00:16.913 --> 00:00:19.456
+Where can a delay or repeated work appear?
+
+00:00:19.616 --> 00:00:21.671
+Some work still goes to waste.
+
+00:00:21.831 --> 00:00:23.997
+Look at requests that keep the server
+
+00:00:23.997 --> 00:00:26.103
+busy after the caller has given up.
+
+00:00:26.263 --> 00:00:28.841
+Before the first run, make a prediction.
+
+00:00:29.001 --> 00:00:31.067
+Which measurement would reveal the problem?
+
+00:00:31.507 --> 00:00:33.713
+The backend stalls after the countdown.
+
+00:00:33.873 --> 00:00:36.090
+Watch retries, backend traffic and
+
+00:00:36.090 --> 00:00:38.111
+successful responses together.
+
+00:00:38.271 --> 00:00:40.464
+A client timeout can trigger another
+
+00:00:40.464 --> 00:00:42.414
+attempt even while the original
+
+00:00:42.414 --> 00:00:44.424
+request is still using capacity.
+
+00:00:44.584 --> 00:00:46.512
+Follow the measurements in this run.
+
+00:00:46.672 --> 00:00:48.541
+What might change if you repeated it?
+
+00:00:48.981 --> 00:00:50.328
+Wait for the same stall.
+
+00:00:50.488 --> 00:00:52.844
+Compare retry traffic and recovery.
+
+00:00:53.004 --> 00:00:54.971
+When the budget runs out or the
+
+00:00:54.971 --> 00:00:57.444
+client stops retrying, some calls fail
+
+00:00:57.444 --> 00:00:59.474
+sooner, but new calls face less
+
+00:00:59.474 --> 00:01:01.631
+competition for backend capacity.
+
+00:01:01.791 --> 00:01:03.729
+Compare this with the previous run.
+
+00:01:03.889 --> 00:01:05.387
+Which conditions changed?
+
+00:01:05.827 --> 00:01:07.516
+Disable client retries and
+
+00:01:07.516 --> 00:01:09.531
+bound the shared retry budget.
+
+00:01:09.691 --> 00:01:12.187
+We are changing two conditions together.
+
+00:01:12.347 --> 00:01:14.910
+In the last five seconds the answer rate
+
+00:01:14.910 --> 00:01:17.281
+rose from zero to sixty six percent.
+
+00:01:17.441 --> 00:01:18.939
+Recovery took twenty seven
+
+00:01:18.939 --> 00:01:20.495
+seconds after the trigger.
+
+00:01:20.935 --> 00:01:23.037
+Before retrying a booking, decide
+
+00:01:23.037 --> 00:01:25.648
+whether the operation is safe to repeat.
+
+00:01:25.808 --> 00:01:28.246
+How will you detect an existing reservation?
+
+00:01:28.686 --> 00:01:30.683
+Choose the first experiment below.
+
+00:01:30.843 --> 00:01:33.003
+Pause before the readings change.
+
+00:01:33.163 --> 00:01:34.561
+Run the next variant and
+
+00:01:34.561 --> 00:01:36.135
+compare the final numbers.
+
+00:01:36.295 --> 00:01:38.150
+Find the component responsible
+
+00:01:38.150 --> 00:01:39.325
+in the design lab.
+
+00:01:39.485 --> 00:01:42.091
+In the interview, explain what you measured,
+
+00:01:42.091 --> 00:01:44.164
+what you changed and what it cost.

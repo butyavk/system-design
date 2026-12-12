@@ -23,9 +23,10 @@ try {
     for (const file of labs) {
       const slug = file.slice(0, -5);
       await page.goto(new URL(prefix + slug + '/', base).href, {waitUntil: 'domcontentloaded'});
-      const lab = page.locator('#quick');
+      const lab = page.locator('.quick');
       const replay = lab.locator('lab-replay');
       await replay.locator('.play').waitFor();
+      if (await lab.getAttribute('id') === 'experiment') await lab.scrollIntoViewIfNeeded();
       const position = await replay.locator('.play').boundingBox();
       assert(position.y + position.height <= page.viewportSize().height, slug);
       const link = lab.getByRole('link');
@@ -75,7 +76,7 @@ try {
     await mobile.goto(url);
     const player = mobile.locator('lab-replay');
     await player.locator('.play').tap();
-    await mobile.waitForFunction(() => document.querySelector('video').currentTime > 0);
+    await mobile.waitForFunction(() => document.querySelector('#narration').currentTime > 0);
     await player.locator('input').press('End');
     await player.locator('.next').waitFor();
     assert(await player.locator('video').evaluate(el => el.paused && !el.muted));
@@ -113,7 +114,7 @@ try {
   });
   await player.locator('.play').tap();
   await mobile.waitForFunction(() => {
-    const v = document.querySelector('video');
+    const v = document.querySelector('#narration');
     return !v.paused && !v.muted && v.currentTime > 6;
   }, null, { timeout: 15000 });
   const copy = await player.locator('.copy').boundingBox();
@@ -137,7 +138,7 @@ try {
   await player.locator('.end').tap();
   release();
   await mobile.waitForFunction(() => {
-    const v = document.querySelector('video');
+    const v = document.querySelector('#narration');
     return v.paused && v.duration > 0 && Math.abs(v.currentTime - v.duration) < 0.07;
   }, null, { timeout: 8000 });
   console.log('Jump before video metadata arrived passed');
@@ -150,7 +151,7 @@ try {
   await mobile.unroute('**/*.mp4');
   await player.locator('.play').tap();
   await mobile.waitForFunction(() => {
-    const v = document.querySelector('video');
+    const v = document.querySelector('#narration');
     return v.muted && !v.error && !v.paused && v.currentTime > 0;
   }, null, { timeout: 8000 });
   assert(await player.locator('.problem').isHidden());

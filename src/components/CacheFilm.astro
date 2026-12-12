@@ -1,0 +1,147 @@
+---
+import film from '../../scripts/cache-film/chapters.json';
+import shortDuration from '../../scripts/cache-film/short-duration.json';
+import shortStory from '../../scripts/cache-film/short.txt?raw';
+import story from '../../scripts/cache-film/story.txt?raw';
+const root = import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'cache-film/';
+const clock = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2, '0');
+---
+<section class="film not-content" data-duration={clock(film.duration)} data-short={clock(shortDuration)} id="quick" aria-label="Видеоразбор распродажи">
+  <div class="headline"><strong>Разбор кейса · {clock(film.duration)}</strong><button hidden type="button" class="sound" aria-label="Звук" aria-pressed="true">Со звуком</button></div>
+  <div class="launch" hidden>
+    <button class="start">▶ Смотреть</button>
+    <button class="switch">▶ Кратко {clock(shortDuration)}</button>
+  </div>
+  <video controls playsinline preload="none" aria-label="Почему распродажа смартфона помешала купить чехол?" poster={root+'cover.jpg'}>
+    <source media="(max-width: 640px) and (orientation: portrait)" src={root+'phone.mp4'} type="video/mp4" />
+    <source src={root+'wide.mp4'} type="video/mp4" />
+    <track default kind="captions" srclang="ru" label="Русский" src={root+'ru.vtt'} />
+    <a href={root+'wide.mp4'}>Открыть видео</a>
+  </video>
+    <a class="practice" href="#experiment" hidden>Сравнить два опыта ↓</a>
+  <noscript><a href={root+'short-wide.mp4'}>Короткая версия · {clock(shortDuration)}</a></noscript>
+  <div class="tools" hidden>
+    <select aria-label="Перейти к главе">
+      {film.chapters.map(([time,title]) => <option value={time}>{clock(Number(time))} · {title}</option>)}
+    </select>
+    <select aria-label="Скорость воспроизведения">
+      {[0.75,1,1.25,1.5,2].map(rate => <option value={rate} selected={rate===1}>{rate}×</option>)}
+    </select>
+  </div>
+  <p role="alert" hidden>Не удалось загрузить разбор. <a href={root+'wide.mp4'}>Открыть видео отдельно</a></p>
+  <div class="paths"><a href="#experiment">К опытам ↓</a><a href="#запуск">Запустить локально</a></div>
+  <details>
+    <summary>Текст разбора</summary>
+    <p class="brief" hidden>{shortStory}</p>
+    <div class="full">{story.trim().split('\n').map(line => <p>{line}</p>)}</div>
+  </details>
+</section>
+<script>
+  const film = document.querySelector<HTMLElement>('.film')!;
+  const video = film.querySelector('video')!;
+  const [chapter, speed] = film.querySelectorAll('select');
+  const replay = document.querySelector<HTMLVideoElement>('#narration')!;
+  const alert = film.querySelector<HTMLElement>('[role="alert"]')!;
+  const phone = matchMedia('(max-width: 640px) and (orientation: portrait)');
+  if (phone.matches) video.poster = video.poster.replace('cover.jpg','cover-phone.jpg');
+  film.querySelector<HTMLElement>('.tools')!.hidden = false;
+  const start = film.querySelector<HTMLButtonElement>('.start')!;
+  film.querySelector<HTMLElement>('.launch')!.hidden = false;
+  const swap = film.querySelector<HTMLButtonElement>('.switch')!;
+  const sound = film.querySelector<HTMLButtonElement>('.sound')!;
+  const practice = film.querySelector<HTMLAnchorElement>('.practice')!;
+  sound.hidden = false;
+  function updateSound() {
+    sound.textContent = video.muted ? 'Без звука' : 'Со звуком';
+    sound.setAttribute('aria-pressed', String(!video.muted));
+  }
+  sound.onclick = () => { video.muted = !video.muted; updateSound(); };
+  video.onvolumechange = updateSound;
+  updateSound();
+  video.onended = () => {
+    practice.hidden = false;
+    const box = video.getBoundingClientRect();
+    if (box.top < innerHeight && box.bottom > 0 && !document.fullscreenElement)
+      practice.scrollIntoView({block:'nearest'});
+  };
+  const title = film.querySelector('strong')!;
+  const original = title.textContent;
+  const shortLabel = swap.textContent;
+  const captions = video.querySelector('track')!;
+  captions.track.mode = 'showing';
+  const root = new URL('.', captions.src).href;
+  let short = false;
+  let resume = 0;
+  swap.onclick = () => {
+    if (!short) resume = video.ended ? 0 : video.currentTime;
+    short = !short;
+    video.pause();
+    pending = short ? 0 : resume;
+    const url = root + (short ? 'short-' : '') + (phone.matches ? 'phone' : 'wide') + '.mp4';
+    const captionMode = captions.track.mode;
+    video.src = url;
+    captions.src = root + (short ? 'short' : 'ru') + '.vtt';
+    captions.track.mode = captionMode;
+    alert.querySelector('a')!.href = url;
+    title.textContent = short ? 'Короткая версия · ' + film.dataset.short : original;
+    swap.textContent = short ? (resume ? '▶ Продолжить разбор' : '▶ Полный разбор · ' + film.dataset.duration) : shortLabel;
+    chapter.hidden = short;
+    film.querySelector<HTMLElement>('.brief')!.hidden = !short;
+    film.querySelector<HTMLElement>('.full')!.hidden = short;
+    video.play().catch(e => { if (e.name !== 'AbortError') alert.hidden = false; });
+  };
+  start.onclick = () => {
+    video.play().catch(e => { if (e.name !== 'AbortError') alert.hidden = false; });
+  };
+  video.onplay = () => {
+    start.hidden = true;
+    practice.hidden = true;
+    replay.pause();
+    alert.hidden = true;
+    if (phone.matches) video.scrollIntoView({block:'center'});
+  };
+  replay.addEventListener('play', () => video.pause());
+  film.querySelectorAll('a[href^="#"]').forEach(link => link.addEventListener('click', () => video.pause()));
+  video.onerror = () => { alert.hidden = false; };
+  video.querySelector('source:last-of-type')!.addEventListener('error', () => { alert.hidden = false; });
+  let pending: number | undefined;
+  chapter.onchange = () => {
+    const at = Number(chapter.value);
+    if (video.readyState) video.currentTime = at;
+    else pending = at;
+    video.play().catch(e => { if (e.name !== 'AbortError') alert.hidden = false; });
+  };
+  video.onloadedmetadata = () => {
+    if (pending !== undefined) video.currentTime = pending;
+    pending = undefined;
+    video.playbackRate = Number(speed.value);
+  };
+  video.ontimeupdate = () => {
+    if (short || pending !== undefined) return;
+    chapter.selectedIndex = Array.from(chapter.options).filter(o => Number(o.value) <= video.currentTime).length - 1;
+  };
+  speed.onchange = () => { video.playbackRate = Number(speed.value); };
+  video.onratechange = () => { speed.value = String(video.playbackRate); };
+</script>
+<style>
+  .film { scroll-margin-top: 7rem; }
+  .headline, .tools { display:flex; align-items:center; gap:.5rem; justify-content:space-between; flex-wrap:wrap; font-size:.93rem; }
+  video { display:block; width:100%; aspect-ratio:16/9; object-fit:contain; background:#091629; border-radius:.8rem; margin:.6rem auto; }
+  @media (max-width:640px) and (orientation:portrait) {
+    video { aspect-ratio:2/3; max-width:calc((100svh - 10rem) * .66667); }
+  }
+  .film [hidden] { display:none; }
+  .launch { margin-top:.5rem; display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:.6rem; }
+  .launch button { flex:auto; font:inherit; font-weight:650; font-size:.92rem; padding:.55rem .35rem; min-height:44px; border-radius:.55rem; cursor:pointer; }
+  .switch { color:var(--sl-color-text-accent); background:transparent; border:1px solid currentColor; }
+  .start { background:var(--sl-color-text-accent); border:0; color:var(--sl-color-bg); font:inherit; font-weight:650;  }
+
+  select { font:inherit; color:inherit; background:var(--sl-color-bg); border:1px solid var(--sl-color-gray-4); border-radius:.55rem; padding:.45rem; min-height:44px; min-width:0; max-width:100%; }
+  .tools select:first-of-type { flex:1; }
+  .paths { display:flex; flex-wrap:wrap; gap:.4rem 1.25rem; margin:.6rem 0; }
+  .headline .sound { font:inherit; color:var(--sl-color-text-accent); border:1px solid currentColor; background:transparent; border-radius:.55rem; padding:.45rem; min-height:44px; cursor:pointer; }
+  .practice { display:block; width:100%; text-align:center; background:var(--sl-color-text-accent); color:var(--sl-color-bg); font-weight:650; border-radius:.55rem; padding:.65rem; }
+
+  summary { cursor:pointer; color:var(--sl-color-accent-high); }
+  details { margin: .65rem 0 1.2rem; }
+</style>

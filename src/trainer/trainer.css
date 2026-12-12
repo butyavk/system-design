@@ -96,3 +96,6 @@ button.option { text-align: start; }
 summary { cursor: pointer; }
 details > summary + * { margin-top: 10px; }
 .transcript-section + .transcript-section { margin-top: 12px; }
+[data-profile] { width: 100%; min-width: 0; }
+#view details summary { cursor: pointer; padding-block: .65rem; }
+#view .dim { overflow-wrap: anywhere; }

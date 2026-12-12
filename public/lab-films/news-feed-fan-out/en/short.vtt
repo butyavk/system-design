@@ -1,0 +1,55 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:01.881
+A celebrity posts a photo.
+
+00:00:02.041 --> 00:00:03.538
+Suddenly even a post from
+
+00:00:03.538 --> 00:00:05.094
+your friend arrives late.
+
+00:00:05.254 --> 00:00:07.536
+On publication we copy posts
+
+00:00:07.536 --> 00:00:09.411
+into subscriber feeds.
+
+00:00:09.571 --> 00:00:12.049
+Copies of one popular post compete with
+
+00:00:12.049 --> 00:00:14.273
+ordinary posts for the same queue.
+
+00:00:14.713 --> 00:00:17.592
+Keep delivering ordinary posts ahead of time.
+
+00:00:17.752 --> 00:00:19.433
+Merge celebrity posts when
+
+00:00:19.433 --> 00:00:21.049
+a reader opens the feed.
+
+00:00:21.209 --> 00:00:23.429
+Peak pending work fell from two
+
+00:00:23.429 --> 00:00:25.793
+thousand four hundred and ninety
+
+00:00:25.793 --> 00:00:28.013
+five operations to ninety six.
+
+00:00:28.173 --> 00:00:30.204
+Ordinary posts arrive sooner.
+
+00:00:30.644 --> 00:00:32.932
+For readers in the slow tail, opening
+
+00:00:32.932 --> 00:00:35.343
+the feed now takes about a hundred and
+
+00:00:35.343 --> 00:00:37.877
+forty seven milliseconds instead of two.
+
+00:00:38.317 --> 00:00:40.221
+Compare the experiments below.
