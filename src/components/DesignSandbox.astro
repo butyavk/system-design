@@ -152,7 +152,7 @@ for (const d of designs) {
 
   {designs.map((d,i)=><div data-related={d.id} hidden={i!==0}>
     {Object.entries(related).filter(([,lab])=>lab.design===d.id).map(([slug,lab])=>
-      <div><a href={href('labs/'+slug+'/#quick')}>{locale==='ru'?'Лаба':'Lab'} · {lab[locale]}</a></div>)}
+      <div><a data-astro-prefetch="false" href={href('labs/'+slug+'/#quick')}>{locale==='ru'?'Лаба':'Lab'} · {lab[locale]}</a></div>)}
   </div>)}
   <ol class="sbx-steps"  data-steps>
     {T.steps.map((s, i) => <li data-step={i}>{s}</li>)}

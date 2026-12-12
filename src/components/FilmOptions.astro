@@ -1,0 +1,86 @@
+---
+interface Props { lang: 'ru' | 'en' }
+const ru = Astro.props.lang === 'ru';
+---
+<film-options hidden lang={Astro.props.lang}>
+  <button type="button" role="switch" class="sound" aria-checked="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 9h4l5-4v14l-5-4H3z"/>
+      <path class="on" d="M15 8q4 4 0 8m3-11q7 7 0 14"/>
+      <path class="off" d="m16 9 6 6m0-6-6 6"/>
+    </svg>
+    <span>{ru?'Звук':'Sound'}</span>
+    <span class="state" aria-hidden="true"></span>
+  </button>
+  <button type="button" role="switch" class="captions" aria-checked="false">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="2" y="4" width="20" height="16" rx="3"/>
+      <path d="M5 11h3m3 0h8M5 15h8m3 0h3"/>
+    </svg>
+    <span>{ru?'Субтитры':'Captions'}</span>
+    <span class="state" aria-hidden="true"></span>
+  </button>
+</film-options>
+<script>
+  class FilmOptions extends HTMLElement {
+    connectedCallback() {
+      const video = this.closest('.film, [data-version]')!.querySelector('video')!;
+      const captions = video.querySelector('track')!.track;
+      const sound = this.querySelector<HTMLButtonElement>('.sound')!;
+      const cc = this.querySelector<HTMLButtonElement>('.captions')!;
+      const ru = this.lang === 'ru';
+      const show = (button: HTMLButtonElement, enabled: boolean) => {
+        button.setAttribute('aria-checked', String(enabled));
+        button.querySelector('.state')!.textContent = ru
+          ? (enabled ? 'Вкл' : 'Выкл') : (enabled ? 'On' : 'Off');
+        button.title = (ru ? (enabled ? 'Выключить ' : 'Включить ')
+          : (enabled ? 'Turn off ' : 'Turn on ')) + (button === sound
+            ? (ru ? 'звук' : 'sound') : (ru ? 'субтитры' : 'captions'));
+      };
+      let previousVolume = video.volume || 0.5;
+      const audible = () => !video.muted && video.volume > 0;
+      const update = () => {
+        if (video.volume > 0) previousVolume = video.volume;
+        show(sound, audible());
+        show(cc, captions.mode === 'showing');
+      };
+      sound.onclick = () => {
+        if (audible()) video.muted = true;
+        else {
+          if (!video.volume) video.volume = previousVolume;
+          video.muted = false;
+        }
+        update();
+      };
+      cc.onclick = () => {
+        captions.mode = captions.mode === 'showing' ? 'disabled' : 'showing';
+        update();
+      };
+      video.addEventListener('volumechange', update);
+      video.textTracks.addEventListener('change', update);
+      video.addEventListener('loadedmetadata', update);
+      update();
+      this.hidden = false;
+    }
+  }
+  customElements.define('film-options', FilmOptions);
+</script>
+<style>
+  film-options:not([hidden]) { display:flex; flex-wrap:wrap; gap:.35rem; align-items:center; }
+  button {
+    display:inline-flex; align-items:center; justify-content:center; gap:.32rem;
+    min-height:44px; padding:.4rem .5rem; font:inherit; font-size:.88rem;
+    color:var(--sl-color-text); background:transparent; border:1px solid var(--sl-color-gray-4);
+    border-radius:.55rem; cursor:pointer;
+  }
+  button:hover,button[aria-checked=true] { border-color:var(--sl-color-text-accent); }
+  .state { font-size:.82em; font-weight:700; min-width:3.3em; text-align:center; border-radius:1rem; padding:.15em .35em; background:var(--sl-color-gray-6); }
+  [aria-checked=true] .state { color:var(--sl-color-bg); background:var(--sl-color-text-accent); }
+  [aria-checked=true] .off,[aria-checked=false] .on { display:none; }
+  svg { width:1.2rem; height:1.2rem; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  @media(max-width:450px) {
+    film-options { width:100%; }
+    button { flex:auto; font-size:.82rem; padding-inline:.25rem; gap:.22rem; }
+    svg { width:1rem; }
+  }
+</style>
