@@ -41,9 +41,9 @@ try {
   assert.equal(await page.locator('#charts .card:visible').count(), 7);
   assert(await el('flow').isVisible());
   assert(await el('plots').isHidden());
-  await page.locator('#flow button').nth(2).click();
+  await el('map-db').click();
   await el('inspect').filter({hasText:'Свободный обработчик'}).waitFor();
-  await page.locator('#flow button').nth(2).click();
+  await el('map-db').click();
   await click('analysis');
   assert.equal(await signature(), run);
   await checkNumbers();
@@ -54,6 +54,7 @@ try {
   await el('waiting').locator('.used').first().waitFor();
   await el('otherErrors').locator('rect[height]:not([height="2"])').first().waitFor();
   assert.equal(await page.locator('#plots svg:visible').count(), 3);
+  await capture('view');
   assert(await el('plots').evaluate(node => node.getBoundingClientRect().bottom <= innerHeight));
   await el('second').focus();
   await el('second').press('Home');
@@ -90,7 +91,7 @@ try {
   await el('why').filter({hasText:'общей копии'}).waitFor();
   await el('second').press('Home');
   for (let i=0; i<10; i++) await el('second').press('ArrowRight');
-  assert.equal(await el('route1').innerText(), 'За смартфоном · 1');
+  assert.equal(await el('route1').innerText(), 'Смартфон → БД · 1');
   await el('changes').waitFor();
   assert.equal(await el('changes').locator('b').first().textContent(), first + ' → 1');
   await capture('mobile');

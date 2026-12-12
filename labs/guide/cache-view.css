@@ -19,21 +19,8 @@ button { min-height: 38px; padding-inline: 12px; font-weight: 550; }
 #scene { outline: none; margin: 10px 0; }
 #story { display: flex; align-items: center; gap: 14px; padding: 11px 14px; background: var(--ac); border-radius: 10px; }
 #phase { color: var(--pr); flex-shrink: 0; max-width: 40%; font-variant-numeric: tabular-nums; }
-#flow { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 34px; margin-block: 12px; }
-.node, .plot, #numbers { border-radius: 12px; border: 1px solid var(--bd); background: var(--card); padding: 12px 14px; min-width: 0; }
-.node { position: relative; }
-.node .name { display: flex; align-items: center; gap: 7px; font-weight: 600; }
-.node svg { fill: none; stroke: var(--teal); stroke-width: 1.8; width: 21px; height: 21px; flex-shrink: 0; }
-.node strong { display: block; margin-top: 7px; font-size: clamp(18px,2vw,24px); line-height: 1.25; font-variant-numeric: tabular-nums; }
-.node span, #axis { color: var(--mu); font-size: 13px; }
-.node:not(:last-child)::after { content: "→"; position: absolute; right: -30px; top: calc(50% - 17px); color: var(--mu); width: 24px; text-align: center; font-size: 23px; }
-.running .node.traffic::after { color: var(--teal); }
-@media (prefers-reduced-motion:no-preference) {
-  .running .node.traffic::after { animation: pulse 1s ease-in-out infinite alternate; }
-  @keyframes pulse { from { opacity: .45; } to { opacity: 1; } }
-}
-.alarm { border-color: var(--red); }
-.alarm strong { color: var(--red); }
+.plot, #numbers { border-radius: 12px; border: 1px solid var(--bd); background: var(--card); padding: 12px 14px; min-width: 0; }
+#axis { color: var(--mu); font-size: 13px; }
 #totals { font-weight: 600; white-space: pre-wrap; font-variant-numeric: tabular-nums; }
 #plots { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-block: 10px 5px; }
 #plots[hidden], #axis[hidden], #numbers[hidden] { display: none; }
@@ -56,23 +43,12 @@ button { min-height: 38px; padding-inline: 12px; font-weight: 550; }
 #reset-progress { font-size: .8rem; background: transparent; }
 @media(max-width:850px) {
   .guide { padding: 10px 12px; }
-  #flow { gap: 18px; }
-  .node { padding: 10px; }
-  .node:not(:last-child)::after { right: -19px; width: 18px; font-size: 16px; top: calc(50% - 12px); }
   #plots { gap: 7px; }
   .plot { padding: 9px; font-size: 13px; }
 }
 @media(max-width:700px) {
   #story { display: block; }
   #phase { max-width: 100%; display: block; margin-bottom: 3px; }
-  #flow { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 20px; }
-  .node:nth-child(3) { grid-column: 2; grid-row: 2; }
-  .node:nth-child(4) { grid-column: 1; grid-row: 2; }
-  .node:nth-child(2)::after { content: "↓"; right: calc(50% - 9px); top: calc(100% - 3px); }
-  .node:nth-child(3)::after { content: "←"; right: auto; left: -20px; }
-  .node .name { font-size: 13px; gap: 4px; }
-  .node svg { width: 17px; }
-  .node span { font-size: 12px; }
   #plots { grid-template-columns: 1fr; }
   .plot { display: grid; grid-template-columns: 36% 1fr; align-items: center; gap: 5px; padding: 6px 8px; }
   .plot > div:first-child { display: block; line-height: 1.25; }
@@ -81,7 +57,6 @@ button { min-height: 38px; padding-inline: 12px; font-weight: 550; }
   .plot text { font-size: 16px; }
   #scene { scroll-margin-top: 6px; }
   #axis { line-height: 1.3; }
-  #flow { margin-block: 8px; }
   #story { padding: 8px 10px; }
   #controls #listen { margin-left: 0; }
   button { font-size: 13px; padding-inline: 8px; min-height: 42px; }
@@ -89,10 +64,6 @@ button { min-height: 38px; padding-inline: 12px; font-weight: 550; }
   #modes button { flex: 1; padding-inline: 3px; line-height: 1.25; }
   #modes #toggle { flex: 1.8; }
 }
-.slots { display: flex; gap: 4px; margin-top: 5px; }
-.slots i { height: 9px; flex: 1; background: var(--sec); border: 1px solid var(--bd); border-radius: 3px; }
-#workers i.used { background: var(--teal); }
-#waiting i.used { background: var(--amber); }
 #totals, #changes > div { display: flex; flex-wrap: wrap; gap: 4px 24px; }
 #changes { border-radius: 8px; background: var(--ac); padding: 12px 14px; }
 #changes h3 { margin: 0 0 6px; }
@@ -106,14 +77,7 @@ button { min-height: 38px; padding-inline: 12px; font-weight: 550; }
 #time { font-weight: 650; font-variant-numeric: tabular-nums; min-width: 13em; }
 #second { min-width: 0; flex: 1; height: 30px; accent-color: var(--pr); cursor: pointer; }
 #follow { min-width: 12em; }
-.node { text-align: left; font: inherit; display: flex; flex-direction: column; align-items: stretch; }
-.node .name { color: inherit; font-size: 15px; }
-.node .route { color: var(--teal); margin-top: auto; padding-top: 5px; font-weight: 600; }
-.node[aria-expanded=true], .node:hover { outline: 2px solid var(--pr); outline-offset: 1px; }
-.node.alarm .route, .node.alarm svg, #totals .bad { color: var(--red); }
-.node.alarm svg { stroke: currentColor; }
-.node.alarm { background: color-mix(in srgb, var(--red) 7%, var(--card)); }
-.node.alarm #waiting .used { background: var(--red); }
+#totals .bad { color: var(--red); }
 #inspect { background: var(--ac); border-radius: 8px; padding: 8px 12px; margin-bottom: 10px; }
 #baseline { margin-left: auto; color: var(--mu); font-weight: 400; }
 #totals, #inspect { font-size: 14px; }
@@ -121,8 +85,6 @@ button { min-height: 38px; padding-inline: 12px; font-weight: 550; }
 .plot .cursor { pointer-events: none; }
 @media (max-width:850px) {
   #time, #follow { min-width: 0; }
-  .node .name { font-size: 13px; }
-  .slots { gap: 2px; }
   #baseline { margin-left: 0; }
 }
 @media (max-width:700px) {
@@ -130,16 +92,14 @@ button { min-height: 38px; padding-inline: 12px; font-weight: 550; }
   #second { order: 1; flex-basis: 100%; margin: 0; }
   #follow { font-size: 12px; padding-inline: 5px; }
   #totals { font-size: 13px; gap: 3px 10px; }
-  .node { padding: 8px; }
 }
 #walkthrough.manual > :not(#scene) { display: none; }
 #resume-guide { margin-top: 10px; }
-.node.warning { border-color: var(--amber); background: color-mix(in srgb, var(--amber) 6%, var(--card)); }
-.node.warning .route, .node.warning strong { color: var(--amber); }
-.node.warning svg { stroke: var(--amber); }
-.node.warning #workers .used { background: var(--amber); }
-.node.traffic::after { color: var(--teal); }
-.node.warning.traffic::after { color: var(--amber); }
-@media (hover:none) {
-  .node:hover:not([aria-expanded=true]):not(:focus-visible) { outline: none; }
+@media (min-width:1001px) {
+  .guide { padding-block:8px; }
+  #modes { padding-bottom:6px; }
+  #step { margin-top:7px; }
+  #story { padding-block:8px; }
+  #plots { margin-top:6px; }
+  .plot { padding-block:8px; }
 }

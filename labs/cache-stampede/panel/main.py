@@ -147,7 +147,7 @@ async def generate(current, generation, group):
         batch, offset = divmod(index, c.COLD_READ_EVERY)
         if offset == batch % len(c.APPS):
             key = c.KEYS + index
-        series.start(math.floor(sent - at))
+        series.start(math.floor(sent - at), key == 0)
         group.create_task(user(target, key, sent, at, cfg, generation))
         index += 1
 
@@ -161,7 +161,12 @@ async def user(target, key, sent, at, cfg, generation):
     except (OSError, ValueError):
         reply = {"status": "unavailable"}
     if epoch == generation and reply["status"] != "old":
-        series.add(math.floor(sent - at), reply["status"], time.monotonic() - sent, reply.get("age", 0),
+        second = math.floor(sent - at)
+        latency = time.monotonic() - sent
+        if second == 0 and key >= c.KEYS:
+            series.cold_reads[key] = dict(app=c.APPS.index(target) + 1, status=reply["status"],
+                                          ms=round(latency * 1000))
+        series.add(second, reply["status"], latency, reply.get("age", 0),
                    key == 0, reply.get("from_lease", False))
 
 
@@ -177,5 +182,5 @@ async def stats():
             except (OSError, ValueError, TimeoutError):
                 raise HTTPException(502, "Database stats unavailable")
         view = dict(run, elapsed=time.monotonic() - run["at"], active=not task.done()) if run else None
-        return dict(run=view, users=series.rows(), db=db.get("rows", {}), hot=db.get("hot", {}),
+        return dict(run=view, users=series.rows(), coldReads=series.cold_reads, db=db.get("rows", {}), hot=db.get("hot", {}),
                     defaults=c.DEFAULTS, capacity=c.CAPACITY)

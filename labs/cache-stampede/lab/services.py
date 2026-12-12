@@ -149,6 +149,9 @@ class Database(Service):
         if r["key"] == 0:
             self.hot["attempts"] += 1
             row["popular"] += 1
+            row["phone_" + r["caller"]] += 1
+            if r["leased"]:
+                row["lease_" + r["caller"]] += 1
         if r["early"]:
             row["early"] += 1
         if self.queue.full():
@@ -196,7 +199,8 @@ class App(Service):
             self.loads += 1
             try:
                 start = time.monotonic()
-                reply = await wire.call("db", dict(r, op="query", early=early), c.load_timeout(r["key"]))
+                reply = await wire.call("db", dict(r, op="query", early=early, caller=self.name,
+                                                   leased=token is not None), c.load_timeout(r["key"]))
                 if reply["status"] == "ok":
                     now = time.monotonic()
                     await self.cache(r, "set", item=policy.refreshed(now, now - start, cfg, reply["value"]), token=token)

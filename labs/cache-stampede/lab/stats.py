@@ -10,10 +10,15 @@ def percentile(samples, p):
 class Series:
     def __init__(self):
         self.buckets = {}
+        # Only generated, first-time item reads at the trigger. Match the same
+        # synthetic item in the two runs instead of attributing every failure to it.
+        self.cold_reads = {}
 
-    def start(self, second):
+    def start(self, second, hot=False):
         row, _, _ = self.buckets.setdefault(second, (Counter(), [], []))
         row["issued"] += 1
+        if hot:
+            row["phone_issued"] += 1
 
     def add(self, second, status, latency, age, hot, from_lease=False):
         row, samples, ages = self.buckets.setdefault(second, (Counter(), [], []))
@@ -23,6 +28,8 @@ class Series:
             row["lease_reuse"] += 1
         if hot:
             row["hot_" + status] += 1
+            if from_lease:
+                row["phone_reuse"] += 1
         samples.append(latency * 1000)
         if status == "stale":
             ages.append(age * 1000)

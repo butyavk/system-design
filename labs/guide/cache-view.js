@@ -1,3 +1,4 @@
+import { createMap } from './cache-map.js';
 import { mountCacheStory } from './cache-story.js';
 
 // One column per second. The vertical line marks expiry, even before it happens.
@@ -20,13 +21,6 @@ function plot(points, field, label, floor) {
   </svg>`;
 }
 
-const icons = [
-  '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
-  '<path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>',
-  '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/>',
-  '<path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/>',
-];
-
 export function mountCacheView(ui, tr, openGuide, guide) {
   const get = id => ui.getElementById(id);
   const toggle = get('toggle');
@@ -39,7 +33,7 @@ export function mountCacheView(ui, tr, openGuide, guide) {
   tabs.id = 'modes';
   tabs.setAttribute('role', 'group');
   tabs.setAttribute('aria-label', tr('Display mode', 'Режим просмотра'));
-  tabs.innerHTML = `<button id="brief">${tr('Brief', 'Кратко')}</button>
+  tabs.innerHTML = `<button id="brief">${tr('Story', 'Объяснение')}</button>
     <button id="analysis">${tr('Live analysis', 'Разбор')}</button>`;
   toggle.before(tabs);
   tabs.append(toggle);
@@ -51,7 +45,6 @@ export function mountCacheView(ui, tr, openGuide, guide) {
   scene.tabIndex = -1;
   scene.setAttribute('aria-label', tr('Request path', 'Путь запроса'));
   get('feedback').after(scene);
-  const parts = [tr('Shoppers','Покупатели'), tr('App & cache','Приложение и кэш'), tr('DB queue','Очередь БД'), tr('Database','База данных')];
   const series = [
     ['attempts', tr('DB attempts / s','Обращения к БД / с'), 10],
     ['queue', tr('Waiting in the DB queue','Запросы в очереди БД'), 12],
@@ -64,13 +57,6 @@ export function mountCacheView(ui, tr, openGuide, guide) {
       <input id="second" type="range" min="-10" max="7" step="1" value="-10">
       <button id="follow"></button>
     </div>
-    <div id="flow">${parts.map((label, i) => `<button class="node" aria-controls="inspect" aria-expanded="false">
-      <span class="name"><svg viewBox="0 0 24 24" aria-hidden="true">${icons[[0,1,3,2][i]]}</svg>${label}</span>
-      <strong id="value${i}"></strong><span id="label${i}"></span>
-      ${i >= 2 ? `<span class="slots" id="${i === 2 ? 'waiting' : 'workers'}" aria-hidden="true"></span>` : ''}
-      <span class="route" id="route${i}"></span>
-    </button>`).join('')}</div>
-    <div id="inspect" hidden></div>
     <div id="totals"><strong id="interval"></strong><span id="error-count"></span><span id="delay"></span><span id="limited"></span><span id="baseline"></span></div>
     <div id="plots">${series.map(([field,title]) => `<div class="plot" id="${field}">
       <div>${title}<b></b></div><div class="bars"></div></div>`).join('')}</div>
@@ -108,18 +94,11 @@ export function mountCacheView(ui, tr, openGuide, guide) {
   const numbers = get('numbers');
   const metrics = get('metrics');
   metrics.setAttribute('aria-controls', 'numbers');
-  const nodes = scene.querySelectorAll('.node');
-  for (const [id, count] of [['workers',4],['waiting',12]]) {
-    for (let i = 0; i < count; i++) get(id).append(document.createElement('i'));
-  }
-  function pressure(id, amount) {
-    Array.from(get(id).children).forEach((slot, i) => slot.classList.toggle('used', i < amount));
-  }
-  // The opt-in preview replaces Brief only on the example link.
-  const story = new URLSearchParams(location.search).get('mode') === 'story'
-    ? mountCacheStory(ui, tr, guide) : null;
-  let mode = story ? 'brief' : 'analysis';
-  let step, runId, phase, sample, selected, hover, inspected, visibleRun;
+  const flow = createMap(ui, tr);
+  get('timeline').after(flow.map);
+  const story = mountCacheStory(ui, tr, guide, flow);
+  let mode = new URLSearchParams(location.search).get('mode') === 'story' ? 'brief' : 'analysis';
+  let step, runId, phase, sample, selected, hover, visibleRun;
   let fullMode = false, manualId;
   const isManual = () => manualId != null && manualId === sample?.run?.at && runId !== manualId;
   get('resume-guide').onclick = () => {
@@ -135,8 +114,8 @@ export function mountCacheView(ui, tr, openGuide, guide) {
     metrics.textContent = open ? tr('Hide measurements','Скрыть измерения') : tr('All measurements','Все измерения');
   }
   function modes(full = false) {
-    story?.show(!full && mode === 'brief');
-    toggle.textContent = tr('All experiments and settings', 'Все опыты и настройки');
+    story.show(!full && mode === 'brief');
+    toggle.textContent = tr('Engineering', 'Инженерный');
     toggle.removeAttribute('aria-expanded');
     toggle.removeAttribute('aria-controls');
     for (const b of tabs.children) b.setAttribute('aria-pressed', String(full ? b === toggle : b.id === mode));
@@ -159,18 +138,9 @@ export function mountCacheView(ui, tr, openGuide, guide) {
     else { modes(); render(); }
     get(id).focus({preventScroll: true});
   };
-  function node(i, value, label, route, active, blocked) {
-    get('value'+i).textContent = value;
-    get('label'+i).textContent = label;
-    get('route'+i).textContent = route;
-    nodes[i].classList.toggle('traffic', !!active);
-    nodes[i].classList.toggle('alarm', !!blocked);
-    nodes[i].setAttribute('aria-expanded', String(i === inspected));
-  }
-
   function explain(p, run) {
     if (!p) {
-      if (fullMode) return tr('Choose a preset below, then follow the requests from left to right.',
+      if (fullMode) return tr('Choose an experiment below. Arrows show requests and replies.',
         'Запустите опыт ниже. Стрелки покажут путь запроса, а цвет выделит перегрузку.');
       return step?.preset === 'lease'
         ? tr('One app reloads the phone. Will other items still fail?', 'Смартфон загрузит одно приложение. Останутся ли ошибки у других товаров?')
@@ -195,9 +165,9 @@ export function mountCacheView(ui, tr, openGuide, guide) {
       'Покупатели видят прежнюю копию, пока приложение обновляет её в фоне.');
     if (p.early) return tr('The app started a refresh while the cached copy was still valid.',
       'Приложение начало обновление заранее, пока копия в кэше ещё действовала.');
-    if (run.cfg.lease && p.popular === 1 && p.reuse && run.trigger === 'hot') return tr(
-      `One read for the phone. Requests served by waiting for a shared copy: ${p.reuse}.`,
-      `За смартфоном в базу сходили один раз. Запросов, которые дождались общей копии, — ${p.reuse}.`);
+    if (run.cfg.lease && p.popular === 1 && p.phoneWaited && run.trigger === 'hot') return tr(
+      `One read for the phone. Requests served by waiting for a shared copy: ${p.phoneWaited}.`,
+      `За смартфоном в базу сходили один раз. Запросов, которые дождались общей копии, — ${p.phoneWaited}.`);
     if (run.cfg.lease && p.popular === 1) return cause + tr('One app reloads the phone. The others can wait for its copy.',
       'Право на загрузку смартфона получило одно приложение. Остальные могут дождаться его копии.');
     if (p.popular > 1) return cause + (run.cfg.single
@@ -215,38 +185,15 @@ export function mountCacheView(ui, tr, openGuide, guide) {
   }
 
   function drawFlow(p) {
+    if (story.visible()) return;
     const count = key => p ? p[key] ?? 0 : '—';
-    node(0, count('issued'), tr('Requests sent','Запросов отправлено'),
-      tr('← From cache · ','← Из кэша · ') + count('hits'), p?.issued, false);
-    node(1, count('attempts'), tr('Reads sent to DB','Обращений к базе'),
-      p?.shed ? tr('Stopped here · ','Отклонено здесь · ') + p.shed
-        : tr('For phone · ','За смартфоном · ') + count('popular'), p?.attempts, p?.shed);
-    node(2, count('queue') + ' / 12', tr('Peak waiting','В очереди на пике'),
-      tr('DB refused · ','Отказы БД · ') + count('rejected'), p?.admitted || p?.done, p?.rejected || p?.queue === 12);
-    node(3, count('concurrent') + ' / 4', tr('Peak busy workers','Занято на пике'),
-      tr('Completed · ','Выполнено · ') + count('done'), false, false);
-    nodes[1].classList.toggle('warning', !p?.shed && p?.popular > 1);
-    nodes[3].classList.toggle('warning', !!p?.queue);
-    pressure('waiting', p?.queue);
-    pressure('workers', p?.concurrent);
-    const details = [
-      tr('Requests are grouped by send time. Responses may arrive later.', 'Запросы сгруппированы по времени отправки. Ответы могут прийти позже.'),
-      tr('Cache hits skip the queue. One request may also trigger a background refresh.', 'Попадания в кэш обходят очередь. Тот же запрос может запустить фоновое обновление.'),
-      tr('A free worker takes a read immediately. Only 12 more can wait.', 'Свободный обработчик сразу берёт запрос. Ждать могут ещё 12 запросов.'),
-      tr('A phone read takes 900 ms, other items take 100 ms. Work can span several seconds.', 'Чтение смартфона занимает 900 мс, другого товара — 100 мс. Часть работы переходит в следующую секунду.'),
-    ];
-    const counters = [
-      [['replies','Responses','Ответы'],['errors','Errors','Ошибки'],['otherTimeouts','Other item timeouts','Тайм-ауты других товаров']],
-      [['popular','Phone attempts','За смартфоном'],['reuse','Received shared copy after waiting','Дождались общей копии'],['servedStale','Stale copies','Устаревшие копии'],['early','Early refreshes','Ранние обновления']],
-      [['admitted','Accepted by DB','Принято базой'],['rejected','Rejected by DB','Отклонено базой']],
-      [['popular','Phone attempts','Попытки загрузить смартфон'],['done','Completed, all items','Выполнено по всем товарам']],
-    ];
-    get('inspect').hidden = inspected == null;
-    if (inspected != null) get('inspect').textContent = details[inspected] + ' ' +
-      counters[inspected].map(([key,en,ru]) => tr(en,ru) + ' · ' + count(key)).join('   /   ');
+    flow.draw(p, visibleRun?.run, {
+      moving:scene.classList.contains('running'),
+      example:p?.t === 0 ? story.matchedItem(visibleRun.run) : undefined,
+    });
     get('interval').textContent = p ? tr('In this second', 'За эту секунду') : tr('Per second','За секунду');
     get('error-count').textContent = tr('Other item errors · ', 'Ошибки других товаров · ') + count('otherErrors');
-    get('delay').textContent = tr('Timeouts · ', 'Тайм-ауты · ') + count('timeouts');
+    get('delay').textContent = tr('App timeouts · ', 'Тайм-ауты приложения · ') + count('timeouts');
     get('limited').textContent = tr('App refused · ', 'Отказы приложения · ') + count('shed');
     for (const [id,key] of [['error-count','otherErrors'], ['delay','timeouts'], ['limited','shed']]) {
       get(id).classList.toggle('bad', !!p?.[key]);
@@ -336,10 +283,6 @@ export function mountCacheView(ui, tr, openGuide, guide) {
       }));
     }
   }
-  nodes.forEach((node, i) => node.onclick = () => {
-    inspected = inspected === i ? undefined : i;
-    drawSecond();
-  });
   function select(t) {
     hover = undefined;
     selected = t;
@@ -377,7 +320,7 @@ export function mountCacheView(ui, tr, openGuide, guide) {
   document.addEventListener('cache-sample', e => {
     const previous = sample;
     sample = e.detail;
-    story?.sample(sample);
+    story.sample(sample);
     if (sample.run?.active && !['naive','lease'].includes(sample.run.name)) manualId = sample.run.at;
     if (!previous || fullMode || runId != null || sample.error || previous?.error ||
         isManual() || previous?.run?.at !== sample.run?.at) render();
@@ -389,13 +332,13 @@ export function mountCacheView(ui, tr, openGuide, guide) {
       step = selected;
       runId = id;
       phase = state;
-      if (state === 'error') story?.fail();
+      if (state === 'error') story.fail();
       if (!get('walkthrough').hidden) modes();
       render();
     },
     full() { modes(true); render(); },
     follow() {
-      if (story && !fullMode && mode === 'brief') return;
+      if (story.visible()) return;
       scene.focus({preventScroll: true});
       if (fullMode) return scene.scrollIntoView({block:'start'});
       if (scene.getBoundingClientRect().bottom > innerHeight) {

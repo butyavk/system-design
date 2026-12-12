@@ -79,15 +79,17 @@ the animation type, a zero-based metric index, two captions and a short metric
 label. Text pairs are English and Russian separated by a vertical bar. Packets
 illustrate the mechanism. The numeric readout comes from the recorded run.
 
-### Cache story preview
+### Cache story
 
 Open [the example](http://localhost:8191/?lang=ru&mode=story) with an idle local
-cache panel. The optional Story tab takes the place of Brief on this link.
-The regular panel still opens in Live analysis. The story runs the unprotected
+cache panel. Story, Live analysis and Engineering use one diagram.
+The regular panel opens in Live analysis. The story runs the unprotected
 and shared-lease presets and saves their measured results in the normal guide.
 Pausing freezes the narration and illustration while the experiment continues.
-The case is an illustrative product. The panel measures errors across all other
-keys. The dots illustrate the request path and the counts come from the runs.
+The case represents one synthetic first-time item from second zero.
+We choose a rejected read if there is one, then a timed-out read, then the
+first item. Both runs use the same key. Total other-item errors cover all
+non-phone keys. The dots illustrate the request path and the counts come from the runs.
 Use `node scripts/check-cache-story.mjs` to check both runs, the prediction
 and the transition back to the charts. Set `LANGCODE=en` for English or
 `BROWSER=webkit` for the narrow layout and alternate prediction.

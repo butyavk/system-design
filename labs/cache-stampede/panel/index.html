@@ -275,6 +275,8 @@ function show(stats) {
   status.className = 'status ' + (error || run?.error ? 'bad' : active ? 'ok' : '');
   status.textContent = error || run?.error || (run ? title + ' · ' + timing : tr('Traffic off', 'Трафик выключен'));
   const points = [];
+  const rare = Object.entries(stats.coldReads ?? {});
+  const example = rare.find(([,r]) => r.status === 'db_reject') ?? rare.find(([,r]) => r.status === 'timeout') ?? rare[0];
   for (let t = -10; t < 8 && run && t <= run.elapsed; t++) {
     const d = db[t] || {}, u = users[t];
     const p = {t, attempts: d.attempts || 0, done: d.done || 0, early: d.early || 0, queue: d.queue || 0, capacity};
@@ -282,6 +284,13 @@ function show(stats) {
       issued: u?.issued ?? 0, replies: u?.sent ?? 0, hits: u?.hit ?? 0, phoneHits: u?.hot_hit ?? 0, reuse: u?.lease_reuse ?? 0,
       rejected: d.rejected ?? 0, admitted: d.admitted ?? 0, popular: d.popular ?? 0,
       concurrent: d.concurrent ?? 0, servedStale: u?.stale ?? 0,
+      example: t === 0 && example ? {id:example[0], ...example[1]} : null,
+      phoneIssued: u?.phone_issued ?? 0, phoneOK: (u?.hot_ok ?? 0) + (u?.hot_hit ?? 0) + (u?.hot_stale ?? 0),
+      phoneWaited: u?.phone_reuse ?? 0, phonePending: (u?.phone_issued ?? 0) - (u?.hot_ok ?? 0)
+        - (u?.hot_hit ?? 0) - (u?.hot_stale ?? 0) - (u ? errors(u, 'hot_') : 0),
+      loaders: [0,1,2,3].map(i => d['phone_app' + i] ?? 0),
+      leases: [0,1,2,3].map(i => d['lease_app' + i] ?? 0),
+      otherRefused: (u?.db_reject ?? 0) - (u?.hot_db_reject ?? 0),
       otherTimeouts: (u?.timeout ?? 0) - (u?.hot_timeout ?? 0),
     });
     if (u?.sent) Object.assign(p, {
@@ -327,7 +336,7 @@ function show(stats) {
   }
   // The walkthrough consumes the same per-second samples and totals as the full panel.
   document.dispatchEvent(new CustomEvent('cache-sample', {detail: {
-    run, points, title, tiles, error: error || run?.error,
+    run, points, title, tiles, coldReads: stats.coldReads, error: error || run?.error,
   }}));
 }
 

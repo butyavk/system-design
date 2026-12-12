@@ -1,6 +1,6 @@
 ## 12 December 2026 · Try all 12 labs in your browser
 
-- The local cache stampede lab shows the request path in all three views. Select a second on a chart or slider to find the queue, see which service refused requests and check the impact on other products.
+- The local cache lab now shares one diagram across Story, Live analysis and Engineering. Follow four apps, a shared cache and one request for a phone case during a flash sale.
 - [Change the conditions](/practice/sandbox/) in seven design exercises. Remove a delivery queue, move a premiere forward or delay payment confirmation and trace the outcome.
 - Video links bring the player and its controls into view on phones. Local labs keep your step and completed measurements on reload. In the chat lab, narration and the event replay start together.
 - All 12 Russian labs have new narration, updated transcripts and synchronized subtitles. Sound starts on and subtitles start off. Separate controls show both settings. Each film links to recorded experiments and local setup instructions.

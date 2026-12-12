@@ -1,51 +1,28 @@
-// Opt-in walkthrough of two real runs. Narration controls the pacing of the
+// Guided walkthrough of two real runs. Narration controls the pacing of the
 // replay, never the load generator. Only measurements come from cache-sample.
-export function mountCacheStory(ui, tr, guide) {
+export function mountCacheStory(ui, tr, guide, flow) {
   const get = id => ui.getElementById(id);
   const ru = document.documentElement.lang === 'ru';
   const style = document.createElement('link');
   style.rel = 'stylesheet';
   style.href = '/guide/cache-story.css';
   ui.append(style);
-  get('brief').textContent = tr('Story', 'Объяснение');
-  for (const link of document.querySelectorAll('.langs a')) {
-    const url = new URL(link.href);
-    url.searchParams.set('mode', 'story');
-    link.href = url;
+  if (new URLSearchParams(location.search).get('mode') === 'story') {
+    for (const link of document.querySelectorAll('.langs a')) {
+      const url = new URL(link.href);
+      url.searchParams.set('mode', 'story');
+      link.href = url;
+    }
   }
   const box = document.createElement('section');
   box.id = 'lesson';
   box.hidden = true;
   get('modes').after(box);
-  const blocks = (n, id) => `<div id="${id}" aria-hidden="true">${'<i></i>'.repeat(n)}</div>`;
-  const link = '<div class="travel" aria-hidden="true"><i></i><i></i><i></i></div>';
   box.innerHTML = `
     <div class="chapter"><span id="lesson-part"></span><div id="lesson-steps">${'<i></i>'.repeat(5)}</div>
       <button id="sound"></button></div>
     <div class="stage">
       <h2 id="lesson-title"></h2>
-      <div class="map" aria-hidden="true">
-        <div class="station product">
-          <svg viewBox="0 0 112 76" fill="none" stroke-width="2.5">
-            <g transform="rotate(-10 43 36)" stroke="#79c4ff"><rect x="23" y="5" width="39" height="65" rx="8" fill="#183f69"/>
-            <path d="M36 11h12m-10 53h9" stroke-linecap="round"/><path d="m32 46 19-21" stroke-width="3"/>
-            <circle cx="35" cy="29" r="3"/><circle cx="49" cy="43" r="3"/></g>
-            <g transform="rotate(10 73 40)" stroke="#5ce3ca"><rect x="57" y="11" width="35" height="59" rx="8" fill="#0f494d"/>
-            <rect x="62" y="16" width="12" height="14" rx="4" fill="#0c1c30"/><circle cx="75" cy="44" r="9"/></g>
-          </svg>
-          <b id="product-title"></b><span id="product-info"></span>
-        </div>${link}
-        <div class="station memory">
-          <svg viewBox="0 0 112 76" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round">
-            <path d="M20 48 56 66 92 48M20 36 56 54 92 36"/>
-            <path d="M20 24 56 6 92 24 56 42z" fill="currentColor" fill-opacity=".16"/>
-            <path id="check-copy" d="m46 23 7 6 13-12" stroke-width="4"/><path id="no-copy" d="m49 17 14 14m0-14L49 31" stroke-width="4"/>
-          </svg>
-          <b>${tr('Cache','Кэш')}</b><span id="copy-info"></span>
-        </div>${link}
-        <div class="station waiting">${blocks(12,'places')}<b>${tr('Queue','Очередь')}</b><span id="queue-info"></span></div>${link}
-        <div class="station database">${blocks(4,'seats')}<b>${tr('Database','База данных')}</b><span id="db-info"></span></div>
-      </div>
       <div id="lesson-stats"></div>
     </div>
     <div class="guide-note"><div id="lesson-text" role="status"></div>
@@ -57,62 +34,56 @@ export function mountCacheStory(ui, tr, guide) {
 
   let stage = 'intro', visible = false, paused = false, muted = false;
   let data, previousId, observedId, first, second, choice, unavailable = false;
-  let segment = 0, startTime = 0, elapsed = 0, frame, lastKey;
+  let segment = 0, startTime = 0, elapsed = 0, frame, lastKey, lastSample;
   const playing = () => stage === 'first' || stage === 'second';
   const text = (id, value) => { get(id).textContent = value; };
   function meter(id, count) {
     Array.from(get(id).children).forEach((el, i) => el.classList.toggle('on', i < count));
   }
   function paint() {
-    const a = first?.points.find(p => p.t === 0);
-    const b = second?.points.find(p => p.t === 0);
+    if (!visible) return;
     const result = stage === 'done';
     const question = stage === 'question';
-    const blocked = question || stage === 'second' && elapsed < (ru ? 7 : 3);
-    const reveal = blocked && !question;
-    const protectedRun = result || stage === 'second' && !blocked;
-    const point = protectedRun ? b : a;
-    const expired = blocked || protectedRun || stage === 'first' && elapsed >= (ru ? 11.5 : 10);
-    const rush = expired && !protectedRun && (blocked || elapsed >= (ru ? 15.7 : 11));
-    const showNumbers = rush || protectedRun && !!b;
-    const chapter = result ? 4 : protectedRun ? 3 : blocked ? 2 : expired ? 1 : 0;
+    const reveal = stage === 'second' && elapsed < (ru ? 7 : 3);
     const busy = !playing() && !!data?.run?.active;
-    const highlight = rush && !blocked ? Math.floor(Math.max(0,elapsed - (ru ? 19.5 : 12)) * 3) : 20;
-    const key = [chapter, stage, paused, muted, rush, unavailable, busy, choice, point?.popular,
-      point?.queue, point?.concurrent, point?.rejected, Math.min(16,highlight), elapsed >= 7.7, result].join('/');
-    if (lastKey === key) return;
+    const protectedRun = result || stage === 'second' && !reveal;
+    const source = busy ? data : protectedRun ? second : first;
+    const expired = stage === 'first' && elapsed >= (ru ? 11.5 : 10);
+    const event = result || expired || reveal || question || protectedRun && elapsed >= 10;
+    const chapter = result ? 4 : protectedRun ? 3 : reveal || question ? 2 : expired ? 1 : 0;
+    const point = busy ? data.points.at(-1) : event ? source?.points.find(p => p.t === 0)
+      : source?.points.filter(p => p.t < 0).at(-1);
+    const original = first?.points.find(p => p.t === 0)?.example;
+    const item = protectedRun ? second?.coldReads?.[original?.id] : original;
+    // Invalidate on *every* new sample, including late responses from waiters.
+    // A partial set of counters as the cache key used to freeze the waiter count.
+    const key = [chapter,stage,paused,muted,unavailable,busy,choice,event,elapsed >= 7.7,elapsed >= 15.7,
+      elapsed >= 19.5,elapsed >= 22,elapsed >= 17].join('/');
+    if (lastKey === key && lastSample === source) return;
     lastKey = key;
+    lastSample = source;
     box.dataset.state = stage;
     box.dataset.part = String(chapter);
-    box.classList.toggle('moving', playing() && !paused);
-    box.classList.toggle('flood', rush);
-    box.classList.toggle('miss', expired && !result);
-    box.classList.toggle('stop', reveal && !!a?.rejected);
+    const focus = question || reveal ? 'case' : result ? 'buyers' : protectedRun
+      ? (event && point?.phoneWaited ? 'cache' : 'apps') : expired
+      ? (elapsed < 15.7 ? 'cache' : elapsed < 19.5 ? 'apps' : 'database') : 'cache';
+    box.dataset.focus = focus;
+    flow.draw(point, source?.run, {
+      moving: busy || playing() && !paused, question, example:item,
+      focusCase:question || reveal || result, preparing:protectedRun && !event,
+      hideCase: !busy && (!item || !(question || reveal || result || protectedRun && event)),
+    });
     meter('lesson-steps', chapter + 1);
-    const parts = [tr('The sale','Распродажа'), tr('One missing copy','Копия устарела'),
-      tr('Prediction','Прогноз'),tr('One loader','Один загрузчик'),tr('Results','Итоги')];
+    const parts = [tr('Sale','Распродажа'), tr('Expiry','Промах'),tr('Prediction','Прогноз'),
+      tr('One loader','Аренда'),tr('Results','Итоги')];
     text('lesson-part', (chapter + 1) + ' / 5   ·   ' + parts[chapter]);
-    text('lesson-title', [
+    text('lesson-title', busy ? data.title : [
       tr('Why can’t I buy a phone case?', 'Почему не получается купить чехол?'),
-      tr('Everyone asks for the same phone', 'Все пришли за одним смартфоном'),
+      tr('Four apps reload the same phone', 'Четыре приложения загружают один товар'),
       tr('What happens to the case?', 'А что будет с чехлом?'),
-      tr('Only one app reloads the phone', 'За смартфоном идёт одно приложение'),
-      tr('What changed for the shopper?', 'Что изменилось для покупателя?'),
+      tr('Who gets to reload the phone?', 'Кто теперь загрузит смартфон?'),
+      tr('Same load, one change', 'Та же нагрузка, одно изменение'),
     ][chapter]);
-    text('product-title', blocked || result ? tr('Case','Чехол') : tr('Smartphone','Смартфон'));
-    text('product-info', result ? tr('Other product','Другой товар')
-      : blocked ? tr('First visit','Первый запрос') : tr('On sale','Распродажа'));
-    text('copy-info', blocked ? tr('No case yet','Чехла ещё нет') : result ? tr('Updated','Обновлён')
-      : protectedRun ? tr('One loader','Одна загрузка') : expired ? tr('Expired','Срок истёк') : tr('Copy ready','Есть копия'));
-    const warm = first?.points.find(p => p.t === -1);
-    const shown = showNumbers ? point : !expired ? warm : null;
-    for (const [id,label,count,max] of [['places','queue-info',shown?.queue,12],['seats','db-info',shown?.concurrent,4]]) {
-      // Build up the illustration in narration order. The labels always show
-      // measured one-second peaks, not a synthetic sequence of samples.
-      const limit = id === 'seats' ? highlight : highlight - 4;
-      meter(id, Math.min(count ?? 0, limit));
-      text(label, count == null ? tr('Capacity · ','Мест · ') + max : (count + ' / ' + max + tr(' peak',' на пике')));
-    }
     const stats = get('lesson-stats');
     stats.replaceChildren();
     const metric = (label, value) => {
@@ -123,39 +94,56 @@ export function mountCacheStory(ui, tr, guide) {
       stats.append(item);
     };
     if (result) {
-      for (const [i,label] of [[0,tr('Phone loads attempted','Попытки загрузки')],[2,tr('Peak queue','Пик очереди')],[3,tr('Other item errors','Ошибки других товаров')]]) {
+      for (const [i,label] of [[0,tr('Phone → DB','Смартфон → БД')],[2,tr('Peak queue','Пик очереди')],[3,tr('Other item errors','Ошибки других товаров')]]) {
         metric(label, first.tiles[i][0] + ' → ' + second.tiles[i][0]);
       }
-    } else if (showNumbers && point) {
-      metric(tr('Phone reads attempted','Попытки загрузить смартфон'), point.popular);
-      if (reveal) metric(tr('DB refusals · all items','Отказы БД по всем товарам'), point.rejected);
-      else if (protectedRun) metric(tr('Received a shared copy','Дождались копии'), point.reuse);
-      else metric(tr('All reads attempted','Всего обращений к базе'), point.attempts);
-    } else stats.textContent = protectedRun ? tr('Other requests wait for the copy','Остальные ждут общую копию')
-      : expired ? tr('A phone read takes 900 ms','Чтение смартфона занимает 900 мс')
-      : tr('A cache hit skips the database','Если копия есть, в базу идти не нужно');
+    } else if (busy) {
+      stats.textContent = tr('An experiment is already running','Сейчас идёт другой опыт');
+    } else if (event && point) {
+      if (reveal) {
+        metric(tr('Other item refusals','Отказы по другим товарам'), point.otherRefused);
+        metric(tr('Other item timeouts','Тайм-ауты по ним'), point.otherTimeouts);
+      } else if (protectedRun) {
+        metric(tr('DB reads · phone + others','В БД · смартфон + другие'), point.popular + ' + ' + (point.attempts - point.popular));
+        metric(tr('Cached immediately','Сразу из кэша'), point.phoneHits);
+        metric(tr('Waited','Дождались'), point.phoneWaited);
+        metric(tr('Phone successes','Успешно по смартфону'), point.phoneOK + ' / ' + point.phoneIssued);
+      } else {
+        stats.textContent = tr(
+          `Database attempts: ${point.attempts} = ${point.popular} for the phone + ${point.attempts - point.popular} for other items`,
+          `Обращения к базе · ${point.attempts} = ${point.popular} за смартфоном + ${point.attempts - point.popular} за другими товарами`);
+      }
+    } else stats.textContent = protectedRun ? tr('The cache will grant one lease when the copy expires','Когда копия устареет, кэш выдаст одно право на загрузку')
+      : tr('Each API checks the cache first','Каждое приложение сначала проверяет кэш');
     const failed = stage === 'failed';
-    const answer = choice === 'wait' ? tr('Only if there is room. ', 'Только если есть место. ') : tr('Exactly. ', 'Верно. ');
+    const answer = choice === 'wait' ? tr('Only if there is room. ', 'Только если есть место. ') : tr('Correct. ', 'Верно. ');
+    const totals = result && first.points.reduce((v,p) => [v[0]+p.otherRefused,v[1]+p.otherTimeouts], [0,0]);
+    const split = result && totals[0] + totals[1] === first.tiles[3][0];
+    const before = split ? tr(`Across the first run, other items had ${totals[0]} refusals and ${totals[1]} timeouts. `,
+      `В первом опыте по другим товарам зафиксировали отказы БД (${totals[0]}) и тайм-ауты (${totals[1]}). `) : '';
     text('lesson-text', failed ? tr('Run interrupted. Check the panel and restart.', 'Опыт прервался. Проверьте панель и запустите снова.')
-      : busy ? tr('Another run is active. You can inspect its charts.', 'Уже идёт другой опыт. Можно посмотреть его графики.')
-      : stage === 'intro' ? tr('Run two experiments with narration. Predict what happens when a popular listing expires.',
-        'Два живых опыта с голосом. Сначала посмотрим, как распродажа влияет на весь магазин. Затем изменим одно правило.')
-      : question ? tr('The case is missing from cache. What will the database do if every waiting slot is taken?',
-        'Чехла в кэше нет. Если в очереди не осталось мест, что сделает база с новым запросом?')
-      : blocked ? answer + tr('The database refuses the request. The case and the phone use the same queue.',
-        'База отклонит запрос. У чехла и смартфона общая очередь.')
-      : result ? (second.tiles[3][0] === 0 ? tr('Other products no longer fail. Phone shoppers still wait for the first read.',
-        'Другие товары открываются без ошибок. Покупатели смартфона всё ещё ждут первую загрузку.')
-        : tr('One loader reduces duplicates, but other items still failed in this run.', 'Повторных загрузок стало меньше, но в этом запуске остались ошибки других товаров.'))
-      : protectedRun ? tr('One app gets temporary permission to fill the cache. The rest wait for its copy.',
-        'Одно приложение получает временное право заполнить кэш. Остальные ждут готовую копию.')
-      : rush ? tr('Repeated reads compete for four workers. Only twelve more requests can wait.',
-        'Повторные чтения занимают четыре рабочих места. Ждать в очереди могут ещё двенадцать запросов.')
-      : expired ? tr('The first read needs 900 ms. More shoppers arrive while it is in progress.',
-        'Первая загрузка занимает 900 мс. За это время за смартфоном приходят другие покупатели.')
-      : ru && elapsed < 7.7 ? 'Вы выбираете чехол. В это время другие покупатели смотрят на смартфон со скидкой. Что их связывает?'
-      : tr('The store keeps a copy of the phone listing in fast memory. What if it expires?',
-        'Магазин хранит копию карточки смартфона в быстрой памяти. Что случится, когда срок копии истечёт?'));
+      : busy ? tr('You can inspect its charts now.', 'Можно посмотреть графики текущего запуска.')
+      : stage === 'intro' ? tr('Follow the phone and the case through two experiments. You’ll predict the outcome and change one rule.',
+        'Проследите путь двух запросов. В середине вы предскажете судьбу чехла, а потом измените одно правило.')
+      : question ? tr('A new case is missing from cache. If the queue is already full, what does the database do?',
+        'Приложение не нашло чехол в кэше. Все места в базе и очереди заняты. Что сделает база с новым запросом?')
+      : reveal ? answer + tr('A full queue means immediate refusal. A request already in the queue can still time out after 250 ms.',
+        'Когда очередь полна, база сразу отказывает. Если запрос уже в очереди, приложение может не дождаться ответа за 250 мс.')
+      : result ? before + (second.tiles[3][0] === 0 ? tr('Now other items succeed. Phone buyers still wait for the first read.',
+        'Теперь другие товары открываются. Покупатели смартфона всё ещё ждут первую загрузку.')
+        : tr('Other items still failed in this run.', 'В этом запуске остались ошибки других товаров.'))
+      : protectedRun && !event ? tr('The cache will let just one app refill the listing. Watch the API boxes when it expires.',
+        'Теперь у карточки будет один загрузчик. Следите за четырьмя API в момент истечения.')
+      : protectedRun && point?.leases.some(Boolean) ? tr(
+        `API ${point.leases.findIndex(Boolean)+1} won the lease. The other apps look for its copy in the cache instead of loading it again.`,
+        `Аренду получило приложение API ${point.leases.findIndex(Boolean)+1}. Остальные проверяют кэш и забирают готовую копию.`)
+      : protectedRun ? tr('Watch for the first load.', 'Ждём первую загрузку.')
+      : expired && elapsed >= 19.5 ? tr('All items share four workers and twelve waiting slots. Look at the database.',
+        'Посмотрите на базу. Для всех товаров есть четыре обработчика и двенадцать мест в очереди.')
+      : expired ? tr('A phone read takes 900 ms. See how often each app asks the database for the same listing.',
+        'Смартфон читается 900 мс. Число у каждого API показывает, сколько раз он пошёл в базу за той же карточкой.')
+      : tr('Each request goes to one of four apps. A cached listing can return immediately, without a database read.',
+        'Запрос получает одно из четырёх приложений. Если карточка есть в кэше, приложение сразу возвращает её покупателю.'));
     main.disabled = other.disabled = busy;
     main.textContent = question ? tr('Queue it','Поставит в очередь') : playing() ? (paused ? tr('▶ Resume','▶ Продолжить') : tr('Ⅱ Pause','Ⅱ Пауза'))
       : result || failed ? tr('↻ Replay','↻ Ещё раз') : tr('▶ Start the story','▶ Запустить с объяснением');
@@ -167,8 +155,8 @@ export function mountCacheStory(ui, tr, guide) {
       : result ? tr('Totals for both runs · diagram at expiry','Итоги двух запусков · схема в момент истечения')
       : paused ? tr('Story paused · measurements continue','Показ на паузе · замеры продолжаются')
       : question ? tr('Paused for your prediction','Пауза для ответа')
-      : showNumbers ? tr('At expiry · second 0','Момент истечения · секунда 0')
-      : tr('Requests are illustrated · measured values are live','Движение условное · числа из лабораторной'));
+      : event ? tr('At expiry · second 0 · peak occupancy','Секунда 0 · пик занятости при истечении копии')
+      : tr('Case = a first-time item · measured values','Чехол — пример редкого товара · числа из опыта'));
   }
   // RU edit of public/cache-film/short-wide.mp4: 0–19.36, 23.89–29.91,
   // 29.97–47.02 and 55.38–60.56. The original run's numbers are omitted.
@@ -260,10 +248,18 @@ export function mountCacheStory(ui, tr, guide) {
     if (document.hidden && playing() && !paused) pause();
   });
   return {
+    visible: () => visible,
+    matchedItem(run) {
+      if (!second || second.run.at !== run?.at) return;
+      const id = first?.points.find(p => p.t === 0)?.example?.id;
+      return second.coldReads?.[id];
+    },
     show(on) {
       if (visible === on) return;
       visible = on;
       box.hidden = !on;
+      (on ? get('lesson-title') : get('timeline')).after(flow.map);
+      lastKey = null;
       get('walkthrough').classList.toggle('behind-story', on);
       if (!on && playing()) pause();
       if (on) {
