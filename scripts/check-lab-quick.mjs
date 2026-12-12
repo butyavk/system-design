@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Pass the base URL of the built site, including /system-design/.
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import { readdirSync } from 'node:fs';
 
 const base = new URL(process.argv[2]);
-const browser = await chromium.launch();
+const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
+const browser = await engine.launch();
 const failures = [];
 try {
   const labs = readdirSync('labs/guide/scenarios').filter(name => name.endsWith('.json'));
@@ -39,19 +40,21 @@ try {
       assert(steps > 1);
       for (let i = 0; i < steps; i++) {
         assert.equal(await lab.locator('.choice').inputValue(), String(i));
-        const audio = lab.locator('audio');
-        await audio.evaluate(el => { el.muted = true; });
+        const video = replay.locator('video');
+        await replay.locator('.play').press('Enter');
+        await page.waitForFunction(() => {
+          const v = document.querySelector('#narration');
+          return v.videoWidth > 0 && !v.paused && !v.muted && v.currentTime > 0;
+        });
         await replay.locator('.listen').press('Enter');
-        await page.waitForFunction(() => document.querySelector('#narration').currentTime > 0);
+        assert(await video.evaluate(el => el.muted));
         await replay.locator('.listen').press('Enter');
-        assert(await audio.evaluate(el => el.paused));
-        await lab.locator('.play').press('Enter');
-        await replay.locator('table').waitFor();
-        if (await lab.locator('.end').isVisible()) {
-          await lab.locator('.play').press('Enter');
-          await lab.locator('input').press('Home');
-          await lab.locator('.end').press('Enter');
-        }
+        assert(await video.evaluate(el => !el.muted));
+        await replay.locator('.play').press('Enter');
+        assert(await video.evaluate(el => el.paused));
+        await replay.locator('input').press('Home');
+        await replay.locator('.end').press('Enter');
+        await replay.locator('.next').waitFor();
         assert.equal(await replay.locator('thead th:visible').count(), i ? 3 : 2);
         assert(await replay.locator('tbody tr:visible').count() > 1);
         assert(await lab.evaluate(el => el.scrollWidth <= el.clientWidth + 1), slug);
@@ -63,6 +66,98 @@ try {
     }
     await page.close();
   }
+  const phone = { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true };
+  const mobile = await browser.newPage(phone);
+  mobile.on('pageerror', error => failures.push(error.message));
+  const offlinePlayer = await browser.newPage({ ...phone, javaScriptEnabled: false });
+  for (const file of labs) {
+    const url = new URL('ru/labs/' + file.slice(0, -5) + '/#quick', base).href;
+    await mobile.goto(url);
+    const player = mobile.locator('lab-replay');
+    await player.locator('.play').tap();
+    await mobile.waitForFunction(() => document.querySelector('video').currentTime > 0);
+    await player.locator('input').press('End');
+    await player.locator('.next').waitFor();
+    assert(await player.locator('video').evaluate(el => el.paused && !el.muted));
+    const box = await player.locator('table').boundingBox();
+    assert(box.y >= 0 && box.y + box.height <= phone.viewport.height, file);
+    await offlinePlayer.goto(url);
+    assert(await offlinePlayer.locator('#summary table').isVisible(), file);
+  }
+  console.log(labs.length, 'phone layouts and script-free comparisons passed');
+
+  // Replay the mobile case with the second cache experiment. Sample the DOM
+  // after presentation callbacks have run, without assuming a timeupdate rate.
+  await mobile.setViewportSize({ width: 390, height: 764 });
+  await mobile.goto(new URL('ru/labs/cache-stampede/#quick', base).href);
+  const player = mobile.locator('lab-replay');
+  await player.locator('.steps summary').tap();
+  await player.locator('.choice').selectOption('1');
+  await player.evaluate(el => {
+    const video = el.querySelector('video');
+    const frames = JSON.parse(el.dataset.steps)[1].frames;
+    const rows = [...el.querySelectorAll('tbody tr')];
+    window.replayCheck = { samples: 0, mismatches: 0 };
+    function sample(_, { mediaTime }) {
+      const fraction = Math.round(mediaTime * 15) / Math.round(video.duration * 15);
+      const expected = frames[Math.min(frames.length - 1, Math.floor(fraction * frames.length))];
+      requestAnimationFrame(() => {
+        window.replayCheck.samples++;
+        if (rows.some((row, i) => row.cells[1].textContent !== expected[i])) {
+          window.replayCheck.mismatches++;
+        }
+      });
+      if (!video.ended) video.requestVideoFrameCallback(sample);
+    }
+    video.requestVideoFrameCallback(sample);
+  });
+  await player.locator('.play').tap();
+  await mobile.waitForFunction(() => {
+    const v = document.querySelector('video');
+    return !v.paused && !v.muted && v.currentTime > 6;
+  }, null, { timeout: 15000 });
+  const copy = await player.locator('.copy').boundingBox();
+  assert(copy.y + copy.height <= mobile.viewportSize().height);
+  await player.locator('.next').waitFor({ timeout: 15000 });
+  const check = await mobile.evaluate(() => window.replayCheck);
+  assert(check.samples > 100);
+  assert.equal(check.mismatches, 0);
+  console.log('Cache lease playback and measurements stayed in sync for', check.samples, 'frames');
+  // Hold the response until the user jumps, then check the actual media position.
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  await mobile.route('**/*.mp4', async route => {
+    await gate;
+    await route.continue();
+  });
+  await mobile.reload({ waitUntil: 'domcontentloaded' });
+  await player.locator('.play').tap();
+  await player.getByText('Загрузка видео…').waitFor({ timeout: 3000 });
+  assert(await player.locator('input').isDisabled());
+  await player.locator('.end').tap();
+  release();
+  await mobile.waitForFunction(() => {
+    const v = document.querySelector('video');
+    return v.paused && v.duration > 0 && Math.abs(v.currentTime - v.duration) < 0.07;
+  }, null, { timeout: 8000 });
+  console.log('Jump before video metadata arrived passed');
+  await mobile.unroute('**/*.mp4');
+  await mobile.route('**/*.mp4', route => route.abort('failed'));
+  await mobile.reload({ waitUntil: 'domcontentloaded' });
+  await player.locator('.listen').tap();
+  await player.locator('.problem').waitFor({ timeout: 5000 });
+  assert.equal(await player.locator('.play').textContent(), 'Повторить');
+  await mobile.unroute('**/*.mp4');
+  await player.locator('.play').tap();
+  await mobile.waitForFunction(() => {
+    const v = document.querySelector('video');
+    return v.muted && !v.error && !v.paused && v.currentTime > 0;
+  }, null, { timeout: 8000 });
+  assert(await player.locator('.problem').isHidden());
+  assert(await player.locator('input').isEnabled());
+  await player.locator('.listen').tap();
+  assert(await player.locator('video').evaluate(v => !v.muted && !v.paused));
+  console.log('Retry after network failure, silent start and unmute passed');
   assert.deepEqual(failures, []);
 } finally {
   await browser.close();

@@ -1,0 +1,68 @@
+{
+  "cache-stampede": {
+    "nodes": ["Requests|Запросы", "Cache|Кэш", "Database|База"],
+    "expiry": ["burst", 0, "The hot key expires|Запись устаревает", "Each miss starts a query|Каждый промах запускает запрос", "DB attempts|Запросы к БД по ключу"],
+    "lease": ["merge", 0, "Multiple callers miss|Записи нет в кэше", "One worker gets the lease|Один воркер получает аренду", "DB attempts|Запросы к БД по ключу"]
+  },
+  "chat-delivery": {
+    "nodes": ["Sender|Автор", "Log|Журнал", "Recipient|Получатель"],
+    "duplicate": ["repeat", 2, "Message A is stored|Сообщение А записано", "ACK lost · A is sent again|Ответ потерян · А отправлено снова", "Duplicates|Дубли"],
+    "dedup": ["merge", 2, "The sender retries A|Автор повторяет отправку А", "Same ID · reuse the row|Тот же ID · повторной записи нет", "Duplicates|Дубли"],
+    "live-only": ["gap", 3, "The recipient goes offline|Получатель теряет связь", "Only new messages arrive|Приходят только новые сообщения", "Missing rows|Пропущено записей"],
+    "catch-up": ["recover", 3, "The recipient reconnects|Получатель возвращается", "Read rows 2–4 from the log|Дочитываем записи 2–4", "Missing rows|Пропущено записей"]
+  },
+  "consistent-hashing": {
+    "nodes": ["Keys|Ключи", "Hash|Хеш", "Nodes|Узлы"],
+    "modulo": ["modulo", 0, "Add a fifth node|Добавляем пятый узел", "The divisor changes from 4 to 5|Делитель меняется с 4 на 5", "Keys moved|Переехало ключей"],
+    "sparse": ["sparse", 1, "One token per node|Один токен на узел", "One node gets over half the keys|Один узел получает больше половины", "Largest key share|Макс. доля ключей"],
+    "ring": ["ring", 0, "128 tokens per node|128 токенов на узел", "Only the new node takes keys|Ключи переходят к новому узлу", "Keys moved|Переехало ключей"],
+    "hot": ["hot", 2, "40% of requests target one key|40% запросов идут на один ключ", "One node gets most of the traffic|Один узел получает больше половины", "Peak traffic share|Макс. доля трафика"]
+  },
+  "dual-write-outbox": {
+    "nodes": ["Orders|Заказы", "Events|События", "Shipping|Отгрузка"],
+    "gap": ["gap", 0, "Order saved|Заказ сохранён", "Crash before publication|Сбой до отправки события", "Missing orders|Пропало заказов"],
+    "replay": ["repeat", 3, "Order and event saved together|Заказ и событие записаны вместе", "Relay sends the event twice|Событие отправляется повторно", "Extra shipments|Лишние отгрузки"],
+    "dedup": ["merge", 3, "An event arrives again|Событие приходит повторно", "The receiver checks the ID|Получатель проверяет ID", "Extra shipments|Лишние отгрузки"]
+  },
+  "kafka-partitions": {
+    "nodes": ["Orders|Заказы", "Partitions|Партиции", "Workers|Воркеры"],
+    "hot": ["queue", 0, "One store dominates traffic|Один магазин даёт основной трафик", "One partition falls behind|Одна партиция отстаёт", "Peak lag|Пик отставания"],
+    "salt": ["split", 0, "Split the key into four|Делим ключ на четыре", "Four partitions share work|Работа идёт в четырёх партициях", "Peak lag|Пик отставания"],
+    "replay": ["merge", 4, "Crash before offset commit|Сбой до фиксации смещения", "The receiver filters repeats|Получатель отсекает повторы", "Extra alerts|Лишние уведомления"]
+  },
+  "news-feed-fan-out": {
+    "nodes": ["Posts|Посты", "Fan-out|Рассылка", "Feed|Лента"],
+    "write": ["queue", 2, "A celebrity posts|Пост популярного автора", "Friends’ updates wait in line|Посты друзей ждут в очереди", "Peak backlog|Пик очереди"],
+    "hybrid": ["split", 2, "Separate popular authors|Выделяем популярных авторов", "Merge posts when opening the feed|Объединяем посты при чтении", "Peak backlog|Пик очереди"]
+  },
+  "queues-back-pressure": {
+    "nodes": ["Jobs|Задачи", "Queue|Очередь", "Workers|Воркеры"],
+    "unbounded": ["queue", 2, "Jobs arrive in a burst|Задачи приходят волной", "Workers cannot keep up|Воркеры не успевают", "Peak waiting|Пик очереди"],
+    "bounded": ["limit", 2, "The queue fills up|Очередь заполняется", "Reject excess work early|Лишние задачи сразу отклоняются", "Peak waiting|Пик очереди"]
+  },
+  "rate-limiter": {
+    "nodes": ["Bot|Бот", "Limit|Лимит", "Server|Сервер"],
+    "fixed": ["repeat", 0, "Use the first quota|Расходуем первую квоту", "Window resets · 12 more pass|Новое окно · ещё 12 запросов", "Peak in 1 s|Пик за секунду"],
+    "sliding": ["limit", 0, "Count the last second|Считаем последнюю секунду", "Earlier requests still count|Прошлые запросы ещё учитываются", "Peak in 1 s|Пик за секунду"]
+  },
+  "replication-lag": {
+    "nodes": ["Client|Клиент", "Replica|Реплика", "Read|Чтение"],
+    "stale": ["gap", 0, "The write succeeds|Запись подтверждена", "The replica still has old data|На реплике ещё старые данные", "Stale reads after write|Свои записи не видны"],
+    "lsn": ["recover", 0, "Check the log position|Проверяем позицию в журнале", "Read from the primary if behind|При отставании читаем с основного узла", "Stale reads after write|Свои записи не видны"]
+  },
+  "retry-storm": {
+    "nodes": ["Clients|Клиенты", "Retries|Повторы", "Server|Сервер"],
+    "storm": ["burst", 1, "The backend stalls|Бэкенд замедляется", "Retries amplify the load|Повторы усиливают нагрузку", "Calls per request|Вызовы на запрос"],
+    "budget": ["limit", 1, "The same stall|То же замедление", "The budget limits retries|Бюджет ограничивает повторы", "Calls per request|Вызовы на запрос"]
+  },
+  "seam-lab": {
+    "nodes": ["8 charges|8 оплат", "Check|Проверка", "Wallet|Кошелёк"],
+    "wallet": ["limit", 2, "Eight concurrent charges|Восемь параллельных списаний", "Only one charge succeeds|Проходит только одно списание", "Balance|Остаток"],
+    "race": ["burst", 2, "Read before deducting|Читаем баланс до списания", "All eight checks pass|Все восемь проверок пройдены", "Balance|Остаток"]
+  },
+  "video-premiere-cdn": {
+    "nodes": ["Viewers|Зрители", "CDN", "Origin|Источник"],
+    "cold": ["burst", 2, "The premiere starts|Начало премьеры", "Cache misses flood the origin|Промахи перегружают источник", "Origin errors|Ошибки источника"],
+    "collapse": ["merge", 2, "Many viewers need one segment|Многим нужен один сегмент", "One fetch per edge node|Одна загрузка на узел", "Origin errors|Ошибки источника"]
+  }
+}

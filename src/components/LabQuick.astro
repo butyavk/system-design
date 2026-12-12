@@ -1,4 +1,5 @@
 ---
+import { existsSync } from 'node:fs';
 import { intros } from '../data/lab-intros';
 import recordings from '../data/lab-recordings.json';
 
@@ -9,15 +10,16 @@ const { slug, lang = 'en' } = Astro.props;
 const ru = lang === 'ru';
 const tr = (en: string, ruText: string) => ru ? ruText : en;
 const scenarios = import.meta.glob<Scenario>('../../labs/guide/scenarios/*.json', { eager: true, import: 'default' });
-const clips = import.meta.glob<string>('../../labs/guide/audio/*/*/*.mp3', { eager: true, import: 'default', query: '?url' });
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const { labels, runs } = recordings[slug];
 const format = (value: string) => ru
   ? value.replace('not yet', 'ещё нет').replaceAll(' ms', ' мс').replaceAll(' s', ' с').replaceAll('.', ',')
   : value;
 const steps = scenarios[`../../labs/guide/scenarios/${slug}.json`].steps.map(step => {
   const frames = (runs as Record<string, string[][]>)[step.id];
-  const audio = clips[`../../labs/guide/audio/${slug}/${lang}/${step.id}.mp3`];
-  if (!audio || !frames?.length || frames.some(row => row.length !== labels.length))
+  const path = `lab-video/${slug}/${lang}/${step.id}.mp4`;
+  const video = base + path;
+  if (!existsSync('public/' + path) || !frames?.length || frames.some(row => row.length !== labels.length))
     throw new Error(`Incomplete recording: ${slug}/${step.id}/${lang}`);
   const events = slug === 'chat-delivery'
     ? recordings[slug].events[step.id as keyof typeof recordings['chat-delivery']['events']].map(pair => pair[ru ? 1 : 0])
@@ -26,16 +28,16 @@ const steps = scenarios[`../../labs/guide/scenarios/${slug}.json`].steps.map(ste
     ? tr('Three processing attempts revisited orders already seen by the receiver. None produced an extra notification.',
       'Обработчик трижды вернулся к заказам, которые приёмник уже видел. Лишних уведомлений не было.')
     : '';
-  return { ...step[lang], audio, events, note, frames: frames.map(row => row.map(format)) };
+  return { ...step[lang], video, events, note, frames: frames.map(row => row.map(format)) };
 });
 const intro = intros[slug];
 const alternative = intro.alternative ?? 1;
 const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#как-запустить' : '#запуск') : '#run-it';
 ---
 <section class="quick not-content" id="quick" aria-labelledby="lab-question">
-  <p class="eyebrow">{tr('Recorded experiment · no installation', 'Запись опыта · без установки')}</p>
+  <p class="eyebrow">{tr('Video walkthrough · no installation', 'Видеоразбор · без установки')}</p>
   <h2 id="lab-question">{tr(...intro.question)}</h2>
-  <div id="summary" hidden>
+  <div id="summary">
     <table>
       <thead><tr><th>{tr('Measurement', 'Измерение')}</th><th>{tr(...intro.before)}</th><th>{tr(...intro.after)}</th></tr></thead>
       <tbody>{intro.metrics.map(i => <tr>
@@ -49,9 +51,13 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
     <div class="actions">
       <button class="play" type="button" aria-describedby="step-title"></button>
       <button class="end" type="button">{tr('Jump to result', 'К итогу')}</button>
-      <button class="listen" type="button" aria-expanded="false" aria-controls="narration">{tr('Listen', 'Озвучка')}</button>
+      <button class="listen" type="button" aria-controls="narration"></button>
     </div>
-    <audio id="narration" hidden controls preload="none" aria-label={tr('Listen to the explanation', 'Послушать объяснение')}></audio>
+    <video id="narration" hidden playsinline preload="none" aria-describedby="step-title transcript"></video>
+    <p class="problem" role="alert" hidden>
+      {tr('Playback failed. Try again or', 'Не удалось запустить видео. Попробуйте ещё раз или')}
+      <a class="direct">{tr('open the video separately', 'откройте видео отдельно')}</a>.
+    </p>
     <div class="paths">
       <button type="button" class="mode" aria-expanded="false" aria-controls="summary">{tr('Compare now', 'Сразу сравнить')}</button>
       <a href={local}>{tr('Run locally', 'Запустить локально')}</a>
@@ -63,11 +69,11 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
       </label>
     </details>
     <h3 id="step-title"></h3>
-    <p class="copy"></p>
+    <p id="transcript" class="copy"></p>
     {slug === 'consistent-hashing' && <p>{tr('At 40%, 40 requests in 100 target a single key and the remaining 60 are spread evenly across all keys.', 'При 40% из каждых 100 запросов 40 направляются на один ключ, а остальные 60 равномерно распределяются по всем ключам.')}</p>}
     <div class="readings" hidden>
       <div class="progress">
-        <input type="range" min="1" value="1" aria-label={tr('Recorded frame', 'Кадр записи')} />
+        <input type="range" min="0" max="1000" value="0" aria-label={tr('Video position', 'Позиция видео')} />
         <span></span>
       </div>
       <p class="event" hidden></p>
@@ -83,13 +89,13 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
     <p class="note" hidden></p>
     <button type="button" class="next"></button>
   </lab-replay>
-  <noscript>{tr('Enable JavaScript to replay the experiments.', 'Для просмотра опытов включите JavaScript.')}</noscript>
+  <p class="fallback">{tr('The step-by-step player has not loaded. You can compare the recorded results above.', 'Пошаговый просмотр не загрузился. Выше можно сравнить результаты двух опытов.')}</p>
 </section>
 
 <script>
   class LabReplay extends HTMLElement {
     connectedCallback() {
-      const steps: { title: string; text: string; audio: string; note: string; events?: string[]; frames: string[][] }[] = JSON.parse(this.dataset.steps!);
+      const steps: { title: string; text: string; video: string; note: string; events?: string[]; frames: string[][] }[] = JSON.parse(this.dataset.steps!);
       const tr = (en: string, ru: string) => this.dataset.ru === 'yes' ? ru : en;
       const find = <T extends HTMLElement = HTMLElement>(selector: string) => this.querySelector<T>(selector)!;
       const mode = find<HTMLButtonElement>('.mode');
@@ -99,7 +105,9 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
       const summary = this.parentElement!.querySelector<HTMLElement>('#summary')!;
       const listen = find<HTMLButtonElement>('.listen');
       const choice = find<HTMLSelectElement>('.choice');
-      const audio = find<HTMLAudioElement>('audio');
+      const video = find<HTMLVideoElement>('video');
+      const problem = find('.problem');
+      const actions = find('.actions');
       const play = find<HTMLButtonElement>('.play');
       const end = find('.end');
       const range = find<HTMLInputElement>('input');
@@ -108,18 +116,18 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
       const table = find<HTMLTableElement>('table');
       const title = find('h3');
       const status = find('.status');
-      let timer: number | undefined;
+      let finished = false;
       let index = 0;
       let frame = -1;
       let sawAlternative = false;
       const frames = () => steps[index].frames;
-      const stop = () => {
-        clearInterval(timer);
-        timer = undefined;
-      };
       function render() {
-        const last = frames().length - 1;
-        const done = frame === last;
+        const done = finished;
+        const failed = !problem.hidden;
+        const playing = !video.paused && !done && !failed;
+        const loading = playing && video.readyState < video.HAVE_FUTURE_DATA;
+        video.setAttribute('aria-busy', String(loading));
+        range.disabled = !video.duration || failed;
         const baseline = Number(compare.value);
         if (done && index > 0) sawAlternative = true;
         const comparing = done && sawAlternative;
@@ -128,21 +136,17 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
         find('.note').textContent = steps[index].note;
         find('.event').hidden = !event;
         find('.event').textContent = event || '';
-        if (done) stop();
-        play.hidden = !last && done;
-        play.textContent = timer !== undefined ? tr('Pause', 'Пауза')
-          : frame < 0 ? (last ? tr('Play run', 'Смотреть опыт') : tr('Show result', 'Показать итог'))
+        play.textContent = failed ? tr('Retry', 'Повторить')
+          : playing ? tr('Pause', 'Пауза')
+          : frame < 0 ? tr('Play with sound', 'Смотреть со звуком')
           : done ? tr('Replay', 'Повторить') : tr('Resume', 'Продолжить');
-        end.hidden = last === 0 || frame < 0;
-        find('.progress').hidden = last === 0 || frame < 0;
-        range.max = String(last + 1);
-        range.value = String(Math.max(1, frame + 1));
-        find('.progress span').textContent = `${frame + 1} / ${last + 1}`;
+        listen.textContent = frame < 0 ? tr('Without sound', 'Без звука')
+          : video.muted ? tr('Sound on', 'Включить звук') : tr('Mute', 'Выключить звук');
+        end.hidden = frame < 0;
         find('.compare').hidden = !comparing;
-        // Put the changing measurements next to the controls, including in keyboard order.
         if (frame >= 0 && readings.hidden) {
           next.after(paths, menu);
-          title.after(readings);
+          video.after(readings);
           readings.hidden = false;
         }
         next.hidden = !done;
@@ -164,15 +168,22 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
           row.hidden = result[i] === '—' && (!comparing || other[i] === '—');
         });
         range.setAttribute('aria-valuetext', event || find('.progress span').textContent!);
-        const message = done ? tr('Final measurements', 'Итоговые измерения')
-          : timer ? tr('Playing', 'Идёт показ') : tr('Paused', 'Пауза');
+        const message = failed ? '' : loading ? tr('Loading video…', 'Загрузка видео…')
+          : done ? tr('Final measurements', 'Итоговые измерения')
+          : playing ? tr('Playing', 'Идёт показ') : tr('Paused', 'Пауза');
         if (status.textContent !== message) status.textContent = message;
       }
+      let callback: number | undefined;
+      function stopTracking() {
+        if (callback !== undefined) video.cancelVideoFrameCallback(callback);
+        callback = undefined;
+      }
       function selectStep(i: number) {
-        stop();
-        audio.pause();
-        audio.hidden = true;
-        listen.setAttribute('aria-expanded', 'false');
+        stopTracking();
+        video.pause();
+        video.hidden = true;
+        problem.hidden = true;
+        finished = false;
         menu.open = false;
         title.before(paths, menu);
         readings.hidden = true;
@@ -182,7 +193,9 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
         find('summary').textContent = tr('Step', 'Шаг') + ` ${i + 1} / ${steps.length}`;
         title.textContent = steps[i].title;
         find('.copy').textContent = steps[i].text;
-        audio.src = steps[i].audio;
+        video.src = steps[i].video;
+        video.setAttribute('aria-label', steps[i].title);
+        find<HTMLAnchorElement>('.direct').href = steps[i].video;
         for (const option of compare.options) option.disabled = Number(option.value) === i;
         compare.value = String(i > 0 ? i - 1 : 1);
         render();
@@ -194,32 +207,96 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
         play.focus({preventScroll: true});
         play.scrollIntoView({block: 'center'});
       };
-      play.onclick = () => {
-        if (timer !== undefined) stop();
-        else {
-          if (frame === frames().length - 1) frame = -1;
-          frame++;
-          if (frame < frames().length - 1) timer = window.setInterval(() => { frame++; render(); }, 900);
+      // Match the 15 fps frame numbers used in render-lab-videos.py. The
+      // browser may round both duration and presentation timestamps to ms.
+      const fps = 15;
+      const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+      const time = find('.progress span');
+      function sync(mediaTime = video.currentTime, presented = false) {
+        if (frame < 0) return;
+        const total = Math.round(video.duration * fps);
+        const position = presented ? Math.round(mediaTime * fps) : Math.floor(mediaTime * fps);
+        const ratio = finished ? 1 : total ? Math.min(1, position / total) : 0;
+        const sample = Math.min(frames().length - 1, Math.floor(ratio * frames().length));
+        range.value = String(Math.round(1000 * ratio));
+        const text = clock(mediaTime) + ' / ' + (video.duration ? clock(video.duration) : '…');
+        if (time.textContent !== text) time.textContent = text;
+        if (!presented || sample !== frame) {
+          frame = sample;
+          render();
+        } else if (!steps[index].events) {
+          range.setAttribute('aria-valuetext', text);
         }
-        render();
-        if (play.hidden) { status.tabIndex = -1; status.focus({preventScroll: true}); }
-        if (frame === 0) find('.actions').scrollIntoView({block: 'start'});
+      }
+      function track() {
+        if (callback !== undefined || !video.requestVideoFrameCallback) return;
+        callback = video.requestVideoFrameCallback((_, metadata) => {
+          callback = undefined;
+          if (video.paused || finished) return;
+          sync(metadata.mediaTime, true);
+          track();
+        });
+      }
+      video.ontimeupdate = () => { if (!video.requestVideoFrameCallback) sync(); };
+      video.onloadedmetadata = () => {
+        // Jump to result can be pressed before the browser knows the duration.
+        if (finished) video.currentTime = video.duration;
+        sync();
       };
-      range.oninput = () => { stop(); frame = Number(range.value) - 1; render(); };
-      end.onclick = () => {
-        frame = frames().length - 1;
+      video.onseeked = () => sync();
+      video.onpause = () => { stopTracking(); sync(); };
+      video.onplaying = () => { sync(); track(); };
+      video.onended = () => { stopTracking(); finished = true; sync(); };
+      video.onwaiting = () => { if (frame >= 0) render(); };
+      function playbackFailed() {
+        if (video.hidden) return;
+        stopTracking();
+        video.pause();
+        problem.hidden = false;
         render();
+      }
+      video.onerror = playbackFailed;
+      function start(muted: boolean) {
+        const first = frame < 0;
+        video.muted = muted;
+        video.hidden = false;
+        problem.hidden = true;
+        // A failed media resource stays in the error state until explicitly reloaded.
+        if (video.error) video.load();
+        else if (finished) video.currentTime = 0;
+        finished = false;
+        frame = Math.max(0, frame);
+        // Call play in the tap handler so iOS can authorise audible playback.
+        video.play().catch(error => {
+          if (error.name !== 'AbortError') playbackFailed();
+        });
+        sync();
+        if (first) actions.scrollIntoView({block: 'start'});
+      }
+      play.onclick = () => {
+        if (!problem.hidden || video.paused || finished) start(frame >= 0 && video.muted);
+        else video.pause();
+      };
+      range.oninput = () => {
+        if (!video.duration) return;
+        finished = range.value === range.max;
+        if (finished) video.pause();
+        video.currentTime = Number(range.value) / 1000 * video.duration;
+        sync();
+      };
+      end.onclick = () => {
+        video.pause();
+        if (video.duration) video.currentTime = video.duration;
+        finished = true;
+        sync();
         table.scrollIntoView({block: 'nearest'});
       };
       listen.onclick = () => {
-        audio.hidden = !audio.hidden;
-        listen.setAttribute('aria-expanded', String(!audio.hidden));
-        if (audio.hidden) audio.pause();
-        else audio.play().catch(() => { if (!audio.hidden) audio.focus(); });
+        if (frame < 0) start(true);
+        else { video.muted = !video.muted; render(); }
       };
       mode.onclick = () => {
-        stop();
-        audio.pause();
+        video.pause();
         summary.hidden = !summary.hidden;
         this.toggleAttribute('data-compact', !summary.hidden);
         mode.setAttribute('aria-expanded', String(!summary.hidden));
@@ -231,6 +308,7 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
         destination.scrollIntoView({block: 'start'});
       };
       selectStep(0);
+      summary.hidden = true;
     }
   }
   customElements.define('lab-replay', LabReplay);
@@ -240,13 +318,17 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
   .quick { border: 1px solid var(--sl-color-accent); border-radius: .75rem; padding: 1rem; }
   .quick [hidden] { display: none; }
   summary { cursor: pointer; color: var(--sl-color-text-accent); font-weight: 650; }
-  lab-replay[data-compact] > :not(.paths), lab-replay:not(:defined) { display: none; }
+  lab-replay:defined + .fallback, lab-replay[data-compact] > :not(.paths), lab-replay:not(:defined) { display: none; }
   lab-replay { display: grid; gap: .8rem; grid-template-columns: minmax(0, 1fr); }
   h3, p { margin: 0; }
   h3 { font-size: 1.15rem; line-height: 1.4; scroll-margin-top: 6rem; }
-  .quick .actions { margin-top: .5rem; scroll-margin-top: 7rem; }
+  .quick .actions { margin-top: .5rem; scroll-margin-top: .25rem; }
+  video { width: 100%; aspect-ratio: 24 / 13; border-radius: .5rem; background: #102435; }
+  video[aria-busy="true"] + .readings .status { position: static; width: auto; height: auto; clip-path: none; }
+  .readings .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .progress span { font-variant-numeric: tabular-nums; font-size: .88rem; }
   .readings { display: grid; gap: .5rem; grid-template-columns: minmax(0, 1fr); }
-  .quick lab-replay:not([data-compact]) .actions + audio[hidden] + .paths { margin-top: -.5rem; }
+
   .quick h2 { font-size: 1.25rem; line-height: 1.35; margin: .3rem 0; }
   .eyebrow { color: var(--sl-color-gray-2); font-size: .85rem; }
   .paths { display: flex; align-items: center; flex-wrap: wrap; gap: 0 1rem; font-size: .9rem; border-bottom: 1px solid var(--sl-color-gray-5); }
@@ -264,11 +346,15 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
     lab-replay { gap: .55rem; }
     .readings { gap: .3rem; }
     .quick table { font-size: .84rem; }
-    .quick th, .quick td { padding-inline: .15rem; hyphens: auto; }
-    .quick button { font-size: .9rem; }
+    .quick th, .quick td { padding: .28rem .15rem; line-height: 1.35; hyphens: auto; }
+    .readings table { table-layout: auto; }
+    .readings th:first-child { width: auto; text-align: left; }
+    .readings td { min-width: 4rem; }
+    .quick button { font-size: .87rem; padding-inline: .48rem; }
+    .actions { gap: .35rem; }
   }
   label, p, table { font-size: .94rem; }
-  select, audio { display: block; width: 100%; min-width: 0; }
+  select { display: block; width: 100%; min-width: 0; }
   select, button { padding: .5rem .7rem; border: 1px solid var(--sl-color-gray-3); border-radius: .5rem; background: var(--sl-color-bg); color: var(--sl-color-text); font: inherit; cursor: pointer; min-height: 44px; }
   .play, .next { background: var(--sl-color-text-accent); color: var(--sl-color-bg); border-color: transparent; }
   .actions, .progress { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
