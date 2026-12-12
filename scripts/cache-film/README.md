@@ -43,3 +43,4 @@ Serve the built site with HTTP byte ranges enabled. Run
 `node scripts/check-cache-film.mjs "$BASE"` and
 `node scripts/check-lab-quick.mjs "$BASE"` with the full site base URL
 including /system-design/. Repeat with BROWSER=webkit.
+Run `python3 scripts/cache-film/check.py` to validate the MP4 streams, caption timings, transcript and space for native video controls on every frame of the four site files.

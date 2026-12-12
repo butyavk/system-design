@@ -25,6 +25,8 @@ try {
     const movie = root.locator('video');
     const chapter = root.locator('select').first();
     assert(await root.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    const shortLabel = await root.locator('.switch').textContent();
+    assert.match(shortLabel, /Кратко 0:55/);
     const sound = root.locator('.sound');
     for (const selector of ['.sound', '.start', '.switch']) {
       const box = await root.locator(selector).boundingBox();
@@ -104,6 +106,8 @@ try {
         v.textTracks[0].cues?.length > 80
       );
     });
+    assert.equal(await root.locator('.switch').textContent(), shortLabel);
+    assert(await root.locator('.practice').isHidden());
     await page.locator('lab-replay .play').tap();
     await page.waitForFunction(
       () => document.querySelector('#narration').currentTime > 0,

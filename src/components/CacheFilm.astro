@@ -66,6 +66,7 @@ const clock = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).p
   };
   const title = film.querySelector('strong')!;
   const original = title.textContent;
+  const shortLabel = swap.textContent;
   const captions = video.querySelector('track')!;
   captions.track.mode = 'showing';
   const root = new URL('.', captions.src).href;
@@ -83,14 +84,13 @@ const clock = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).p
     captions.track.mode = captionMode;
     alert.querySelector('a')!.href = url;
     title.textContent = short ? 'Короткая версия · ' + film.dataset.short : original;
-    swap.textContent = short ? (resume ? '▶ Продолжить разбор' : '▶ Полный разбор · ' + film.dataset.duration) : '▶ {clock(shortDuration)}';
+    swap.textContent = short ? (resume ? '▶ Продолжить разбор' : '▶ Полный разбор · ' + film.dataset.duration) : shortLabel;
     chapter.hidden = short;
     film.querySelector<HTMLElement>('.brief')!.hidden = !short;
     film.querySelector<HTMLElement>('.full')!.hidden = short;
     video.play().catch(e => { if (e.name !== 'AbortError') alert.hidden = false; });
   };
   start.onclick = () => {
-
     video.play().catch(e => { if (e.name !== 'AbortError') alert.hidden = false; });
   };
   video.onplay = () => {
