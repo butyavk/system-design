@@ -31,6 +31,12 @@ and the database simulates work for repeatability. The app waits up to 1.25 s fo
 and 250 ms for other loads. Admitted database work continues after an app timeout, but its
 result is discarded by the app and cannot fill the cache.
 
+## What to watch
+
+Start in **Live analysis** and select **Run this experiment**. The phone listing expires after 10 seconds. Follow the dashed expiry line across database attempts, queue depth and errors on other items. The four and twelve segments show peak worker usage and peak queue depth respectively.
+
+**Brief** keeps the diagram and main numbers. **All measurements** expands nine readings for the current run. **All experiments and settings** opens manual controls and seven charts. Switching views preserves the run. Compare the two saved outcomes below the charts.
+
 ## Checks
 
 With the panel running, run `.venv/bin/python -u check_stampede.py` or, in Docker,

@@ -303,6 +303,10 @@ function show(stats) {
   document.querySelector('#tiles').dataset.guideRun = JSON.stringify([
     run?.name ?? '', signature, error || run?.error ? 'error' : active ? 'active' : run ? 'complete' : 'idle',
   ]);
+  // The walkthrough consumes the same per-second samples and totals as the full panel.
+  document.dispatchEvent(new CustomEvent('cache-sample', {detail: {
+    run, points, hot, users, tiles, defaults, error: error || run?.error,
+  }}));
   document.querySelector('#charts').innerHTML = [
     chart(tr('Database · queries/s', 'База данных · запросов/с'), ['attempts','done','capacity', ...(run?.cfg.xfetch ? ['early'] : [])], points.length ? points : [{t:-10,capacity},{t:8,capacity}], capacity, true),
     chart(tr('Latency · ms', 'Задержка · мс'), ['p50','p99'], points, 10),
@@ -324,6 +328,7 @@ async function refresh() {
     const payload = await r.json();
     if (!busy) show(payload);
   } catch (err) {
+    document.dispatchEvent(new CustomEvent('cache-sample', {detail: {error: err.message}}));
     status.textContent = err.message;
     document.querySelector('#tiles').dataset.guideRun = JSON.stringify(['', lastRun, 'error']);
     status.className = 'status bad';

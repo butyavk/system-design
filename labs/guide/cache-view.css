@@ -1,0 +1,106 @@
+/* Loaded only in the cache walkthrough's shadow root. */
+:host { --teal: #08776f; --amber: #ab4700; --red: #bb343e; }
+@media (prefers-color-scheme:dark) {
+  :host { --teal: #60e6cb; --amber: #ffc46b; --red: #ff8a80; }
+}
+* { box-sizing: border-box; }
+.guide { margin: 0 auto; max-width: 1280px; border: 0; padding: 12px 20px; }
+#modes, #controls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+#modes { border-bottom: 1px solid var(--bd); padding-bottom: 10px; }
+button { min-height: 38px; padding-inline: 12px; font-weight: 550; }
+#modes button { background: transparent; border-color: transparent; color: var(--mu); }
+#modes [aria-pressed=true] { background: var(--ac); color: var(--pr); border-color: var(--pr); }
+#modes button:hover { border-color: var(--pr); }
+#step { font-size: 1.15rem; margin: 12px 0 4px; }
+#explanation { max-width: 108ch; }
+#controls { scroll-margin-top: 10px; }
+#controls #listen { margin-left: auto; }
+#feedback, #privacy, #audio-status { font-size: .85rem; color: var(--mu); margin: 6px 0; }
+#scene { outline: none; margin: 10px 0; }
+#story { display: flex; align-items: center; gap: 14px; padding: 11px 14px; background: var(--ac); border-radius: 10px; }
+#phase { color: var(--pr); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#flow { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 34px; margin-block: 12px; }
+.node, .plot, #numbers { border-radius: 12px; border: 1px solid var(--bd); background: var(--card); padding: 12px 14px; min-width: 0; }
+.node { position: relative; }
+.node > div { display: flex; align-items: center; gap: 7px; font-weight: 600; }
+.node svg { fill: none; stroke: var(--teal); stroke-width: 1.8; width: 21px; height: 21px; flex-shrink: 0; }
+.node strong { display: block; margin-top: 7px; font-size: clamp(18px,2vw,24px); line-height: 1.25; font-variant-numeric: tabular-nums; }
+.node span, #axis { color: var(--mu); font-size: 13px; }
+.node:not(:last-child)::after { content: "→"; position: absolute; right: -30px; top: calc(50% - 17px); color: var(--mu); width: 24px; text-align: center; font-size: 23px; }
+.running .node:first-child::after, .running.expired .node::after { color: var(--teal); }
+@media (prefers-reduced-motion:no-preference) {
+  .running .node:first-child::after, .running.expired .node::after { animation: pulse 1s ease-in-out infinite alternate; }
+  @keyframes pulse { from { opacity: .45; } to { opacity: 1; } }
+}
+.alarm { border-color: var(--red); }
+.alarm strong { color: var(--red); }
+#totals { font-weight: 600; white-space: pre-wrap; font-variant-numeric: tabular-nums; }
+#plots { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; margin-block: 10px 5px; }
+#plots[hidden], #axis[hidden], #numbers[hidden] { display: none; }
+.plot { --series: var(--pr); }
+#queue { --series: var(--amber); }
+#otherErrors { --series: var(--red); }
+.plot > div:first-child { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px; font-weight: 600; }
+.plot b { color: var(--series); font-variant-numeric: tabular-nums; }
+.plot svg { width: 100%; display: block; margin-top: 6px; }
+.plot text { font: 12px system-ui; fill: var(--mu); }
+.plot rect { fill: var(--series); }
+#numbers { margin-top: 10px; border-color: var(--pr); }
+#numbers:focus { outline: 2px solid var(--pr); outline-offset: 2px; }
+#numbers h3 { margin-top: 0; }
+#numbers dl { display: grid; grid-template-columns: 1fr auto; margin: 0; gap: 3px 12px; }
+#numbers dd { font-weight: 700; margin: 0; text-align: right; }
+#comparison { margin-top: 12px; border-top: 1px solid var(--bd); }
+#comparison summary { font-weight: 650; color: var(--pr); padding: 12px 0; }
+#privacy { display: inline-block; margin-right: 10px; }
+#reset-progress { font-size: .8rem; background: transparent; }
+@media(max-width:850px) {
+  .guide { padding: 10px 12px; }
+  #flow { gap: 18px; }
+  .node { padding: 10px; }
+  .node:not(:last-child)::after { right: -19px; width: 18px; font-size: 16px; top: calc(50% - 12px); }
+  #plots { gap: 7px; }
+  .plot { padding: 9px; font-size: 13px; }
+}
+@media(max-width:700px) {
+  #story { display: block; }
+  #phase { display: block; margin-bottom: 3px; }
+  #flow { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px 20px; }
+  .node:nth-child(3) { grid-column: 2; grid-row: 2; }
+  .node:nth-child(4) { grid-column: 1; grid-row: 2; }
+  .node:nth-child(2)::after { content: "↓"; right: calc(50% - 9px); top: calc(100% - 3px); }
+  .node:nth-child(3)::after { content: "←"; right: auto; left: -20px; }
+  .node > div { font-size: 13px; gap: 4px; }
+  .node svg { width: 17px; }
+  .node span { font-size: 12px; }
+  #plots { grid-template-columns: 1fr; }
+  .plot { display: grid; grid-template-columns: 36% 1fr; align-items: center; gap: 5px; padding: 6px 8px; }
+  .plot > div:first-child { display: block; line-height: 1.25; }
+  .plot b { display: block; }
+  .plot svg { margin: 0; max-height: 90px; }
+  .plot text { font-size: 16px; }
+  #scene { scroll-margin-top: 6px; }
+  #axis { line-height: 1.3; }
+  #flow { margin-block: 8px; }
+  #story { padding: 8px 10px; }
+  #controls #listen { margin-left: 0; }
+  button { font-size: 13px; padding-inline: 8px; min-height: 42px; }
+  #modes { gap: 2px; }
+  #modes button { flex: 1; padding-inline: 3px; line-height: 1.25; }
+  #modes #toggle { flex: 1.8; }
+}
+#pressure { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin: 8px 0 12px; color: var(--mu); font-size: 13px; }
+#pressure[hidden] { display: none; }
+.slots { display: flex; gap: 4px; margin-top: 5px; }
+.slots i { height: 9px; flex: 1; background: var(--sec); border: 1px solid var(--bd); border-radius: 3px; }
+#workers i.used { background: var(--teal); }
+#waiting i.used { background: var(--amber); }
+#totals, #changes > div { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+#changes { border-radius: 8px; background: var(--ac); padding: 12px 14px; }
+#changes h3 { margin: 0 0 6px; }
+#changes span { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+#changes b { color: var(--pr); font-size: 1rem; }
+@media (max-width:700px) {
+  #pressure { grid-template-columns: 1fr; gap: 7px; }
+  #changes span { width: 100%; justify-content: space-between; }
+}

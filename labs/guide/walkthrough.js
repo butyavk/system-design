@@ -11,6 +11,7 @@ document.querySelector('main').before(section);
 // their ancestors visible, without moving controls or cloning charts.
 const layout = document.createElement('style');
 layout.textContent = `
+  body.cache-guide.guided main,
   body.guided main:not(.guide-path),
   body.guided:not(.guide-results) main,
   body.guided .guide-path > :not(.guide-path, .guide-result, #status, #example, #clients, #plots, #legend),
@@ -93,6 +94,12 @@ let narrationId = 0;
 let narrationState = 'idle';
 
 const currentStep = () => scenario.steps[index];
+
+// The cache lab has an overview and a live diagram in addition to the original panel.
+const cacheView = lab === 'cache-stampede'
+  ? (await import('./cache-view.js')).mountCacheView(ui, tr, () => openGuide(false))
+  : null;
+const locked = () => waitingForRetry() || Boolean(cacheView && ['starting', 'active'].includes(request?.phase));
 const validLine = line => typeof line === 'string' && line.trim() && line.length <= maxLineLength;
 
 function readProgress(storage) {
@@ -241,7 +248,8 @@ function comparison() {
     return card;
   });
   get('comparison').hidden = cards.length === 0;
-  get('comparison').querySelector('div').replaceChildren(...cards);
+  get('comparison').querySelector('.comparison').replaceChildren(...cards);
+  cacheView?.compare(saved);
 }
 
 function capture(step) {
@@ -261,6 +269,7 @@ function capture(step) {
 
 function showMeasurements() {
   if (!ready() || request.step !== currentStep() || target.closest('[hidden]')) return;
+  if (cacheView) return cacheView.toggleMetrics();
   resultTitle.focus({preventScroll: true});
   resultTitle.scrollIntoView({block: 'start'});
 }
@@ -280,14 +289,16 @@ function updateGuide() {
   get('back').hidden = index === 0;
   get('metrics').hidden = !active;
   get('next').hidden = !saved.has(step.id) && index === scenario.steps.length - 1;
+  if (cacheView) get('reset-progress').disabled = locked();
   get('reset-progress').hidden = saved.size === 0 && index === 0;
   document.body.classList.toggle('guide-results', Boolean(active));
   if (feedback.textContent !== message) feedback.textContent = message;
-  get('run').setAttribute('aria-disabled', String(phase === 'starting' || waitingForRetry()));
-  get('back').setAttribute('aria-disabled', String(waitingForRetry()));
-  get('next').setAttribute('aria-disabled', String(waitingForRetry()));
+  get('run').setAttribute('aria-disabled', String(phase === 'starting' || locked()));
+  get('back').setAttribute('aria-disabled', String(locked()));
+  get('next').setAttribute('aria-disabled', String(locked()));
   get('metrics').setAttribute('aria-disabled', String(!active));
   resultHeader.hidden = walkthrough.hidden || !active || target.closest('[hidden]') !== null;
+  cacheView?.update(step, active ? request.id : null, phase);
   if (active) resultTitle.textContent = request.step[lang].title;
 }
 
@@ -299,7 +310,20 @@ function waitForRun(ms) {
   }, ms);
 }
 
+function resumeCacheRun() {
+  if (!cacheView || walkthrough.hidden) return;
+  const [preset, id, phase] = readRun(target);
+  const selected = scenario.steps.findIndex(step => step.preset === preset);
+  if (selected < 0 || phase !== 'active') return;
+  index = selected;
+  request = {step: currentStep(), id, phase};
+  persistProgress();
+  return true;
+}
+
 function followRun() {
+  // On reload, /api/stats may arrive after the guide has already opened.
+  if (!request && resumeCacheRun()) showStep(false);
   if (!request || request.phase === 'error') return;
   const [preset, id, phase] = readRun(target);
   const step = request.step;
@@ -338,7 +362,8 @@ function followRun() {
 
   // Keep focus where the user moved it while waiting for a response.
   if (starting && !walkthrough.hidden && step === currentStep() && ui.activeElement === get('run')) {
-    showMeasurements();
+    if (cacheView) cacheView.follow();
+    else showMeasurements();
   }
 }
 
@@ -350,7 +375,9 @@ function showStep(focus = true) {
     get('explanation').textContent += ' The 40% is part of the total. The other 60% is spread evenly across all keys.';
   }
   get('back').disabled = index === 0;
-  get('next').textContent = index === scenario.steps.length - 1 ? tr('Finish', 'Завершить') : tr('Next', 'Дальше');
+  const finish = cacheView ? tr('View results', 'К итогам') : tr('Finish', 'Завершить');
+  get('next').textContent = index === scenario.steps.length - 1 ? finish : tr('Next', 'Дальше');
+  if (cacheView) get('comparison').open = false;
   stopNarration();
   updateGuide();
   if (focus) get('step').focus();
@@ -364,6 +391,7 @@ function close() {
   toggle.textContent = heading;
   if (resultHeader) resultHeader.hidden = true;
   toggle.setAttribute('aria-expanded', 'false');
+  cacheView?.full();
   toggle.focus();
 }
 
@@ -423,6 +451,7 @@ async function openGuide(focus) {
     for (const control of controls) control.disabled = false;
     toggle.textContent = tr('All experiments and settings', 'Все опыты и настройки');
     document.body.classList.add('guided');
+    resumeCacheRun();
     document.dispatchEvent(new Event('lab-guide-view'));
     showStep(focus);
   } catch {
@@ -435,12 +464,12 @@ async function openGuide(focus) {
   }
 }
 
-toggle.onclick = () => openGuide(true);
+toggle.onclick = () => { if (!cacheView || !walkthrough.hidden) openGuide(true); };
 // Direct links to a Seam Lab module should still open that module.
-if (!location.hash) openGuide(false);
+if (cacheView || !location.hash) openGuide(false);
 
 get('run').onclick = () => {
-  if (request?.phase === 'starting' || waitingForRetry()) return;
+  if (request?.phase === 'starting' || locked()) return;
   const step = currentStep();
   const button = document.querySelector(step.run);
   if (!button || button.disabled) {
@@ -449,6 +478,7 @@ get('run').onclick = () => {
   }
   get('run').focus({preventScroll: true});
   if (lab === 'chat-delivery') stopNarration();
+  if (cacheView) get('comparison').open = false;
   const previousId = readRun(target)[1];
   request = {step, previousId, phase: 'starting'};
   waitForRun(15_000);
@@ -462,14 +492,21 @@ get('run').onclick = () => {
 
 get('metrics').onclick = () => showMeasurements();
 get('back').onclick = () => {
-  if (waitingForRetry()) return;
+  if (locked()) return;
   index -= 1;
   persistProgress();
   showStep();
 };
 get('next').onclick = () => {
-  if (waitingForRetry()) return;
+  if (locked()) return;
   if (index + 1 === scenario.steps.length) {
+    if (cacheView) {
+      const comparison = get('comparison');
+      comparison.open = true;
+      get('comparison-title').focus({preventScroll: true});
+      comparison.scrollIntoView({block: 'nearest'});
+      return;
+    }
     index = 0;
     persistProgress();
     close();
@@ -480,6 +517,7 @@ get('next').onclick = () => {
   }
 };
 get('reset-progress').onclick = () => {
+  if (cacheView && locked()) return;
   clearTimeout(timeout);
   request = undefined;
   saved.clear();
