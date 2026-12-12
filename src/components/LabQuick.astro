@@ -35,7 +35,7 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
 <section class="quick not-content" id="quick" aria-labelledby="lab-question">
   <p class="eyebrow">{tr('Recorded experiment · no installation', 'Запись опыта · без установки')}</p>
   <h2 id="lab-question">{tr(...intro.question)}</h2>
-  <div id="summary" hidden>
+  <div id="summary">
     <table>
       <thead><tr><th>{tr('Measurement', 'Измерение')}</th><th>{tr(...intro.before)}</th><th>{tr(...intro.after)}</th></tr></thead>
       <tbody>{intro.metrics.map(i => <tr>
@@ -83,7 +83,7 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
     <p class="note" hidden></p>
     <button type="button" class="next"></button>
   </lab-replay>
-  <noscript>{tr('Enable JavaScript to replay the experiments.', 'Для просмотра опытов включите JavaScript.')}</noscript>
+  <p class="fallback">{tr('The step-by-step player has not loaded. You can compare the recorded results above.', 'Пошаговый просмотр не загрузился. Выше можно сравнить результаты двух опытов.')}</p>
 </section>
 
 <script>
@@ -231,6 +231,7 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
         destination.scrollIntoView({block: 'start'});
       };
       selectStep(0);
+      summary.hidden = true;
     }
   }
   customElements.define('lab-replay', LabReplay);
@@ -240,7 +241,7 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
   .quick { border: 1px solid var(--sl-color-accent); border-radius: .75rem; padding: 1rem; }
   .quick [hidden] { display: none; }
   summary { cursor: pointer; color: var(--sl-color-text-accent); font-weight: 650; }
-  lab-replay[data-compact] > :not(.paths), lab-replay:not(:defined) { display: none; }
+  lab-replay:defined + .fallback, lab-replay[data-compact] > :not(.paths), lab-replay:not(:defined) { display: none; }
   lab-replay { display: grid; gap: .8rem; grid-template-columns: minmax(0, 1fr); }
   h3, p { margin: 0; }
   h3 { font-size: 1.15rem; line-height: 1.4; scroll-margin-top: 6rem; }
@@ -264,7 +265,10 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
     lab-replay { gap: .55rem; }
     .readings { gap: .3rem; }
     .quick table { font-size: .84rem; }
-    .quick th, .quick td { padding-inline: .15rem; hyphens: auto; }
+    .quick th, .quick td { padding: .28rem .15rem; line-height: 1.35; hyphens: auto; }
+    .readings table { table-layout: auto; }
+    .readings th:first-child { width: auto; text-align: left; }
+    .readings td { min-width: 4rem; }
     .quick button { font-size: .9rem; }
   }
   label, p, table { font-size: .94rem; }

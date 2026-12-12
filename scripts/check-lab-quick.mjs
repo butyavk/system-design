@@ -63,6 +63,22 @@ try {
     }
     await page.close();
   }
+  const phone = { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true };
+  const mobile = await browser.newPage(phone);
+  const offlinePlayer = await browser.newPage({ ...phone, javaScriptEnabled: false });
+  for (const file of labs) {
+    const url = new URL('ru/labs/' + file.slice(0, -5) + '/#quick', base).href;
+    await mobile.goto(url);
+    const player = mobile.locator('lab-replay');
+    await player.locator('.play').tap();
+    await player.locator('table').waitFor();
+    if (await player.locator('.end').isVisible()) await player.locator('input').press('End');
+    const box = await player.locator('table').boundingBox();
+    assert(box.y >= 0 && box.y + box.height <= phone.viewport.height, file);
+    await offlinePlayer.goto(url);
+    assert(await offlinePlayer.locator('#summary table').isVisible(), file);
+  }
+  console.log(labs.length, 'phone layouts and script-free comparisons passed');
   assert.deepEqual(failures, []);
 } finally {
   await browser.close();
