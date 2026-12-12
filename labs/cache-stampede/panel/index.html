@@ -50,6 +50,7 @@ ol.exps button{flex:none}
 svg{width:100%;height:auto;display:block}
 svg .grid{stroke:var(--bd);stroke-width:1}
 svg .ax{font-size:10.5px;fill:var(--mu)}
+#charts svg{cursor:crosshair}
 svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}
 .hint{color:var(--mu);font-size:12.5px;margin:6px 0 0}
 </style>
@@ -86,6 +87,7 @@ svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}
 </section>
 <section>
   <p class="status" id="status" role="status"></p>
+  <h2 data-i="totals"></h2>
   <div class="big" id="tiles"></div>
   <div class="charts" id="charts"></div>
   <p class="hint" data-i="axis"></p>
@@ -100,6 +102,7 @@ const tr = (en, ruText) => ru ? ruText : en;
 const words = {
   title: tr('Cache stampede lab', 'Лаба: лавина запросов к БД'),
   reset: tr('Stop and reset', 'Остановить и сбросить'),
+  totals: tr('Entire run · totals and peaks', 'Весь опыт · суммы и пики'),
   experiments: tr('Experiments', 'Эксперименты'),
   hint: tr('Run resets the lab and starts traffic. The trigger is at 10 s.',
            'Запуск сбрасывает стенд и включает трафик. Событие запланировано через 10 с.'),
@@ -180,7 +183,7 @@ document.querySelector('#reset').onclick = () => action('reset', {});
 
 let busy = false;
 let error = '';
-let lastRun;
+let lastRun, lastCharts;
 const status = document.querySelector('#status');
 const runButtons = document.querySelectorAll('#exps button, #triggers button');
 const setDisabled = (active) => {
@@ -247,7 +250,7 @@ function chart(title, metrics, points, floor, wide = false) {
   const legend = metrics.map(k => '<span><i style="background:var(--'+lines[k]+')"></i>'+(labels[k] || k)+'</span>').join('');
   return '<div class="card '+(wide ? 'wide' : '')+'"><h2>'+title+'</h2><div class="legend">'+legend+
     '</div><svg role="img" aria-label="'+title+'" viewBox="0 0 '+w+' '+h+'">'+grid+ticks+
-    '<path stroke="var(--warn)" stroke-dasharray="4 4" d="M'+x(0)+' 8V'+(h-22)+'"/>'+data+'</svg></div>';
+    '<path stroke="var(--warn)" stroke-dasharray="4 4" d="M'+x(0)+' 8V'+(h-22)+'"/>'+data+'<path class="cursor" stroke="currentColor" stroke-width="2"/></svg></div>';
 }
 
 function show(stats) {
@@ -275,7 +278,13 @@ function show(stats) {
   for (let t = -10; t < 8 && run && t <= run.elapsed; t++) {
     const d = db[t] || {}, u = users[t];
     const p = {t, attempts: d.attempts || 0, done: d.done || 0, early: d.early || 0, queue: d.queue || 0, capacity};
-    if (u) Object.assign(p, {
+    Object.assign(p, {
+      issued: u?.issued ?? 0, replies: u?.sent ?? 0, hits: u?.hit ?? 0, phoneHits: u?.hot_hit ?? 0, reuse: u?.lease_reuse ?? 0,
+      rejected: d.rejected ?? 0, admitted: d.admitted ?? 0, popular: d.popular ?? 0,
+      concurrent: d.concurrent ?? 0, servedStale: u?.stale ?? 0,
+      otherTimeouts: (u?.timeout ?? 0) - (u?.hot_timeout ?? 0),
+    });
+    if (u?.sent) Object.assign(p, {
       p50: u.p50, p99: u.p99, fresh: pc(u.hit || 0, u.sent),
       stale: pc(u.stale || 0, u.sent), age: u.stale_ms,
       errors: errors(u), otherErrors: errors(u) - errors(u, 'hot_'), timeouts: u.timeout || 0, shed: u.shed || 0,
@@ -303,11 +312,7 @@ function show(stats) {
   document.querySelector('#tiles').dataset.guideRun = JSON.stringify([
     run?.name ?? '', signature, error || run?.error ? 'error' : active ? 'active' : run ? 'complete' : 'idle',
   ]);
-  // The walkthrough consumes the same per-second samples and totals as the full panel.
-  document.dispatchEvent(new CustomEvent('cache-sample', {detail: {
-    run, points, hot, users, tiles, defaults, error: error || run?.error,
-  }}));
-  document.querySelector('#charts').innerHTML = [
+  const charts = [
     chart(tr('Database · queries/s', 'База данных · запросов/с'), ['attempts','done','capacity', ...(run?.cfg.xfetch ? ['early'] : [])], points.length ? points : [{t:-10,capacity},{t:8,capacity}], capacity, true),
     chart(tr('Latency · ms', 'Задержка · мс'), ['p50','p99'], points, 10),
     chart(tr('Fresh cache hit rate · %', 'Доля свежих попаданий · %'), ['fresh'], points, 100),
@@ -316,6 +321,14 @@ function show(stats) {
     chart(tr('Max. time since soft TTL · ms', 'Время после мягкого TTL · мс'), ['age'], points, 10),
     chart(tr('Waiting DB queries', 'Запросы в очереди БД'), ['queue'], points, 12),
   ].join('');
+  if (charts !== lastCharts) {
+    document.querySelector('#charts').innerHTML = charts;
+    lastCharts = charts;
+  }
+  // The walkthrough consumes the same per-second samples and totals as the full panel.
+  document.dispatchEvent(new CustomEvent('cache-sample', {detail: {
+    run, points, title, tiles, error: error || run?.error,
+  }}));
 }
 
 let polling = false;

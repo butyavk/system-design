@@ -147,6 +147,7 @@ async def generate(current, generation, group):
         batch, offset = divmod(index, c.COLD_READ_EVERY)
         if offset == batch % len(c.APPS):
             key = c.KEYS + index
+        series.start(math.floor(sent - at))
         group.create_task(user(target, key, sent, at, cfg, generation))
         index += 1
 
@@ -160,7 +161,8 @@ async def user(target, key, sent, at, cfg, generation):
     except (OSError, ValueError):
         reply = {"status": "unavailable"}
     if epoch == generation and reply["status"] != "old":
-        series.add(math.floor(sent - at), reply["status"], time.monotonic() - sent, reply.get("age", 0), key == 0)
+        series.add(math.floor(sent - at), reply["status"], time.monotonic() - sent, reply.get("age", 0),
+                   key == 0, reply.get("from_lease", False))
 
 
 @app.get("/api/stats")

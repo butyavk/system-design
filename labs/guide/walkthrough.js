@@ -543,6 +543,7 @@ function followManualRun(control) {
     if (phase !== 'error' && (id === previous || !hasMeasurements(phase))) return;
     stop();
     if (phase === 'error' || measurements.closest('[hidden]')) return;
+    if (cacheView) return cacheView.follow();
     measurements.tabIndex = -1;
     if (!measurements.hasAttribute('aria-labelledby')) {
       measurements.setAttribute('role', 'region');

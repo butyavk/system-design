@@ -113,14 +113,18 @@ class Database(Service):
         for old in tuple(self.rows):
             if old < second - 60:
                 del self.rows[old]
-        return self.rows.setdefault(second, Counter())
+        row = self.rows.setdefault(second, Counter())
+        # Reads and queued jobs can span a second boundary. Include the work
+        # already in progress before the next completion frees a worker.
+        row["concurrent"] = max(row["concurrent"], self.busy)
+        row["queue"] = max(row["queue"], self.queue.qsize() - (c.WORKERS - self.busy))
+        return row
 
     async def work(self, epoch):
         while True:
             result, key = await self.queue.get()
             self.busy += 1
-            row = self.row()
-            row["concurrent"] = max(row["concurrent"], self.busy)
+            self.row()
             try:
                 await asyncio.sleep(c.query_time(key))
                 self.row()["done"] += 1
@@ -135,6 +139,8 @@ class Database(Service):
 
     async def handle(self, op, r):
         if op == "stats":
+            if self.busy:
+                self.row()
             return {"rows": self.rows, "hot": self.hot}
         if r["sent"] < self.epoch:
             return {"status": "old"}
@@ -142,6 +148,7 @@ class Database(Service):
         row["attempts"] += 1
         if r["key"] == 0:
             self.hot["attempts"] += 1
+            row["popular"] += 1
         if r["early"]:
             row["early"] += 1
         if self.queue.full():
@@ -224,7 +231,7 @@ class App(Service):
                     await asyncio.sleep(0.010)
                     item = (await self.cache(r, "get")).get("item")
                     if item and item["soft"] > time.monotonic():
-                        return {"status": "ok", "value": item["value"]}
+                        return {"status": "ok", "value": item["value"], "from_lease": True}
             return await self.load(r, kind == "early", token)
         except (OSError, ValueError, TimeoutError):
             return {"status": "unavailable"}

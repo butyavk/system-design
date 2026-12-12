@@ -11,10 +11,16 @@ class Series:
     def __init__(self):
         self.buckets = {}
 
-    def add(self, second, status, latency, age, hot):
+    def start(self, second):
+        row, _, _ = self.buckets.setdefault(second, (Counter(), [], []))
+        row["issued"] += 1
+
+    def add(self, second, status, latency, age, hot, from_lease=False):
         row, samples, ages = self.buckets.setdefault(second, (Counter(), [], []))
         row["sent"] += 1
         row[status] += 1
+        if from_lease:
+            row["lease_reuse"] += 1
         if hot:
             row["hot_" + status] += 1
         samples.append(latency * 1000)
