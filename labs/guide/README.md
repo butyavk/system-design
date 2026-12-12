@@ -55,3 +55,18 @@ Delivery keep every event and its description in both languages. Timing and
 queue depths can vary across machines. The samples illustrate one run.
 Check the built site with `node scripts/check-lab-quick.mjs http://localhost:4321/system-design/`
 using the actual base URL of the local server.
+
+### Narrated walkthrough videos
+
+The browser player uses one MP4 timeline for the animation, narration and
+measurement samples. Local panels still read the MP3 files. When narration or
+recordings change, update the corresponding entry in `scripts/lab-scenes.json`
+and run `python3 scripts/render-lab-videos.py cache-stampede` from the project
+root, replacing the slug as needed. Omit the slug to render every video.
+Commit the MP4s under `public/lab-video/` with the source changes.
+
+Use Python with Pillow, ffmpeg (libx264 and AAC) and ffprobe. Outside macOS
+set `LAB_FONT` to a bold TrueType font with Cyrillic glyphs. A scene specifies
+the animation type, a zero-based metric index, two captions and a short metric
+label. Text pairs are English and Russian separated by a vertical bar. Packets
+illustrate the mechanism. The numeric readout comes from the recorded run.

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Pass the base URL of the built site, including /system-design/.
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright';
+import { chromium, webkit } from 'playwright';
 import { readdirSync } from 'node:fs';
 
 const base = new URL(process.argv[2]);
-const browser = await chromium.launch();
+const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
+const browser = await engine.launch();
 const failures = [];
 try {
   const labs = readdirSync('labs/guide/scenarios').filter(name => name.endsWith('.json'));
@@ -39,19 +40,21 @@ try {
       assert(steps > 1);
       for (let i = 0; i < steps; i++) {
         assert.equal(await lab.locator('.choice').inputValue(), String(i));
-        const audio = lab.locator('audio');
-        await audio.evaluate(el => { el.muted = true; });
+        const video = replay.locator('video');
+        await replay.locator('.play').press('Enter');
+        await page.waitForFunction(() => {
+          const v = document.querySelector('#narration');
+          return v.videoWidth > 0 && !v.paused && !v.muted && v.currentTime > 0;
+        });
         await replay.locator('.listen').press('Enter');
-        await page.waitForFunction(() => document.querySelector('#narration').currentTime > 0);
+        assert(await video.evaluate(el => el.muted));
         await replay.locator('.listen').press('Enter');
-        assert(await audio.evaluate(el => el.paused));
-        await lab.locator('.play').press('Enter');
-        await replay.locator('table').waitFor();
-        if (await lab.locator('.end').isVisible()) {
-          await lab.locator('.play').press('Enter');
-          await lab.locator('input').press('Home');
-          await lab.locator('.end').press('Enter');
-        }
+        assert(await video.evaluate(el => !el.muted));
+        await replay.locator('.play').press('Enter');
+        assert(await video.evaluate(el => el.paused));
+        await replay.locator('input').press('Home');
+        await replay.locator('.end').press('Enter');
+        await replay.locator('.next').waitFor();
         assert.equal(await replay.locator('thead th:visible').count(), i ? 3 : 2);
         assert(await replay.locator('tbody tr:visible').count() > 1);
         assert(await lab.evaluate(el => el.scrollWidth <= el.clientWidth + 1), slug);
@@ -71,8 +74,10 @@ try {
     await mobile.goto(url);
     const player = mobile.locator('lab-replay');
     await player.locator('.play').tap();
-    await player.locator('table').waitFor();
-    if (await player.locator('.end').isVisible()) await player.locator('input').press('End');
+    await mobile.waitForFunction(() => document.querySelector('video').currentTime > 0);
+    await player.locator('input').press('End');
+    await player.locator('.next').waitFor();
+    assert(await player.locator('video').evaluate(el => el.paused && !el.muted));
     const box = await player.locator('table').boundingBox();
     assert(box.y >= 0 && box.y + box.height <= phone.viewport.height, file);
     await offlinePlayer.goto(url);
