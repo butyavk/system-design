@@ -31,7 +31,10 @@ const steps = scenarios[`../../labs/guide/scenarios/${slug}.json`].steps.map(ste
   const note = slug === 'kafka-partitions' && step.id === 'replay'
     ? tr('Three processing attempts revisited orders already seen by the receiver. None produced an extra notification.',
       'Обработчик трижды вернулся к заказам, которые приёмник уже видел. Лишних уведомлений не было.')
-    : '';
+    : slug === 'cache-stampede' && step.id === 'lease'
+      ? tr('In both recordings the database reached its limit of four active queries. Your live run may peak lower.',
+        'В обеих записях база дошла до предела в четыре одновременных запроса. В вашем запуске пик может быть ниже.')
+      : '';
   return { ...step[lang], video, events, note, frames: frames.map(row => row.map(format)) };
 });
 const intro = intros[slug];
