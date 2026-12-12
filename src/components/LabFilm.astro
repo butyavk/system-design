@@ -83,7 +83,7 @@ const cuts=['short','full'] as const;
   customElements.define('lab-film',LabFilm);
 </script>
 <style>
- lab-film{display:block;margin-block:1rem;scroll-margin-top:8rem}
+ lab-film{display:block;margin-block:1rem;scroll-margin-top:0}
  .versions,.tools{display:flex;gap:.5rem;margin-block:.5rem;flex-wrap:wrap}
  button,select,a,summary{min-height:44px;cursor:pointer;font:inherit}
  button,select,a{padding:.45rem .65rem;border:1px solid var(--sl-color-gray-4);border-radius:.55rem;color:inherit;background:var(--sl-color-bg)}
@@ -93,5 +93,14 @@ const cuts=['short','full'] as const;
  video{margin-top:.5rem;display:block;width:100%;aspect-ratio:16/9;max-height:68svh;background:#0a1c30;border-radius:.65rem}
  a{display:inline-block;color:var(--sl-color-text-accent)}
  summary{padding-block:.45rem}
- @media(max-width:650px) and (orientation:portrait){ video{aspect-ratio:2/3} }
+ @media(max-width:650px) and (orientation:portrait){
+   .versions { flex-wrap:nowrap; }
+   .versions button { padding-inline:.25rem; font-size:.85rem; }
+   video {
+     aspect-ratio:2/3;
+     max-height:none;
+     max-width:max(12rem, calc((100svh - 15.5rem) * 2 / 3));
+     margin-inline:auto;
+   }
+ }
 </style>

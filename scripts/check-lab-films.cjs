@@ -117,6 +117,7 @@ const base = process.argv[2],
               assert(await cb.isChecked());
               await checkWidth(type);
               await row.locator('a[href*="chat-delivery"]').click();
+              await page.waitForURL(url, { timeout: 5000 });
               assert.equal(page.url(), url);
             } else if (type === 'sandbox') {
               await find('aside a[href*="?design=chat"]').click();
@@ -125,6 +126,7 @@ const base = process.argv[2],
               await find(
                 '[data-related=chat] a[href*="chat-delivery"]',
               ).click();
+              await page.waitForURL(url, { timeout: 5000 });
               assert.equal(page.url(), url);
             } else {
               await find('aside a[href$="#lab-interview"]').click();
@@ -134,6 +136,7 @@ const base = process.argv[2],
               await find('main a[href*="chat-delivery/#quick"]')
                 .first()
                 .click();
+              await page.waitForURL(url, { timeout: 5000 });
               assert.equal(page.url(), url);
             }
             await page.waitForLoadState('load');

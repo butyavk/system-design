@@ -90,7 +90,9 @@ const clock = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).p
     practice.hidden = true;
     replay.pause();
     alert.hidden = true;
-    if (phone.matches) video.scrollIntoView({block:'center'});
+    if (phone.matches && (video.getBoundingClientRect().bottom > innerHeight || video.getBoundingClientRect().top < 0)) {
+      video.scrollIntoView({block:'center'});
+    }
   };
   replay.addEventListener('play', () => video.pause());
   film.querySelectorAll('a[href^="#"]').forEach(link => link.addEventListener('click', () => video.pause()));
@@ -116,11 +118,12 @@ const clock = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).p
   video.onratechange = () => { speed.value = String(video.playbackRate); };
 </script>
 <style>
-  .film { scroll-margin-top: 7rem; }
+  .film { scroll-margin-top: 0; }
   .headline, .tools { display:flex; align-items:center; gap:.5rem; justify-content:space-between; flex-wrap:wrap; font-size:.93rem; }
   video { display:block; width:100%; aspect-ratio:16/9; object-fit:contain; background:#091629; border-radius:.8rem; margin:.6rem auto; }
   @media (max-width:640px) and (orientation:portrait) {
-    video { aspect-ratio:2/3; max-width:calc((100svh - 10rem) * .66667); }
+    video { aspect-ratio:2/3; /* The sticky site header and both control rows stay above the player. */
+      max-width: max(12rem, calc((100svh - 16.5rem) * 2 / 3)); }
   }
   .film [hidden] { display:none; }
   .launch { margin-top:.5rem; display:flex; gap:.5rem; flex-wrap:wrap; margin-bottom:.6rem; }

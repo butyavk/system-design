@@ -1,5 +1,7 @@
 ## 12 December 2026 · Try all 12 labs in your browser
 
+- [Change the conditions](/practice/sandbox/) in seven design exercises. Remove a delivery queue, move a premiere forward or delay payment confirmation and trace the outcome.
+- Video links bring the player and its controls into view on phones. Local labs keep your step and completed measurements on reload. In the chat lab, narration and the event replay start together.
 - All 12 Russian labs have new narration, updated transcripts and synchronized subtitles. Sound starts on and subtitles start off. Separate controls show both settings. Each film links to recorded experiments and local setup instructions.
 - Eleven more labs now have short and full narrated walkthroughs in English and Russian. Jump to a chapter, enable subtitles and compare the recorded runs below the video.
 - Move between labs, study steps, design exercises and mock interviews. The trainer can prioritize tasks using your product, role and constraints. Your profile stays separate from progress exports and is only shared for a review when you opt in.

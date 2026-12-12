@@ -166,7 +166,7 @@ for (const d of designs) {
       </details>
       <label class="sbx-switch"><input type="checkbox" checked data-hints /> {T.hints}</label>
     </div>
-    <span>{locale === 'ru' ? 'Выберите пустое место на схеме, затем блок.' : 'Pick an empty slot, then a block.'}</span>
+    <span>{locale === 'ru' ? 'Выберите место, затем блок.' : 'Pick an empty slot, then a block.'}</span>
   </section>
 
   <div class="sbx-board" data-board aria-live="off"></div>
@@ -469,7 +469,7 @@ for (const d of designs) {
         return;
       }
       if (ds.slot) {
-        practice.open = false;
+        if (practice.open) practice.open = false;
         if (selBlock) tryPlace(ds.slot, selBlock);
         else { selSlot = selSlot === ds.slot ? null : ds.slot; feedback = ''; render(); }
         const selected = board.querySelector<HTMLButtonElement>('.sel');
@@ -548,7 +548,7 @@ for (const d of designs) {
 <style is:global>
   /* Global on purpose: the board, tray and steps are rendered by the script, which scoped styles do not reach. Every class is prefixed with sbx-. */
   .sbx { display: grid; gap: 1rem; margin-top: 1rem; }
-  .sbx-case { scroll-margin-top: .5rem; }
+  .sbx-case { scroll-margin-top: 0; }
   .sbx-brief summary { cursor: pointer; font-weight: 600; padding-block: .4rem; }
   .sbx-case[open] ~ .sbx-stage.sbx-sticky { position: static; max-height: none; }
   .sbx-case summary { cursor: pointer; padding: .6rem .75rem; min-height: 44px; background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); border-radius: .6rem; }
@@ -556,7 +556,9 @@ for (const d of designs) {
     .sbx { gap: .55rem; }
     .sbx .sbx-prompt { font-size: 1rem; line-height: 1.35; }
     .sbx .sbx-task, .sbx .sbx-board { padding: .55rem; }
-    .sbx .sbx-steps li { font-size: .82rem; padding: .12rem .45rem; gap: .25rem; }
+    .sbx .sbx-steps { gap: .25rem; }
+    .sbx .sbx-steps li::before { display: none; }
+    .sbx .sbx-steps li { font-size: .82rem; padding: .12rem .32rem; gap: .25rem; }
     .sbx .sbx-node.fixed { min-height: 2rem; padding-block: .2rem; }
   }
   .sbx-noscript { padding: 0.75rem 1rem; border: 1px solid var(--sl-color-gray-5); border-radius: 0.5rem; }
@@ -645,7 +647,13 @@ for (const d of designs) {
   .sbx-weak { border-top: 1px solid var(--sl-color-gray-5); padding-top: 0.75rem; }
   .sbx-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   @media (max-width: 40rem) {
-    .sbx-chain { flex-direction: column; flex-wrap: nowrap; }
+    .sbx-chain { flex-direction: column; flex-wrap: nowrap; gap: .25rem; }
+    .sbx-task, .sbx-case { font-size: .92rem; line-height: 1.4; }
+    .sbx .sbx-arrow { line-height: 1; }
+    .sbx-brief summary { padding-block: .25rem; }
+    .sbx-case summary { padding: .55rem; }
+    .sbx .sbx-switch { font-size: .82rem; }
+    .sbx .sbx-chip { min-height: 40px; }
     .sbx-arrow { transform: rotate(90deg); align-self: flex-start; margin-left: 1rem; }
     .sbx-node { width: 100%; }
   }
