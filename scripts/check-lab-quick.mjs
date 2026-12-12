@@ -68,6 +68,7 @@ try {
   }
   const phone = { viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true };
   const mobile = await browser.newPage(phone);
+  mobile.on('pageerror', error => failures.push(error.message));
   const offlinePlayer = await browser.newPage({ ...phone, javaScriptEnabled: false });
   for (const file of labs) {
     const url = new URL('ru/labs/' + file.slice(0, -5) + '/#quick', base).href;
@@ -131,6 +132,8 @@ try {
   });
   await mobile.reload({ waitUntil: 'domcontentloaded' });
   await player.locator('.play').tap();
+  await player.getByText('Загрузка видео…').waitFor({ timeout: 3000 });
+  assert(await player.locator('input').isDisabled());
   await player.locator('.end').tap();
   release();
   await mobile.waitForFunction(() => {
@@ -138,6 +141,23 @@ try {
     return v.paused && v.duration > 0 && Math.abs(v.currentTime - v.duration) < 0.07;
   }, null, { timeout: 8000 });
   console.log('Jump before video metadata arrived passed');
+  await mobile.unroute('**/*.mp4');
+  await mobile.route('**/*.mp4', route => route.abort('failed'));
+  await mobile.reload({ waitUntil: 'domcontentloaded' });
+  await player.locator('.listen').tap();
+  await player.locator('.problem').waitFor({ timeout: 5000 });
+  assert.equal(await player.locator('.play').textContent(), 'Повторить');
+  await mobile.unroute('**/*.mp4');
+  await player.locator('.play').tap();
+  await mobile.waitForFunction(() => {
+    const v = document.querySelector('video');
+    return v.muted && !v.error && !v.paused && v.currentTime > 0;
+  }, null, { timeout: 8000 });
+  assert(await player.locator('.problem').isHidden());
+  assert(await player.locator('input').isEnabled());
+  await player.locator('.listen').tap();
+  assert(await player.locator('video').evaluate(v => !v.muted && !v.paused));
+  console.log('Retry after network failure, silent start and unmute passed');
   assert.deepEqual(failures, []);
 } finally {
   await browser.close();

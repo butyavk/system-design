@@ -4,7 +4,7 @@
 - Choose **Play with sound** to start the animation and narration together. Pausing or seeking updates the measurements too. Choose **Without sound** for silent playback.
 - Choose **Compare now** to see two outcomes side by side and read what caused the difference.
 - Local labs open with a guided walkthrough. Choose **All experiments and settings** to change parameters and take your own measurements.
-- On a phone, the measurements now appear right below the playback controls.
+- On a phone, measurements appear directly below the video. If loading fails, tap **Retry** to reload the video without leaving the page.
 
 ## 11 December 2026 · Guided walkthroughs and two new labs
 

@@ -123,7 +123,11 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
       const frames = () => steps[index].frames;
       function render() {
         const done = finished;
-        const playing = !video.paused && !done;
+        const failed = !problem.hidden;
+        const playing = !video.paused && !done && !failed;
+        const loading = playing && video.readyState < video.HAVE_FUTURE_DATA;
+        video.setAttribute('aria-busy', String(loading));
+        range.disabled = !video.duration || failed;
         const baseline = Number(compare.value);
         if (done && index > 0) sawAlternative = true;
         const comparing = done && sawAlternative;
@@ -132,7 +136,8 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
         find('.note').textContent = steps[index].note;
         find('.event').hidden = !event;
         find('.event').textContent = event || '';
-        play.textContent = playing ? tr('Pause', 'Пауза')
+        play.textContent = failed ? tr('Retry', 'Повторить')
+          : playing ? tr('Pause', 'Пауза')
           : frame < 0 ? tr('Play with sound', 'Смотреть со звуком')
           : done ? tr('Replay', 'Повторить') : tr('Resume', 'Продолжить');
         listen.textContent = frame < 0 ? tr('Without sound', 'Без звука')
@@ -163,7 +168,8 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
           row.hidden = result[i] === '—' && (!comparing || other[i] === '—');
         });
         range.setAttribute('aria-valuetext', event || find('.progress span').textContent!);
-        const message = done ? tr('Final measurements', 'Итоговые измерения')
+        const message = failed ? '' : loading ? tr('Loading video…', 'Загрузка видео…')
+          : done ? tr('Final measurements', 'Итоговые измерения')
           : playing ? tr('Playing', 'Идёт показ') : tr('Paused', 'Пауза');
         if (status.textContent !== message) status.textContent = message;
       }
@@ -241,24 +247,34 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
       video.onpause = () => { stopTracking(); sync(); };
       video.onplaying = () => { sync(); track(); };
       video.onended = () => { stopTracking(); finished = true; sync(); };
-      video.onerror = () => { stopTracking(); problem.hidden = false; };
+      video.onwaiting = () => { if (frame >= 0) render(); };
+      function playbackFailed() {
+        if (video.hidden) return;
+        stopTracking();
+        video.pause();
+        problem.hidden = false;
+        render();
+      }
+      video.onerror = playbackFailed;
       function start(muted: boolean) {
         const first = frame < 0;
         video.muted = muted;
         video.hidden = false;
         problem.hidden = true;
-        if (finished) video.currentTime = 0;
+        // A failed media resource stays in the error state until explicitly reloaded.
+        if (video.error) video.load();
+        else if (finished) video.currentTime = 0;
         finished = false;
         frame = Math.max(0, frame);
         // Call play in the tap handler so iOS can authorise audible playback.
         video.play().catch(error => {
-          if (error.name !== 'AbortError' && !video.hidden) problem.hidden = false;
+          if (error.name !== 'AbortError') playbackFailed();
         });
         sync();
         if (first) actions.scrollIntoView({block: 'start'});
       }
       play.onclick = () => {
-        if (video.paused || finished) start(frame >= 0 && video.muted);
+        if (!problem.hidden || video.paused || finished) start(frame >= 0 && video.muted);
         else video.pause();
       };
       range.oninput = () => {
@@ -308,6 +324,7 @@ const local = ru ? (['rate-limiter', 'replication-lag'].includes(slug) ? '#ка�
   h3 { font-size: 1.15rem; line-height: 1.4; scroll-margin-top: 6rem; }
   .quick .actions { margin-top: .5rem; scroll-margin-top: .25rem; }
   video { width: 100%; aspect-ratio: 24 / 13; border-radius: .5rem; background: #102435; }
+  video[aria-busy="true"] + .readings .status { position: static; width: auto; height: auto; clip-path: none; }
   .readings .status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .progress span { font-variant-numeric: tabular-nums; font-size: .88rem; }
   .readings { display: grid; gap: .5rem; grid-template-columns: minmax(0, 1fr); }
