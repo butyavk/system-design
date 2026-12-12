@@ -62,6 +62,8 @@ ui.innerHTML = `
         <summary id="comparison-title">${tr('Saved results', 'Сохранённые результаты')}</summary>
         <div class="comparison"></div>
       </details>
+      <p id="privacy">${tr('Walkthrough progress stays in this browser.', 'Прогресс объяснения хранится в этом браузере.')}</p>
+      <button id="reset-progress" type="button" hidden>${tr('Reset walkthrough progress', 'Сбросить прогресс объяснения')}</button>
     </div>
   </div>
 `;
@@ -74,9 +76,13 @@ const replay = get('replay');
 const feedback = get('feedback');
 const audioStatus = get('audio-status');
 const audio = new Audio();
-const saved = new Map();
+const progressKey = `lab-walkthrough:v1:${lab}`;
+const maxProgressSize = 65_536;
+const maxLines = 24;
+const maxLineLength = 320;
 
 let scenario;
+let saved = new Map();
 let target;
 let resultHeader;
 let resultTitle;
@@ -84,8 +90,64 @@ let index = 0;
 let request;
 let timeout;
 let narrationId = 0;
-let speech;
 let narrationState = 'idle';
+
+const currentStep = () => scenario.steps[index];
+const validLine = line => typeof line === 'string' && line.trim() && line.length <= maxLineLength;
+
+function readProgress(storage) {
+  try {
+    const raw = window[storage].getItem(progressKey);
+    if (!raw || raw.length > maxProgressSize) return;
+    const data = JSON.parse(raw);
+    if (data?.version === 1 && Array.isArray(data.results)) return data;
+  } catch { /* Unavailable storage or invalid JSON. */ }
+}
+
+function restoreProgress() {
+  const session = readProgress('sessionStorage');
+  const data = session ?? readProgress('localStorage');
+  if (!data) return;
+  if (session) showPrivacy('sessionStorage');
+  const stepIds = new Set(scenario.steps.map(step => step.id));
+  const restoredIndex = scenario.steps.findIndex(step => step.id === data.step);
+  if (restoredIndex >= 0) index = restoredIndex;
+  for (const entry of data.results) {
+    if (!stepIds.has(entry?.step) || !['ru', 'en'].includes(entry.lang)) continue;
+    if (!Array.isArray(entry.lines) || !entry.lines.length || entry.lines.length > maxLines) continue;
+    if (entry.lines.every(validLine)) saved.set(entry.step, {lang: entry.lang, lines: entry.lines});
+  }
+  comparison();
+}
+
+function showPrivacy(storage) {
+  const messages = {
+    localStorage: tr('Walkthrough progress stays in this browser.', 'Прогресс объяснения хранится в этом браузере.'),
+    sessionStorage: tr('Walkthrough progress is saved for this tab.', 'Прогресс объяснения сохранён для этой вкладки.'),
+    memory: tr('Progress is kept while this page is open.', 'Прогресс хранится, пока эта страница открыта.'),
+  };
+  get('privacy').textContent = messages[storage];
+}
+
+function persistProgress() {
+  const results = [...saved].map(([step, result]) => ({step, ...result}));
+  const data = JSON.stringify({version: 1, step: currentStep().id, results});
+  const cleared = index === 0 && results.length === 0;
+  for (const storage of ['localStorage', 'sessionStorage']) {
+    try {
+      if (cleared && storage === 'localStorage') window[storage].removeItem(progressKey);
+      else window[storage].setItem(progressKey, data);
+    } catch {
+      continue;
+    }
+    if (storage === 'localStorage') {
+      try { window.sessionStorage.removeItem(progressKey); } catch { /* Storage disabled. */ }
+    }
+    showPrivacy(storage);
+    return;
+  }
+  showPrivacy('memory');
+}
 
 function setNarrationState(state) {
   narrationState = state;
@@ -104,64 +166,63 @@ function stopNarration() {
   audio.pause();
   audio.removeAttribute('src');
   audio.load();
-  if (speech) window.speechSynthesis.cancel();
-  speech = undefined;
   audioStatus.textContent = '';
   setNarrationState('idle');
 }
 
-function browserNarration(message, id) {
-  const reportError = () => {
-    if (id !== narrationId) return;
-    setNarrationState('idle');
-    audioStatus.textContent = tr('Audio is unavailable in this browser.', 'Озвучка недоступна в этом браузере.');
-  };
-  if (!('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window)) {
-    reportError();
-    return;
-  }
-  speech = new SpeechSynthesisUtterance(message);
-  speech.lang = lang === 'ru' ? 'ru-RU' : 'en-US';
-  speech.onerror = reportError;
-  speech.onend = () => {
-    if (id === narrationId) setNarrationState('ended');
-  };
-  window.speechSynthesis.resume();
-  window.speechSynthesis.speak(speech);
-}
-
-function playNarration() {
-  stopNarration();
-  const step = scenario.steps[index];
-  const {title, text} = step[lang];
-  const id = narrationId;
-  audio.src = `/guide/audio/${lab}/${lang}/${step.id}.mp3`;
+function startAudio(waitForPlayback = false) {
+  const id = ++narrationId;
   setNarrationState('playing');
-  audio.play().catch(() => {
-    if (id === narrationId && narrationState === 'playing') browserNarration(`${title}. ${text}`, id);
-  });
+  const playing = audio.play();
+  let audioTimeout;
+  const started = waitForPlayback ? Promise.race([playing, new Promise((_, reject) => {
+    audioTimeout = setTimeout(reject, 1_000);
+  })]) : playing;
+  return started.catch(() => {
+    if (id !== narrationId || narrationState !== 'playing') return;
+    stopNarration();
+    audioStatus.textContent = tr('Narration is unavailable. You can continue with the text.', 'Озвучка недоступна. Можно продолжить с текстом.');
+  }).finally(() => clearTimeout(audioTimeout));
 }
 
-audio.addEventListener('ended', () => setNarrationState('ended'));
-listen.onclick = () => {
-  if (narrationState === 'playing') {
-    if (speech) window.speechSynthesis.pause();
-    else audio.pause();
-    setNarrationState('paused');
-  } else if (narrationState === 'paused') {
-    if (speech) window.speechSynthesis.resume();
-    else audio.play().catch(playNarration);
-    setNarrationState('playing');
-  } else {
-    playNarration();
-  }
-};
-replay.onclick = playNarration;
+function playNarration(waitForPlayback = false) {
+  stopNarration();
+  audio.src = `/guide/audio/${lab}/${lang}/${currentStep().id}.mp3`;
+  return startAudio(waitForPlayback);
+}
 
-const currentStep = () => scenario.steps[index];
-const readRun = () => JSON.parse(target.dataset.guideRun || '["", "", "idle"]');
+function pauseNarration() {
+  if (narrationState !== 'playing') return;
+  audio.pause();
+  setNarrationState('paused');
+}
+
+function resumeNarration() {
+  if (narrationState === 'paused') startAudio();
+}
+
+audio.addEventListener('ended', () => {
+  if (audio.ended) setNarrationState('ended');
+});
+listen.onclick = () => {
+  if (narrationState === 'playing') pauseNarration();
+  else if (narrationState === 'paused') resumeNarration();
+  else playNarration();
+};
+replay.onclick = () => playNarration();
+
+function readRun(element) {
+  try {
+    const data = JSON.parse(element.dataset.guideRun);
+    if (Array.isArray(data) && data.length === 3) return data;
+  } catch { /* The panel has not reported a run yet. */ }
+  return ['', undefined, 'idle'];
+}
+
 const hasMeasurements = phase => ['active', 'trace', 'complete'].includes(phase);
 const ready = () => request && hasMeasurements(request.phase);
+const waitingForRetry = () => lab === 'retry-storm' && request?.step === currentStep()
+  && ['starting', 'active'].includes(request.phase);
 
 function comparison() {
   const cards = scenario.steps.filter(step => saved.has(step.id)).map(step => {
@@ -169,7 +230,9 @@ function comparison() {
     const title = document.createElement('h3');
     title.textContent = step[lang].title;
     const list = document.createElement('ul');
-    for (const line of saved.get(step.id)) {
+    const result = saved.get(step.id);
+    list.lang = result.lang;
+    for (const line of result.lines) {
       const item = document.createElement('li');
       item.textContent = line;
       list.append(item);
@@ -189,8 +252,11 @@ function capture(step) {
     return label && value ? `${label}: ${value}` : tile.innerText.trim();
   });
   const summary = values.length ? values : [target.innerText.trim()];
-  saved.set(step.id, summary.filter(Boolean));
+  const lines = summary.filter(validLine).slice(0, maxLines);
+  if (!lines.length) return;
+  saved.set(step.id, {lang, lines});
   comparison();
+  persistProgress();
 }
 
 function showMeasurements() {
@@ -214,17 +280,28 @@ function updateGuide() {
   get('back').hidden = index === 0;
   get('metrics').hidden = !active;
   get('next').hidden = !saved.has(step.id) && index === scenario.steps.length - 1;
+  get('reset-progress').hidden = saved.size === 0 && index === 0;
   document.body.classList.toggle('guide-results', Boolean(active));
   if (feedback.textContent !== message) feedback.textContent = message;
-  get('run').setAttribute('aria-disabled', String(phase === 'starting'));
+  get('run').setAttribute('aria-disabled', String(phase === 'starting' || waitingForRetry()));
+  get('back').setAttribute('aria-disabled', String(waitingForRetry()));
+  get('next').setAttribute('aria-disabled', String(waitingForRetry()));
   get('metrics').setAttribute('aria-disabled', String(!active));
   resultHeader.hidden = walkthrough.hidden || !active || target.closest('[hidden]') !== null;
   if (active) resultTitle.textContent = request.step[lang].title;
 }
 
+function waitForRun(ms) {
+  clearTimeout(timeout);
+  timeout = setTimeout(() => {
+    request.phase = 'error';
+    updateGuide();
+  }, ms);
+}
+
 function followRun() {
-  if (!request) return;
-  const [preset, id, phase] = readRun();
+  if (!request || request.phase === 'error') return;
+  const [preset, id, phase] = readRun(target);
   const step = request.step;
   const starting = request.phase === 'starting';
   if (phase === 'error' && (starting || id === request.id)) {
@@ -234,13 +311,16 @@ function followRun() {
     return;
   }
 
-  const matches = preset === step.preset && hasMeasurements(phase);
+  const matches = preset === step.preset && id != null && hasMeasurements(phase);
   if (starting) {
     if (!matches || id === request.previousId) return;
     clearTimeout(timeout);
     request.id = id;
+    // The 10 s countdown, 5 s stall and up to 40 s of recovery need a separate timeout.
+    if (lab === 'retry-storm' && phase === 'active') waitForRun(75_000);
   } else if (!matches || id !== request.id) {
     if (ready()) {
+      clearTimeout(timeout);
       request = undefined;
       updateGuide();
     }
@@ -250,6 +330,7 @@ function followRun() {
   const changed = phase !== request.phase;
   request.phase = phase;
   if (phase === 'complete' && !request.saved) {
+    clearTimeout(timeout);
     request.saved = true;
     capture(step);
   }
@@ -279,6 +360,7 @@ function close() {
   stopNarration();
   walkthrough.hidden = true;
   document.body.classList.remove('guided', 'guide-results');
+  document.dispatchEvent(new Event('lab-guide-view'));
   toggle.textContent = heading;
   if (resultHeader) resultHeader.hidden = true;
   toggle.setAttribute('aria-expanded', 'false');
@@ -306,6 +388,17 @@ function setupMeasurements() {
   }
   target.before(resultHeader);
   new MutationObserver(followRun).observe(target, {attributes: true, attributeFilter: ['data-guide-run']});
+  if (lab === 'chat-delivery') target.addEventListener('lab-guide-playback', followPlayback);
+}
+
+function followPlayback({detail}) {
+  const {preset, action} = detail;
+  const step = currentStep();
+  if (walkthrough.hidden || request?.step !== step || step.preset !== preset) return;
+  if (action === 'start') detail.started = playNarration(true);
+  else if (action === 'pause') pauseNarration();
+  else if (action === 'resume') resumeNarration();
+  else if (action === 'seek') stopNarration();
 }
 
 async function openGuide(focus) {
@@ -325,10 +418,12 @@ async function openGuide(focus) {
       if (!response.ok) throw new Error(response.status);
       scenario = await response.json();
       setupMeasurements();
+      restoreProgress();
     }
     for (const control of controls) control.disabled = false;
     toggle.textContent = tr('All experiments and settings', 'Все опыты и настройки');
     document.body.classList.add('guided');
+    document.dispatchEvent(new Event('lab-guide-view'));
     showStep(focus);
   } catch {
     toggle.textContent = tr('Close walkthrough', 'Закрыть объяснение');
@@ -345,7 +440,7 @@ toggle.onclick = () => openGuide(true);
 if (!location.hash) openGuide(false);
 
 get('run').onclick = () => {
-  if (request?.phase === 'starting') return;
+  if (request?.phase === 'starting' || waitingForRetry()) return;
   const step = currentStep();
   const button = document.querySelector(step.run);
   if (!button || button.disabled) {
@@ -353,13 +448,10 @@ get('run').onclick = () => {
     return;
   }
   get('run').focus({preventScroll: true});
-  clearTimeout(timeout);
-  const previousId = readRun()[1];
+  if (lab === 'chat-delivery') stopNarration();
+  const previousId = readRun(target)[1];
   request = {step, previousId, phase: 'starting'};
-  timeout = setTimeout(() => {
-    request.phase = 'error';
-    updateGuide();
-  }, 15000);
+  waitForRun(15_000);
   updateGuide();
   if (step.variant) {
     button.dispatchEvent(new CustomEvent('lab-guide-run', {detail: step.variant}));
@@ -370,17 +462,31 @@ get('run').onclick = () => {
 
 get('metrics').onclick = () => showMeasurements();
 get('back').onclick = () => {
+  if (waitingForRetry()) return;
   index -= 1;
+  persistProgress();
   showStep();
 };
 get('next').onclick = () => {
+  if (waitingForRetry()) return;
   if (index + 1 === scenario.steps.length) {
-    close();
     index = 0;
+    persistProgress();
+    close();
   } else {
     index += 1;
+    persistProgress();
     showStep();
   }
+};
+get('reset-progress').onclick = () => {
+  clearTimeout(timeout);
+  request = undefined;
+  saved.clear();
+  index = 0;
+  persistProgress();
+  comparison();
+  showStep();
 };
 window.addEventListener('pagehide', stopNarration);
 
@@ -393,9 +499,9 @@ const measurements = document.querySelector({
 }[lab] || '#tiles');
 
 function followManualRun(control) {
-  const previous = JSON.parse(measurements.dataset.guideRun || '[]')[1];
+  const previous = readRun(measurements)[1];
   const observer = new MutationObserver(() => {
-    const [, id, phase] = JSON.parse(measurements.dataset.guideRun);
+    const [, id, phase] = readRun(measurements);
     if (phase !== 'error' && (id === previous || !hasMeasurements(phase))) return;
     stop();
     if (phase === 'error' || measurements.closest('[hidden]')) return;

@@ -121,10 +121,18 @@ function stop() {
   timer = null;
 }
 
+function notifyPlayback(action) {
+  if (!currentRun.guided) return;
+  const detail = {preset: currentRun.preset, action};
+  get('results').dispatchEvent(new CustomEvent('lab-guide-playback', {detail}));
+  return detail.started;
+}
+
 function jump(frame) {
   stop();
   index = frame;
   display();
+  notifyPlayback('seek');
 }
 
 function play() {
@@ -140,10 +148,14 @@ get('previous').onclick = () => jump(index - 1);
 get('next').onclick = () => jump(index + 1);
 get('play').onclick = () => {
   if (timer !== null) {
-    jump(index);
+    stop();
+    display();
+    notifyPlayback('pause');
   } else {
-    if (index === frames.length - 1) index = 0;
+    const replaying = index === frames.length - 1;
+    if (replaying) index = 0;
     play();
+    notifyPlayback(replaying ? 'start' : 'resume');
   }
 };
 
@@ -157,7 +169,7 @@ async function run(preset, guided = false) {
     const response = await fetch('/api/run?' + new URLSearchParams({preset}));
     if (!response.ok) throw new Error(response.status);
     ({frames} = await response.json());
-    currentRun = {preset, id};
+    currentRun = {preset, id, guided};
     index = 0;
     get('timeline').replaceChildren(...frames.map((frame, number) => {
       const item = el('li');
@@ -168,10 +180,12 @@ async function run(preset, guided = false) {
       item.append(button);
       return item;
     }));
+    // Start the trace when the recording starts, or after the guide falls back to text.
+    if (guided) await notifyPlayback('start');
     get('results').hidden = false;
     get('clients').hidden = false;
     get('status').textContent = presets[preset];
-    if (guided || window.matchMedia('(prefers-reduced-motion: reduce)').matches) display();
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) display();
     else play();
   } catch {
     get('status').textContent = tr('Could not load this experiment. Try again.', 'Не удалось загрузить эксперимент. Попробуйте ещё раз.');

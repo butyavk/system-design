@@ -22,13 +22,14 @@ document.getElementById("burst-hint").textContent = t("burstHint", {fund: money(
 
 const billingTab = document.getElementById("tab-billing"), usersTab = document.getElementById("tab-users");
 function selectPanel() {
-  const billingSelected = location.hash === "#billing";
+  const billingSelected = document.body.classList.contains("guided") || location.hash === "#billing";
   document.getElementById("billing-panel").hidden = !billingSelected;
   document.getElementById("users-panel").hidden = billingSelected;
   billingTab.setAttribute("aria-current", billingSelected ? "page" : "false");
   usersTab.setAttribute("aria-current", billingSelected ? "false" : "page");
 }
 window.addEventListener("hashchange", selectPanel);
+document.addEventListener("lab-guide-view", selectPanel);
 selectPanel();
 // Keep the open tab when switching language.
 document.querySelectorAll("[data-lang]").forEach(a => a.addEventListener("click", () => { a.hash = location.hash; }));
@@ -43,8 +44,6 @@ async function runBillingBurst(variant) {
   burstResult.textContent = t("burstRunning");
   try {
     if (variant) {
-      location.hash = "#billing";
-      selectPanel();
       const change = await fetch("/api/flags", {
         method: "POST",
         headers: {"Content-Type": "application/json"},

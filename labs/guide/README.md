@@ -8,8 +8,15 @@ Each step describes a
 hypothesis and the measurements to watch. The Run button starts the same experiment
 as the panel's own preset. Learners choose when to move to the next experiment.
 The guide opens the current run's measurements after it starts and keeps one
-summary per completed step for comparison. Narration can be played, paused and
-restarted on each step.
+summary per completed step for comparison. The selected step and completed
+measurements are saved by this browser for the lab at this panel address.
+Each measurement keeps its original language. Use **Reset walkthrough
+progress** to clear them and return to the first step. When persistent storage
+is blocked, progress is kept in the tab or in the open page.
+
+Narration can be played, paused and restarted on each step. In Chat Delivery,
+**Run this experiment** starts the recording and the trace together. With
+reduced motion enabled, use the event controls to advance the trace.
 
 Put a new lab's steps in `scenarios/LAB.json`. Each step has a stable ID, a selector
 for the lab's existing run button, and an English and Russian title and explanation.
@@ -26,7 +33,8 @@ Include the walkthrough module in the panel and mount this directory at
 after changing the shared guide, start Chat Delivery and run
 `node scripts/check-lab-walkthrough.mjs` from the repository root.
 
-The browser uses a recorded MP3 when available and falls back to its speech synthesizer.
+The browser uses a recorded MP3 when available. The text stays available if the
+recording cannot play.
 Record or replace a track with the [ElevenLabs speech API](https://elevenlabs.io/docs/api-reference/text-to-speech/convert).
 Supply `ELEVENLABS_API_KEY` in the local environment or use `--key-file` with a private file.
 

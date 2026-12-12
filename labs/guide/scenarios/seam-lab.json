@@ -7,11 +7,11 @@
       "run": "#billing-burst",
       "en": {
         "title": "Eight charges, one wallet",
-        "text": "Switch to Billing and run eight concurrent charges. The wallet holds enough for only one. Look at how many charges were accepted, how many were refused, and the final balance."
+        "text": "Run eight concurrent charges against a wallet that holds enough for only one. Look at how many charges were accepted, how many were refused, and the final balance."
       },
       "ru": {
         "title": "Восемь списаний с одного кошелька",
-        "text": "Перейдём к платежам и отправим восемь параллельных списаний. Денег в кошельке хватает на одно. Посмотрите, сколько списаний прошло, сколько было отклонено и каким стал остаток."
+        "text": "Отправим восемь параллельных списаний с кошелька, в котором денег хватает на одно. Посмотрите, сколько списаний прошло, сколько было отклонено и каким стал остаток."
       },
       "variant": "wallet"
     },

@@ -20,11 +20,11 @@
       "run": "[data-name=\"lease\"] button",
       "en": {
         "title": "One loader per key",
-        "text": "A lease gives one application instance temporary permission to refill the cache. Others wait. Compare attempts, queue length and errors. Why did peak database concurrency stay the same?"
+        "text": "A lease gives one application instance temporary permission to refill the cache. Others wait. Compare attempts, queue length, errors and peak database concurrency in your runs."
       },
       "ru": {
         "title": "Один загрузчик на ключ",
-        "text": "Аренда — это временное право заполнить кэш. Его получает один экземпляр приложения. Остальные ждут. Сравните попытки, очередь и ошибки. Почему пик одновременных запросов остался прежним?"
+        "text": "Аренда — это временное право заполнить кэш. Его получает один экземпляр приложения. Остальные ждут. Сравните попытки, очередь, ошибки и пик одновременных запросов к БД в своих запусках."
       }
     }
   ]
