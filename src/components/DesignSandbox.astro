@@ -160,10 +160,13 @@ for (const d of designs) {
   </ol>
 
   <section class="sbx-task">
-    <div class="sbx-task-top"><span class="sbx-eyebrow">{T.task}</span>
+    <div class="sbx-task-top"><details class="sbx-brief">
+        <summary>{locale === 'ru' ? 'Условие задачи' : 'Design brief'}</summary>
+        <p class="sbx-prompt" data-prompt>{designs[0].prompt[locale]}</p>
+      </details>
       <label class="sbx-switch"><input type="checkbox" checked data-hints /> {T.hints}</label>
     </div>
-    <p class="sbx-prompt" data-prompt>{designs[0].prompt[locale]}</p>
+    <span>{locale === 'ru' ? 'Выберите пустое место на схеме, затем блок.' : 'Pick an empty slot, then a block.'}</span>
   </section>
 
   <div class="sbx-board" data-board aria-live="off"></div>
@@ -219,6 +222,8 @@ for (const d of designs) {
     const t = data.t;
     const blockById = new Map(data.blocks.map((b) => [b.id, b]));
     const $ = <E extends Element>(sel: string) => root.querySelector<E>(sel)!;
+    const brief = $<HTMLDetailsElement>('.sbx-brief');
+    brief.open = matchMedia('(min-width: 48rem) and (min-height: 46rem)').matches;
     const board = $<HTMLElement>('[data-board]');
     const stage = $<HTMLElement>('[data-stage]');
     const live = $<HTMLElement>('[data-live]');
@@ -294,8 +299,7 @@ for (const d of designs) {
       const done = allSlots().every((s) => filled[s.id]);
       stage.innerHTML = `
         <div class="sbx-panel">
-          <p class="sbx-muted">${esc(t.howBuild)}</p>
-          ${feedback}
+          ${feedback || '<p class="sbx-muted">' + esc(t.howBuild) + '</p>'}
           <div class="sbx-tray" role="group" aria-label="${esc(t.tray)}">
             ${groups.map((k) => {
               const ids = left.filter((id) => blockById.get(id)!.kind === k);
@@ -325,7 +329,7 @@ for (const d of designs) {
         missed.add(slotId);
         feedback = `<p class="sbx-fb bad"><b>✗ ${esc(t.wrong)}:</b> ${esc(b.name)} — ${esc(b.what)}. ${esc(t.needs)}: ${esc(s.role.charAt(0).toLowerCase() + s.role.slice(1))}.</p>`;
         live.textContent = `${t.wrong}: ${b.name}`;
-        selBlock = null;
+        selBlock = null; selSlot = slotId;
       }
       render();
     }
@@ -443,8 +447,12 @@ for (const d of designs) {
     function render() {
       renderSteps();
       renderBoard();
-      stage.classList.toggle('sbx-sticky', step === 0);
-      if (step === 0) renderBuild();
+      stage.classList.toggle('sbx-sticky', step === 0 && !!selSlot);
+      $<HTMLElement>('.sbx-task > span').hidden = step !== 0;
+      if (step === 0) {
+        renderBuild();
+        stage.scrollTop = 0;
+      }
       else if (step === 1) renderBreak();
       else if (step === 2) renderSay();
       else renderResult();
@@ -455,10 +463,21 @@ for (const d of designs) {
       const el = (ev.target as HTMLElement).closest<HTMLElement>('button, a');
       if (!el || !root.contains(el)) return;
       const ds = el.dataset;
-      if (ds.design) { startRound(ds.design); return; }
+      if (ds.design) {
+        startRound(ds.design);
+        if (matchMedia('(max-width: 48rem)').matches) practice.scrollIntoView({ block: 'start' });
+        return;
+      }
       if (ds.slot) {
+        practice.open = false;
         if (selBlock) tryPlace(ds.slot, selBlock);
         else { selSlot = selSlot === ds.slot ? null : ds.slot; feedback = ''; render(); }
+        const selected = board.querySelector<HTMLButtonElement>('.sel');
+        if (selected) {
+          selected.focus({ preventScroll: true });
+          if (selected.getBoundingClientRect().bottom > stage.getBoundingClientRect().top)
+            selected.scrollIntoView({ block: 'start' });
+        }
         return;
       }
       if (ds.block) {
@@ -529,7 +548,9 @@ for (const d of designs) {
 <style is:global>
   /* Global on purpose: the board, tray and steps are rendered by the script, which scoped styles do not reach. Every class is prefixed with sbx-. */
   .sbx { display: grid; gap: 1rem; margin-top: 1rem; }
-  .sbx-case { scroll-margin-top: calc(var(--sl-nav-height) + var(--sl-mobile-toc-height, 0px) + .5rem); }
+  .sbx-case { scroll-margin-top: .5rem; }
+  .sbx-brief summary { cursor: pointer; font-weight: 600; padding-block: .4rem; }
+  .sbx-case[open] ~ .sbx-stage.sbx-sticky { position: static; max-height: none; }
   .sbx-case summary { cursor: pointer; padding: .6rem .75rem; min-height: 44px; background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); border-radius: .6rem; }
   @media (max-width: 40rem) {
     .sbx { gap: .55rem; }
@@ -582,7 +603,7 @@ for (const d of designs) {
   .sbx-panel { border: 1px solid var(--sl-color-gray-5); border-radius: 0.6rem; padding: 0.9rem 1rem; display: grid; gap: 0.75rem; }
   .sbx-panel p { margin: 0; }
   /* While building, the tray stays in reach at the bottom of the screen. */
-  .sbx-stage.sbx-sticky { position: sticky; bottom: 0.5rem; z-index: 5; max-height: 55vh; overflow: auto; background: var(--sl-color-black); border-radius: 0.6rem; box-shadow: 0 8px 28px rgb(0 0 0 / 0.25); }
+  .sbx-stage.sbx-sticky { position: sticky; bottom: 0.5rem; z-index: 5; max-height: 43svh; overflow: auto; background: var(--sl-color-black); border-radius: 0.6rem; box-shadow: 0 8px 28px rgb(0 0 0 / 0.25); }
   .sbx-tray { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.75rem 1rem; }
   .sbx-tg { display: grid; gap: 0.35rem; align-content: start; }
   .sbx-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
