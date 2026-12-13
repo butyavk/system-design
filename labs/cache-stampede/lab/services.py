@@ -105,6 +105,7 @@ class Database(Service):
         self.busy = 0
         self.rows = {}
         self.hot = Counter()
+        self.paths = {}
         self.at = request["at"]
         self.workers = [asyncio.create_task(self.work(self.epoch)) for _ in range(c.WORKERS)]
 
@@ -122,12 +123,16 @@ class Database(Service):
 
     async def work(self, epoch):
         while True:
-            result, key = await self.queue.get()
+            result, key, path = await self.queue.get()
+            if path is not None:
+                path.append([time.monotonic(), "working"])
             self.busy += 1
             self.row()
             try:
                 await asyncio.sleep(c.query_time(key))
                 self.row()["done"] += 1
+                if path is not None:
+                    path.append([time.monotonic(), "done"])
                 result.set_result({"status": "ok", "value": key})
             except asyncio.CancelledError:
                 if not result.done():
@@ -138,6 +143,8 @@ class Database(Service):
                     self.busy -= 1
 
     async def handle(self, op, r):
+        if op == "paths":
+            return self.paths
         if op == "stats":
             if self.busy:
                 self.row()
@@ -154,6 +161,11 @@ class Database(Service):
                 row["lease_" + r["caller"]] += 1
         if r["early"]:
             row["early"] += 1
+        path = None
+        if "tid" in r:
+            path = self.paths.setdefault(r["tid"], [])
+            path.append([time.monotonic(), "refused" if self.queue.full() else "admitted",
+                         self.busy, self.queue.qsize()])
         if self.queue.full():
             row["rejected"] += 1
             return {"status": "db_reject"}
@@ -161,10 +173,15 @@ class Database(Service):
         if r["key"] == 0:
             self.hot["admitted"] += 1
         result = asyncio.get_running_loop().create_future()
-        self.queue.put_nowait((result, r["key"]))
+        self.queue.put_nowait((result, r["key"], path))
         row["queue"] = max(row["queue"], max(0, self.queue.qsize() - (c.WORKERS - self.busy)))
         # The real queue remains bounded; the app can time out while admitted work continues.
         return await result
+
+
+def mark(r, event):
+    if "steps" in r:
+        r["steps"].append([time.monotonic(), event])
 
 
 class App(Service):
@@ -199,11 +216,13 @@ class App(Service):
             self.loads += 1
             try:
                 start = time.monotonic()
+                mark(r, "query")
                 reply = await wire.call("db", dict(r, op="query", early=early, caller=self.name,
                                                    leased=token is not None), c.load_timeout(r["key"]))
                 if reply["status"] == "ok":
                     now = time.monotonic()
                     await self.cache(r, "set", item=policy.refreshed(now, now - start, cfg, reply["value"]), token=token)
+                    mark(r, "filled")
                 return reply
             except TimeoutError:
                 return {"status": "timeout"}
@@ -226,21 +245,33 @@ class App(Service):
                     lease = await self.cache(r, "add", version=item["version"] if item else None)
                     token = lease.get("token")
                     if token is not None:
+                        mark(r, "lease")
                         break
                     if kind != "miss":
                         return {"status": "hit"}
                     # Another loader has the lease. Poll for its value, with a bounded wait.
                     if time.monotonic() >= until:
                         return {"status": "timeout"}
+                    if "steps" in r and r["steps"][-1][1] != "wait":
+                        mark(r, "wait")
                     await asyncio.sleep(0.010)
                     item = (await self.cache(r, "get")).get("item")
                     if item and item["soft"] > time.monotonic():
+                        mark(r, "shared")
                         return {"status": "ok", "value": item["value"], "from_lease": True}
             return await self.load(r, kind == "early", token)
         except (OSError, ValueError, TimeoutError):
             return {"status": "unavailable"}
 
     async def handle(self, op, r):
+        if "tid" not in r:
+            return await self.read(r)
+        r["steps"] = []
+        reply = await self.read(r)
+        return dict(reply, steps=r["steps"])
+
+    async def read(self, r):
+        mark(r, "lookup")
         if r["sent"] < self.epoch:
             return {"status": "old"}
         try:
@@ -252,12 +283,14 @@ class App(Service):
         key, cfg, now = r["key"], r["cfg"], time.monotonic()
         if item and now < item["soft"]:
             if not cfg["xfetch"] or not policy.early(now, item, cfg["beta"], self.rng):
+                mark(r, "hit")
                 return {"status": "hit", "value": item["value"]}
             kind = "early"
         elif item and cfg["swr"] and now < item["hard"]:
             kind = "stale"
         else:
             kind = "miss"
+            mark(r, "miss")
         coalesce = cfg["single"] or kind == "stale"
         job = self.active.get(key) if coalesce else None
         if job is None:

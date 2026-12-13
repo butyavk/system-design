@@ -69,6 +69,7 @@ svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}
 <header>
   <h1 data-i="title"></h1>
   <nav class="langs" aria-label="Language / Язык"><a href="?lang=en">EN</a><a href="?lang=ru">RU</a></nav>
+  <a id="trace-link" style="color:var(--pr);padding:8px 0" data-i="trace"></a>
   <div class="top"><button id="reset" data-i="reset"></button></div>
 </header>
 <main>
@@ -99,7 +100,9 @@ const lang = ru ? 'ru' : 'en';
 document.documentElement.lang = lang;
 document.querySelector('.langs a[href="?lang=' + lang + '"]').setAttribute('aria-current', 'true');
 const tr = (en, ruText) => ru ? ruText : en;
+document.getElementById('trace-link').href = '/trace?lang=' + lang;
 const words = {
+  trace: tr('Trace a request ↗', 'Путь запроса ↗'),
   title: tr('Cache stampede lab', 'Лаба: лавина запросов к БД'),
   reset: tr('Stop and reset', 'Остановить и сбросить'),
   totals: tr('Entire run · totals and peaks', 'Весь опыт · суммы и пики'),

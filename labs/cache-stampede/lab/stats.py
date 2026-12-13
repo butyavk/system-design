@@ -13,6 +13,7 @@ class Series:
         # Only generated, first-time item reads at the trigger. Match the same
         # synthetic item in the two runs instead of attributing every failure to it.
         self.cold_reads = {}
+        self.paths = {}
 
     def start(self, second, hot=False):
         row, _, _ = self.buckets.setdefault(second, (Counter(), [], []))

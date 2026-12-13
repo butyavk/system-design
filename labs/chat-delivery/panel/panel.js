@@ -1,6 +1,8 @@
 const lang = document.documentElement.lang;
 const tr = (en, ru) => lang === 'ru' ? ru : en;
 const get = id => document.getElementById(id);
+get('messenger').href = '/messenger/?lang=' + lang;
+get('messenger').textContent = tr('Live WebSocket messenger ↗', 'Живой мессенджер · WebSocket ↗');
 const sequence = seq => '#' + seq;
 const presets = {
   duplicate: tr('Lost acknowledgement', 'Потеря подтверждения'),

@@ -6,11 +6,14 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from panel.realtime import router
 from panel.experiment import run_experiment
 
 
 PANEL = Path(__file__).resolve().parent
 app = FastAPI()
+app.include_router(router)
+app.mount("/messenger", StaticFiles(directory=PANEL / "messenger", html=True), name="messenger")
 app.mount("/guide", StaticFiles(directory=PANEL.parents[1] / "guide"), name="guide")
 
 

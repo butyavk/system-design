@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="/guide/language.js"></script>
+<title>WebSocket · Messenger</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="lab.js"></script>
+</head>
+<body>
+<header><a id="back"></a><a id="other"></a></header>
+<h1 id="title"></h1>
+<nav><button id="story"></button><button id="analysis"></button><button id="engineering"></button></nav>
+<section id="lesson" hidden>
+  <h2 id="question"></h2>
+  <p id="hint"></p>
+  <div class="row"><button id="action" class="primary"></button><button id="voice"></button></div>
+</section>
+<form id="composer" class="row">
+  <select id="chat"></select>
+  <input id="body" maxlength="160" required autocomplete="off">
+  <button id="send" class="primary" disabled></button>
+</form>
+<section id="stage">
+  <div class="row"><b id="connected"></b><span id="count"></span><span id="forward"></span></div>
+  <div id="map">
+    <div class="node" id="sender"><b></b><small></small></div>
+    <div class="node" id="origin"><b></b><small></small></div>
+    <div class="node" id="store"><b></b><small></small></div>
+    <div class="node" id="recipient"><b></b><small></small></div>
+    <div class="node" id="target"><b></b><small></small></div>
+    <div id="legend"></div>
+    <svg aria-hidden="true" id="arrows"></svg>
+  </div>
+  <p id="event" role="status"></p>
+  <div class="row">
+    <button id="replay"></button><input type="range" id="position" min="0" value="0" max="0">
+    <output id="step"></output>
+  </div>
+</section>
+<div id="warn" role="alert"></div>
+<div class="row" id="selects"><select id="messages"></select><button id="retry"></button></div>
+<div id="devices"></div>
+<section id="scale" hidden>
+  <h2 id="scaleTitle"></h2><p id="scaleHelp"></p>
+  <div class="row">
+    <label><span id="gw"></span> <select id="gateways"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+    <label><span id="parts"></span> <select id="shards"><option>1</option><option selected>2</option><option>3</option></select></label>
+    <button id="apply"></button>
+  </div>
+  <div id="load"></div>
+  <div class="row"><button id="hot"></button><button id="mixed"></button></div>
+  <p id="distribution"></p>
+  <details><summary id="logTitle"></summary><ol id="log"></ol></details>
+</section>
+<footer><span id="boundary"></span> <button id="reset"></button></footer>
+</body>
+</html>

@@ -1,6 +1,7 @@
 """Control plane and open-loop load generator. All measurements are local to one run."""
 import asyncio
 import itertools
+import json
 import math
 import random
 import time
@@ -22,6 +23,7 @@ ready = False
 run = None
 task = None
 series = Series()
+traces = {}
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -122,6 +124,8 @@ async def experiment(current, generation):
         async with asyncio.TaskGroup() as group:
             group.create_task(trigger())
             await generate(current, generation, group)
+        if current["name"] in ("naive", "lease"):
+            await collect_paths(current, generation)
     except* HTTPException as errors:
         current["error"] = errors.exceptions[0].detail
 
@@ -148,13 +152,17 @@ async def generate(current, generation, group):
         if offset == batch % len(c.APPS):
             key = c.KEYS + index
         series.start(math.floor(sent - at), key == 0)
-        group.create_task(user(target, key, sent, at, cfg, generation))
+        trace = (current["name"] in ("naive", "lease") and 0 <= sent - at < 1
+                 and (key == 0 or key >= c.KEYS))
+        group.create_task(user(target, key, sent, at, cfg, generation, index if trace else None))
         index += 1
 
 
-async def user(target, key, sent, at, cfg, generation):
+async def user(target, key, sent, at, cfg, generation, tid=None):
     try:
         request = dict(op="read", key=key, sent=sent, epoch=generation, cfg=cfg)
+        if tid is not None:
+            request["tid"] = tid
         reply = await wire.call(target, request, timeout=c.REQUEST_TIMEOUT)
     except TimeoutError:
         reply = {"status": "timeout"}
@@ -163,6 +171,11 @@ async def user(target, key, sent, at, cfg, generation):
     if epoch == generation and reply["status"] != "old":
         second = math.floor(sent - at)
         latency = time.monotonic() - sent
+        if tid is not None:
+            status = reply["status"]
+            end = status if status in ("timeout", "unavailable", "db_reject") else "received"
+            series.paths[tid] = dict(api=c.APPS.index(target) + 1, hot=key == 0,
+                                     events=[[sent, "send"], *reply.get("steps", []), [sent + latency, end]])
         if second == 0 and key >= c.KEYS:
             series.cold_reads[key] = dict(app=c.APPS.index(target) + 1, status=reply["status"],
                                           ms=round(latency * 1000))
@@ -184,3 +197,48 @@ async def stats():
         view = dict(run, elapsed=time.monotonic() - run["at"], active=not task.done()) if run else None
         return dict(run=view, users=series.rows(), coldReads=series.cold_reads, db=db.get("rows", {}), hot=db.get("hot", {}),
                     defaults=c.DEFAULTS, capacity=c.CAPACITY)
+
+
+async def collect_paths(current, generation):
+    # All five service processes share the host monotonic clock. DB work
+    # outlives a caller timeout, so join its events after the run drains.
+    try:
+        paths, stats = await asyncio.gather(*(
+            wire.call("db", dict(op=op, epoch=generation)) for op in ("paths", "stats")))
+    except (OSError, ValueError, TimeoutError):
+        current["error"] = "Could not collect request paths"
+        return
+    if generation != epoch:
+        return
+    owner = None
+    for tid, trace in series.paths.items():
+        events = trace["events"]
+        start = events[0][0]
+        trace["offset"] = round(1000 * (start - current["at"]))
+        events.extend(paths.get(str(tid), []))
+        events.sort(key=lambda e: e[0])
+        for event in events:
+            event[0] = round(1000 * (event[0] - start), 2)
+            if trace["hot"] and event[1] == "lease":
+                owner = trace["api"]
+    rows = series.rows().values()
+    traces[current["name"]] = dict(
+        paths=series.paths, owner=owner, attempts=stats["hot"].get("attempts", 0),
+        queue=max((r["queue"] for r in stats["rows"].values()), default=0),
+        reuse=sum(r.get("phone_reuse", 0) for r in rows),
+        errors=sum(r.get(k, 0) - r.get("hot_" + k, 0) for r in rows
+                   for k in ("timeout", "shed", "unavailable", "db_reject")))
+
+
+@app.get("/api/traces")
+async def latest_traces():
+    return traces
+
+
+@app.get("/trace", response_class=HTMLResponse)
+async def replay():
+    source = PAGE.with_name("trace.html").read_text()
+    if "naive" in traces and "lease" in traces:
+        data = json.dumps(dict(traces, local=True))
+        return source.replace("/*DATA*/", data)
+    return source.replace("/*DATA*/", PAGE.with_name("example.json").read_text())

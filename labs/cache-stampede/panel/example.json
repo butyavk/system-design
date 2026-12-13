@@ -1,0 +1,468 @@
+{
+  "naive": {
+    "paths": {
+      "2906": {
+        "api": 3,
+        "hot": true,
+        "events": [
+          [
+            0.0,
+            "send"
+          ],
+          [
+            7.58,
+            "lookup"
+          ],
+          [
+            13.2,
+            "miss"
+          ],
+          [
+            15.41,
+            "query"
+          ],
+          [
+            20.14,
+            "admitted",
+            2,
+            1
+          ],
+          [
+            21.6,
+            "working"
+          ],
+          [
+            921.95,
+            "done"
+          ],
+          [
+            923.2,
+            "filled"
+          ],
+          [
+            923.53,
+            "received"
+          ]
+        ],
+        "offset": 5
+      },
+      "2913": {
+        "api": 2,
+        "hot": true,
+        "events": [
+          [
+            0.0,
+            "send"
+          ],
+          [
+            7.13,
+            "lookup"
+          ],
+          [
+            17.95,
+            "miss"
+          ],
+          [
+            18.42,
+            "query"
+          ],
+          [
+            21.21,
+            "admitted",
+            4,
+            1
+          ],
+          [
+            904.87,
+            "working"
+          ],
+          [
+            1269.21,
+            "timeout"
+          ],
+          [
+            1806.0,
+            "done"
+          ]
+        ],
+        "offset": 22
+      },
+      "2922": {
+        "api": 3,
+        "hot": false,
+        "events": [
+          [
+            0.0,
+            "send"
+          ],
+          [
+            1.87,
+            "lookup"
+          ],
+          [
+            3.37,
+            "miss"
+          ],
+          [
+            3.46,
+            "query"
+          ],
+          [
+            5.26,
+            "admitted",
+            4,
+            3
+          ],
+          [
+            261.6,
+            "timeout"
+          ],
+          [
+            868.85,
+            "working"
+          ],
+          [
+            969.42,
+            "done"
+          ]
+        ],
+        "offset": 63
+      },
+      "2957": {
+        "api": 2,
+        "hot": true,
+        "events": [
+          [
+            0.0,
+            "send"
+          ],
+          [
+            0.5,
+            "lookup"
+          ],
+          [
+            1.48,
+            "miss"
+          ],
+          [
+            1.64,
+            "query"
+          ],
+          [
+            3.33,
+            "refused",
+            4,
+            12
+          ],
+          [
+            7.96,
+            "db_reject"
+          ]
+        ],
+        "offset": 186
+      },
+      "2960": {
+        "api": 1,
+        "hot": false,
+        "events": [
+          [
+            0.0,
+            "send"
+          ],
+          [
+            2.63,
+            "lookup"
+          ],
+          [
+            3.12,
+            "miss"
+          ],
+          [
+            3.2,
+            "query"
+          ],
+          [
+            3.76,
+            "refused",
+            4,
+            12
+          ],
+          [
+            4.01,
+            "db_reject"
+          ]
+        ],
+        "offset": 196
+      },
+      "3181": {
+        "api": 2,
+        "hot": true,
+        "events": [
+          [
+            0.0,
+            "send"
+          ],
+          [
+            1.15,
+            "lookup"
+          ],
+          [
+            1.73,
+            "hit"
+          ],
+          [
+            1.87,
+            "received"
+          ]
+        ],
+        "offset": 934
+      }
+    },
+    "owner": null,
+    "attempts": 50,
+    "queue": 12,
+    "reuse": 0,
+    "errors": 56
+  },
+  "lease": {
+    "paths": {
+      "2906": {
+        "api": 3,
+        "hot": true,
+        "events": [
+          [
+            0.0,
+            "send"
+          ],
+          [
+            0.33,
+            "lookup"
+          ],
+          [
+            0.6,
+            "miss"
+          ],
+          [
+            0.89,
+            "lease"
+          ],
+          [
+            0.9,
+            "query"
+          ],
+          [
+            1.17,
+            "admitted",
+            2,
+            0
+          ],
+          [
+            1.19,
+            "working"
+          ],
+          [
+            901.92,
+            "done"
+          ],
+          [
+            902.32,
+            "filled"
+          ],
+          [
+            902.58,
+            "received"
+          ]
+        ],
+        "offset": 3
+      },
+      "2913": {
+        "api": 2,
+        "hot": true,
+        "events": [
+          [
+            0.0,
+            "send"
+          ],
+          [
+            0.24,
+            "lookup"
+          ],
+          [
+            0.42,
+            "miss"
+          ],
+          [
+            0.59,
+            "wait"
+          ],
+          [
+            887.59,
+            "shared"
+          ],
+          [
+            887.92,
+            "received"
+          ]
+        ],
+        "offset": 21
+      },
+      "2922": {
+        "api": 3,
+        "hot": false,
+        "events": [
+          [
+            0.0,
+            "send"
+          ],
+          [
+            0.28,
+            "lookup"
+          ],
+          [
+            0.52,
+            "miss"
+          ],
+          [
+            0.74,
+            "lease"
+          ],
+          [
+            0.74,
+            "query"
+          ],
+          [
+            0.98,
+            "admitted",
+            2,
+            0
+          ],
+          [
+            1.0,
+            "working"
+          ],
+          [
+            102.13,
+            "done"
+          ],
+          [
+            102.89,
+            "filled"
+          ],
+          [
+            103.47,
+            "received"
+          ]
+        ],
+        "offset": 58
+      },
+      "2957": {
+        "api": 2,
+        "hot": true,
+        "events": [
+          [
+            0.0,
+            "send"
+          ],
+          [
+            0.51,
+            "lookup"
+          ],
+          [
+            1.02,
+            "miss"
+          ],
+          [
+            1.5,
+            "wait"
+          ],
+          [
+            722.32,
+            "shared"
+          ],
+          [
+            722.75,
+            "received"
+          ]
+        ],
+        "offset": 186
+      },
+      "2960": {
+        "api": 1,
+        "hot": false,
+        "events": [
+          [
+            0.0,
+            "send"
+          ],
+          [
+            0.27,
+            "lookup"
+          ],
+          [
+            0.53,
+            "miss"
+          ],
+          [
+            0.85,
+            "lease"
+          ],
+          [
+            0.85,
+            "query"
+          ],
+          [
+            1.22,
+            "admitted",
+            2,
+            0
+          ],
+          [
+            1.25,
+            "working"
+          ],
+          [
+            102.46,
+            "done"
+          ],
+          [
+            104.44,
+            "filled"
+          ],
+          [
+            106.1,
+            "received"
+          ]
+        ],
+        "offset": 192
+      },
+      "3181": {
+        "api": 2,
+        "hot": true,
+        "events": [
+          [
+            0.0,
+            "send"
+          ],
+          [
+            0.33,
+            "lookup"
+          ],
+          [
+            0.62,
+            "hit"
+          ],
+          [
+            0.68,
+            "received"
+          ]
+        ],
+        "offset": 934
+      }
+    },
+    "owner": 3,
+    "attempts": 1,
+    "queue": 0,
+    "reuse": 48,
+    "errors": 0
+  }
+}

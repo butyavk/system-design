@@ -1,3 +1,8 @@
+## 13 December 2026 · Request tracing and messaging in the local labs
+
+- Follow a single request through the cache lab, pause at the database, and compare the same request with a lease.
+- The chat lab now includes a messenger with four WebSocket connections. Take a phone offline, send a group message and follow delivery on each device.
+
 ## 12 December 2026 · Try all 12 labs in your browser
 
 - The local cache lab now shares one diagram across Story, Live analysis and Engineering. Follow four apps, a shared cache and one request for a phone case during a flash sale.
