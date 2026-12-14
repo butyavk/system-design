@@ -56,6 +56,8 @@ try {
     await wait('connected','4 / 4');
     assert((await el('chat').boundingBox()).height >= 43);
     await click('story');
+    assert.equal(await el('voice').count(), 0);
+    assert((await el('hint').innerText()).trim().length > 0);
     await click('action');
     await wait('connected','3 / 4');
     await click('action');

@@ -12,7 +12,6 @@ const strings = {
   hot:['9 в один чат','9 to one chat'],mixed:['9 в три чата','9 across three chats'],
   logTitle:['Журнал событий','Event log'],reset:['Сбросить','Reset'],
   boundary:['Четыре WebSocket-соединения в одной вкладке. Шлюзы и маршрутизатор работают в одном процессе. Шарды — отдельные базы SQLite в памяти. Обновление страницы удалит переписку.','Four real WebSockets in one tab. Gateways and the router run in one process. Each shard is an in-memory SQLite database. Reloading clears the conversation.'],
-  voice:['Озвучить шаг','Read step aloud']
 };
 for(const [id,pair] of Object.entries(strings)) $(id).textContent=t(...pair);
 $('back').href='/?lang='+document.documentElement.lang;
@@ -269,7 +268,6 @@ function lesson(){
   ][guide];
 }
 $('action').onclick=()=>{
-  window.speechSynthesis?.cancel();
   device='phone';
   if(guide===5){setMode('engineering');$('scale').scrollIntoView({block:'start'});return}
   stop();
@@ -279,14 +277,6 @@ $('action').onclick=()=>{
   if(stage===3)read('phone');
   if(stage===4)$('retry').click();
   draw();
-};
-$('voice').hidden=!window.speechSynthesis;
-$('voice').onclick=()=>{
-  speechSynthesis.cancel();
-  const phrase=new SpeechSynthesisUtterance(steps[guide].slice(0,2).join('. '));
-  phrase.lang=t('ru-RU','en-US');
-  phrase.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))say(t('Голос недоступен. Текст шага остаётся на экране.','Voice unavailable. The step is available as text.'))};
-  speechSynthesis.speak(phrase);
 };
 function draw(follow=true){
   $('selects').hidden=mode==='story'||!current;
@@ -302,7 +292,6 @@ function draw(follow=true){
   updateDevices();lesson();distribution();scene();
 }
 function setMode(next){
-  window.speechSynthesis?.cancel();
   mode=next;
   for(const m of ['story','analysis','engineering'])$(m).setAttribute('aria-pressed',m===mode);
   $('lesson').hidden=mode!=='story';
