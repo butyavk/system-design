@@ -6,6 +6,7 @@ from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 import tempfile
 import time
@@ -13,10 +14,11 @@ from urllib.error import URLError
 from urllib.request import Request, urlopen
 
 from lab import flow
+from lab.presets import EXPERIMENTS
 
 LAB = Path(__file__).resolve().parent
 ROOT = LAB.parents[1]
-PRESETS = {"e1": {}, "e4": {"budget": 1, "client_retries": 0}}
+PRESETS = ("e1", "e4")
 SEED = 63016
 LEAD = 10
 STALL = 5
@@ -39,7 +41,8 @@ def headless(port):
     base = f"http://127.0.0.1:{port}"
     env["PANEL_URL"] = base
     with tempfile.TemporaryFile() as log:
-        process = subprocess.Popen(["bash", "run.sh"], cwd=LAB, env=env, stdout=log, stderr=subprocess.STDOUT)
+        process = subprocess.Popen(["bash", "run.sh"], cwd=LAB, env=env, stdout=log,
+                                   stderr=subprocess.STDOUT, start_new_session=True)
         try:
             # Wait for this process's readiness message so an already-running panel
             # on the same port can never be mistaken for the one we started.
@@ -57,7 +60,11 @@ def headless(port):
         finally:
             if process.poll() is None:
                 process.terminate()
-                process.wait(timeout=15)
+                try:
+                    process.wait(timeout=15)
+                except subprocess.TimeoutExpired:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    process.wait()
 
 
 def wait_for_idle(base):
@@ -166,9 +173,9 @@ def save(base):
         raise RuntimeError("The panel already has traffic running; stop that run before recording")
     runs = []
     try:
-        for preset, settings in PRESETS.items():
+        for preset in PRESETS:
             wait_for_load()
-            runs.append(record(base, preset, settings))
+            runs.append(record(base, preset, EXPERIMENTS[preset]))
     finally:
         api(base, "/api/reset", {})
     select_pairs(*runs)

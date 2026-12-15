@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from lab import config, flow, wire
+from lab.presets import EXPERIMENTS
 from lab.policy import Budget, backoff
 from lab.stats import Series
 from lab.trace import HEADER
@@ -140,6 +141,13 @@ class Setting(BaseModel):
 RANGES = {"rate": (0, 50), "client_retries": (0, 5), "front_retries": (0, 5)}
 
 
+def change_switch(name, value):
+    if recording is not None and config.current[name] != value:
+        recording.preset = "manual"
+        recording.settings["changed_during_run"] = True
+    config.current[name] = value
+
+
 @app.post("/api/config")
 async def set_config(s: Setting) -> dict:
     if s.name not in config.DEFAULTS or s.name == "reset_at":
@@ -147,7 +155,7 @@ async def set_config(s: Setting) -> dict:
     if s.name == "backoff":
         if s.value not in ("none", "exp", "jitter"):
             raise HTTPException(422, "backoff is none, exp or jitter")
-        config.current["backoff"] = s.value
+        change_switch(s.name, s.value)
         return {"ok": True}
     try:
         value = float(s.value)
@@ -159,7 +167,7 @@ async def set_config(s: Setting) -> dict:
     if s.name == "traffic_on":
         await set_traffic(bool(value), s.preset, s.seed)
     else:
-        config.current[s.name] = int(value)
+        change_switch(s.name, int(value))
     return {"ok": True}
 
 
@@ -190,7 +198,7 @@ async def trigger(t: Trigger) -> dict:
 async def reset() -> dict:
     """Default switches, traffic off, every request in flight dropped, all counters cleared."""
     async with flow_gate:
-        finish_flow()
+        finish_flow(discard=True)
         config.current.update(config.DEFAULTS, reset_at=time.time())
     await asyncio.sleep(0.5)               # the other processes pick up reset_at (they poll every 0.3 s)
     answers = await asyncio.gather(frontend.post("/reset", timeout=3.0), backend.post("/reset", timeout=3.0),
@@ -216,11 +224,11 @@ async def flow_snapshots(cursors=None):
         return None
 
 
-def finish_flow():
+def finish_flow(*, discard=False):
     global recording, arrival_rng
-    if recording is not None:
+    if recording is not None and not discard:
         recordings[recording.preset] = recording.view()
-        recording = None
+    recording = None
     arrival_rng = None
 
 
@@ -231,7 +239,10 @@ async def set_traffic(on, preset, seed):
             snapshots = await flow_snapshots()
             if snapshots:
                 flow_serial += 1
-                preset = preset if preset in flow.PRESETS else "manual"
+                expected = config.DEFAULTS | EXPERIMENTS.get(preset, {})
+                if preset not in EXPERIMENTS or any(config.current[k] != v for k, v in expected.items()
+                                                    if k != "reset_at"):
+                    preset = "manual"
                 recording = flow.FlowRun(flow_serial, preset, config.current, stats.totals, *snapshots)
                 arrival_rng = random.Random(seed) if seed is not None else None
         config.current["traffic_on"] = int(on)
