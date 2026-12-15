@@ -13,14 +13,17 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from lab import config as c
+from lab import flow
 from lab.producer import Producer
 from lab.services import DIRECTORY
+from lab.tracer import Tracer
 from lab.wire import call
 
 
 class Panel:
     def __init__(self):
         self.epoch = 0
+        self.flows = {}
         self.task = None
         self.lock = asyncio.Lock()
 
@@ -36,6 +39,11 @@ class Panel:
         self.history, self.summary = [], {}
         self.error = None
         self.lag = 0
+        self.tracer = Tracer(settings)
+        run = flow.Run(self.tracer, preset)
+        self.flows.pop(run.id, None)
+        self.flows[run.id] = run
+        self.flow_run = run
         results = await asyncio.gather(*(self.rpc(service, "reset", settings=settings)
                                          for service in c.SERVICES), return_exceptions=True)
         failures = [f"{service}: {result or type(result).__name__}"
@@ -53,6 +61,7 @@ class Panel:
         peak_age = [0] * self.settings["partitions"]
         rate_applied = 0
         hot_partition = crc32(str(c.HOT_STORE).encode()) % self.settings["partitions"]
+        tracer = self.tracer
         start = time.monotonic()
         try:
             for tick in range(c.END):
@@ -73,6 +82,7 @@ class Panel:
                 stats = await self.rpc("broker", "finish", tick=tick,
                                        progress=[(worker, result["done"])
                                                  for worker, result in zip(workers, results)])
+                tracer.tick(tick, arrivals, broker, workers, results, order, stats)
                 if pace:
                     self.lag = max(self.lag, time.monotonic() - target - c.TICK)
                 if c.TRIGGER <= tick < c.INPUT_END:
@@ -106,6 +116,8 @@ class Panel:
         except Exception as exc:
             logging.exception("Experiment stopped")
             self.error = str(exc) or type(exc).__name__
+        finally:
+            self.flow_run.done = True
 
     def state(self):
         tick = self.summary.get("crash_at")
@@ -156,6 +168,15 @@ async def index():
 @app.get("/panel.js")
 async def script():
     return FileResponse(Path(__file__).with_name("panel.js"), media_type="text/javascript")
+
+
+@app.get("/api/flow")
+async def flow_document(run: str | None = None):
+    # Built on the event loop thread, so it never reads a run while the model appends to it.
+    document = flow.live_document(dict(panel.flows))
+    if run:
+        document["runs"] = [item for item in document["runs"] if item["id"] == run]
+    return document
 
 
 @app.get("/api/state")
