@@ -149,7 +149,8 @@ start of the run (`t = 0` at the start of traffic, not at the trigger).
 
 `{key}` resolves in this order: the event's `data`, the cause's `evidence`
 sample (series first, then a node only if exactly one node has the key), the run's `totals`.
-Numeric values use the current locale and up to two fractional digits. `{after.key}` reads the `after` run of the first `compare` pair and
+Numeric values use the current locale, up to two fractional digits and
+`useGrouping: 'min2'` so four-digit IDs stay together. `{after.key}` reads the `after` run of the first `compare` pair and
 `{before.key}` reads its `before` run. An unresolved placeholder fails validation.
 
 ### Request events
@@ -186,11 +187,18 @@ Numeric values use the current locale and up to two fractional digits. `{after.k
   as partial. Selecting a run outside all pairs exits comparison.
 - **Questions:** playing past a question's `t` pauses and shows the choices. After the
   answer, the player reveals `explain` and, with `then`, offers to jump to the other run.
-  Answers are stored in `sessionStorage` per slug. While the selected run has an unanswered
-  question at or after the cursor, show only chart samples, causes and log entries through
-  the cursor. Omit request summaries (including picker text) and final comparison totals
-  until all such questions have been answered or passed. Keep Play disabled while an
-  unanswered question is open. Closing it lets playback continue.
+  Answers are stored in `sessionStorage` per slug. For the next unanswered question `q`
+  at or after the cursor, freeze the displayed data at `min(t, q.t - 1)` milliseconds.
+  Keep the timeline clock at `t`. Apply the cutoff to gauges, connection counts, charts,
+  request state and the event log. At `q.t = 0` there is no preceding sample or event.
+  Omit causes from the diagram, markers and log if they start after the cutoff, end at
+  or after `q.t`, or need an evidence sample or run total later than the cutoff.
+  Use the actual sample time, which may be later than `evidence.at`.
+  Hide summaries and use neutral request names in rank order (“Request 1”, “Запрос 1”)
+  until the pending questions are answered or passed. Keep Play disabled while an
+  unanswered question is open. Closing it lets playback continue. Comparison, including
+  the second board, A/B switch and deltas, requires answers to all questions in both
+  runs regardless of which side is selected.
 - **Story cues:** when the walkthrough step changes, the player applies its cue
   (`run`, `t`, `select`) and plays until `until`. Without audio the cue still runs.
   Seeking, selecting a request or leaving Story cancels that stop.

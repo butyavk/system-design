@@ -47,24 +47,37 @@ function options(select, entries, value) {
 const isLive = run => Boolean(run?.live ?? run?.active);
 
 const numbers = Object.fromEntries(['en', 'ru'].map(lang =>
-  [lang, new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format]));
+  [lang, new Intl.NumberFormat(lang, { maximumFractionDigits: 2, useGrouping: 'min2' }).format]));
 const outcomeTone = outcome => outcome === 'ok' ? 'good' : outcome === 'late' ? 'warn' : 'bad';
 
-export function flowCaption(data, run, text, lang, event, cause) {
+export function flowCaption(data, run, text, lang, event, cause, through = Infinity) {
   const pair = data.compare?.[0];
   const sample = cause?.evidence && run.samples.find(s => s.t >= (cause.evidence.at ?? cause.from));
+  let withheld = false;
+  const total = (source, key) => {
+    if (source?.duration > through) {
+      withheld = true;
+      return;
+    }
+    return source?.totals?.[key];
+  };
   const value = key => {
     const [scope, name] = key.split('.');
+    if (name !== undefined && (scope === 'before' || scope === 'after'))
+      return total(data.runs.find(r => r.id === pair?.[scope]), name);
+    if (sample?.t > through) {
+      withheld = true;
+      return;
+    }
     if (name === undefined) {
       const readings = Object.values(sample?.nodes || {}).filter(node => Object.hasOwn(node, key));
       return event?.data?.[key] ?? sample?.series?.[key]
-        ?? (readings.length === 1 ? readings[0][key] : run.totals?.[key]);
+        ?? (readings.length === 1 ? readings[0][key] : total(run, key));
     }
-    if (scope === 'before' || scope === 'after') return data.runs.find(r => r.id === pair?.[scope])?.totals?.[name];
     return sample?.nodes?.[scope]?.[name];
   };
   // {n} prints a value; {n|one|few|many} (Russian) or {n|one|other} (English) picks a word form for it.
-  return flowText(text, lang).replace(/\{([a-zA-Z0-9_.-]+)(?:\|([^}]*))?\}/g, (placeholder, key, forms) => {
+  const caption = flowText(text, lang).replace(/\{([a-zA-Z0-9_.-]+)(?:\|([^}]*))?\}/g, (placeholder, key, forms) => {
     const v = value(key);
     if (forms === undefined) return typeof v === 'number' ? (numbers[lang] ?? numbers.en)(v) : v ?? '—';
     const words = forms.split('|');
@@ -76,6 +89,7 @@ export function flowCaption(data, run, text, lang, event, cause) {
     const d = n % 10, h = n % 100;
     return d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many;
   });
+  return withheld ? undefined : caption;
 }
 
 const symbols = {
@@ -87,10 +101,8 @@ const symbols = {
 // Join boxes through the grid gutters. Choose the shortest route outside every
 // box, including on the folded layout where distant columns may share a row.
 function wireRoute(a, b, boxes, xs, ys, taken = []) {
-  const port = (box, side, toward) => {
-    if (side === 'vertical') return [box.x, toward < box.y ? box.top - 4 : box.bottom + 4];
-    return [toward < box.x ? box.left - 4 : box.right + 4, box.y];
-  };
+  const portX = (box, x) => x < box.x ? box.left - 4 : box.right + 4;
+  const portY = (box, y) => y < box.y ? box.top - 4 : box.bottom + 4;
   const clear = (from, to) => {
     const x1 = Math.min(from[0], to[0]), x2 = Math.max(from[0], to[0]);
     const y1 = Math.min(from[1], to[1]), y2 = Math.max(from[1], to[1]);
@@ -99,58 +111,73 @@ function wireRoute(a, b, boxes, xs, ys, taken = []) {
   };
   let best;
   let shortest = Infinity;
-  function consider(points) {
+  function consider(points, penalty = 0) {
     const route = points.filter((point, i) => !i || point[0] !== points[i - 1][0] || point[1] !== points[i - 1][1]);
-    let length = (route.length - 2) * 12;
+    let length = (route.length - 2) * 12 + penalty;
     for (let i = 1; i < route.length; i++) {
       const from = route[i - 1], to = route[i];
       if (!clear(from, to)) return;
       length += Math.abs(from[0] - to[0]) + Math.abs(from[1] - to[1]);
     }
-    // Wires that run along the same gutter line read as one wire, so a route
-    // that continues or overlaps an earlier one costs more than a short detour.
-    for (const [from, to] of inner(route)) length += 60 * overlaps(from, to, taken);
-    if (route.length > 1 && length < shortest) {
-      shortest = length;
-      best = route;
+    if (length >= shortest || route.length < 2) return;
+    const segments = routeSegments(route, a, b);
+    if (segments.some(segment => taken.some(other => overlaps(segment, other)))) return;
+    shortest = length;
+    best = route;
+  }
+
+  // Try a detour on a free centre line first. If the gutters are busy, fan
+  // out in 4px lanes. The outer gutters have 7px between line and card.
+  const lanes = (tracks, offset) => tracks.map(track => track + offset)
+    .filter(track => track >= tracks[0] - 4 && track <= tracks.at(-1) + 4);
+  const offsets = [0, -4, 4, -8, 8];
+  // A full-width node can sit directly over a gutter. In that case its
+  // first segment can span several rows, so move the port along the card too.
+  for (const shift of offsets) {
+    for (const offset of offsets) {
+      const penalty = 3 * (Math.abs(offset) + Math.abs(shift));
+      for (const x of lanes(xs, offset)) {
+        const y1 = a.y + shift, y2 = b.y + shift;
+        consider([[portX(a, x), y1], [x, y1], [x, y2], [portX(b, x), y2]], penalty);
+      }
+      for (const y of lanes(ys, offset)) {
+        const x1 = a.x + shift, x2 = b.x + shift;
+        consider([[x1, portY(a, y)], [x1, y], [x2, y], [x2, portY(b, y)]], penalty);
+      }
     }
   }
-  for (const x of xs) {
-    const start = port(a, 'horizontal', x), end = port(b, 'horizontal', x);
-    consider([start, [x, a.y], [x, b.y], end]);
-  }
-  for (const y of ys) {
-    const start = port(a, 'vertical', y), end = port(b, 'vertical', y);
-    consider([start, [a.x, y], [b.x, y], end]);
-  }
   if (best) return best;
-  for (const startY of ys) {
-    const start = port(a, 'vertical', startY);
+
+  // On a folded grid a route may need to go around an entire row.
+  const tracks = axis => offsets.flatMap(offset => lanes(axis, offset));
+  const rows = tracks(ys);
+  const columns = tracks(xs);
+  for (const startY of rows) {
+    const start = [a.x, portY(a, startY)];
     if (!clear(start, [a.x, startY])) continue;
-    for (const endY of ys) {
-      const end = port(b, 'vertical', endY);
+    for (const endY of rows) {
+      const end = [b.x, portY(b, endY)];
       if (!clear([b.x, endY], end)) continue;
-      for (const x of xs) consider([start, [a.x, startY], [x, startY], [x, endY], [b.x, endY], end]);
+      for (const x of columns) consider([start, [a.x, startY], [x, startY], [x, endY], [b.x, endY], end]);
     }
   }
   return best;
 }
 
-// Segments between the short stubs at both ports; stubs may share a port.
-const inner = route => route.slice(1, -1).slice(1).map((point, i) => [route[i + 1], point]);
+function routeSegments(route, a, b) {
+  return route.slice(1).map((point, i) => {
+    const prev = route[i];
+    const axis = prev[0] === point[0] ? 0 : 1;
+    const start = prev[1 - axis], end = point[1 - axis];
+    return { axis, line: point[axis], low: Math.min(start, end), high: Math.max(start, end),
+      port: i === 0 ? a : i === route.length - 2 ? b : null };
+  });
+}
 
-function overlaps(from, to, taken) {
-  let count = 0;
-  for (const [p, q] of taken) {
-    for (const axis of [0, 1]) {
-      const other = 1 - axis;
-      if (from[axis] !== to[axis] || p[axis] !== q[axis] || Math.abs(from[axis] - p[axis]) > 3) continue;
-      const shared = Math.min(Math.max(from[other], to[other]), Math.max(p[other], q[other]))
-        - Math.max(Math.min(from[other], to[other]), Math.min(p[other], q[other]));
-      if (shared > -3) count++;
-    }
-  }
-  return count;
+function overlaps(a, b) {
+  if (a.axis !== b.axis || Math.abs(a.line - b.line) >= 4) return false;
+  const stub = a.port && a.port === b.port ? 8 : 0;
+  return Math.min(a.high, b.high) - Math.max(a.low, b.low) > stub;
 }
 
 function gutters(boxes, start, end) {
@@ -325,7 +352,7 @@ function diagram(topology, tr, tx, number) {
         continue;
       }
       const points = wireRoute(a, b, rects, xs, ys, taken);
-      if (points) taken.push(...inner(points));
+      if (points) taken.push(...routeSegments(points, a, b));
       if (!points) {
         line.removeAttribute('d');
         arrow.removeAttribute('d');
@@ -397,7 +424,7 @@ function diagram(topology, tr, tx, number) {
       observer.disconnect();
       cancelAnimationFrame(resizeFrame);
     },
-    render(data, run, selected, eventIndex, t, staticToken) {
+    render(data, run, selected, eventIndex, t, staticToken, causes) {
       board.dataset.run = run.id;
       title.textContent = tx(run.label);
       source.textContent = run.source === 'panel'
@@ -453,7 +480,7 @@ function diagram(topology, tr, tx, number) {
         line.style.strokeWidth = String(1.15 + Math.min(2, Math.log10(volume + 1) / 2));
       }
       const previous = callouts.map(entry => entry.cause);
-      const visible = (run.causes || []).filter(c => c.from <= t && t <= c.to);
+      const visible = causes.filter(c => c.from <= t && t <= c.to);
       if (visible.length !== previous.length || visible.some((cause, i) => cause !== previous[i])) {
         callouts = visible.map(cause => {
           const card = element('div', 'lf-call');
@@ -554,7 +581,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     topology = data.topology;
     diagrams?.forEach(item => item.destroy());
     diagrams = Array.from({ length: 2 }, () => diagram(data.topology, tr, tx, number));
-    boards.replaceChildren(...diagrams.map(x => x.board));
+    boards.replaceChildren(diagrams[0].board);
   }
   renderTopology();
   const timeline = element('section', 'lf-timeline');
@@ -628,22 +655,22 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   function position() {
     return { run: run.id, t: Math.round(t), select: request?.id, pair: request?.pair, playing };
   }
-  const relevantQuestions = () => isLive(run) ? [] : (data.questions || []).filter(q => q.run === run.id);
+  const relevantQuestions = (target = run) => isLive(target) ? [] : (data.questions || []).filter(q => q.run === target.id);
   function eventIndex(selected, current) {
     if (!selected) return -1;
-    if (selected === request && exactEvent !== undefined) return exactEvent;
+    if (selected === request && selected.events[exactEvent]?.t <= current) return exactEvent;
     return selected.events.findLastIndex(event => event.t <= current);
   }
 
   // Keep future results out of the DOM, including picker text and accessible labels.
   let predicting = false;
-  const visibleCauses = () => (run.causes || []).filter(c => !predicting || c.from <= Math.round(t));
+  let visibleCauses = [];
   let displayedMarkers;
   function renderMarkers() {
     const width = markers.clientWidth;
     const entries = [
       ...(run.trigger ? [{ t: run.trigger.t, kind: 'trigger', label: tx(run.trigger.label) }] : []),
-      ...visibleCauses().map(c => ({ t: c.from, to: c.to, kind: c.tone, label: tx(c.title) })),
+      ...visibleCauses.map(c => ({ t: c.from, to: c.to, kind: c.tone, label: flowCaption(data, run, c.title, lang, null, c) })),
       ...relevantQuestions().map(q => ({ t: q.t, kind: 'question', label: tx(q.prompt), question: q })),
     ];
     const key = JSON.stringify([entries, duration(), width]);
@@ -690,13 +717,13 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   markerObserver.observe(markers);
 
   let logKey;
-  function renderLog(index) {
+  function renderLog(index, through) {
     const events = request
-      ? request.events.filter(event => !predicting || event.t <= Math.round(t)).map((event, i) => ({
-        t: event.t, i, label: flowCaption(data, run, data.vocab[event.type]?.text, lang, event),
+      ? request.events.filter(event => event.t <= through).map((event, i) => ({
+        t: event.t, i, label: flowCaption(data, run, data.vocab[event.type]?.text, lang, event, null, through),
         tone: event.end ? outcomeTone(request.outcome) : data.vocab[event.type]?.tone,
-      }))
-      : visibleCauses().map(cause => ({
+      })).filter(entry => entry.label !== undefined)
+      : visibleCauses.map(cause => ({
         t: cause.from, label: flowCaption(data, run, cause.title, lang, null, cause), tone: cause.tone,
         current: cause.from <= t && t <= cause.to,
       }));
@@ -716,7 +743,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     let caption = '';
     let current;
     events.forEach((entry, i) => {
-      const active = request ? index === i : entry.current;
+      const active = request ? index === entry.i : entry.current;
       const jump = logList.children[i].firstElementChild;
       if (active) {
         if (!jump.hasAttribute('aria-current')) current = jump;
@@ -736,7 +763,11 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   let deltaKey;
   function renderDeltas(pair) {
     deltas.hidden = !pair;
-    if (!pair) return;
+    if (!pair) {
+      if (deltaKey !== undefined) deltas.replaceChildren();
+      deltaKey = undefined;
+      return;
+    }
     const before = findRun(pair.before);
     const after = findRun(pair.after);
     const partial = isLive(before) || isLive(after);
@@ -769,26 +800,41 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   function render() {
     if (!run) return;
     const now = Math.round(t);
-    const pending = relevantQuestions().some(q => !answers[q.id] && q.t >= now);
+    const nextQuestion = relevantQuestions().reduce((earliest, q) =>
+      !answers[q.id] && q.t >= now ? Math.min(earliest, q.t) : earliest, Infinity);
+    const pending = nextQuestion !== Infinity;
+    // Keep the clock at the question, but do not show the event that answers it.
+    // A question at zero has no preceding sample.
+    const readingTime = Math.min(now, nextQuestion - 1);
+    const through = pending ? readingTime : Infinity;
     if (pending !== predicting) pickerRequests = undefined;
     predicting = pending;
-    if (!findPair()) comparison = false;
+    visibleCauses = (run.causes || []).filter(c => c.from <= through && c.to < nextQuestion
+      && (!pending || [c.title, c.text].every(text =>
+        flowCaption(data, run, text, lang, null, c, through) !== undefined)));
+    const candidate = findPair();
+    const blocked = candidate && [candidate.before, candidate.after].some(id =>
+      relevantQuestions(findRun(id)).some(q => !answers[q.id]));
+    if (!candidate || blocked) comparison = false;
     root.dataset.run = run.id;
     root.dataset.time = String(now);
     root.dataset.playing = String(playing);
     root.dataset.request = request?.id || '';
     root.dataset.pair = request?.pair || '';
     root.dataset.step = cueStep || '';
-    const pair = comparison && findPair();
+    const pair = comparison && candidate;
     const dual = pair && widescreen.matches;
     boards.classList.toggle('lf-dual', Boolean(dual));
     const visible = dual ? [findRun(pair.before), findRun(pair.after)] : [run];
     diagrams.forEach((diagram, i) => {
       const shown = visible[i];
       diagram.board.hidden = !shown;
-      if (shown) {
+      if (!shown) diagram.board.remove();
+      else {
+        if (!diagram.board.parentNode) boards.append(diagram.board);
         const selected = shown === run ? request : shown.requests.find(r => request?.pair && r.pair === request.pair);
-        diagram.render(data, shown, selected, eventIndex(selected, now), now, motion.matches);
+        diagram.render(data, shown, selected, eventIndex(selected, readingTime), readingTime, motion.matches,
+          shown === run ? visibleCauses : shown.causes || []);
       }
     });
     if (pickerRuns !== data.runs) {
@@ -797,8 +843,8 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     }
     if (pickerRequests !== run.requests) {
       pickerRequests = run.requests;
-      requestOptions = [['', tr('No request', 'Без запроса')], ...sorted(run).map(r =>
-        [r.id, predicting ? tx(r.label) : `${tx(r.label)} · ${flowCaption(data, run, r.summary, lang)}`])];
+      requestOptions = [['', tr('No request', 'Без запроса')], ...sorted(run).map((r, i) =>
+        [r.id, predicting ? `${tr('Request', 'Запрос')} ${i + 1}` : `${tx(r.label)} · ${flowCaption(data, run, r.summary, lang)}`])];
     }
     options(runPicker, runOptions, run.id);
     options(requestPicker, requestOptions, request?.id || '');
@@ -813,8 +859,10 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
       side.setAttribute('aria-pressed', String(run === sideRun));
       side.onclick = () => switchRun(sideRun.id);
     });
-    const canCompare = Boolean(findPair());
-    compareButton.hidden = !canCompare;
+    compareButton.hidden = !candidate;
+    compareButton.disabled = Boolean(blocked);
+    compareButton.title = blocked ? tr('Answer the questions in both runs to compare them.',
+      'Ответьте на вопросы в обоих опытах, чтобы сравнить их.') : '';
     compareButton.setAttribute('aria-pressed', String(comparison));
     liveButton.hidden = !isLive(run);
     liveButton.setAttribute('aria-pressed', String(follow));
@@ -825,27 +873,24 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     range.value = String(now);
     range.setAttribute('aria-valuetext', time(now));
     clock.textContent = `${time(now)} / ${time(duration())}`;
-    const index = eventIndex(request, now);
+    const index = eventIndex(request, readingTime);
     previous.disabled = !request || index < 0 || (index === 0 && now === request.events[0].t);
     next.disabled = !request || index >= request.events.length - 1;
     renderMarkers();
-    renderDeltas(predicting ? null : pair);
-    if (predicting && deltaKey !== undefined) {
-      deltas.replaceChildren();
-      deltaKey = undefined;
-    }
+    renderDeltas(pair);
     chartRun.hidden = !pair;
     chartRun.textContent = pair ? tx(run.label) : '';
-    renderLog(index);
+    renderLog(index, through);
     quiz.hidden = !question;
+    const lastSample = sampleAt(run.samples, readingTime);
     for (const chart of charts) {
       const { metric, value, baseline, series, cursor, seek } = chart;
-      const through = predicting ? sampleAt(run.samples, now) : null;
-      if (chart.samples !== run.samples || chart.duration !== duration() || chart.through !== through) {
-        chart.through = through;
+      const endSample = predicting ? lastSample : null;
+      if (chart.samples !== run.samples || chart.duration !== duration() || chart.through !== endSample) {
+        chart.through = endSample;
         chart.samples = run.samples;
         chart.duration = duration();
-        const values = run.samples.filter(s => (!predicting || s.t <= now) && Number.isFinite(s.series?.[metric.key]));
+        const values = run.samples.filter(s => s.t <= through && Number.isFinite(s.series?.[metric.key]));
         const readings = values.map(s => s.series[metric.key]);
         const min = Math.min(0, ...readings);
         const max = metric.max > 0 ? metric.max : Math.max(1, ...readings);
@@ -853,11 +898,11 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
         baseline.setAttribute('d', `M 0,${y(0)} H 200`);
         series.setAttribute('points', values.map(s => `${s.t / duration() * 200},${y(s.series[metric.key])}`).join(' '));
       }
-      const reading = sampleAt(run.samples, now)?.series?.[metric.key];
+      const reading = lastSample?.series?.[metric.key];
       value.textContent = reading == null ? '—' : number(reading);
-      cursor.setAttribute('x1', now / duration() * 200);
-      cursor.setAttribute('x2', now / duration() * 200);
-      cursor.dataset.time = String(now);
+      cursor.setAttribute('x1', Math.max(0, readingTime) / duration() * 200);
+      cursor.setAttribute('x2', Math.max(0, readingTime) / duration() * 200);
+      cursor.dataset.time = String(readingTime);
       seek.max = range.max;
       seek.value = range.value;
       seek.setAttribute('aria-valuetext', time(now));
