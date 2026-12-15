@@ -16,6 +16,8 @@ from urllib.request import Request, urlopen
 from lab import config as c
 from lab.flow import document
 
+ASK_WITHIN_MS = 150  # A and B predictions must come this soon after the trigger
+
 LAB = Path(__file__).resolve().parent
 ROOT = LAB.parents[1]
 RECORDING = LAB / "flow" / "flow.json"
@@ -183,7 +185,10 @@ def verify(data):
         if not ok:
             problems.append(f"question {question['id']}: {check['metric']} = {value}")
         first = outcome.get(question["id"])
-        if not trigger[question["run"]] <= question["t"] or (first is not None and not question["t"] < first):
+        if first is None:
+            # A and B questions are asked at the trigger, before any line or tail can form.
+            first = trigger[question["run"]] + ASK_WITHIN_MS + 1
+        if not trigger[question["run"]] <= question["t"] < first:
             problems.append(f"question {question['id']} at {question['t']} ms is not between the trigger "
                             f"and its outcome at {first} ms")
     for run, tone in ((runs["round-robin"], "bad"), (runs["least-outstanding"], "good")):

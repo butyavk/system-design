@@ -146,7 +146,7 @@ The lab scales out on the line because it grows as soon as arrivals exceed what 
 
 ## Warm-up and cooldown
 
-**Warm-up** is the time from the decision to the first useful request: start a VM or a container, load code, open database connections, fill local caches, pass health checks. In the lab it is a 4 s constant. In production it is often tens of seconds to minutes. Everything that arrives during warm-up has to wait on the old backends or fail. Three ways to shrink the gap:
+**Warm-up** is the time from the decision until the new backend is ready to serve: start a VM or a container, load code, open database connections, fill local caches, pass health checks. In the lab the backend itself takes a constant 4 s, and the next health check adds up to 250 ms. In production it is often tens of seconds to minutes. Everything that arrives during warm-up has to wait on the old backends or fail. Three ways to shrink the gap:
 
 - Scale earlier: a lower threshold, a predictive schedule for known peaks, or a signal that leads the queue, such as request rate.
 - Keep spare capacity (headroom) or a pool of pre-warmed instances.

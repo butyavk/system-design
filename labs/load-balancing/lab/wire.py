@@ -36,7 +36,10 @@ async def request(service, method, path, body=None, timeout=2.0):
                 name, _, value = line.decode().partition(":")
                 if name.strip().lower() == "content-length":
                     length = int(value)
-            data = await reader.readexactly(length) if length else b"{}"
+            try:
+                data = await reader.readexactly(length) if length else b"{}"
+            except asyncio.IncompleteReadError as exc:
+                raise ConnectionResetError(f"{service} cut the reply short") from exc
             return status, json.loads(data)
         finally:
             writer.close()

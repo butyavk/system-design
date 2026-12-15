@@ -110,6 +110,7 @@ class Panel:
         """
         history = deque()                   # (t, busy %) over the last COOLDOWN_MS
         breach_since = low_since = last_out = last_change = None
+        pool = None                         # backends in the balancer pool at the last tick
         tick = None
         while True:
             await asyncio.sleep(c.SCALE_EVERY_MS / 1000)
@@ -125,6 +126,9 @@ class Panel:
             standby = [i for i, s in enumerate(backends, 1) if s["status"] == "standby"]
             if not ready:
                 continue
+            if pool is not None and tuple(ready) != pool:
+                last_change = t     # the pool itself changed: a backend joined or left it
+            pool = tuple(ready)
             waiting = sum(backends[i - 1]["waiting"] for i in ready) / len(ready)
             busy = 100 * sum(backends[i - 1]["busy"] for i in ready) / (c.SLOTS * len(ready))
             history.append((t, busy))
@@ -147,7 +151,7 @@ class Panel:
                     # The decision time is when the backend started booting, not the time of the reading.
                     at = reply["boot_ms"]
                     run.actions.append((at, "out", index))
-                    last_out = last_change = at
+                    last_out = at
             elif quiet and not warming and len(ready) > c.START:
                 index = ready[-1]
                 status, _ = await call("balancer", "/remove", dict(epoch=self.epoch, backend=index))
