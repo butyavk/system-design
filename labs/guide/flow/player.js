@@ -86,7 +86,7 @@ const symbols = {
 
 // Join boxes through the grid gutters. Choose the shortest route outside every
 // box, including on the folded layout where distant columns may share a row.
-function wireRoute(a, b, boxes, xs, ys) {
+function wireRoute(a, b, boxes, xs, ys, taken = []) {
   const port = (box, side, toward) => {
     if (side === 'vertical') return [box.x, toward < box.y ? box.top - 4 : box.bottom + 4];
     return [toward < box.x ? box.left - 4 : box.right + 4, box.y];
@@ -107,6 +107,9 @@ function wireRoute(a, b, boxes, xs, ys) {
       if (!clear(from, to)) return;
       length += Math.abs(from[0] - to[0]) + Math.abs(from[1] - to[1]);
     }
+    // Wires that run along the same gutter line read as one wire, so a route
+    // that continues or overlaps an earlier one costs more than a short detour.
+    for (const [from, to] of inner(route)) length += 60 * overlaps(from, to, taken);
     if (route.length > 1 && length < shortest) {
       shortest = length;
       best = route;
@@ -131,6 +134,23 @@ function wireRoute(a, b, boxes, xs, ys) {
     }
   }
   return best;
+}
+
+// Segments between the short stubs at both ports; stubs may share a port.
+const inner = route => route.slice(1, -1).slice(1).map((point, i) => [route[i + 1], point]);
+
+function overlaps(from, to, taken) {
+  let count = 0;
+  for (const [p, q] of taken) {
+    for (const axis of [0, 1]) {
+      const other = 1 - axis;
+      if (from[axis] !== to[axis] || p[axis] !== q[axis] || Math.abs(from[axis] - p[axis]) > 3) continue;
+      const shared = Math.min(Math.max(from[other], to[other]), Math.max(p[other], q[other]))
+        - Math.max(Math.min(from[other], to[other]), Math.min(p[other], q[other]));
+      if (shared > -3) count++;
+    }
+  }
+  return count;
 }
 
 function gutters(boxes, start, end) {
@@ -293,6 +313,7 @@ function diagram(topology, tr, tx, number) {
     const partial = rects.filter(box => box.w < grid.clientWidth - 1);
     const xs = gutters(partial.length ? partial : rects, 'left', 'right');
     const ys = gutters(rects, 'top', 'bottom');
+    const taken = [];
     for (const wire of wires.values()) {
       const { from, to, line, arrow } = wire;
       const a = layout.get(from), b = layout.get(to);
@@ -303,7 +324,8 @@ function diagram(topology, tr, tx, number) {
         wire.anchor = { x: x + 16, y };
         continue;
       }
-      const points = wireRoute(a, b, rects, xs, ys);
+      const points = wireRoute(a, b, rects, xs, ys, taken);
+      if (points) taken.push(...inner(points));
       if (!points) {
         line.removeAttribute('d');
         arrow.removeAttribute('d');
