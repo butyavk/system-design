@@ -14,13 +14,13 @@ const checks = {
 export function mergePanelFlow(recording, live) {
   const base = recording || live;
   const runs = new Map((recording?.runs || []).map(run => [run.id, { ...run, source: 'recording' }]));
-  for (const run of live?.runs || []) runs.set(run.id, { ...run, source: 'panel' });
+  for (const run of live?.runs || []) runs.set(run.id, { ...run, source: run.source ?? 'panel' });
   const story = new Map((recording?.story || []).map(cue => [cue.step, cue]));
   for (const cue of live?.story || []) story.set(cue.step, cue);
   const questions = (live?.questions || recording?.questions || []).filter(question => {
     const check = question.check;
     const run = runs.get(check.run);
-    return run && ((run.live ?? run.active) || checks[check.op]?.(run.totals[check.metric], check.value));
+    return run && ((run.live ?? run.active) || checks[check.op]?.(run.totals?.[check.metric], check.value));
   });
   return { ...base, ...live, runs: [...runs.values()], questions, story: [...story.values()] };
 }
@@ -41,6 +41,7 @@ export function mountPanelFlow(root, {
   let player;
   let lastActive;
   let previousLive;
+  let previousPayload;
   let timer;
   let step = walkthrough ? document.documentElement.dataset.guideStep : undefined;
 
@@ -53,12 +54,16 @@ export function mountPanelFlow(root, {
   async function refresh() {
     let active;
     try {
-      const live = await read(api, signal);
-      active = live.runs.find(run => (run.live ?? run.active));
-      if (live.runs.length || previousLive?.runs.length) {
-        update(live, active);
+      const response = await fetch(api, { signal, cache: 'no-store' });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const payload = await response.text();
+      if (payload !== previousPayload) {
+        const live = JSON.parse(payload);
+        active = live.runs.find(run => (run.live ?? run.active));
+        if (live.runs.length || previousLive?.runs.length) update(live, active);
+        previousPayload = payload;
+        previousLive = live;
       }
-      previousLive = live;
     } catch {
       // A temporary panel failure leaves the current trace available.
     }
