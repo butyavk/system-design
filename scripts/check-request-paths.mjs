@@ -57,6 +57,8 @@ try {
     assert((await el('chat').boundingBox()).height >= 43);
     await click('story');
     assert.equal(await el('voice').count(), 0);
+    const guide = await (await page.request.get(chat + '/messenger/guide.json')).json();
+    assert.equal(await el('narrate').isVisible(), !!guide[0].recordings?.[lang]);
     assert((await el('hint').innerText()).trim().length > 0);
     await click('action');
     await wait('connected','3 / 4');
@@ -110,6 +112,26 @@ try {
     assert.match(await el('forward').innerText(),/0$/);
     await page.setViewportSize({width:320,height:680});
     await screen('narrow');
+    // Rehearse playback with a real clip from the original lab, only in this
+    // intercepted page. No placeholder recordings are installed in the guide.
+    await page.route('**/messenger/guide.json', route => {
+      const sample = structuredClone(guide);
+      sample[0].recordings = {[lang]: '/guide/audio/chat-delivery/'+lang+'/duplicate.mp3'};
+      sample[1].recordings = {[lang]: '/missing-voice.mp3'};
+      return route.fulfill({json:sample});
+    });
+    await page.route('**/missing-voice.mp3', route=>route.fulfill({status:404}));
+    await page.goto(chat+'/messenger/?lang='+lang+'&mode=story');
+    await wait('connected','4 / 4');
+    await click('narrate');
+    await wait('narrate',lang==='ru'?'Пауза':'Pause');
+    await click('action');
+    await wait('connected','3 / 4');
+    await wait('narrate',lang==='ru'?'Послушать':'Listen');
+    await click('narrate');
+    await wait('warn',lang==='ru'?'недоступна':'unavailable');
+    await click('action');
+    await wait('count','1');
     assert.deepEqual(errors,[]);
     console.log('PASS',engine.name(),lang,'paired requests, offline replay, 3 recipients, dedup, read, 3 shards');
     await page.close();

@@ -93,3 +93,31 @@ non-phone keys. The dots illustrate the request path and the counts come from th
 Use `node scripts/check-cache-story.mjs` to check both runs, the prediction
 and the transition back to the charts. Set `LANGCODE=en` for English or
 `BROWSER=webkit` for the narrow layout and alternate prediction.
+
+### Recorded narration for the WebSocket messenger
+
+The messenger has a separate six-step script in
+`labs/chat-delivery/panel/messenger/guide.json`. Each language has a title, an
+explanation and an action. Record the title and explanation only. The queue
+builder adds a paragraph break for the pause between them. To enable a reviewed
+clip, put it under the messenger's static directory and set the step's
+`recordings` map to a relative URL for that language, for example
+`{"ru":"audio/ru/sync.mp3"}`. Without a matching entry the step stays text-only.
+There is no browser speech synthesis fallback. Changing steps stops the audio.
+
+For the local Russian case series, these checks run offline and never submit
+text to a speech service. Supply the unpacked series and a separate output
+directory. The queue omits verified Darian masters and the imported Bitly cuts.
+Rerun it after recording each batch. A mismatched or partial master requires
+inspection before retrying.
+
+```sh
+python3 scripts/prepare-narration.py "$SERIES" "$OUTPUT"
+python3 scripts/check-case-media.py "$SERIES"
+```
+
+The media check expects FFmpeg and FFprobe. It compares the time and text of
+embedded and external cues, chapter titles and times, audio/video lengths and
+catalog durations. Use `--metadata-only` to skip the full decode. Run
+`scripts/check-request-paths.mjs` with both panels running to exercise optional
+audio with an intercepted fixture and to verify the missing-file fallback.

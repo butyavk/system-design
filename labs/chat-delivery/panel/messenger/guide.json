@@ -1,0 +1,32 @@
+[
+  {
+    "id": "disconnect",
+    "ru": ["Что случится, если отключить телефон?", "У Бориса чат открыт на телефоне и на ноутбуке. Отключите телефон. Посмотрите, сколько соединений осталось.", "Отключить телефон"],
+    "en": ["What if the phone goes offline?", "Boris has the chat open on his phone and laptop. Disconnect the phone. How many connections are left?", "Disconnect phone"]
+  },
+  {
+    "id": "group",
+    "ru": ["Ноутбук остался в сети", "У каждого устройства своё соединение. Отправьте сообщение в группу. Сравните, что получили Борис и Вера.", "Отправить в группу"],
+    "en": ["The laptop is still online", "Each device has its own connection. Send a group message. Compare what Boris and Vera receive.", "Send to group"]
+  },
+  {
+    "id": "sync",
+    "ru": ["Откуда телефон получит сообщение?", "Ноутбук Бориса и Вера уже получили сообщение. Телефон его пропустил. Подключите телефон. Посмотрите, к какому узлу обратится шлюз.", "Подключить телефон"],
+    "en": ["How will the phone catch up?", "Boris’s laptop and Vera have the message. His phone missed it. Reconnect it and follow the missing message back to its source.", "Reconnect phone"]
+  },
+  {
+    "id": "read",
+    "ru": ["Доставлено. А прочитано?", "Телефон получил сообщение из истории чата. Теперь откройте его на телефоне. Что изменится на ноутбуке?", "Прочитать на телефоне"],
+    "en": ["Delivered. But has Boris read it?", "The phone caught up from chat history. Open the message on the phone. What changes on the laptop?", "Read on phone"]
+  },
+  {
+    "id": "retry",
+    "ru": ["Появится ли дубль?", "В этом опыте каждое устройство сообщает о прочтении отдельно. Теперь Алиса повторит отправку с тем же идентификатором. Следите за числом записей.", "Повторить отправку"],
+    "en": ["Will there be a duplicate?", "Each device sends its own read receipt in this lab. Alice will send the same message again with the same identifier. Watch the record count.", "Retry send"]
+  },
+  {
+    "id": "scale",
+    "ru": ["Одна запись на три устройства", "Сервер узнал повтор и вернул прежний номер. А если сообщений много? Сравните, как распределятся записи для одного чата и для трёх.", "К распределению нагрузки"],
+    "en": ["One record for three devices", "The server recognized the retry and returned the original number. What happens under load? Compare writes to one chat with writes across three chats.", "Explore sharding"]
+  }
+]

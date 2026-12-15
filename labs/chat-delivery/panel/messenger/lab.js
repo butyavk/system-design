@@ -248,16 +248,46 @@ function distribution(){
 for(const [id,mixed] of [['hot',false],['mixed',true]])$(id).onclick=()=>{
   for(let i=0;i<9;i++)publish(Object.keys(chats)[mixed?i%3:0],t('Сообщение ','Message ')+(i+1));
 };
-const steps=[
-  [t('Почему два устройства получают одно сообщение?','Why do two devices get one message?'),t('Отключите телефон Бориса. Ноутбук останется в сети.','Disconnect Boris’s phone. His laptop stays online.'),t('Отключить телефон','Disconnect phone')],
-  [t('Что произойдёт в группе?','What happens in a group?'),t('Отправьте сообщение Борису и Вере. Сравните статусы трёх устройств.','Send to Boris and Vera. Compare the three device receipts.'),t('Отправить группе','Send to group')],
-  [t('Телефон пропустил доставку','The phone missed the push'),t('Сервер хранит запись, пока телефон отключён. Подключите его и посмотрите, откуда придёт сообщение.','The server has the record. Reconnect the phone to see where the message comes from.'),t('Подключить телефон','Reconnect phone')],
-  [t('Доставлено. А прочитано?','Delivered. Is it read?'),t('Откройте сообщение на телефоне. Сравните подтверждения телефона и ноутбука.','Open the message on the phone. Compare receipts on both devices.'),t('Прочитать на телефоне','Read on phone')],
-  [t('Появится ли дубль?','Will there be a duplicate?'),t('Повторите запрос с тем же ключом. Проверьте номер записи и счётчик сообщений.','Retry with the same client ID. Check the sequence number and record count.'),t('Повторить запрос','Retry request')],
-  [t('Одна запись, три подтверждения доставки','One record, three delivery receipts'),t('В инженерном режиме сравните один горячий чат с тремя разными чатами.','Open Engineering and compare one hot chat with three different chats.'),t('К распределению нагрузки','Explore sharding')]
-];
+let steps;
+const language=ru?'ru':'en';
+const narration=new Audio();
+const narrate=$('narrate');
+const audioLabel=()=>{narrate.textContent=narration.paused?t('Послушать шаг','Listen to step'):t('Пауза','Pause')};
+function silence(){
+  narration.pause();
+  narration.removeAttribute('src');
+  narration.load();
+}
+narration.onplay=narration.onpause=narration.onended=audioLabel;
+narrate.onclick=async()=>{
+  if(!narration.paused){narration.pause();return}
+  const src=steps[guide].recordings[language];
+  if(narration.getAttribute('src')!==src)narration.src=src;
+  try{await narration.play()}
+  catch(e){
+    if(e.name!=='AbortError'){
+      say(t('Запись недоступна. Продолжайте по тексту.','Audio unavailable. Continue with the text.'));
+      audioLabel();
+    }
+  }
+};
+async function loadGuide(){
+  try{
+    const response=await fetch('guide.json');
+    if(!response.ok)throw Error();
+    const data=await response.json();
+    if(data.length!==6||data.some(s=>s[language]?.length!==3))throw Error();
+    steps=data;
+    draw();
+  }catch{
+    $('hint').textContent=t('Пояснения не загрузились. Откройте «Разбор» или обновите страницу.','Could not load the guide. Use Live analysis or reload.');
+  }
+}
 function lesson(){
-  const [title,text,button]=steps[guide];
+  if(!steps)return;
+  const [title,text,button]=steps[guide][language];
+  narrate.hidden=!steps[guide].recordings?.[language];
+  audioLabel();
   $('question').textContent=(guide+1)+' / '+steps.length+' · '+title;
   $('hint').textContent=text;
   $('action').textContent=button;
@@ -268,6 +298,7 @@ function lesson(){
   ][guide];
 }
 $('action').onclick=()=>{
+  silence();
   device='phone';
   if(guide===5){setMode('engineering');$('scale').scrollIntoView({block:'start'});return}
   stop();
@@ -292,6 +323,7 @@ function draw(follow=true){
   updateDevices();lesson();distribution();scene();
 }
 function setMode(next){
+  silence();
   mode=next;
   for(const m of ['story','analysis','engineering'])$(m).setAttribute('aria-pressed',m===mode);
   $('lesson').hidden=mode!=='story';
@@ -323,3 +355,4 @@ $('apply').onclick=()=>{
 };
 window.addEventListener('resize',scene);
 reset();
+loadGuide();
