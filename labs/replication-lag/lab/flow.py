@@ -487,16 +487,16 @@ class FlowRun:
         span = self.spans(lambda s: s["series"]["stale_rate"] >= 1, lambda s: s["series"]["stale_rate"])
         add("stale-reads", span, "clients", "bad",
             ["Users miss their own save", "Пользователи не видят своё сохранение"],
-            ["{stale_rate} reads in the last second returned the name from before the save.",
-             "За последнюю секунду старое имя вернулось {stale_rate} {stale_rate|раз|раза|раз}."],
+            ["At the peak, {stale_rate} reads in one second returned the name from before the save.",
+             "В пик сбоя за секунду старое имя вернулось {stale_rate} {stale_rate|раз|раза|раз}."],
             "stale_rate")
 
         if route in ("write-lsn", "seen-lsn", "bounded"):
             span = self.spans(lambda s: s["nodes"]["app"]["waiting"] >= 1, lambda s: s["nodes"]["app"]["waiting"])
             add("lsn-wait", span, "app", "good",
                 ["Reads wait for their write", "Чтение ждёт свою запись"],
-                ["The app is holding {waiting} reads while it looks for a replica that has applied the required write.",
-                 "В приложении ждут {waiting} {waiting|чтение|чтения|чтений}. Оно ищет реплику, где уже есть нужная запись."],
+                ["At the peak, the app held {waiting} reads while checking whether replicas had applied the required write.",
+                 "В пик ожидания в очереди было {waiting} {waiting|чтение|чтения|чтений}. Приложение проверяло, дошла ли запись до реплик."],
                 "stale_rate")
 
         if route != "primary" and route in ("window", "write-lsn", "seen-lsn"):
