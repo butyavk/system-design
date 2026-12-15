@@ -236,6 +236,7 @@ class FlowRun:
         joined = sum(e["joined"] for e in edges)
         if dead:
             self.last_dead = t
+            self.spans.pop("route-recovery", None)
         focused = players[self.focus]
         hit = point["hit"]
         nodes = dict(
@@ -262,7 +263,7 @@ class FlowRun:
         self.mark("edge-fanout", t, origin["queue"] > 0 and t >= PREMIERE)
         self.mark("shield-join", t, shield["joined"] > 0 and t >= PREMIERE)
         self.mark("stale-route", t, dead > 0, sparse=True)
-        self.mark("route-recovery", t, self.last_dead is not None and t >= FAILURE + self.config["ttl_ms"])
+        self.mark("route-recovery", t, self.last_dead is not None and t >= self.last_dead + TICK_MS)
 
     def mark(self, id_, t, condition, *, sparse=False):
         if condition:
@@ -344,7 +345,7 @@ class FlowRun:
             "stale-route": ("edge", "bad", ["Cached route leads to the failed edge", "Старый адрес ведёт к отказавшему узлу"],
                             ["Players keep using the stale address for {last_stale} s after the edge fails.",
                              "После отказа узла плееры продолжают использовать старый адрес ещё {last_stale} с."]),
-            "route-recovery": ("dns", "good", ["Stale routes expire", "Срок старых адресов истекает"],
+            "route-recovery": ("dns", "good", ["Stale requests stop", "Запросы по старому адресу прекратились"],
                                ["The last stale request arrived {last_stale} s after the edge failed.",
                                 "Последний запрос по старому адресу поступил через {last_stale} с после отказа узла."]),
         }
@@ -384,7 +385,6 @@ def panel_document(panel_runs, run_id):
     recording = json.loads(RECORDING.read_text(encoding="utf-8")) if RECORDING.exists() else {}
     runs = {run["id"]: run for run in recording.get("runs", [])}
     runs.update(panel_runs)
-    data = flow_document(runs.values(), "panel", recording.get("recorded"))
     if run_id is not None:
-        data["runs"] = [runs[run_id]] if run_id in runs else []
-    return data
+        runs = {run_id: runs[run_id]} if run_id in runs else {}
+    return flow_document(runs.values(), "panel", recording.get("recorded"))
