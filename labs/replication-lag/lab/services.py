@@ -191,29 +191,34 @@ class App:
                 while True:
                     positions = await self.positions(candidates)
                     eligible = [store for store in positions if positions[store] >= floor]
-                    if trace is not None:
-                        best = max(positions, key=positions.get) if positions else candidates[0]
-                        if probing:
-                            trace.append(dict(t=started, type="check", at="app", to=best, data=dict(floor=floor)))
-                        applied = positions.get(best, 0)
-                        if eligible:
-                            note("caught-up", best, "app", applied=applied, floor=floor,
-                                 waited=round((time.monotonic() - started) * 1000))
-                        elif probing:
-                            note("behind", best, "app", applied=applied, floor=floor)
                     if eligible:
                         target = replica if replica in eligible else max(eligible, key=positions.get)
+                    if trace is not None:
+                        # Only the replicas this read asked about appear in its trace. After a promotion
+                        # there may be none to ask, and the read still waits and falls back as it always did.
+                        if probing:
+                            for store in candidates:
+                                trace.append(dict(t=started, type="check", at="app", to=store, data=dict(floor=floor)))
+                        if eligible:
+                            note("caught-up", target, "app", applied=positions[target], floor=floor,
+                                 waited=round((time.monotonic() - started) * 1000))
+                        elif probing and positions:
+                            best = max(positions, key=positions.get)
+                            note("behind", best, "app", applied=positions[best], floor=floor)
+                    if eligible:
                         break
                     if probing:
                         probing = False
                         self.waiting += 1
                     if time.monotonic() >= deadline:
+                        # `asked` is the replica that was polled when only one was; else the count.
+                        asked = dict(asked=len(candidates), replica=candidates[0] if len(candidates) == 1 else None)
                         if route == "bounded":
-                            note("bounded-timeout", "app", wait_ms=config["wait_ms"])
+                            note("bounded-timeout", "app", wait_ms=config["wait_ms"], **asked)
                             return done(dict(error="consistency-timeout", primary=False, fallback=False))
                         target = leader
                         fallback = True
-                        note("give-up", "app", leader, wait_ms=config["wait_ms"])
+                        note("give-up", "app", leader, wait_ms=config["wait_ms"], **asked)
                         break
                     await asyncio.sleep(0.02)
             finally:

@@ -6,12 +6,14 @@ import functools
 import time
 import traceback
 
-from lab.config import ACK_TIMEOUT, APPS, CAPACITY, LEAD, STORES
+from lab.config import ACK_TIMEOUT, APPS, CAPACITY, LEAD, PRESETS, STORES, settings
 
 PRIMARY, REPLICA_A, REPLICA_B = STORES
 SLOW_LAG_MS = 1000      # a replica this far behind outlasts every reload of a session
 SLOW_READ_MS = 200      # a read this slow is a read that waited or moved to the primary
 GAP_MS = 300            # measured spans closer than this are one span
+B_SAMPLE_MIN = 20       # fewer reads from replica B than this prove nothing about it
+SLOW_READS_MIN = 10     # the least number of slow reads that counts as a cost of the fix
 STEP_MS = 100
 
 # Each pair is one logical request in every run: the user, and the reload (0-6) after the save.
@@ -132,6 +134,8 @@ VOCAB = {
                        "Реплика {replica} на позиции {applied}, значит запись {floor} у неё уже есть.", tone="good"),
     "give-up": vocab("No replica reached the write in {wait_ms} ms, so the read goes to the primary.",
                      "Ни одна реплика не дошла до записи за {wait_ms} мс, поэтому чтение уходит на основной узел.", tone="warn"),
+    "give-up-one": vocab("Replica {replica} did not reach the write in {wait_ms} ms, so the read goes to the primary.",
+                         "Реплика {replica} не дошла до записи за {wait_ms} мс, поэтому чтение уходит на основной узел.", tone="warn"),
     "bounded-timeout": vocab("No replica reached the write in {wait_ms} ms, so the app gives up.",
                              "Ни одна реплика не дошла до записи за {wait_ms} мс, приложение сдаётся.", tone="bad"),
     "read": vocab("The app reads the profile from replica {replica}.", "Приложение читает профиль с реплики {replica}."),
@@ -140,11 +144,17 @@ VOCAB = {
                          "Реплика {replica} отвечает старым именем: она на позиции {applied}, запись на {floor}.", tone="bad"),
     "fresh-reply": vocab("Replica {replica} answers with the new name.", "Реплика {replica} отвечает новым именем.", tone="good"),
     "fresh-primary": vocab("The primary answers with the new name.", "Основной узел отвечает новым именем.", tone="good"),
+    "old-reply": vocab("Replica {replica} answers with the old name. The save was never confirmed to the user.",
+                       "Реплика {replica} отвечает старым именем. Сохранение пользователю так и не подтвердили.", tone="warn"),
+    "old-primary": vocab("The primary answers with the old name. The save was never confirmed to the user.",
+                         "Основной узел отвечает старым именем. Сохранение пользователю так и не подтвердили.", tone="warn"),
     "refused": vocab("All {capacity} read slots on the primary are busy, so it refuses the read.",
                      "Все слоты чтения на основном узле заняты ({capacity}), он отказывает.", tone="bad"),
     "unreachable": vocab("The store does not answer.", "Узел не отвечает.", tone="bad"),
     "shown-ok": vocab("The user sees the new name.", "Пользователь видит новое имя.", tone="good"),
     "shown-late": vocab("The user sees the new name after {ms} ms.", "Пользователь видит новое имя через {ms} мс.", tone="warn"),
+    "shown-old-unsaved": vocab("The user sees the old name. The save was never confirmed.",
+                               "Пользователь видит старое имя. Сохранение так и не подтвердили.", tone="warn"),
     "shown-stale": vocab("The user sees the old name, although the save succeeded.",
                          "Пользователь видит старое имя, хотя сохранение прошло.", tone="bad"),
     "shown-error": vocab("The user sees an error instead of the profile.", "Пользователь видит ошибку вместо профиля.", tone="bad"),
@@ -191,7 +201,7 @@ QUESTIONS = [
               "Реплика B отстаёт. Успеет ли она догнать до следующих перезагрузок пользователей?"],
              [("yes", ["Yes, soon", "Да, скоро"]),
               ("no", ["No, every read from B is stale", "Нет, каждое чтение с B устаревшее"])],
-             "no", dict(metric="fresh_b_after", op="==", value=0),
+             "no", dict(metric="stale_b_share_after", op=">=", value=100),
              ["Replica B served {reads_b_after} reads after the trigger and {stale_b_after} of them were stale.",
               "Реплика B обслужила после сбоя {reads_b_after} чтений, и устаревших среди них {stale_b_after}."]),
     question("back-in-time", "any", "write-lsn", 3700,
@@ -215,7 +225,7 @@ QUESTIONS = [
               "Устаревших чтений нет. Стоило ли это что-нибудь?"],
              [("free", ["No, same speed", "Нет, скорость та же"]),
               ("slow", ["Yes: slower reads, and some refused", "Да: чтения медленнее, часть отказов"])],
-             "slow", dict(metric="slow", op=">=", value=10),
+             "slow", dict(metric="slow_and_refused", op=">=", value=1),
              ["{slow} reads took {slow_ms} ms or more, and the primary refused {overloaded} reads when all {capacity} slots were busy.",
               "{slow} чтений заняли {slow_ms} мс и больше. Основной узел отказал {overloaded} раз, когда были заняты все слоты ({capacity})."]),
 ]
@@ -250,7 +260,9 @@ def letter(store):
 class FlowRun:
     def __init__(self, experiment, preset):
         self.exp = experiment
-        run_id = preset or "custom"
+        # A preset id names the preset's own settings. Changed settings make a custom run, which has
+        # no recorded twin and so inherits none of a preset's questions.
+        run_id = preset if preset in PRESETS and experiment.config == settings(PRESETS[preset]) else "custom"
         config = dict(experiment.config, capacity=CAPACITY, ack_ms=round(ACK_TIMEOUT * 1000), slow_ms=SLOW_READ_MS)
         self.run = dict(id=run_id, label=LABELS[run_id], role=ROLES.get(run_id, "other"), source="panel",
                         config=config, duration=1,
@@ -426,6 +438,12 @@ class FlowRun:
             spike_ms=config["spike_ms"], base_ms=config["base_ms"], ack_ms=config["ack_ms"],
             slow_ms=SLOW_READ_MS,
         )
+        # Whole percent of the reads that replica B served after the trigger and that were stale. It is 0
+        # without a real sample, so an empty sample cannot pass a question about "every read from B".
+        totals["stale_b_share_after"] = (100 * totals["stale_b_after"] // totals["reads_b_after"]
+                                         if totals["reads_b_after"] >= B_SAMPLE_MIN else 0)
+        # At least 1 only when there are slow reads (SLOW_READS_MIN or more) and also refused reads.
+        totals["slow_and_refused"] = min(totals["slow"] // SLOW_READS_MIN, totals["overloaded"])
         return totals
 
     def spans(self, condition, score, pick="peak"):
@@ -547,6 +565,8 @@ class FlowRun:
     def request(self, user, index, write, read):
         sample, reply = read["sample"], read["reply"]
         written = write["reply"].get("lsn", 0)
+        # With no confirmed write there is no LSN to compare with. Judge the reply by the name then.
+        unconfirmed_old = "lsn" not in write["reply"] and reply.get("name") != write["name"]
         events = [self.event(write["sent"], "save", "clients", "app")]
         saved = "lsn" in write["reply"]
         for raw in write["reply"].get("trace", []):
@@ -573,14 +593,20 @@ class FlowRun:
                 kind = "read-primary" if to == PRIMARY else "read"
                 if to != PRIMARY:
                     data["replica"] = letter(to)
+            elif kind in ("give-up", "bounded-timeout"):
+                asked, store = data.pop("asked", None), data.pop("replica", None)
+                if kind == "give-up" and asked == 1 and store:
+                    kind, data["replica"] = "give-up-one", letter(store)
             elif kind == "reply":
-                kind, data = self.reply_event(data, written, at)
+                kind, data = self.reply_event(data, written, at, "lsn" in write["reply"], unconfirmed_old)
             events.append(self.event(raw["t"], kind, at, to, **data))
         error = reply.get("error")
         if error or reply.get("version") is None:
             end, outcome = "shown-error", "error"
         elif sample["ryw"]:
             end, outcome = "shown-stale", "stale"
+        elif unconfirmed_old:
+            end, outcome = "shown-old-unsaved", "ok"
         elif latency >= SLOW_READ_MS:
             end, outcome = "shown-late", "late"
         else:
@@ -597,18 +623,20 @@ class FlowRun:
         rank = 0 if outcome == "error" or (outcome == "stale" and after_trigger) else \
             1 if outcome == "late" else 2 if outcome == "stale" else 3
         return dict(id=f"u{user}-r{index}", pair=f"u{user}-r{index}", label=self.label(user, index),
-                    outcome=outcome, summary=self.summary(outcome, reply, written, latency, sample),
+                    outcome=outcome, summary=self.summary(outcome, reply, written, latency, sample, unconfirmed_old),
                     rank=rank, events=events)
 
     @staticmethod
-    def reply_event(data, written, store):
+    def reply_event(data, written, store, saved, unconfirmed_old):
         error = data.get("error")
         if error == "overloaded":
             return "refused", dict(capacity=CAPACITY)
         if error:
             return "unreachable", {}
-        if data["version"] < written:
+        if saved and data["version"] < written:
             return "stale-reply", dict(replica=letter(store), applied=data["applied"], floor=written)
+        if unconfirmed_old:
+            return ("old-primary", {}) if store == PRIMARY else ("old-reply", dict(replica=letter(store)))
         if store == PRIMARY:
             return "fresh-primary", {}
         return "fresh-reply", dict(replica=letter(store))
@@ -623,12 +651,15 @@ class FlowRun:
         return [f"{when[0]}, {phase[0]}, replica {pick} pick", f"{when[1]}, {phase[1]}, выбрана реплика {pick}"]
 
     @staticmethod
-    def summary(outcome, reply, written, latency, sample):
+    def summary(outcome, reply, written, latency, sample, unconfirmed_old=False):
         store = sample["store"]
         if store and store != PRIMARY:
             where = (f"replica {letter(store)}", f"реплики {letter(store)}")
         else:
             where = ("the primary", "основного узла")
+        if unconfirmed_old and outcome == "ok":
+            return [f"Old name from {where[0]}: the save was never confirmed",
+                    f"Старое имя с {where[1]}: сохранение так и не подтвердили"]
         if outcome == "stale":
             missing = written - (reply.get("lsn") or 0)
             back = sample["monotonic"]
