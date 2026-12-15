@@ -63,8 +63,6 @@ STEPS = {
                 "Все места в очереди заняты ({queue}). База отклоняет запрос.", "bad"),
     "working": ("db", None, "A worker starts reading the item.", "Воркер начинает читать товар."),
     "done": ("db", "api", "The database finishes reading the item.", "База закончила чтение."),
-    "done_late": ("db", None, "The database finishes after the app has timed out. The shopper already got an error.",
-                  "База закончила работу после тайм-аута. Покупатель уже получил ошибку.", "bad"),
     "filled": ("api", "cache", "The app saves the result in the shared cache.", "Приложение сохранило результат в общем кэше."),
     "db_reject": ("api", "users", "The shopper gets an error because the waiting queue was full.",
                   "Покупатель получил ошибку: очередь была полна.", "bad"),
@@ -169,16 +167,25 @@ class FlowRun:
 
     def requests(self, paths, db_paths):
         requests = []
+        late_finishes = []
         for tid, path in paths.items():
             replica = path["api"]
-            end = path["events"][-1][1]
+            finish, end, *_ = path["events"][-1]
             outcome = "timeout" if end == "timeout" else "ok" if end == "received" else "error"
             hot = path["hot"]
-            merged = [*path["events"], *db_paths.get(str(tid), [])]
+            # A database worker can start or finish after the shopper got an error.
+            # Sort DB events first on ties so the timeout stays terminal.
+            merged = []
+            for entry in db_paths.get(str(tid), []):
+                stamp, step, *_ = entry
+                if end == "timeout" and stamp > finish:
+                    if step == "done":
+                        late_finishes.append(round((stamp - self.started) * 1000))
+                else:
+                    merged.append(entry)
+            merged.extend(path["events"])
             events = []
             for stamp, step, *values in sorted(merged, key=lambda event: event[0]):
-                if step == "done" and end == "timeout" and stamp > path["events"][-1][0]:
-                    step = "done_late"
                 at, to, *_ = STEPS[step]
                 event = dict(t=max(0, round((stamp - self.started) * 1000)), type=step, at=at, via=f"api-{replica}")
                 if to:
@@ -205,13 +212,13 @@ class FlowRun:
         requests.sort(key=priority)
         for i, request in enumerate(requests):
             request["rank"] = i
-        return requests
+        return requests, late_finishes
 
     def view(self, paths, db_paths=None, stats=None, active=False):
         name = self.current["name"]
-        requests = self.requests(paths, db_paths or {})
+        requests, late_finishes = self.requests(paths, db_paths or {})
         readings = self.samples
-        duration = max(DURATION, readings[-1]["t"] if readings else 0,
+        duration = max(DURATION, max(late_finishes, default=0) + 1000, readings[-1]["t"] if readings else 0,
                        max((r["events"][-1]["t"] for r in requests), default=0))
         peak = max((s["series"]["queue"] for s in readings), default=0)
         if stats:
@@ -226,7 +233,7 @@ class FlowRun:
                     config=dict(self.current["cfg"], workers=c.WORKERS, queue=c.QUEUE,
                                 hot_query_ms=round(c.HOT_QUERY * 1000), item_deadline_ms=round(c.DB_TIMEOUT * 1000)),
                     duration=duration, trigger=dict(t=TRIGGER, label=("The hot copy expires", "Горячая копия устарела")),
-                    samples=readings, requests=requests, causes=causes(name, readings, duration), totals=totals)
+                    samples=readings, requests=requests, causes=causes(name, readings, duration, late_finishes), totals=totals)
 
 
 # Some observations are useful evidence without a dedicated chart.
@@ -234,7 +241,7 @@ for key, label in (("rejected", ("DB refusals", "Отказы БД")), ("hot_don
     METRICS.append(dict(key=key, label=label, better="none"))
 
 
-def causes(name, samples, duration):
+def causes(name, samples, duration, late_finishes):
     windows = []
 
     def window(id, anchor, tone, title, text, matches):
@@ -246,6 +253,13 @@ def causes(name, samples, duration):
         if end > start:
             windows.append(dict(id=id, **anchor, tone=tone, title=title, text=text,
                                 **{"from": start, "to": end}, evidence=dict(at=hit[-1]["t"])))
+
+    if late_finishes:
+        windows.append(dict(id="late-reads", node="db", tone="warn",
+                            title=("Work continues after timeout", "База работает и после тайм-аута"),
+                            text=("The database finished a read after the app had already returned an error.",
+                                  "База закончила чтение, когда приложение уже вернуло ошибку."),
+                            **{"from": min(late_finishes), "to": max(late_finishes) + 1000}))
 
     if name == "naive":
         window("duplicate-loads", dict(edge="db-reads"), "warn",

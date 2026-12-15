@@ -71,7 +71,11 @@ def record():
     finally:
         if panel.poll() is None:
             panel.terminate()
-            panel.wait(timeout=10)
+            try:
+                panel.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                panel.kill()
+                panel.wait()
     recording["source"] = "record_flow.py"
     for run in recording["runs"]:
         if not run["requests"] or not run["samples"]:
@@ -85,6 +89,7 @@ def record():
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(recording, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     temporary.replace(path)
+    subprocess.run(["node", "scripts/sync-flows.mjs"], cwd=ROOT.parents[1], check=True)
     print(f"Wrote {path} ({path.stat().st_size:,} bytes).", flush=True)
     load()
 
