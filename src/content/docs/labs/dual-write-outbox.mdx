@@ -77,7 +77,7 @@ Follow one order through a broker outage and see how the outbox preserves its ev
 
 A dual write saves the order in SQLite and sends an event to the broker in a separate step. A failure between those steps can leave the two stores out of sync.
 
-- **Database first.** SQLite saves order #10. The writer stops before publishing, so the broker has no event and shipping never sees #10.
+- **Database first.** SQLite saves order #11. The writer stops before publishing, so the broker has no event and shipping never sees #11.
 - **Broker first.** The broker receives the event for order #10 and shipping creates a shipment. SQLite rolls back, so the orders database has no #10.
 - **Publish inside the transaction.** SQLite starts writing order #10. The broker accepts the event while the transaction is open. If SQLite rolls back afterward, shipping sees #10 even though the orders database has no such order.
 
