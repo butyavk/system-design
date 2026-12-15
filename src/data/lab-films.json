@@ -1588,7 +1588,7 @@
     "nodes": [
       "8 оплат",
       "Проверка",
-      "Кошелёк"
+      "Счёт"
     ],
     "short": {
       "sections": [
@@ -1635,7 +1635,7 @@
         },
         {
           "at": 29.208,
-          "title": "Восемь списаний с одного кошелька",
+          "title": "Восемь списаний с одного счёта",
           "kind": "wallet",
           "text": "В первом опыте кошелёк проверяет остаток и списывает деньги за одну неделимую операцию. После первой покупки остаётся три доллара. Остальные семь получают отказ."
         },
@@ -1672,7 +1672,7 @@
     "nodes": [
       "8 charges",
       "Check",
-      "Wallet"
+      "Account"
     ],
     "short": {
       "sections": [
@@ -1719,7 +1719,7 @@
         },
         {
           "at": 30.857,
-          "title": "Eight charges, one wallet",
+          "title": "Eight charges, one balance",
           "kind": "wallet",
           "text": "Switch to Billing and run eight concurrent charges. The wallet holds enough for only one. Look at how many charges were accepted, how many were refused, and the final balance. Follow the measurements in this run. What might change if you repeated it?"
         },

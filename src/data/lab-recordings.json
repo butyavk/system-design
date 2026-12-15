@@ -446,7 +446,7 @@
     "labels": [
       ["Approved out of 8", "Одобрено из 8"],
       ["Refused", "Отказов"],
-      ["Wallet balance", "Остаток в кошельке"]
+      ["Account balance", "Остаток на счёте"]
     ],
     "runs": {
       "wallet": [

@@ -56,7 +56,7 @@
     "budget": ["limit", 1, "The same stall|То же замедление", "The budget limits retries|Бюджет ограничивает повторы", "Calls per request|Вызовы на запрос"]
   },
   "seam-lab": {
-    "nodes": ["8 charges|8 оплат", "Check|Проверка", "Wallet|Кошелёк"],
+    "nodes": ["8 charges|8 оплат", "Check|Проверка", "Account|Счёт"],
     "wallet": ["limit", 2, "Eight concurrent charges|Восемь параллельных списаний", "Only one charge succeeds|Проходит только одно списание", "Balance|Остаток"],
     "race": ["burst", 2, "Read before deducting|Читаем баланс до списания", "All eight checks pass|Все восемь проверок пройдены", "Balance|Остаток"]
   },
