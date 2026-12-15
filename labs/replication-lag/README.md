@@ -31,4 +31,13 @@ Semi-sync here returns success after at least one replica applies the write. If 
 
 Leave the panel running first. The script drives each preset through the panel API, outputs JSON Lines with measurements before and after the trigger and resets the panel. It also checks invalid settings and rejection of a repeated Run from the old epoch.
 
+## Re-record the flow
+
+```sh
+python3 record_flow.py            # starts the lab on PANEL_PORT (default 8193)
+python3 record_flow.py --panel http://127.0.0.1:8193   # or use a panel that is already running
+```
+
+The recorder runs **Any replica**, **Primary after save** and **Last-write LSN**, keeps the panel's measured runs and writes `flow/flow.json` with its public copy `public/lab-flow/replication-lag.json`. Run it from the repository root or from this folder. It waits while the one-minute load is above 8 and prints the load around each run. It repeats the recording up to three times if a question check or a traced twin pair is missing. The panel serves the same format live at `/api/flow`; runs made in the panel replace recorded runs with the same id.
+
 [Русская версия](README.ru.md)

@@ -1,6 +1,7 @@
 """Five Unix-socket services. Each database process owns a SQLite file."""
 
 import asyncio
+from collections import Counter
 import random
 import sqlite3
 import sys
@@ -24,6 +25,7 @@ class Store:
             CREATE TABLE profiles (user INTEGER PRIMARY KEY, name TEXT, lsn INTEGER);
         """)
         self.position = 0
+        self.applied_at = {}
         self.readers = 0
         self.following = None
         self.random = random.Random(17 if name == STORES[1] else 59)
@@ -36,6 +38,9 @@ class Store:
                 ON CONFLICT(user) DO UPDATE SET name=excluded.name, lsn=excluded.lsn
             """, [(user, name, lsn) for lsn, user, name, _ in rows])
         self.position = rows[-1][0]
+        now = time.monotonic()
+        for row in rows:
+            self.applied_at[row[0]] = now
 
     async def replicate(self, config, trigger):
         # Draw jitter once per next log entry. The head of the queue gates every later entry.
@@ -76,6 +81,9 @@ class Store:
             return self.position
         if op == "position":
             return dict(lsn=self.position, readers=self.readers)
+        if op == "applied":
+            # Flow recording only: when this store applied each requested log position.
+            return {str(lsn): self.applied_at.get(lsn) for lsn in message["lsns"]}
         if op == "log":
             return self.db.execute("SELECT * FROM changes WHERE lsn > ? ORDER BY lsn LIMIT 64",
                                    (message["after"],)).fetchall()
@@ -84,7 +92,7 @@ class Store:
                 return dict(error="unavailable")
             lsn = self.position + 1
             self.apply([(lsn, message["user"], message["name"], time.monotonic())])
-            return dict(lsn=lsn)
+            return dict(lsn=lsn, at=self.applied_at[lsn]) if message.get("trace") else dict(lsn=lsn)
         if op == "read":
             if self.leader and self.readers >= CAPACITY:
                 return dict(error="overloaded")
@@ -94,7 +102,8 @@ class Store:
                 row = self.db.execute("SELECT name, lsn FROM profiles WHERE user = ?",
                                       (message["user"],)).fetchone()
                 name, lsn = row or ("Alex", 0)
-                return dict(name=name, version=lsn, lsn=self.position, store=self.name)
+                reply = dict(name=name, version=lsn, lsn=self.position, store=self.name)
+                return dict(reply, at=time.monotonic()) if message.get("trace") else reply
             finally:
                 self.readers -= 1
         raise ValueError(op)
@@ -103,12 +112,19 @@ class Store:
 class App:
     def __init__(self, directory):
         self.directory = directory
+        # Flow recording counters. They only count calls and never change them.
+        self.sent = Counter()
+        self.back = Counter()
+        self.waiting = 0
 
     async def rpc(self, store, op, **data):
+        self.sent[store] += 1
         try:
-            return await call(self.directory, store, op, **data)
+            reply = await call(self.directory, store, op, **data)
         except UNAVAILABLE:
             return dict(error="unavailable")
+        self.back[store] += 1
+        return reply
 
     async def positions(self, replicas):
         replies = await asyncio.gather(*(self.rpc(store, "position") for store in replicas))
@@ -117,21 +133,40 @@ class App:
     async def dispatch(self, request):
         if request["op"] == "ping":
             return {}
+        if request["op"] == "stats":
+            return dict(sent=dict(self.sent), back=dict(self.back), waiting=self.waiting)
         leader = request["leader"]
         replicas = request["replicas"]
         user = request["user"]
         config = request["config"]
+        # Only a bounded sample of requests asks for a trace of the hops it takes.
+        trace = [] if request.get("trace") else None
+
+        def note(kind, at, to=None, **data):
+            if trace is not None:
+                trace.append(dict(t=time.monotonic(), type=kind, at=at, to=to, data=data))
+
+        def done(reply):
+            return dict(reply, trace=trace) if trace is not None else reply
+
         if request["op"] == "write":
-            reply = await self.rpc(leader, "write", user=user, name=request["name"])
+            note("write", "app", leader)
+            reply = await self.rpc(leader, "write", user=user, name=request["name"], trace=trace is not None)
+            if trace is not None and "lsn" in reply:
+                trace.append(dict(t=reply["at"], type="commit", at=leader, to=None, data=dict(lsn=reply["lsn"])))
+            note("ack", leader, "app", lsn=reply.get("lsn"), error=reply.get("error"))
             if "error" in reply or config["commit"] == "async":
-                return reply
+                return done(reply)
+            note("sync-wait", "app")
             deadline = time.monotonic() + ACK_TIMEOUT
             while time.monotonic() < deadline:
                 positions = await self.positions(replicas)
                 if max(positions.values(), default=0) >= reply["lsn"]:
-                    return reply
+                    note("sync-ok", max(positions, key=positions.get), "app", lsn=reply["lsn"])
+                    return done(reply)
                 await asyncio.sleep(0.02)
-            return dict(error="ack-timeout")
+            note("sync-timeout", "app", ack_ms=round(ACK_TIMEOUT * 1000))
+            return done(dict(error="ack-timeout"))
 
         route = config["route"]
         replica = replicas[request["turn"] % len(replicas)] if replicas else leader
@@ -141,29 +176,58 @@ class App:
         if route == "primary" or (route == "window" and
                 time.monotonic() - request["saved_at"] < config["window_ms"] / 1000):
             target = leader
+            if route == "window":
+                note("window", "app", leader, age=round((time.monotonic() - request["saved_at"]) * 1000),
+                     window_ms=config["window_ms"])
         elif route == "sticky" and replicas:
             target = replicas[user % len(replicas)]
         elif route in ("write-lsn", "seen-lsn", "bounded"):
             floor = request["seen"] if route == "seen-lsn" else request["written"]
             candidates = [replica] if route == "write-lsn" else replicas
-            deadline = time.monotonic() + config["wait_ms"] / 1000
-            while True:
-                positions = await self.positions(candidates)
-                eligible = [store for store in positions if positions[store] >= floor]
-                if eligible:
-                    target = replica if replica in eligible else max(eligible, key=positions.get)
-                    break
-                if time.monotonic() >= deadline:
-                    if route == "bounded":
-                        return dict(error="consistency-timeout", primary=False, fallback=False)
-                    target = leader
-                    fallback = True
-                    break
-                await asyncio.sleep(0.02)
-        reply = await self.rpc(target, "read", user=user)
+            started = time.monotonic()
+            deadline = started + config["wait_ms"] / 1000
+            probing = True
+            try:
+                while True:
+                    positions = await self.positions(candidates)
+                    eligible = [store for store in positions if positions[store] >= floor]
+                    if trace is not None:
+                        best = max(positions, key=positions.get) if positions else candidates[0]
+                        if probing:
+                            trace.append(dict(t=started, type="check", at="app", to=best, data=dict(floor=floor)))
+                        applied = positions.get(best, 0)
+                        if eligible:
+                            note("caught-up", best, "app", applied=applied, floor=floor,
+                                 waited=round((time.monotonic() - started) * 1000))
+                        elif probing:
+                            note("behind", best, "app", applied=applied, floor=floor)
+                    if eligible:
+                        target = replica if replica in eligible else max(eligible, key=positions.get)
+                        break
+                    if probing:
+                        probing = False
+                        self.waiting += 1
+                    if time.monotonic() >= deadline:
+                        if route == "bounded":
+                            note("bounded-timeout", "app", wait_ms=config["wait_ms"])
+                            return done(dict(error="consistency-timeout", primary=False, fallback=False))
+                        target = leader
+                        fallback = True
+                        note("give-up", "app", leader, wait_ms=config["wait_ms"])
+                        break
+                    await asyncio.sleep(0.02)
+            finally:
+                if not probing:
+                    self.waiting -= 1
+        note("read", "app", target)
+        reply = await self.rpc(target, "read", user=user, trace=trace is not None)
+        if trace is not None:
+            trace.append(dict(t=reply.get("at", time.monotonic()), type="reply", at=target, to="app",
+                              data=dict(store=target, version=reply.get("version"), applied=reply.get("lsn"),
+                                        error=reply.get("error"))))
         if "lsn" in reply and reply["lsn"] < floor:
             reply = dict(error="consistency-timeout")
-        return dict(reply, primary=target == leader, fallback=fallback)
+        return done(dict(reply, primary=target == leader, fallback=fallback))
 
 
 async def main(directory, name):
