@@ -109,7 +109,7 @@ def flow_document(runs, recorded, source):
                      ["Return the original row", "Вернёт исходную запись"], ["Append a new row", "Добавит новую запись"],
                      "reused", ">", 0,
                      ["SQLite reused {reused} {reused|row|rows} for the retry.",
-                      "На повтор SQLite вернула уже сохранённую запись, новой не появилось."]),
+                      "При повторе SQLite вернула {reused} {reused|готовую запись|готовые записи|готовых записей}."]),
         ])
     if {"live-only", "catch-up"} <= complete.keys():
         before, after = complete["live-only"], complete["catch-up"]

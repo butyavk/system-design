@@ -95,7 +95,8 @@ class FlowTrace:
         elif observations is not None:
             self.signal(seq, observations)
         elif kind == "reconnect":
-            self.trigger = {"t": self.t, "label": ["The devices reconnect", "Устройства снова в сети"]}
+            self.trigger = {"t": self.t, "label": ["Devices reconnect after the preset disconnects them",
+                                                  "Устройства снова в сети после отключения по сценарию"]}
 
     def start_attempt(self, message, retry):
         self.current = {device: DeliveryPath(device, message, retry) for device in TRACE_DEVICES}
@@ -120,7 +121,7 @@ class FlowTrace:
     def ack(self, lost):
         if lost:
             self.totals["lost_acks"] += 1
-            self.trigger = {"t": self.t, "label": ["The ACK is lost", "Подтверждение потерялось"]}
+            self.trigger = {"t": self.t, "label": ["The preset drops the ACK", "Сценарий имитирует потерю подтверждения"]}
         else:
             self.edges["send"]["back"] += 1
         for path in self.current.values():
@@ -202,13 +203,13 @@ class FlowTrace:
             "dedup": ("reused", "log", "good",
                       ["The unique key matches", "Уникальный ключ совпал"],
                       ["SQLite reused {reused} {reused|row|rows} when the send was retried.",
-                       "На повтор SQLite вернула уже сохранённую запись, новой не появилось."]),
+                       "При повторе SQLite вернула {reused} {reused|готовую запись|готовые записи|готовых записей}."]),
             "live-only": ("missed_signals", PRIMARY_DEVICE, "bad",
-                          ["Offline notifications pass by", "Уведомления пропущены"],
+                          ["The preset disconnects the phone", "Сценарий отключает телефон"],
                           ["The phone missed the live signal while {missing} saved {missing|row was|rows were} still waiting.",
                            "Телефон пропустил уведомление: {missing} {missing|сохранённой записи|сохранённых записей|сохранённых записей} на нём нет."]),
             "catch-up": ("replayed", PRIMARY_DEVICE, "good",
-                         ["History fills the gap", "История заполняет пропуск"],
+                         ["History fills the gap after the scripted disconnect", "После отключения по сценарию помогает история"],
                          ["The phone read {replayed} {replayed|row|rows} in order from history.",
                           "Телефон по порядку дочитал из истории {replayed} {replayed|запись|записи|записей}."]),
         }
@@ -224,7 +225,7 @@ class FlowTrace:
             confirmed = next((sample["t"] for sample in self.samples
                               if sample["t"] > lost["t"] and sample["nodes"]["sender"]["pending"] == 0), self.t)
             causes.append({"id": "lost-ack", "from": lost["t"], "to": confirmed, "edge": "send", "tone": "warn",
-                           "title": ["ACK lost after commit", "Подтверждение потерялось после записи"],
+                           "title": ["The preset drops the ACK after commit", "Сценарий убирает подтверждение после записи"],
                            "text": ["The row is stored while the sender waits for an ACK.",
                                     "Запись уже сохранена, а отправитель ещё ждёт подтверждения."]})
         return sorted(causes, key=lambda cause: cause["from"])
@@ -239,7 +240,7 @@ class FlowTrace:
         run = {
             "id": self.preset, "label": PRESET_LABELS[self.preset],
             "role": "before" if self.preset in ("duplicate", "live-only") else "after",
-            "config": {"idempotencyKey": self.preset != "duplicate", "historySync": self.preset == "catch-up",
+            "config": {"injected": True, "idempotencyKey": self.preset != "duplicate", "historySync": self.preset == "catch-up",
                        "devices": len(TRACE_DEVICES), "sampleMs": SAMPLE_MS},
             "duration": self.t, "samples": self.samples, "totals": self.totals, "source": source,
             "requests": [path.as_request() for path in self.paths if path.outcome is not None],
