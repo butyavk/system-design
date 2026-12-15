@@ -236,6 +236,8 @@ async def control(body: dict):
         raise HTTPException(422, "Invalid control")
     if preset is not None and (not isinstance(preset, str) or preset not in PRESETS):
         raise HTTPException(422, "Unknown preset")
+    if preset is not None and overrides:
+        raise HTTPException(422, "Choose a preset or custom settings")
     try:
         config = configure(preset, overrides)
     except ValueError as exc:

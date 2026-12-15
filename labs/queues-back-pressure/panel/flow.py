@@ -108,10 +108,10 @@ OUTCOMES = {
     "reject": ("error", ("The broker refused this job immediately.", "Брокер сразу отказал в приёме.")),
     "expired": ("dropped", ("The broker expired the job before giving it to a worker.", "Брокер удалил просроченную задачу до выдачи воркеру.")),
     "dead": ("error", ("The broker moved the job to the dead-letter queue.", "Брокер убрал задачу в очередь ошибок.")),
-    "completed": ("ok", ("The thumbnail was ready while the user was waiting.", "Миниатюра готова, пока пользователь ещё ждал.")),
+    "completed": ("ok", ("The thumbnail was ready.", "Миниатюра готова.")),
     "pending": ("timeout", ("The job was still unfinished.", "Задача осталась незавершённой.")),
 }
-LATE = ("late", ("The thumbnail was ready after the user left.", "Миниатюра готова после ухода пользователя."))
+LATE = ("late", ("The thumbnail was ready after the example 1 s wait limit.", "Миниатюра готова позже условного срока ожидания в 1 с."))
 
 
 class Run:
@@ -223,7 +223,7 @@ class Run:
                                    evidence=dict(at=start), **{"from": start, "to": duration}, **location))
 
         if not self.config["limit"] and self.config["scenario"] in ("load", "saturation"):
-            add("late", "queue", "bad", ("Users give up", "Пользователи уходят"),
+            add("late", "queue", "bad", ("Past the example 1 s wait limit", "Условный срок ожидания в 1 с истёк"),
                 ("The oldest waiting job is already {queue.oldest_ms} ms old.",
                  "Старейшая задача ждёт уже {queue.oldest_ms} мс."))
         if self.config["limit"]:
@@ -282,13 +282,13 @@ QUESTIONS = [
          explain=("The waiting line peaked at {depth} jobs before draining.",
                   "Перед спадом в очереди накопилось {depth} задач."), then="bounded"),
     dict(id="users-leave", run="unbounded", marker="late-job", answer="leaves",
-         prompt=("Will this job still be in line after the user gives up?",
-                 "Останется ли эта задача в очереди после ухода пользователя?"),
+         prompt=("Will this job still be in line after the example 1 s wait limit?",
+                 "Останется ли эта задача в очереди через 1 с ожидания в этом примере?"),
          choices=(("leaves", ("Yes, the job will still be waiting", "Да, задача ещё будет ждать")),
                   ("starts", ("No, a worker will take it in time", "Нет, воркер успеет взять её"))),
          metric="example_wait_ms", op=">", value=PATIENCE_MS,
-         explain=("The job waited {example_wait_ms} ms, beyond the {patience_ms} ms the user was willing to wait.",
-                  "Задача ждала {example_wait_ms} мс, а пользователь был готов ждать {patience_ms} мс."),
+         explain=("The job waited {example_wait_ms} ms, past the example limit of {patience_ms} ms.",
+                  "Задача ждала {example_wait_ms} мс, а условный срок ожидания — {patience_ms} мс."),
          then="bounded"),
     dict(id="admission-cost", run="bounded", marker="trigger", answer="rejects",
          prompt=("How will the broker hold the line short under this load?",

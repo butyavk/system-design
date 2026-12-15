@@ -71,6 +71,7 @@ def main():
     initial = control("reset")
     try:
         expect_error(422, "run", settings={"workers": 0})
+        expect_error(422, "run", preset="three", settings={"workers": 9})
         runs = {}
         for preset in presets:
             previous = request("/api/state")
