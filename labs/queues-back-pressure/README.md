@@ -33,3 +33,10 @@ With the panel running, execute:
 The script runs every preset through the control API, checks its outcomes and prints timings and counts. It verifies settings validation, duplicate launch rejection and reset isolation, then resets the lab. Use `--smoke` for just the DLQ and redrive check.
 
 [Русская версия](README.ru.md)
+
+## Re-record the flow
+
+From the repository root, run `PANEL_PORT=18194 python3 labs/queues-back-pressure/record_flow.py`.
+To use an existing idle panel, pass `--panel http://127.0.0.1:18194`. The recorder updates the
+canonical JSON and its identical public copy. During a run, `GET /api/flow?run=bounded`
+shows the live trace for that preset.

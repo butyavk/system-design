@@ -16,7 +16,9 @@ from fastapi.staticfiles import StaticFiles
 
 from lab.api import request_status
 from lab.config import CAPACITY, PRESETS, SERVICE_TIME, configure
-from lab.wire import call
+from lab.flow_trace import watched
+from lab.wire import Disconnected, call
+from panel import flow
 
 CHART_KEYS = ("depth", "outstanding", "oldest", "p50", "p99", "throughput", "capacity", "errors",
               "rejected", "expired", "retries", "dlq", "duplicates")
@@ -38,6 +40,7 @@ class Experiment:
         self.trigger = None
         self.redriven = False
         self.crashes = 0
+        self.flow = flow.Run(preset, config)
 
     async def rpc(self, service, op, **fields):
         return await call(self.directory, service, op, **fields)
@@ -68,6 +71,7 @@ class Experiment:
             for _ in range(self.config["workers"]):
                 await self.spawn("worker")
         self.trigger = time.monotonic() + .60
+        self.flow.start = self.trigger
         self.task = asyncio.create_task(self.run())
 
     async def stop(self):
@@ -83,6 +87,8 @@ class Experiment:
         shutil.rmtree(self.directory)
 
     async def submit(self, job, *, kind="normal", group="A"):
+        if watched(job):
+            self.flow.sent[job] = time.monotonic()
         code = await request_status(self.directory, dict(job=job, kind=kind, group=group))
         if code not in (202, 429):
             raise RuntimeError(f"Unexpected API status: {code}")
@@ -123,6 +129,8 @@ class Experiment:
 
     async def run(self, redrive=False):
         self.status = "running"
+        self.flow.live = True
+        sampler = asyncio.create_task(self.record_samples())
         try:
             async with asyncio.TaskGroup() as group:
                 if not redrive:
@@ -134,10 +142,36 @@ class Experiment:
                     await asyncio.sleep(.12)
             await self.rpc("broker", "pause")
             await self.sample()
+            await self.stop_recording(sampler)
+            await self.sample_flow()
+            self.flow.totals["p99_ms"] = round(self.stats["p99"] * 1000)
             self.status = "complete"
         except Exception as exc:
             self.error = repr(exc)
             self.status = "failed"
+        finally:
+            await self.stop_recording(sampler)
+            self.flow.live = False
+
+    async def stop_recording(self, sampler):
+        sampler.cancel()
+        with suppress(asyncio.CancelledError):
+            await sampler
+
+    async def record_samples(self):
+        await self.sample_flow()
+        await asyncio.sleep(max(0, self.trigger - time.monotonic()))
+        while True:
+            await asyncio.sleep(flow.SAMPLE_INTERVAL)
+            await self.sample_flow()
+
+    async def sample_flow(self):
+        try:
+            broker, renderer = await asyncio.gather(self.rpc("broker", "flow"), self.rpc("renderer", "stats"))
+        except (Disconnected, OSError, TimeoutError):
+            return  # A telemetry read can be retried at the next sample.
+        self.flow.jobs = broker.pop("jobs")
+        self.flow.observe(time.monotonic(), broker, renderer, self.crashes)
 
     def snapshot(self):
         stats = {key: value for key, value in self.stats.items() if key not in ("outcomes", "attempts")}
@@ -155,6 +189,7 @@ class Experiment:
 
 
 current = None
+flow_runs = {}
 epoch = uuid4().hex
 lock = asyncio.Lock()
 
@@ -182,6 +217,11 @@ async def state():
     if lock.locked():
         return dict(epoch=epoch, state="starting")
     return snapshot()
+
+
+@app.get("/api/flow")
+async def flow_document(run: str | None = None):
+    return flow.live_document(flow_runs, time.monotonic(), run)
 
 
 def snapshot():
@@ -224,6 +264,7 @@ async def control(body: dict):
                 if action == "run":
                     current = Experiment(config, preset)
                     await current.start()
+                    flow_runs[current.flow.id] = current.flow
         except Exception as exc:
             if current:
                 current.status = "failed"
