@@ -13,6 +13,14 @@ Each run uses a fresh SQLite log for one chat. The clients, network failures and
 live notifications are modeled as deterministic events. The conflict on the
 unique idempotency key, commits and ordered history reads use SQLite.
 
+## Re-record the flow
+
+From the repository root run `python3 labs/chat-delivery/record_flow.py`.
+It starts the panel on `PANEL_PORT` (default `18200`), runs the four presets
+and updates the recording and its public copy. To reuse a running panel, add
+`--panel http://127.0.0.1:18200`. The flow follows three modeled devices through
+the same connection changes. Counts in the comparison refer to the phone.
+
 ## Live WebSocket messenger
 
 After launch, open **Live WebSocket messenger** in the panel header. Four devices connect in one tab. Alice sends the messages.
