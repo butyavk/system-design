@@ -9,6 +9,7 @@ from pathlib import Path
 import signal
 import socket
 import subprocess
+import sys
 import time
 from urllib.error import URLError
 from urllib.request import Request, urlopen
@@ -116,6 +117,36 @@ def verify(data, panel_totals):
         raise RuntimeError("no-probes: missing a failed request whose twin succeeds with the fix")
     if not any(c["id"].startswith("oom-") for c in runs["low-limit"]["causes"]):
         raise RuntimeError("low-limit: missing an OOMKilled cause")
+    low = runs["low-limit"]["totals"]
+    if low["crashes"] <= low["restarts"]:
+        raise RuntimeError("low-limit: the last crash should still be waiting in back-off when the run ends")
+    if any(c["id"] == "deadline" for r in runs.values() for c in r["causes"]):
+        raise RuntimeError("a run reached ProgressDeadlineExceeded, which the pages say the short recording does not show")
+    for run in runs.values():
+        check_cause_sums(run)
+    at_term = [reading(after, c)[c["node"]]["at_term"] for c in after["causes"] if c["id"].startswith("drained-")]
+    if not any(at_term):
+        raise RuntimeError("graceful: no old pod had a request in flight at SIGTERM, so nothing shows the drain")
+
+
+def reading(run, cause):
+    """The sample the player reads a cause's placeholders from."""
+    return next(s for s in run["samples"] if s["t"] >= cause["evidence"]["at"])["nodes"]
+
+
+def check_cause_sums(run):
+    """Per-pod counts quoted by the causes must add up to the run totals."""
+    totals = run["totals"]
+    sums = {"cold": 0, "lost": 0}
+    for cause in run["causes"]:
+        node = reading(run, cause)[cause["node"]]
+        if cause["id"].startswith("cold-"):
+            sums["cold"] += node["cold"]
+        elif cause["id"].startswith("killed-"):
+            sums["lost"] += node.get("dropped", 0) + node.get("refused", 0)
+    expected = {"cold": totals["cold"], "lost": totals["refused"] + totals["dropped"]}
+    if run["id"] == "no-probes" and sums != expected:
+        raise RuntimeError(f"{run['id']}: causes quote {sums}, totals say {expected}")
 
 
 def main():
@@ -139,6 +170,7 @@ def main():
     RECORDING.parent.mkdir(exist_ok=True)
     RECORDING.write_text(encoded, encoding="utf-8")
     subprocess.run(["node", "scripts/sync-flows.mjs"], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, "check_pages.py"], cwd=LAB, check=True)
     for run in runs:
         print(run["id"], json.dumps(run["totals"]), flush=True)
 

@@ -334,7 +334,7 @@ Read more: https://butyavk.github.io/system-design/architecture/service-discover
 Q: How does a Kubernetes rolling update avoid failed requests?
 
 A: **Joining:** a readiness probe keeps a warming pod out of the Service endpoints; without it, a running container counts as ready. A liveness probe only restarts a stuck container and never gates traffic.
-**Leaving:** endpoint removal and SIGTERM start at the same time, and proxies learn about the removal later. A short `preStop` sleep lets them catch up, then the app finishes requests in flight within `terminationGracePeriodSeconds`.
+**Leaving:** on deletion the endpoint update and the kubelet's shutdown start in parallel. The endpoint stays in the EndpointSlice marked not ready, and proxies learn about it later. SIGTERM comes only after `preStop`, so a short `preStop` sleep gives proxies time to catch up, though it does not guarantee they have. Then the app finishes requests in flight within `terminationGracePeriodSeconds`.
 **Pace:** `maxSurge` and `maxUnavailable` set how many pods change at once. With `maxUnavailable: 0` and `minReadySeconds`, a crashing new version stalls the rollout instead of removing old pods.
 
 Read more: https://butyavk.github.io/system-design/architecture/service-discovery-and-mesh/

@@ -10,7 +10,7 @@ from urllib.request import Request, urlopen
 EXPECT = {
     "no-probes": lambda t: t["failed"] > 0 and t["cold"] > 0 and t["refused"] + t["dropped"] > 0 and "rollout_s" in t,
     "graceful": lambda t: t["failed"] == 0 and t["min_ready"] >= 3 and t["updated"] == 3,
-    "low-limit": lambda t: t["updated"] == 0 and t["restarts"] >= 2 and "rollout_s" not in t and t["min_ready"] >= 3,
+    "low-limit": lambda t: t["updated"] == 0 and t["crashes"] >= t["restarts"] >= 2 and "rollout_s" not in t and t["min_ready"] >= 3,
 }
 
 

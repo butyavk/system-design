@@ -215,12 +215,12 @@ const messages = {
   exit: d => tr('exited, cut off: ', 'завершился, оборвано: ') + d.dropped,
   oomkilled: d => 'OOMKilled: ' + d.mem + ' / ' + d.limit + tr(' MiB', ' МиБ'),
   'liveness-fail': () => tr('liveness probe failed', 'liveness-проверка не прошла'),
-  backoff: d => 'CrashLoopBackOff: ' + tr('restart in ', 'перезапуск через ') + d.delay + tr(' ms', ' мс'),
-  restart: () => tr('container restarted', 'контейнер перезапущен'),
+  backoff: d => 'CrashLoopBackOff: ' + tr('next start in ', 'следующий запуск через ') + d.delay + tr(' ms', ' мс'),
+  restart: d => tr('container started again, restart ', 'контейнер запущен снова, перезапуск № ') + d.restarts,
 };
 const tones = {oomkilled: 'bad', sigkill: 'bad', deadline: 'bad', backoff: 'bad', complete: 'good', 'liveness-fail': 'bad'};
 
-let busy = false, failure = '', lastLog = '', lastYaml = '';
+let busy = false, failure = '', lastLog = '', lastYaml = '', filledEpoch = null;
 async function control(body) {
   busy = true;
   failure = '';
@@ -275,7 +275,9 @@ function render(state) {
   status.className = 'status ' + (failure || state.error ? 'bad' : state.phase === 'running' ? 'ok' : '');
   status.textContent = failure || state.error || (title ? title + ' · ' : '') + phase;
   experiments.querySelectorAll('li').forEach(li => li.classList.toggle('cur', li.dataset.name === state.preset));
-  if (state.settings && !running) {
+  // Show a finished run's settings once, so later polls never undo what the user changes.
+  if (state.settings && !running && state.epoch !== filledEpoch) {
+    filledEpoch = state.epoch;
     for (const [key] of switches) controls.querySelector(`[name=${key}]`).checked = state.settings[key];
     limit.value = state.settings.limit;
   }

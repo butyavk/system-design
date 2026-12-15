@@ -106,21 +106,28 @@ VOCAB = {
                        "Deployment удаляет старый под. Удаление из списка адресов начинается сейчас."),
     "prestop": vocab("preStop hook: wait {wait} ms before SIGTERM.",
                      "Хук preStop: ждать {wait} мс до SIGTERM."),
-    "sigterm": vocab("SIGTERM with {inflight} requests in flight.", "SIGTERM, в работе запросов: {inflight}."),
+    "sigterm": vocab("SIGTERM with {inflight} {inflight|request|requests} in flight.",
+                     "SIGTERM: в работе {inflight} {inflight|запрос|запроса|запросов}."),
     "sigkill": vocab("Grace period of {grace} ms is over: SIGKILL.", "Отведённые {grace} мс истекли: SIGKILL.",
                      tone="bad"),
     "exit-clean": vocab("The process exits. No request was cut off.", "Процесс завершился. Ни один запрос не оборван.",
                         tone="good"),
-    "exit-dropped": vocab("The process exits. {dropped} requests were cut off.",
-                          "Процесс завершился. Оборвано запросов: {dropped}.", tone="bad"),
-    "oomkilled": vocab("Memory {mem} MiB is over the {limit} MiB limit: OOMKilled.",
-                       "Память {mem} МиБ выше лимита {limit} МиБ: OOMKilled.", tone="bad"),
-    "liveness-fail": vocab("Liveness probe failed {fails} {fails|time|times}: the kubelet restarts the container.",
-                           "Liveness-проверка не прошла {fails} {fails|раз|раза|раз}: kubelet перезапускает контейнер.",
-                           tone="bad"),
-    "backoff": vocab("CrashLoopBackOff: restart number {restarts} in {delay} ms.",
-                     "CrashLoopBackOff: перезапуск № {restarts} через {delay} мс.", tone="warn"),
-    "restart": vocab("The kubelet starts the container again.", "kubelet снова запускает контейнер."),
+    "exit-dropped": vocab("The process exits. {dropped} {dropped|request was|requests were} cut off.",
+                          "Процесс завершился. {dropped|Оборван|Оборвано|Оборвано} {dropped} "
+                          "{dropped|запрос|запроса|запросов}.", tone="bad"),
+    "oomkilled": vocab("Memory {mem} MiB is over the {limit} MiB limit: the container is OOMKilled at once, "
+                       "without SIGTERM.",
+                       "Память {mem} МиБ выше лимита {limit} МиБ: контейнер сразу убит (OOMKilled), без SIGTERM.",
+                       tone="bad"),
+    "liveness-fail": vocab("Liveness probe failed {fails} {fails|time|times}: the kubelet stops the container "
+                           "and will start it again.",
+                           "Liveness-проверка не прошла {fails} {fails|раз|раза|раз}: kubelet останавливает контейнер "
+                           "и запустит его снова.", tone="bad"),
+    "backoff": vocab("CrashLoopBackOff: the container crashed again, the kubelet waits {delay} ms before the next start.",
+                     "CrashLoopBackOff: контейнер снова упал, kubelet ждёт {delay} мс до следующего запуска.",
+                     tone="warn"),
+    "restart": vocab("The kubelet starts the container again: restart {restarts}.",
+                     "kubelet снова запускает контейнер: перезапуск № {restarts}."),
     "available-now": vocab("No minReadySeconds: the pod counts as available at once.",
                            "minReadySeconds не задан: под сразу считается доступным."),
     "available": vocab("Ready for {hold} ms: the pod counts as available.",
@@ -183,17 +190,19 @@ def questions(by_id):
                  ["Yes, after a few restarts", "Да, после нескольких перезапусков"],
                  ["No, it stalls with the old pods serving", "Нет, она застрянет, а работать будут старые поды"],
                  "no", dict(metric="updated", op="==", value=0),
-                 ["{updated} new pods became available; {restarts} restarts with a growing back-off. "
-                  "The old pods kept serving, so {failed} of {sent} requests failed.",
-                  "Доступных новых подов: {updated}; перезапусков: {restarts}, пауза каждый раз растёт. "
-                  "Старые поды продолжали работать, поэтому неудачных запросов {failed} из {sent}."]),
+                 ["{updated} new pods became available. The new pod was OOMKilled {crashes} {crashes|time|times} "
+                  "and restarted {restarts} {restarts|time|times}: the first time at once, then after a growing "
+                  "back-off. The old pods kept serving, so only {failed} of {sent} requests failed.",
+                  "Доступных новых подов: {updated}. Новый под убивали за память {crashes} {crashes|раз|раза|раз}, "
+                  "перезапускали {restarts} {restarts|раз|раза|раз}: первый раз сразу, потом со всё более долгой "
+                  "паузой. Старые поды продолжали работать, поэтому неудачных запросов всего {failed} из {sent}."]),
     ]
     before, after = by_id.get("no-probes"), by_id.get("graceful")
     if before and after and "rollout_s" in before["totals"]:
         result.insert(2, question(
             "slower-graceful", "graceful",
-            ["Without probes the rollout took {before.rollout_s} s. Will the safe settings take longer?",
-             "Без проверок выкатка заняла {before.rollout_s} с. Будет ли она дольше с безопасными настройками?"],
+            ["Will the rollout take longer with the safe settings than without probes in run A?",
+             "Будет ли выкатка с безопасными настройками дольше, чем без проверок в опыте A?"],
             ["Yes, each new pod must warm up and stay ready first", "Да, каждый новый под должен прогреться и побыть готовым"],
             ["No, the probes run in parallel and cost nothing", "Нет, проверки идут параллельно и ничего не стоят"],
             "yes", dict(metric="rollout_s", op=">", value=before["totals"]["rollout_s"]),
@@ -277,7 +286,7 @@ class FlowRun:
             # Counters appear once they matter, which keeps the recording small.
             extra = {"cold": pod.counts["cold"], "refused": pod.counts["refused"],
                      "dropped": pod.counts["dropped"] + pod.counts["oom"], "probe_fails": pod.probe_fails,
-                     "restarts": pod.restarts, "oom_mem": pod.oom_mem}
+                     "crashes": pod.crashes, "restarts": pod.restarts, "oom_mem": pod.oom_mem}
             reading.update((key, value) for key, value in extra.items() if value)
             if pod.sigterm_sent:
                 reading.update(at_term=pod.at_term, dropped=extra["dropped"], refused=extra["refused"])
@@ -296,6 +305,7 @@ class FlowRun:
     def totals(self):
         cluster = self.cluster
         totals = dict(sent=len(self.rows), failed=self.failed, restarts=cluster.restarts if cluster else 0,
+                      crashes=sum(p.crashes for p in cluster.pods.values()) if cluster else 0,
                       updated=sum(p.available() for p in cluster.new_pods()) if cluster else 0,
                       min_ready=self.min_ready if self.min_ready is not None else 0,
                       limit=self.settings["limit"], replicas=c.REPLICAS, warmup=c.WARMUP_MS,
@@ -308,12 +318,19 @@ class FlowRun:
         return totals
 
     def notable(self):
-        """Serials of failed requests worth tracing: the first two of every kind."""
+        """Serials worth tracing: the first two failures of every kind and, for every pod that
+        got SIGTERM, the first request it still had in flight then."""
         picked = {}
         for serial in sorted(self.rows):
             result = self.rows[serial][3]
             if result != "ok" and len(picked.setdefault(result, [])) < 2:
                 picked[result].append(serial)
+        for pod in self.cluster.pods.values() if self.cluster else ():
+            term = next((t for t, kind, _ in pod.events if kind == "sigterm"), None)
+            if term is not None:
+                picked.setdefault("at-sigterm", []).extend(
+                    [s for s in sorted(self.rows) if self.rows[s][1] == pod.name
+                     and self.rows[s][0] <= term < self.rows[s][2]][:1])
         return {s for serials in picked.values() for s in serials}
 
     def user_request(self, serial, own_failures, elsewhere):
@@ -345,7 +362,7 @@ class FlowRun:
                     summary=summaries[result], rank=0 if serial in own_failures else 2 if serial in elsewhere else 3,
                     events=events)
 
-    def lifecycle(self, pod, end_t):
+    def lifecycle(self, pod, end_t, live=False):
         """A pod's life as one trace item: controller → pods events."""
         number = pod.name.split("-")[1]
         hold = c.MIN_READY_MS if self.settings["min_ready"] else 0
@@ -374,7 +391,7 @@ class FlowRun:
             events.append(dict(t=pod.ready_since + hold, type=kind, at="controller", to=POD_BOX, via=pod.name,
                                **({"data": {"hold": hold}} if hold else {})))
         events.sort(key=lambda e: e["t"])
-        if pod.version == "v2" and not pod.available():
+        if pod.version == "v2" and not pod.available() and not live:
             events.append(dict(t=max(end_t, events[-1]["t"] if events else 0), type="stalled", at="controller",
                                to=POD_BOX, via=pod.name, end=True))
         elif events:
@@ -385,13 +402,19 @@ class FlowRun:
             outcome = "dropped" if bad else "ok"
             summary = ([f"{pod.counts['dropped']} cut off, {pod.counts['refused']} refused after exit",
                         f"Оборвано: {pod.counts['dropped']}, отклонено после выхода: {pod.counts['refused']}"] if bad
-                       else ["Left the Service, then exited cleanly", "Вышел из Service, затем завершился чисто"])
+                       else [f"Left the Service, finished {pod.at_term} in flight after SIGTERM, exited cleanly",
+                             f"Вышел из Service, после SIGTERM доработал запросов: {pod.at_term}, завершился чисто"])
         else:
             label = [f"Pod {number} (v2) starts", f"Под {number} (v2) запускается"]
-            if pod.restarts:
+            if pod.crashes:
                 outcome = "error"
-                summary = [f"OOMKilled, {pod.restarts} restarts, never available",
-                           f"OOMKilled, перезапусков: {pod.restarts}, так и не стал доступным"]
+                why = (["OOMKilled", "Убит за память"] if pod.last_crash == "oom"
+                       else ["Killed by its liveness probe", "Убит liveness-проверкой"])
+                summary = [f"{why[0]}: {pod.crashes} {'crash' if pod.crashes == 1 else 'crashes'}, "
+                           f"{pod.restarts} {'restart' if pod.restarts == 1 else 'restarts'}",
+                           f"{why[1]}: падений {pod.crashes}, перезапусков {pod.restarts}"]
+                if not pod.available():
+                    summary = [summary[0] + ", not available", summary[1] + ", не доступен"]
             elif pod.counts["cold"]:
                 outcome = "error"
                 summary = [f"In the Service while cold: {pod.counts['cold']} answers were 503",
@@ -414,6 +437,10 @@ class FlowRun:
         def failures(pod, kinds):
             return [done for sent, name, done, result in rows if name == pod and result in kinds]
 
+        def after(t):
+            """The first sample strictly after t: it already counts an event at t."""
+            return next((s["t"] for s in self.samples if s["t"] > t), end)
+
         def add(cause_id, node, tone, start, stop, title, text, at=None):
             stop = min(max(stop, start + c.SAMPLE_MS), end)
             if stop <= start:
@@ -426,40 +453,48 @@ class FlowRun:
             events = {kind: t for t, kind, _ in reversed(pod.events)}
             cold = failures(name, {"cold"})
             if cold:
-                add(f"cold-{name}", name, "bad", cold[0], cold[-1],
+                add(f"cold-{name}", name, "bad", cold[0], after(cold[-1]),
                     ["Not ready, but receiving traffic", "Не готов, но получает трафик"],
-                    [f"Pod {number} is in the Service while it warms up: {{{name}.cold}} requests got 503.",
-                     f"Под {number} уже в Service, хотя ещё прогревается: {{{name}.cold}} запросов получили 503."])
+                    [f"Pod {number} is in the Service while it warms up: {{{name}.cold}} "
+                     f"{{{name}.cold|request|requests}} got 503.",
+                     f"Под {number} уже в Service, хотя ещё прогревается: {{{name}.cold}} "
+                     f"{{{name}.cold|запрос получил|запроса получили|запросов получили}} 503."],
+                    at=after(cold[-1]))
             lost = failures(name, {"dropped", "refused"})
             if pod.version == "v1" and lost and "sigterm" in events:
-                add(f"killed-{name}", name, "bad", events["sigterm"], lost[-1],
+                add(f"killed-{name}", name, "bad", events["sigterm"], after(lost[-1]),
                     ["Killed with requests in flight", "Убит с запросами в работе"],
                     [f"SIGTERM came before the Service let go of pod {number}. "
-                     f"{{{name}.dropped}} requests were cut off and {{{name}.refused}} refused.",
+                     f"{{{name}.dropped}} {{{name}.dropped|request was|requests were}} cut off and "
+                     f"{{{name}.refused}} refused.",
                      f"SIGTERM пришёл раньше, чем Service отпустил под {number}. "
-                     f"Оборвано запросов: {{{name}.dropped}}, отклонено: {{{name}.refused}}."])
+                     f"{{{name}.dropped|Оборван|Оборвано|Оборвано}} {{{name}.dropped}} "
+                     f"{{{name}.dropped|запрос|запроса|запросов}}, отклонено ещё {{{name}.refused}}."],
+                    at=after(lost[-1]))
             if pod.version == "v1" and not lost and "exit" in events and "terminate" in events:
                 add(f"drained-{name}", name, "good", events["terminate"], events["exit"],
                     ["Out of the Service before SIGTERM", "Вне Service до SIGTERM"],
-                    [f"Pod {number} left the endpoints first. SIGTERM found {{{name}.at_term}} requests "
-                     "in flight and none failed.",
+                    [f"Pod {number} left the endpoints first. SIGTERM found {{{name}.at_term}} "
+                     f"{{{name}.at_term|request|requests}} in flight; the app finished them, and none failed.",
                      f"Под {number} сначала вышел из списка адресов. При SIGTERM в работе было "
-                     f"{{{name}.at_term}} запросов, ни один не упал."])
+                     f"{{{name}.at_term}} {{{name}.at_term|запрос|запроса|запросов}}; приложение их доделало, "
+                     "ни один не упал."], at=after(events["exit"]))
             if (pod.version == "v2" and not cold and not pod.restarts and "endpoint-add" in events
                     and "create" in events):
                 add(f"gated-{name}", name, "good", events["create"], events["endpoint-add"],
                     ["Joins only when ready", "Входит только готовым"],
-                    [f"Pod {number} warmed up outside the Service: {{{name}.probe_fails}} readiness probes "
-                     "failed before it got traffic.",
-                     f"Под {number} прогрелся вне Service: до первого запроса не прошли "
-                     f"{{{name}.probe_fails}} readiness-проверок."])
+                    [f"Pod {number} warmed up outside the Service: {{{name}.probe_fails}} readiness "
+                     f"{{{name}.probe_fails|probe|probes}} failed before it got traffic.",
+                     f"Под {number} прогрелся вне Service: до первого запроса не "
+                     f"{{{name}.probe_fails|прошла|прошли|прошли}} {{{name}.probe_fails}} "
+                     f"{{{name}.probe_fails|readiness-проверка|readiness-проверки|readiness-проверок}}."])
             for index, (t, kind, data) in enumerate(e for e in pod.events if e[1] == "oomkilled"):
                 add(f"oom-{name}-{index + 1}", name, "bad", max(0, t - c.SAMPLE_MS), t + c.SAMPLE_MS * 3,
                     ["OOMKilled", "Убит за память (OOMKilled)"],
-                    [f"Pod {number} reached {{{name}.oom_mem}} MiB against a {{limit}} MiB limit. "
-                     f"Restarts so far: {{{name}.restarts}}.",
-                     f"Под {number} дошёл до {{{name}.oom_mem}} МиБ при лимите {{limit}} МиБ. "
-                     f"Перезапусков: {{{name}.restarts}}."], at=t + c.SAMPLE_MS)
+                    [f"Pod {number} reached {{{name}.oom_mem}} MiB against a {{limit}} MiB limit and was "
+                     f"killed at once. Crashes so far: {{{name}.crashes}}.",
+                     f"Под {number} дошёл до {{{name}.oom_mem}} МиБ при лимите {{limit}} МиБ и сразу убит. "
+                     f"Падений пока: {{{name}.crashes}}."], at=after(t))
         oom = [t for p in cluster.pods.values() for t, kind, _ in p.events if kind == "oomkilled"]
         if oom and cluster.complete_at is None:
             add("old-serve", "service", "good", min(oom), end,
@@ -487,7 +522,7 @@ class FlowRun:
         if cluster:
             for pod in cluster.pods.values():
                 if pod.version == "v2" or pod.events:
-                    requests.append(self.lifecycle(pod, duration))
+                    requests.append(self.lifecycle(pod, duration, live))
         user = [self.user_request(s, own, set(serials)) for s in wanted]
         user.sort(key=lambda r: (r["rank"], int(r["id"])))
         requests += user[:40 - len(requests)]
@@ -501,6 +536,8 @@ class FlowRun:
                       warmup_ms=c.WARMUP_MS, endpoint_delay_ms=c.ENDPOINT_DELAY_MS,
                       probe_period_ms=c.PROBE_PERIOD_MS, min_ready_ms=c.MIN_READY_MS,
                       prestop_ms=c.PRESTOP_MS, grace_ms=c.GRACE_MS, memory_mib=c.MEMORY,
+                      slow_every=c.SLOW_EVERY, slow_ms=c.SLOW_MS, backoff_ms=c.BACKOFF_MS,
+                      progress_deadline_ms=c.PROGRESS_DEADLINE_MS,
                       time_scale=c.TIME_SCALE, trigger_ms=c.TRIGGER_MS, duration_ms=c.MAX_MS)
         run = dict(id=self.id, label=LABELS[self.id], role=ROLES.get(self.id, "other"), source="panel",
                    config=config, duration=duration, trigger=trigger, samples=thin(self.samples),

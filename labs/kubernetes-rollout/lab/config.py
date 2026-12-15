@@ -11,6 +11,8 @@ MAX_UNAVAILABLE = 0
 
 RATE = 60                   # requests per second through the Service, open loop
 SERVICE_MS = 100            # time a warm pod spends on one request
+SLOW_EVERY = 11             # every 11th request is a slow report (11 is prime to 3 and 4 endpoints)…
+SLOW_MS = 1500              # …that takes this long, so some are in flight when SIGTERM comes
 CLIENT_TIMEOUT_MS = 2000
 TRIGGER_MS = 2000           # the new version is applied at this moment
 MAX_MS = 14000              # every run lasts this long, so runs share one clock
@@ -25,12 +27,13 @@ LIVENESS_FAILURES = 3
 MIN_READY_MS = 1000         # a pod must stay ready this long to count as available
 PRESTOP_MS = 1000           # preStop sleep before SIGTERM
 GRACE_MS = 3000             # terminationGracePeriodSeconds, then SIGKILL
-BACKOFF_MS = (1000, 2000, 4000, 8000)   # CrashLoopBackOff: 10 s, 20 s, 40 s… in real time
+# The first crash restarts at once; repeated crashes wait 10 s, 20 s, 40 s… in real time.
+BACKOFF_MS = (0, 1000, 2000, 4000, 8000)
 PROGRESS_DEADLINE_MS = 10000
 MEMORY_POLL_MS = 50
 
 # Memory each version reports: a base plus a share per request in flight (MiB).
-MEMORY = {"v1": (80, 12), "v2": (120, 12)}
+MEMORY = {"v1": (80, 4), "v2": (134, 4)}
 MEMORY_REQUEST_MIB = 128
 LIMITS_MIB = (256, 140)
 CPU_REQUEST_M = 250

@@ -26,12 +26,13 @@ and its pods. Set `NO_OPEN=1` to skip opening the browser. The panel has an EN/R
 | Process | Role |
 |---|---|
 | Panel (TCP 8204) | Experiments, charts, open-loop traffic and the controller model |
-| Pods (Unix sockets `.run/pod-N.sock`) | `lab/pod.py`: `/work` answers in 100 ms after a 1.5 s warm-up, `/ready`, `/healthz`, `/stats` |
+| Pods (Unix sockets `.run/pod-N.sock`) | `lab/pod.py`: `/work` answers in 100 ms (every 11th request in 1.5 s) after a 1.5 s warm-up, `/ready`, `/healthz`, `/stats` |
 
 `lab/cluster.py` holds the controller: the rolling update with `maxSurge` and `maxUnavailable`,
 readiness and liveness probes, endpoint changes that reach the Service 300 ms later, `preStop`,
-SIGTERM and SIGKILL after the grace period, and the memory check that kills a pod as OOMKilled and
-restarts it with a growing back-off. `lab/manifest.py` prints the equivalent Deployment YAML:
+SIGTERM and SIGKILL after the grace period, and the memory check that kills a pod as OOMKilled. A
+crashed container restarts at once the first time and after a growing back-off on repeated crashes;
+the restart count grows when the container starts again. `lab/manifest.py` prints the equivalent Deployment YAML:
 `python3 -m lab.manifest graceful`.
 
 ## Experiments
@@ -57,4 +58,5 @@ through it, then switch runs to see its twin. Three recorded runs are included; 
 the panel replace them by ID until the panel restarts.
 
 From this directory, run `PANEL_PORT=18404 python3 record_flow.py` to refresh the recording. It
-also copies it to the site with `node scripts/sync-flows.mjs`.
+also copies it to the site with `node scripts/sync-flows.mjs` and runs `python3 check_pages.py`,
+which checks that the Deployment YAML on both site pages equals `lab/manifest.py` output.

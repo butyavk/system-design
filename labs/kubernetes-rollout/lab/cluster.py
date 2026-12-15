@@ -2,9 +2,10 @@
 
 The controller starts and stops `lab.pod` processes, probes them over HTTP, keeps the
 Service endpoint list, sends SIGTERM and then SIGKILL after the grace period, and kills
-a pod whose reported memory exceeds its limit (OOMKilled) before restarting it with a
-growing back-off (CrashLoopBackOff). The traffic generator sends every request through
-the Service's current view of the endpoints, round robin.
+a pod whose reported memory exceeds its limit (OOMKilled). A crashed container restarts
+at once the first time and after a growing back-off on repeated crashes (CrashLoopBackOff).
+The traffic generator sends every request through the Service's current view of the
+endpoints, round robin; every SLOW_EVERY-th request is a slow one.
 """
 import asyncio
 import json
@@ -55,7 +56,9 @@ class Pod:
         self.terminating = False
         self.sigterm_sent = False
         self.killed_reason = None
-        self.restarts = 0
+        self.crashes = 0             # containers that died: OOMKilled or killed by the liveness probe
+        self.last_crash = None       # "oom" or "liveness": why the latest container died
+        self.restarts = 0            # containers the kubelet actually started again
         self.mem = 0
         self.oom_mem = 0
         self.inflight = 0            # requests sent to this pod and not yet answered
@@ -85,12 +88,13 @@ class Pod:
         self.phase = "starting"
         self.warm = self.ready = False
         self.killed_reason = None
+        self.sigterm_sent = False
         self.started = self.cluster.now()
         self.fails_since_start = 0
         base, per = c.MEMORY[self.version]
         args = [sys.executable, "-m", "lab.pod", "--name", self.name, "--version", self.version,
                 "--socket", str(self.socket), "--warmup", str(c.WARMUP_MS), "--service", str(c.SERVICE_MS),
-                "--base", str(base), "--per", str(per)]
+                "--base", str(base), "--per", str(per), "--controller", str(os.getpid())]
         if self.cluster.settings["drain"]:
             args.append("--drain")
         self.socket.unlink(missing_ok=True)
@@ -153,7 +157,7 @@ class Pod:
                     liveness_failures += 1
                     if liveness_failures >= c.LIVENESS_FAILURES and not self.terminating:
                         self.note("liveness-fail", fails=liveness_failures)
-                        await self.crash("liveness")
+                        await self.liveness_kill()
                         return
             await asyncio.sleep(c.MEMORY_POLL_MS / 1000)
 
@@ -178,27 +182,50 @@ class Pod:
             self.cluster.endpoints_change(self, False)
 
     async def oom_kill(self):
+        """The kernel kills the container at once: no preStop, no SIGTERM, no grace period."""
         self.oom_mem = self.mem
-        self.killed_reason = "oom"
-        self.note("oomkilled", mem=self.mem, limit=self.cluster.settings["limit"])
-        await self.crash("oom")
-
-    async def crash(self, reason):
-        self.killed_reason = reason
+        self.killed_reason = self.last_crash = "oom"
+        self.crashes += 1
+        self.note("oomkilled", mem=self.mem, limit=self.cluster.settings["limit"], crashes=self.crashes)
         self.cluster.signals += 1
         self.kill(signal.SIGKILL)
         await self.process.wait()
+        await self.restart()
+
+    async def liveness_kill(self):
+        """The kubelet stops the container like any other: preStop, SIGTERM, grace period, SIGKILL."""
+        self.killed_reason = self.last_crash = "liveness"
+        self.crashes += 1
+        began = self.cluster.now()
+        if self.cluster.settings["prestop"]:
+            self.note("prestop", wait=c.PRESTOP_MS)
+            await asyncio.sleep(c.PRESTOP_MS / 1000)
+        self.sigterm_sent = True
+        self.cluster.signals += 1
+        self.note("sigterm", inflight=self.inflight)
+        self.kill(signal.SIGTERM)
+        if not await self.wait_exit(c.GRACE_MS - (self.cluster.now() - began)):
+            self.cluster.signals += 1
+            self.note("sigkill", grace=c.GRACE_MS)
+            self.kill(signal.SIGKILL)
+            await self.process.wait()
+        await self.restart()
+
+    async def restart(self):
+        """restartPolicy: Always. The first crash restarts at once, repeated ones back off."""
         self.set_ready(False)
         self.warm = False
         self.phase = "backoff"
-        delay = c.BACKOFF_MS[min(self.restarts, len(c.BACKOFF_MS) - 1)]
-        self.restarts += 1
-        self.cluster.restarts += 1
-        self.note("backoff", delay=delay, restarts=self.restarts)
-        await asyncio.sleep(delay / 1000)
+        delay = c.BACKOFF_MS[min(self.crashes - 1, len(c.BACKOFF_MS) - 1)]
+        if delay:
+            self.note("backoff", delay=delay)
+            await asyncio.sleep(delay / 1000)
         if self.terminating or self.cluster.stopped:
             self.phase = "gone"
             return
+        # The restart count grows when the container really starts again, as in kubectl.
+        self.restarts += 1
+        self.cluster.restarts += 1
         self.note("restart", restarts=self.restarts)
         await self.start()
 
@@ -244,6 +271,8 @@ class Cluster:
         self.rolled = False
         self.complete_at = None
         self.deadline_at = None
+        self.progress_at = None     # last time the rollout made progress
+        self.status = None          # (new pods, ready new pods, available new pods, old pods)
         self.events = []            # controller-level events (rollout start, deadline)
         self.terminations = []
         self.sent = 0
@@ -315,9 +344,16 @@ class Cluster:
             now = self.now()
             if not self.rolled and now >= c.TRIGGER_MS:
                 self.rolled = True
+                self.progress_at = now
                 self.events.append((now, "rollout", {}))
             if self.rolled and self.complete_at is None:
                 new, old = self.new_pods(), self.old_pods()
+                # Progress as the Deployment controller sees it: more new pods, more of them
+                # ready or available, or fewer old pods.
+                status = (len(new), sum(p.ready for p in new), sum(p.available() for p in new), -len(old))
+                if self.status is not None and any(a > b for a, b in zip(status, self.status)):
+                    self.progress_at = now
+                self.status = status
                 if len(new) < c.REPLICAS and len(new) + len(old) < c.REPLICAS + c.MAX_SURGE:
                     pod = Pod(self, c.PODS[c.REPLICAS + len(new)], "v2")
                     self.pods[pod.name] = pod
@@ -335,7 +371,7 @@ class Cluster:
                     self.complete_at = now
                     self.events.append((now, "complete", {}))
                 if (self.deadline_at is None and self.complete_at is None
-                        and now - c.TRIGGER_MS >= c.PROGRESS_DEADLINE_MS):
+                        and now - self.progress_at >= c.PROGRESS_DEADLINE_MS):
                     self.deadline_at = now
                     self.events.append((now, "deadline", {}))
             await asyncio.sleep(.02)
@@ -351,8 +387,9 @@ class Cluster:
         self.round_robin += 1
         pod.inflight += 1
         result = None
+        ms = c.SLOW_MS if serial % c.SLOW_EVERY == c.SLOW_EVERY - 1 else c.SERVICE_MS
         try:
-            status, _ = await http_get(f"/work?id={serial}", pod.socket, c.CLIENT_TIMEOUT_MS)
+            status, _ = await http_get(f"/work?id={serial}&ms={ms}", pod.socket, c.CLIENT_TIMEOUT_MS)
             result = "ok" if status == 200 else "cold"
         except (ConnectionRefusedError, FileNotFoundError):
             result = "refused"
