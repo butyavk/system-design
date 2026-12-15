@@ -323,7 +323,7 @@ async function runExperiment(e) {
     await setSwitch(k, v);
   }
   if (id !== runId) return;
-  await setSwitch("traffic_on", 1);
+  await api("/api/config", {name: "traffic_on", value: 1, preset: e.id});
   if (id !== runId) return;
   let left = LEAD;
   const timer = setInterval(async () => {

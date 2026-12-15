@@ -27,3 +27,9 @@ docker compose up --build # или Docker; затем откройте http://lo
 ```sh
 .venv/bin/python -u check_storm.py
 ```
+
+## Перезапись трасс запросов
+
+Запустите `python3 labs/retry-storm/record_flow.py` из корня репозитория с Python 3.11+ и Node.js.
+Скрипт сравнит наивные повторы с бюджетом повторов на порту 18190 и обновит запись и её копию для
+сайта. Другой порт можно задать через `PANEL_PORT`, а запущенную панель без трафика через `--panel URL`.

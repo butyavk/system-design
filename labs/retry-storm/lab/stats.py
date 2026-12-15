@@ -7,6 +7,7 @@ KEEP = 300
 
 class Series:
     def __init__(self) -> None:
+        self.totals = collections.Counter()
         self.buckets: "collections.OrderedDict[int, collections.defaultdict]" = collections.OrderedDict()
 
     def _bucket(self) -> collections.defaultdict:
@@ -20,6 +21,7 @@ class Series:
 
     def add(self, name: str, n: float = 1) -> None:
         self._bucket()[name] += n
+        self.totals[name] += n
 
     def peak(self, name: str, value: float) -> None:
         """Keeps the largest value seen in the current second (a gauge such as the queue length)."""
@@ -31,3 +33,4 @@ class Series:
 
     def clear(self) -> None:
         self.buckets.clear()
+        self.totals.clear()

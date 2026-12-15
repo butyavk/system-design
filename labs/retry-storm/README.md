@@ -50,3 +50,9 @@ With the lab running:
 The script drives the panel API, asserts that the naive, backoff and jitter runs stay down and that
 the others recover in time, and resets the lab at the end.
 In Docker: `docker compose exec lab .venv/bin/python -u check_storm.py`.
+
+## Re-record the request flow
+
+Run `python3 labs/retry-storm/record_flow.py` from the repository root with Python 3.11+ and Node.js.
+It runs the naive retries and retry budget presets on port 18190 and updates the recording and its
+public copy. Set `PANEL_PORT` for a different port or pass `--panel URL` to use an idle running panel.

@@ -8,6 +8,7 @@ COPY retry-storm/backend/ backend/
 COPY retry-storm/frontend/ frontend/
 COPY retry-storm/lab/ lab/
 COPY retry-storm/panel/ panel/
+COPY retry-storm/flow/ flow/
 COPY guide/ /guide/
 ENV NO_OPEN=1 PANEL_HOST=0.0.0.0
 EXPOSE 8190

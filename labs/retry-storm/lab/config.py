@@ -1,8 +1,12 @@
 # Switches live in the panel. The other processes read them every 0.3 s, so a change takes effect at once.
+from __future__ import annotations
+
 import asyncio
 import os
+from typing import TYPE_CHECKING
 
-import httpx
+if TYPE_CHECKING:
+    import httpx
 
 PANEL = os.environ.get("PANEL_URL", "http://127.0.0.1:8190")
 # The frontend and the backend listen on Unix sockets, not TCP ports. In a retry storm every timeout
@@ -23,7 +27,13 @@ def socket(name: str) -> str:
 
 def client(name: str) -> httpx.AsyncClient:
     """An HTTP client for the panel's own calls (counters, reset) to the frontend or the backend."""
+    import httpx
+
     return httpx.AsyncClient(transport=httpx.AsyncHTTPTransport(uds=socket(name)), base_url=f"http://{name}")
+
+WORKERS, WORK = 2, 0.1
+QUEUE_LIMIT = 10              # load shedding: half a second of work
+QUEUE_CAP = 400               # the server's own queue limit: 20 s of work
 
 DEFAULTS = {
     "traffic_on": 0,       # the load generator is off at start
@@ -45,6 +55,8 @@ current: dict = dict(DEFAULTS)
 
 async def follow() -> None:
     """Copies the panel's switches into `current`, forever. Keeps the last values while the panel is away."""
+    import httpx
+
     async with httpx.AsyncClient(timeout=1.0) as client:
         while True:
             try:
