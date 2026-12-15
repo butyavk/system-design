@@ -11,11 +11,12 @@ BACKOFF_MS = 250
 DISPATCH_MS = 100
 SLOW_ORDER = max(LATE)
 SLOW_DISPATCH_MS = 900
-FOLLOWUP_MS = 300
-WAIT_MS = 400
+SLOW_TAIL_MS = 150
+FOLLOWUP_MS = 100
+WAIT_MS = TIMEOUT_MS - 50
 GAP_MS = 200
 
 CONFIG = dict(orders=ORDERS, seed=SEED, lateFirstReplies=LATE_COUNT, timeoutMs=TIMEOUT_MS,
               delayMs=DELAY_MS, backoffMs=BACKOFF_MS, dispatchMs=DISPATCH_MS, gapMs=GAP_MS,
-              slowOrder=SLOW_ORDER, slowDispatchMs=SLOW_DISPATCH_MS, followupMs=FOLLOWUP_MS,
+              slowOrder=SLOW_ORDER, slowDispatchMs=SLOW_DISPATCH_MS, slowTailMs=SLOW_TAIL_MS, followupMs=FOLLOWUP_MS,
               waitMs=WAIT_MS, maxAttempts=2, panelPort=8202)

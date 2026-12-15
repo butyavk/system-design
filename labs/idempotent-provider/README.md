@@ -14,10 +14,10 @@ Run A, B and C in order. The table keeps the latest totals for each preset. Open
 
 The panel generates orders and runs the order service. A separate HTTP server on a private loopback port records dispatches. A seeded sample picks 4 of 12 orders. For one, dispatch takes 900 ms. For the others, the provider delays the first reply by 1000 ms after dispatch. The client times out after 500 ms and retries once after 250 ms. The observer reads the provider ledger independently. The order service only sees the HTTP result or timeout.
 
-For each key the provider reserves a result before dispatch. Concurrent callers with the same body wait up to 400 ms for that result, then receive HTTP 409 if it is still pending. A changed body is rejected. All state is in memory and resets on each run. The lab makes no external requests.
+For each key the provider reserves a result before dispatch. Concurrent callers with the same body wait up to 450 ms for that result, then receive HTTP 409 if it is still pending. A changed body is rejected. All state is in memory and resets on each run. The lab makes no external requests.
 
 ## Checks
 
-- `python3 check_provider.py` checks concurrent retries, conflicting bodies and distinct keys.
+- `python3 check_provider.py` (Python 3.11+) checks concurrent retries, the 409 answer while a dispatch is in progress, a failed first dispatch, conflicting bodies and distinct keys.
 - `PANEL_PORT=18402 python3 record_flow.py` runs all presets, checks totals and dispatch IDs, writes `flow/flow.json` and syncs the site copy using Node.js. To reuse a running panel, add `--panel http://127.0.0.1:18402`.
 - From the repository root, run `node scripts/check-flows.mjs`.

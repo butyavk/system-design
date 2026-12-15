@@ -48,10 +48,9 @@ class DispatchTest(unittest.TestCase):
         with patch.object(ledger, "_send", side_effect=RuntimeError("unavailable")):
             with self.assertRaises(DispatchFailed):
                 ledger.dispatch(body, "same")
-        self.assertTrue(ledger.keys["same"][1].done())
-        with self.assertRaises(DispatchFailed):
-            ledger.dispatch(body, "same")
-        self.assertEqual(ledger.count, 0)
+        self.assertNotIn("same", ledger.keys)
+        result, _ = ledger.dispatch(body, "same")
+        self.assertEqual(result["dispatch"], 1)
 
     def test_pending_http_conflict(self):
         body = {"order": 8}

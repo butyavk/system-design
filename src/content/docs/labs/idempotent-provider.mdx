@@ -44,7 +44,7 @@ The request could have been lost on the way out. Or the provider could have disp
 
 **At the shop.** Save the operation key with the order before the first call. A worker recovering after a crash reads the same key. Here each order needs a single dispatch, so its ID works. If a replacement delivery is intentional, create a separate delivery operation with its own key.
 
-**At the provider.** Check the contract for the scope of the key, such as the merchant account and endpoint. Within that scope, atomically reserve the key and bind it to the request body. In this lab a concurrent retry with the same key waits up to 400 ms for the first call to finish. The provider returns the original dispatch ID if it is ready, or HTTP 409 if the call is still in progress. Reusing the key with a different body is an error.
+**At the provider.** Check the contract for the scope of the key, such as the merchant account and endpoint. Within that scope, atomically reserve the key and bind it to the request body. In this lab a concurrent retry with the same key waits up to 450 ms for the first call to finish. The provider returns the original dispatch ID if it is ready, or HTTP 409 if the call is still in progress. Reusing the key with a different body is an error.
 
 In production, the provider needs a durable link between the dispatch and its saved result. A crash between sending a courier and recording the key would reopen the gap. Check the retention period (TTL) against your retry window, including delayed jobs. Once the record expires, look up the dispatch by merchant reference or reconcile it with the provider before retrying.
 

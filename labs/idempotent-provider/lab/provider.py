@@ -1,5 +1,5 @@
 """A standalone HTTP delivery provider. Only the lab observer reads the ledger."""
-from concurrent.futures import Future
+from concurrent.futures import Future, TimeoutError as FutureTimeout
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import threading
@@ -18,6 +18,8 @@ class Ledger:
         self.keys = {}
         self.orders = set()
         self.slow_started = False
+        self.retry_seen = threading.Event()  # a second attempt for the slow order arrived
+        self.first_done = threading.Event()  # the first slow dispatch finished
         self.events = []
         self.count = 0
 
@@ -31,6 +33,8 @@ class Ledger:
                     raise ValueError("Key reused with a different body")
                 if not pending.done():
                     self.events.append((time.monotonic_ns(), order, "wait", None))
+                    if order == c.SLOW_ORDER:
+                        self.retry_seen.set()
             elif key:
                 pending = Future()
                 self.keys[key] = body, pending
@@ -50,19 +54,40 @@ class Ledger:
         finally:
             if key:
                 if result is None:
+                    # Nothing was dispatched: forget the key so a later retry can dispatch.
+                    with self.lock:
+                        self.keys.pop(key, None)
                     pending.set_exception(DispatchFailed())
                 else:
                     pending.set_result(result)
         return result, delay
 
     def _send(self, order):
-        duration = c.DISPATCH_MS
         if order == c.SLOW_ORDER:
-            # A second independent dispatch finishes after the first, within the retry deadline.
             with self.lock:
-                duration = c.FOLLOWUP_MS if self.slow_started else c.SLOW_DISPATCH_MS
+                first = not self.slow_started
                 self.slow_started = True
-        time.sleep(duration / 1000)
+            if first:
+                # The slow dispatch takes SLOW_DISPATCH_MS, but never ends later than SLOW_TAIL_MS after
+                # the retry arrives, so the retry's wait stays inside WAIT_MS even on a loaded machine.
+                start = time.monotonic()
+                if self.retry_seen.wait(c.SLOW_DISPATCH_MS / 1000):
+                    left = c.SLOW_DISPATCH_MS / 1000 - (time.monotonic() - start)
+                    time.sleep(max(0, min(left, c.SLOW_TAIL_MS / 1000)))
+            else:
+                # Without a shared key the retry is a second dispatch. It always finishes after the first.
+                self.retry_seen.set()
+                self.first_done.wait(c.TIMEOUT_MS / 1000)
+                time.sleep(c.FOLLOWUP_MS / 1000)
+        else:
+            time.sleep(c.DISPATCH_MS / 1000)
+        try:
+            return self._record(order)
+        finally:
+            if order == c.SLOW_ORDER:
+                self.first_done.set()
+
+    def _record(self, order):
         with self.lock:
             duplicate = order in self.orders
             self.orders.add(order)
@@ -103,7 +128,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             result, delay = self.server.ledger.dispatch(body, self.headers.get("Idempotency-Key"))
-        except TimeoutError:
+        except (TimeoutError, FutureTimeout):
             return self.reply({"error": "in_progress"}, 409)
         except DispatchFailed:
             return self.reply({"error": "dispatch_failed"}, 500)
