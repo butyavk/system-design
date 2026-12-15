@@ -50,7 +50,12 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
     connectedCallback() {
       if (this.dataset.initialized) return;
       this.dataset.initialized = 'true';
-      void this.mount();
+      const observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer.disconnect();
+        void this.mount();
+      }, { rootMargin: '900px' });
+      observer.observe(this);
     }
 
     async mount() {
@@ -64,6 +69,7 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
         data = await response.json();
         if (data.schema !== 1 || !data.runs.length) throw new Error('Invalid flow data');
       } catch {
+        this.querySelector<HTMLElement>('[role=tablist]')!.hidden = true;
         status.textContent = tr('The recording could not load.', 'Не удалось открыть запись.');
         return;
       }
@@ -139,6 +145,7 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
         story.hidden = activeTab !== 'story';
         explore.hidden = activeTab !== 'explore';
         engineering.hidden = activeTab !== 'engineering';
+        if (activeTab !== 'story') player.leaveStory();
         playerRoot.dataset.mode = activeTab;
         if (activeTab === 'story') showStep(stepIndex);
         if (activeTab === 'explore') explore.append(playerRoot);

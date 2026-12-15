@@ -221,7 +221,7 @@
 .lf-overlay { z-index: 2; }
 .lf-links [data-state='idle'] { opacity: .64; }
 .lf-highlight { stroke: var(--lf-mint); stroke-width: 2.5; }
-.lf-token { fill: var(--lf-mint); stroke: var(--lf-board); stroke-width: 2px; }
+.lf-token { fill: var(--lf-tone, var(--lf-mint)); stroke: var(--lf-board); stroke-width: 2px; }
 .lf-scene [data-state='ok'] { --lf-state: #70b7ac; }
 .lf-scene [data-state='warn'] { --lf-state: var(--lf-orange); }
 .lf-scene [data-state='bad'] { --lf-state: var(--lf-red); }
@@ -309,6 +309,7 @@
 .lf-delta strong span { white-space: nowrap; }
 .lf-lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: .65rem; }
 .lf-charts { display: grid; gap: .4rem; align-content: start; }
+.lf-chart-run { grid-column: 1 / -1; }
 .lf-chart-head { display: flex; justify-content: space-between; gap: .5rem; }
 .lf-chart-head strong { color: var(--lf-text); }
 .lf-chart svg { display: block; width: 100%; height: 43px; margin-top: .25rem; cursor: ew-resize; }

@@ -46,6 +46,10 @@ function options(select, entries, value) {
 
 const isLive = run => Boolean(run?.live ?? run?.active);
 
+const numbers = Object.fromEntries(['en', 'ru'].map(lang =>
+  [lang, new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format]));
+const outcomeTone = outcome => outcome === 'ok' ? 'good' : outcome === 'late' ? 'warn' : 'bad';
+
 export function flowCaption(data, run, text, lang, event, cause) {
   const pair = data.compare?.[0];
   const sample = cause?.evidence && run.samples.find(s => s.t >= (cause.evidence.at ?? cause.from));
@@ -62,7 +66,7 @@ export function flowCaption(data, run, text, lang, event, cause) {
   // {n} prints a value; {n|one|few|many} (Russian) or {n|one|other} (English) picks a word form for it.
   return flowText(text, lang).replace(/\{([a-zA-Z0-9_.-]+)(?:\|([^}]*))?\}/g, (placeholder, key, forms) => {
     const v = value(key);
-    if (forms === undefined) return v ?? '—';
+    if (forms === undefined) return typeof v === 'number' ? (numbers[lang] ?? numbers.en)(v) : v ?? '—';
     const words = forms.split('|');
     const n = Math.abs(Number(v));
     if (!Number.isFinite(n)) return words.at(-1);
@@ -355,6 +359,7 @@ function diagram(topology, tr, tx, number) {
     token.setAttribute('cy', position.y);
     token.setAttribute('visibility', 'visible');
     token.dataset.at = activeEvent.at;
+    token.dataset.tone = activeEvent.end ? outcomeTone(request.outcome) : '';
   }
   let resizeFrame;
   const observer = new ResizeObserver(() => {
@@ -449,6 +454,15 @@ function diagram(topology, tr, tx, number) {
   };
 }
 
+// Panel payloads are parsed JSON. Stop at the first changed field without serializing
+// an unchanged topology on each live update.
+function sameTopology(a, b) {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every(key => sameTopology(a[key], b[key]));
+}
+
 export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   if (!document.querySelector(`link[href="${stylesheet}"]`)) {
     const link = element('link');
@@ -459,7 +473,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
 
   const tr = (en, ru) => lang === 'ru' ? ru : en;
   const tx = pair => flowText(pair, lang);
-  const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format;
+  const number = numbers[lang] ?? numbers.en;
   const seconds = new Intl.NumberFormat(lang, { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format;
   const time = t => `${seconds(t / 1000)} ${tr('s', 'с')}`;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -489,6 +503,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   root.classList.add('lab-flow');
   root.dataset.mode = mode;
   root.lang = lang;
+  root.setAttribute('role', 'group');
   root.tabIndex = 0;
 
   const toolbar = element('div', 'lf-toolbar');
@@ -511,11 +526,10 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   toolbar.append(runField, requestField, liveButton, compareButton, sideSwitch, summary);
   const boards = element('div', 'lf-boards');
   let diagrams;
-  let topologyKey;
+  let topology;
   function renderTopology() {
-    const key = JSON.stringify(data.topology);
-    if (key === topologyKey) return;
-    topologyKey = key;
+    if (topology && sameTopology(topology, data.topology)) return;
+    topology = data.topology;
     diagrams?.forEach(item => item.destroy());
     diagrams = Array.from({ length: 2 }, () => diagram(data.topology, tr, tx, number));
     boards.replaceChildren(...diagrams.map(x => x.board));
@@ -526,7 +540,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   const playButton = button(tr('Play', 'Пуск'), 'play');
   const previous = button('‹', 'previous', tr('Previous event', 'Предыдущее событие'));
   const next = button('›', 'next', tr('Next event', 'Следующее событие'));
-  const clock = element('output', 'lf-clock');
+  const clock = element('span', 'lf-clock');
   const speed = element('select', 'lf-speed');
   speed.setAttribute('aria-label', tr('Playback speed', 'Скорость'));
   options(speed, [0.25, 0.5, 1, 1.5, 2].map(v => [v, `${number(v)}×`]), '1');
@@ -546,6 +560,8 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   const deltas = element('div', 'lf-deltas');
   const lower = element('div', 'lf-lower');
   const chartList = element('div', 'lf-charts');
+  const chartRun = element('strong', 'lf-chart-run');
+  chartList.append(chartRun);
   const log = element('section', 'lf-log');
   const logTitle = element('h4', '', tr('Event log', 'Журнал событий'));
   const announcement = element('p', 'lf-sr');
@@ -583,7 +599,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   });
   chartList.hidden = !charts.length;
 
-  const findPair = () => data.compare?.find(c => [c.before, c.after].includes(run.id)) || data.compare?.[0];
+  const findPair = () => data.compare?.find(c => [c.before, c.after].includes(run.id));
   const widescreen = matchMedia('(min-width: 900px)');
   let extent = Math.max(...data.runs.map(r => r.duration));
   const duration = () => extent;
@@ -597,12 +613,15 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     return selected.events.findLastIndex(event => event.t <= current);
   }
 
+  // Keep future results out of the DOM, including picker text and accessible labels.
+  let predicting = false;
+  const visibleCauses = () => (run.causes || []).filter(c => !predicting || c.from <= Math.round(t));
   let displayedMarkers;
   function renderMarkers() {
     const width = markers.clientWidth;
     const entries = [
       ...(run.trigger ? [{ t: run.trigger.t, kind: 'trigger', label: tx(run.trigger.label) }] : []),
-      ...(run.causes || []).map(c => ({ t: c.from, to: c.to, kind: c.tone, label: tx(c.title) })),
+      ...visibleCauses().map(c => ({ t: c.from, to: c.to, kind: c.tone, label: tx(c.title) })),
       ...relevantQuestions().map(q => ({ t: q.t, kind: 'question', label: tx(q.prompt), question: q })),
     ];
     const key = JSON.stringify([entries, duration(), width]);
@@ -651,11 +670,11 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   let logKey;
   function renderLog(index) {
     const events = request
-      ? request.events.map((event, i) => ({
+      ? request.events.filter(event => !predicting || event.t <= Math.round(t)).map((event, i) => ({
         t: event.t, i, label: flowCaption(data, run, data.vocab[event.type]?.text, lang, event),
-        tone: data.vocab[event.type]?.tone,
+        tone: event.end ? outcomeTone(request.outcome) : data.vocab[event.type]?.tone,
       }))
-      : (run.causes || []).map(cause => ({
+      : visibleCauses().map(cause => ({
         t: cause.from, label: flowCaption(data, run, cause.title, lang, null, cause), tone: cause.tone,
         current: cause.from <= t && t <= cause.to,
       }));
@@ -698,7 +717,8 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     if (!pair) return;
     const before = findRun(pair.before);
     const after = findRun(pair.after);
-    const key = JSON.stringify([pair, before.totals, after.totals]);
+    const partial = isLive(before) || isLive(after);
+    const key = JSON.stringify([pair, before.totals, after.totals, partial]);
     if (deltaKey === key) return;
     deltaKey = key;
     deltas.replaceChildren(...pair.metrics.map(key => {
@@ -717,6 +737,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
       row.append(element('span', '', tx(metric.label)), readings);
       return row;
     }));
+    if (partial) deltas.prepend(element('strong', '', tr('Partial results', 'Промежуточные итоги')));
   }
 
   let pickerRuns;
@@ -726,6 +747,10 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   function render() {
     if (!run) return;
     const now = Math.round(t);
+    const pending = relevantQuestions().some(q => !answers[q.id] && q.t >= now);
+    if (pending !== predicting) pickerRequests = undefined;
+    predicting = pending;
+    if (!findPair()) comparison = false;
     root.dataset.run = run.id;
     root.dataset.time = String(now);
     root.dataset.playing = String(playing);
@@ -751,12 +776,12 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     if (pickerRequests !== run.requests) {
       pickerRequests = run.requests;
       requestOptions = [['', tr('No request', 'Без запроса')], ...sorted(run).map(r =>
-        [r.id, `${tx(r.label)} · ${flowCaption(data, run, r.summary, lang)}`])];
+        [r.id, predicting ? tx(r.label) : `${tx(r.label)} · ${flowCaption(data, run, r.summary, lang)}`])];
     }
     options(runPicker, runOptions, run.id);
     options(requestPicker, requestOptions, request?.id || '');
-    summary.hidden = !request;
-    const description = request && flowCaption(data, run, request.summary, lang);
+    summary.hidden = !request || predicting;
+    const description = summary.hidden ? '' : flowCaption(data, run, request.summary, lang);
     if (summary.textContent !== description) summary.textContent = description || '';
     sideSwitch.hidden = !pair || Boolean(dual);
     if (pair && !dual) sides.forEach((side, i) => {
@@ -771,6 +796,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     compareButton.setAttribute('aria-pressed', String(comparison));
     liveButton.hidden = !isLive(run);
     liveButton.setAttribute('aria-pressed', String(follow));
+    playButton.disabled = Boolean(question && !answers[question.id]);
     playButton.textContent = playing ? tr('Pause', 'Пауза') : tr('Play', 'Пуск');
     playButton.setAttribute('aria-label', playButton.textContent);
     range.max = String(duration());
@@ -781,15 +807,23 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     previous.disabled = !request || index < 0 || (index === 0 && now === request.events[0].t);
     next.disabled = !request || index >= request.events.length - 1;
     renderMarkers();
-    renderDeltas(pair);
+    renderDeltas(predicting ? null : pair);
+    if (predicting && deltaKey !== undefined) {
+      deltas.replaceChildren();
+      deltaKey = undefined;
+    }
+    chartRun.hidden = !pair;
+    chartRun.textContent = pair ? tx(run.label) : '';
     renderLog(index);
     quiz.hidden = !question;
     for (const chart of charts) {
       const { metric, value, baseline, series, cursor, seek } = chart;
-      if (chart.samples !== run.samples || chart.duration !== duration()) {
+      const through = predicting ? sampleAt(run.samples, now) : null;
+      if (chart.samples !== run.samples || chart.duration !== duration() || chart.through !== through) {
+        chart.through = through;
         chart.samples = run.samples;
         chart.duration = duration();
-        const values = run.samples.filter(s => Number.isFinite(s.series?.[metric.key]));
+        const values = run.samples.filter(s => (!predicting || s.t <= now) && Number.isFinite(s.series?.[metric.key]));
         const readings = values.map(s => s.series[metric.key]);
         const min = Math.min(0, ...readings);
         const max = metric.max > 0 ? metric.max : Math.max(1, ...readings);
@@ -811,6 +845,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   function pause() {
     if (!playing) return;
     playing = false;
+    t = Math.round(t);
     cancelAnimationFrame(frame);
     lastFrame = undefined;
     render();
@@ -818,6 +853,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   }
   function seekTo(value, index) {
     pause();
+    cueEnd = undefined;
     follow = false;
     question = undefined;
     exactEvent = index;
@@ -830,7 +866,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     if (!chosen || chosen === run) return;
     const resume = restart && playing;
     pause();
-    const pair = request?.pair;
+    const pair = request?.pair ?? soughtPair;
     soughtPair = pair;
     run = chosen;
     request = pair ? run.requests.find(r => r.pair === pair) : undefined;
@@ -844,6 +880,8 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     if (resume) play();
   }
   function select(id, jump = true) {
+    cueEnd = undefined;
+    follow = false;
     request = run.requests.find(r => r.id === id);
     soughtPair = request?.pair;
     exactEvent = undefined;
@@ -883,6 +921,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
         answers[entry.id] = choice.id;
         try { sessionStorage.setItem(storageKey, JSON.stringify(answers)); } catch { /* storage can be blocked */ }
         renderQuestion();
+        render();
         quiz.querySelector('.lf-explanation').focus();
       };
       choices.append(control);
@@ -952,8 +991,6 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   }
   function compare(on) {
     comparison = Boolean(on && findPair());
-    const pair = comparison && findPair();
-    if (pair && ![pair.before, pair.after].includes(run.id)) switchRun(pair.before);
     t = Math.min(t, duration());
     render();
   }
@@ -979,8 +1016,13 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     extent = Math.max(...data.runs.map(r => r.duration));
     const active = data.runs.find(isLive);
     run = (followLive || follow ? active : undefined) || findRun(id) || data.runs[0];
-    request = run.requests.find(r =>
-      (run.id === id && r.id === selection?.id) || (soughtPair && r.pair === soughtPair));
+    if (run.id !== id || followLive || follow) {
+      question = undefined;
+      cueEnd = undefined;
+    }
+    soughtPair ??= selection?.pair;
+    request = (run.id === id && run.requests.find(r => r.id === selection?.id))
+      || (soughtPair && run.requests.find(r => r.pair === soughtPair)) || undefined;
     if (run.id !== id || selection?.id !== request?.id
       || JSON.stringify(previousEvent) !== JSON.stringify(request?.events[exactEvent])) exactEvent = undefined;
     if (followLive || follow) {
@@ -996,6 +1038,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   function goLive() {
     if (!isLive(run)) return;
     pause();
+    cueEnd = undefined;
     follow = true;
     exactEvent = undefined;
     question = undefined;
@@ -1014,7 +1057,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   previous.onclick = () => step(-1);
   next.onclick = () => step(1);
   const keyboard = event => {
-    if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input,select,textarea')) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input,select,textarea,summary,[contenteditable]')) return;
     if (event.code === 'Space' && !event.target.closest('button,a')) {
       event.preventDefault();
       playButton.click();
@@ -1033,6 +1076,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   render();
 
   return {
+    leaveStory() { cueEnd = cueStep = undefined; },
     seek: seekTo, play, pause, select, setRun: switchRun, compare, applyCue, setData, position,
     on(name, fn) {
       if (!listeners.has(name)) listeners.set(name, new Set());

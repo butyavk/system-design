@@ -17,7 +17,22 @@ export function mergePanelFlow(recording, live) {
   for (const run of live?.runs || []) runs.set(run.id, { ...run, source: run.source ?? 'panel' });
   const story = new Map((recording?.story || []).map(cue => [cue.step, cue]));
   for (const cue of live?.story || []) story.set(cue.step, cue);
+  for (const [step, cue] of story) {
+    const target = runs.get(cue.run);
+    if (!cue.select || target?.source !== 'panel') continue;
+    const original = recording?.story?.find(c => c.step === step && c.run === cue.run && c.select === cue.select);
+    const pair = original && recording.runs.find(r => r.id === cue.run)?.requests.find(r => r.id === cue.select)?.pair;
+    const twin = pair && target.requests.find(r => r.pair === pair);
+    if (twin) story.set(step, { ...cue, select: twin.id });
+  }
   const questions = (live?.questions || recording?.questions || []).filter(question => {
+    const target = runs.get(question.run);
+    if (!target || question.t > target.duration) return false;
+    // Recorded offsets are unsafe on a replacement timeline. Prefer panel-authored questions.
+    if (!live?.questions && target.source === 'panel') {
+      const original = recording?.runs.find(r => r.id === target.id);
+      if (original?.duration !== target.duration || original?.trigger?.t !== target.trigger?.t) return false;
+    }
     const check = question.check;
     const run = runs.get(check.run);
     return run && ((run.live ?? run.active) || checks[check.op]?.(run.totals?.[check.metric], check.value));
@@ -76,8 +91,8 @@ export function mountPanelFlow(root, {
   function update(live, active) {
     const data = mergePanelFlow(recording, live);
     if (!data.runs.length || signal.aborted) return;
-    const followLive = Boolean(active && active.id !== lastActive);
-    lastActive = active?.id;
+    const followLive = Boolean(active && (active.id !== lastActive?.id || active.now < lastActive.now));
+    lastActive = active;
     if (!player) {
       player = createFlow(root, { data, lang, mode: 'panel' });
       if (initial && data.runs.some(run => run.id === initial)) player.setRun(initial);
@@ -98,6 +113,10 @@ export function mountPanelFlow(root, {
     clearTimeout(timer);
     player?.destroy();
   }
-  window.addEventListener('pagehide', destroy, { once: true, signal });
+  // A persisted page keeps its DOM, player and timers, which resume on pageshow.
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) player?.pause();
+    else destroy();
+  }, { signal });
   return { destroy };
 }

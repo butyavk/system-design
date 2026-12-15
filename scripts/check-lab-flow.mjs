@@ -50,20 +50,30 @@ async function interactions(page, flow, recording, lang, width, reduced, keyShot
   assert.deepEqual(await picker.locator('option').evaluateAll(items => items.map(item => item.value)), ['', ...ranked.map(r => r.id)]);
   const first = ranked[0];
   await picker.selectOption(first.id);
-  // The first choice may already be selected. The log is also a seek control.
+  // The story may already have selected this request, before its first event.
+  await scrub(flow, first.events[0].t);
+  const details = board(flow, before.id).locator('.lf-edge-detail');
+  const opened = await details.evaluate(el => el.open);
+  await details.locator('summary').press('Space');
+  assert.equal(await details.evaluate(el => el.open), !opened);
+  assert.equal(await flow.getAttribute('data-playing'), 'false');
+  assert.equal(await flow.getAttribute('role'), 'group');
+  assert.equal(await flow.locator('.lf-clock').evaluate(el => el.tagName), 'SPAN');
   await action(flow, 'log').first().click();
-  for (const [index, event] of first.events.entries()) {
-    assert.equal(await clock(flow), String(event.t));
-    const token = board(flow, before.id).locator('.lf-token');
-    assert.equal(await token.getAttribute('data-at'), event.at);
-    assert.equal(await token.getAttribute('visibility'), 'visible');
-    assert.equal(await action(flow, 'log').nth(index).getAttribute('aria-current'), 'step');
-    if (first.events[index + 1]) {
-      if (index === 0) {
-        await flow.focus();
-        await page.keyboard.press('ArrowRight');
-      } else await action(flow, 'next').click();
-    }
+  await flow.focus();
+  await page.keyboard.press('ArrowRight');
+  const steps = await flow.evaluate((root, count) => {
+    const token = root.querySelector('.lf-board:not([hidden]) .lf-token');
+    return Array.from({ length: count - 1 }, (_, i) => {
+      if (i) root.querySelector('[data-action=next]').click();
+      return [Number(root.dataset.time), token.dataset.at, token.getAttribute('visibility'),
+        root.querySelectorAll('[data-action=log]')[i + 1]?.getAttribute('aria-current')];
+    });
+  }, first.events.length);
+  assert.deepEqual(steps, first.events.slice(1).map(e => [e.t, e.at, 'visible', 'step']));
+  if (first.outcome === 'late') {
+    assert.equal(await action(flow, 'log').last().getAttribute('data-tone'), 'warn');
+    assert.equal(await board(flow, before.id).locator('.lf-token').getAttribute('data-tone'), 'warn');
   }
   const last = first.events.at(-1);
   await flow.focus();
@@ -74,10 +84,40 @@ async function interactions(page, flow, recording, lang, width, reduced, keyShot
   const inside = Math.round((cause.from + cause.to) / 2);
   await scrub(flow, inside);
   const shown = board(flow, before.id);
+  if (slug === 'replication-lag') {
+    await shown.evaluate(async board => {
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const cards = [...board.querySelectorAll('.lf-node')].map(node => node.getBoundingClientRect());
+      const paths = board.querySelectorAll('.lf-links .lf-wire');
+      if (!paths.length) throw Error('missing connections');
+      for (const path of paths) {
+        if (!path.hasAttribute('d')) throw Error('missing route for ' + path.dataset.edge);
+        for (let i = 0; i < path.getTotalLength(); i += 2) {
+          const { x, y } = path.getPointAtLength(i).matrixTransform(path.getScreenCTM());
+          if (cards.some(r => x > r.left && x < r.right && y > r.top && y < r.bottom))
+            throw Error('connection crosses card: ' + path.dataset.edge);
+        }
+      }
+    });
+  }
   const call = shown.locator(`[data-cause="${cause.id}"]`);
   assert.ok(await call.isVisible());
-  assert.equal(await call.locator('strong').textContent(), flowCaption(recording, before, cause.title, lang, null, cause));
+  assert.equal(await call.locator('strong').textContent(), cause.title[lang === 'ru' ? 1 : 0]);
   const counters = sampleAt(before.samples, inside);
+  const format = new Intl.NumberFormat(lang, { maximumFractionDigits: 2 }).format;
+  const expectedCharts = recording.metrics.filter(m => m.chart).map(m => {
+    const value = counters?.series?.[m.key];
+    return value == null ? '—' : format(value);
+  });
+  assert.deepEqual(await flow.locator('.lf-chart-head strong').allTextContents(), expectedCharts);
+  for (const node of recording.topology.nodes) {
+    const expected = (node.gauges || []).map(g => {
+      const value = counters?.nodes?.[node.id]?.[g.key];
+      return value == null ? '—' : format(value) + (g.max ? '/' + format(g.max) : '');
+    });
+    const gauges = shown.locator(`[data-node="${node.id}"] > .lf-gauge, [data-replica="${node.id}"] > .lf-gauge`);
+    if (expected.length) assert.deepEqual(await gauges.locator('.lf-gauge-value').allTextContents(), expected);
+  }
   for (const [id, sample] of Object.entries(counters?.nodes || {})) {
     const node = shown.locator(`[data-node="${id}"], [data-replica="${id}"]`);
     if (sample.state && await node.count()) assert.equal(await node.getAttribute('data-state'), sample.state);
@@ -103,11 +143,14 @@ async function interactions(page, flow, recording, lang, width, reduced, keyShot
   await action(flow, 'compare').click();
   assert.equal(await flow.locator('.lf-board:visible').count(), width >= 900 ? 2 : 1);
   assert.equal(await flow.locator('.lf-sides').isVisible(), width < 900);
+  assert.equal(await flow.locator('.lf-chart-run').textContent(), before.label[lang === 'ru' ? 1 : 0]);
+  await scrub(flow, Math.max(...recording.runs.map(r => r.duration)));
   for (const key of pair.metrics) {
     const delta = flow.locator(`[data-metric="${key}"]`);
     assert.equal(await delta.getAttribute('data-before'), String(before.totals[key]));
     assert.equal(await delta.getAttribute('data-after'), String(after.totals[key]));
   }
+  await scrub(flow, inside);
   if (keyShots && lang === 'en' && width === 1280) await snap(flow, 'desktop-en-compare');
   if (width < 900) await action(flow, 'after').click();
   else await chooseRun(flow, after.id);
@@ -124,8 +167,11 @@ async function interactions(page, flow, recording, lang, width, reduced, keyShot
   await quiz.waitFor({ state: 'visible' });
   assert.equal(await flow.getAttribute('data-playing'), 'false');
   assert.equal(await clock(flow), String(question.t));
+  assert.ok(await action(flow, 'play').isDisabled());
+  assert.ok(await flow.locator('.lf-request-summary').isHidden());
   const answer = quiz.locator(`[data-choice="${question.answer}"]`);
   await answer.click();
+  assert.ok(await action(flow, 'play').isEnabled());
   const run = recording.runs.find(r => r.id === question.run);
   assert.equal(await quiz.locator('.lf-explanation').textContent(), flowCaption(recording, run, question.explain, lang));
   assert.equal(await page.evaluate(({ slug, id }) => JSON.parse(sessionStorage.getItem(`lab-flow-answers:${slug}`))[id],
@@ -168,6 +214,7 @@ async function siteCase(browser, lang, width, reduced, keyShots) {
     assert.ok(response.ok(), `site page: HTTP ${response.status()}`);
     const shell = page.locator('lab-flow-view');
     const flow = shell.locator('.lab-flow');
+    await shell.scrollIntoViewIfNeeded();
     await flow.waitFor();
     assert.equal(await flow.getAttribute('lang'), lang);
 
@@ -253,11 +300,140 @@ async function panelCase(browser, lang, width, reduced, keyShots) {
   });
 }
 
+// Load the unbundled panel module on a controlled origin. No running lab or traffic required.
+async function playerCases(browser) {
+  await browserPage(browser, 'en', 1280, true, async page => {
+    const origin = 'http://flow.test/';
+    await page.route(origin + '**', async route => {
+      const file = new URL(route.request().url()).pathname.slice(1);
+      if (!file) return route.fulfill({ contentType: 'text/html', body: '<html lang="en"><main></main></html>' });
+      assert.ok(['player.css', 'player.js', 'panel.js'].includes(file));
+      await route.fulfill({ path: new URL('../labs/guide/flow/' + file, import.meta.url).pathname });
+    });
+    await page.goto(origin);
+    await page.evaluate(async data => {
+      const { createFlow, flowCaption } = await import('./player.js');
+      const { mountPanelFlow } = await import('./panel.js');
+      const root = document.querySelector('main');
+      const check = (value, message) => { if (!value) throw Error(message); };
+      const one = selector => root.querySelector(selector);
+      const all = selector => [...root.querySelectorAll(selector)];
+      const click = action => one(`[data-action="${action}"]`).click();
+      const player = createFlow(root, { data });
+      const extent = Math.max(...data.runs.map(r => r.duration));
+      const [first, second] = data.runs;
+      const format = new Intl.NumberFormat('ru', { maximumFractionDigits: 2 });
+      check(flowCaption(data, { totals: { n: 10000, v: 8.2 } }, ['', '{n} · {v}'], 'ru')
+        === format.format(10000) + ' · 8,2', 'localized numbers');
+      for (const q of data.questions) {
+        const run = data.runs.find(r => r.id === q.run);
+        player.setRun(run.id);
+        const request = run.requests.find(r => r.events.at(-1).t > q.t) || run.requests[0];
+        player.select(request.id);
+        for (const time of [Math.max(0, q.t - 1), q.t]) {
+          player.seek(time);
+          const points = all('.lf-series').flatMap(line => [...line.points].map(p => p.x));
+          check(points.every(x => x <= time / extent * 200 + .001), 'future chart at ' + q.id);
+          check(all('.lf-window').length === run.causes.filter(c => c.from <= time).length, 'future cause');
+          check(all('[data-action=log]').length === request.events.filter(e => e.t <= time).length, 'future event');
+          check(!one('.lf-request-summary').textContent, 'outcome summary');
+          check(one('[data-control=request]').selectedOptions[0].text === request.label[0], 'picker summary');
+        }
+        one(`[data-question="${q.id}"]`).click();
+        one(`[data-choice="${q.answer}"]`).click();
+        check(one('.lf-explanation').dataset.correct === 'true', 'answer ' + q.id);
+      }
+      check(!one('.lf-request-summary').hidden, 'reveal request after last answer');
+      for (const pair of data.compare) {
+        player.setRun(pair.before);
+        player.compare(true);
+        player.setRun(pair.after);
+        check(all('.lf-board:not([hidden])').some(el => el.dataset.run === pair.after), 'comparison lost selection');
+      }
+      const missing = { ...second, id: 'no-twin', requests: [] };
+      player.setData({ ...data, runs: [...data.runs, missing] });
+      player.setRun(first.id);
+      const paired = first.requests.find(r => r.pair);
+      player.select(paired.id);
+      player.compare(true);
+      player.setRun(missing.id);
+      check(!player.position().select && one('.lf-board').dataset.run === missing.id, 'unpaired run');
+      check(one('[data-action=compare]').getAttribute('aria-pressed') === 'false', 'compare remained active');
+      player.setRun(first.id);
+      check(player.position().select === paired.id, 'missing twin on return');
+
+      // Advance a real cue past its stop using a deterministic animation clock.
+      const cue = data.story?.find(c => c.until > c.t + 1 && c.until < extent);
+      if (cue) {
+        player.applyCue(cue.step, { autoplay: false });
+        player.seek(cue.t + 1);
+        const original = window.requestAnimationFrame;
+        let tick;
+        window.requestAnimationFrame = fn => { tick = fn; return 0; };
+        player.play();
+        tick(0);
+        tick(extent);
+        window.requestAnimationFrame = original;
+        check(player.position().t === extent, 'stale cue stop');
+      }
+      player.destroy();
+      check(!root.childElementCount, 'destroy');
+      sessionStorage.clear();
+
+      // Simulate changing API responses, including an unchanged event at a shared timestamp.
+      const q = data.questions[0];
+      const source = data.runs.find(r => r.id === q.run);
+      const live = { ...data.runs.find(r => r.id !== q.run), source: 'panel', live: true, now: 25 };
+      const request = structuredClone(live.requests[0]);
+      request.events.splice(1, 0, structuredClone(request.events[0]));
+      live.requests = [request];
+      let payload = { runs: [{ ...source, source: 'recording' }] };
+      const originalFetch = window.fetch;
+      const originalTimeout = window.setTimeout;
+      let refresh;
+      window.fetch = async url => new Response(JSON.stringify(url.includes('recording') ? data : payload));
+      window.setTimeout = (fn, delay, ...args) => {
+        if (delay === 1500 || delay === 350) { refresh = fn; return 0; }
+        return originalTimeout(fn, delay, ...args);
+      };
+      const panel = mountPanelFlow(root);
+      for (let i = 0; !refresh && i < 100; i++) await new Promise(resolve => originalTimeout(resolve, 5));
+      const picker = one('[data-control=run]');
+      picker.value = q.run;
+      picker.dispatchEvent(new Event('change'));
+      check(one('.lf-source').textContent === 'Recording', 'recording in panel');
+      one(`[data-question="${q.id}"]`).click();
+      check(!one('.lf-question').hidden, 'question opened');
+      payload = { runs: [live] };
+      await refresh();
+      check(root.dataset.run === live.id && root.dataset.time === '25', 'follow new live run');
+      check(one('.lf-question').hidden && !one('[data-action=play]').disabled, 'stale live question');
+      const requests = one('[data-control=request]');
+      requests.value = request.id;
+      requests.dispatchEvent(new Event('change'));
+      live.now++;
+      await refresh();
+      check(one('[data-action=log]').hasAttribute('aria-current'), 'poll reset equal-time event');
+      window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      click('live');
+      live.now++;
+      await refresh();
+      check(root.dataset.time === String(live.now), 'resume after page restore');
+      panel.destroy();
+      window.fetch = originalFetch;
+      window.setTimeout = originalTimeout;
+    }, data);
+  });
+}
+
 for (const engine of [chromium, webkit]) {
   const browser = await engine.launch();
   try {
+    await playerCases(browser);
+    console.log(`PASS player and panel transitions ${engine.name()}`);
     for (const lang of ['en', 'ru']) {
-      for (const width of [1280, 390]) {
+      for (const width of [1280, 390, 360]) {
         for (const reduced of [true, false]) {
           const label = `${engine.name()} ${lang} ${width}px ${reduced ? 'reduced motion' : 'motion'}`;
           const keyShots = engine === chromium && reduced;
