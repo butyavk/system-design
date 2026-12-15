@@ -14,6 +14,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 from pathlib import Path
 import signal
 import socket
@@ -62,12 +63,15 @@ def port_busy(port):
 
 
 def listener_pids(port):
-    """Processes listening on the port, or None when `lsof` is not installed."""
-    try:
-        out = subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-t"], capture_output=True, text=True)
-    except OSError:
-        return None
-    return {int(p) for p in out.stdout.split()}
+    """Processes that listen on the port, or None when neither lsof nor ss is available."""
+    for command in (["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-t"],
+                    ["ss", "-ltnpH", f"sport = :{port}"]):
+        try:
+            out = subprocess.run(command, capture_output=True, text=True, timeout=10).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        return {int(n) for n in (out.split() if command[0] == "lsof" else re.findall(r"pid=(\d+)", out))}
+    return None
 
 
 def parent_of(pid):
@@ -76,10 +80,11 @@ def parent_of(pid):
 
 
 def launched_here(proc, port):
-    """True when the process that listens on the port is the launched lab or one of its children."""
+    """True when the process that listens on the port is the launched lab or one of its children,
+    False when it is another process, None when no tool can tell (no lsof or ss)."""
     pids = listener_pids(port)
     if pids is None:
-        return True        # no lsof: the port was free before launch and the launcher is still alive
+        return None
     for pid in pids:
         for _ in range(8):
             if pid == proc.pid:
@@ -107,24 +112,31 @@ def start_lab(port):
     env = dict(os.environ, NO_OPEN="1", PANEL_PORT=str(port), PANEL_HOST="127.0.0.1")
     proc = subprocess.Popen(["./run.sh"], cwd=HERE, env=env, stdout=log, stderr=subprocess.STDOUT,
                             start_new_session=True)
-    base = f"http://127.0.0.1:{port}"
-    deadline = time.monotonic() + 180
-    while time.monotonic() < deadline:
-        if proc.poll() is not None:
-            log.seek(0)
-            sys.exit(f"The lab did not start (it may already run from this folder; use --panel URL):\n{log.read()}")
-        try:
-            call(base, "/api/measure", timeout=2)
-        except (URLError, OSError):
-            time.sleep(.3)
-            continue
-        # Something answered. Accept it only if the launched lab owns the port, not a panel that was already there.
-        if proc.poll() is None and launched_here(proc, port):
-            return proc, base, log
+    # From here on the lab runs: any failure, including a reply that is not JSON, stops it first.
+    try:
+        base = f"http://127.0.0.1:{port}"
+        deadline = time.monotonic() + 180
+        while time.monotonic() < deadline:
+            if proc.poll() is not None:
+                log.seek(0)
+                sys.exit(f"The lab did not start (it may already run from this folder; use --panel URL):\n{log.read()}")
+            try:
+                call(base, "/api/measure", timeout=2)
+            except (URLError, OSError):
+                time.sleep(.3)
+                continue
+            # Something answered. Accept it only if the launched lab owns the port, not a panel that was already there.
+            owned = launched_here(proc, port)
+            if owned is None:
+                sys.exit(f"Cannot confirm that the lab started here answers on port {port}: neither lsof nor ss "
+                         "is available. Nothing was recorded; install one of them or pass --panel URL.")
+            if owned and proc.poll() is None:
+                return proc, base, log
+            sys.exit(f"Port {port} answers, but not from the lab started here. Nothing was recorded.")
+        sys.exit("The lab did not answer within 3 minutes.")
+    except BaseException:
         stop_lab(proc, log)
-        sys.exit(f"Port {port} answers, but not from the lab started here. Nothing was recorded.")
-    stop_lab(proc, log)
-    sys.exit("The lab did not answer within 3 minutes.")
+        raise
 
 
 def stop_lab(proc, log):
