@@ -377,11 +377,11 @@ def causes(run):
     return causes
 
 
-def question(id, run, then, metric, op, value, prompt, options, explain, reverse=False):
+def question(id, run, then, metric, op, value, prompt, options, explain, reverse=False, at_start=False):
     choices = [dict(id=key, label=label) for key, label in zip(("correct", "incorrect"), options)]
     if reverse:
         choices.reverse()
-    return dict(id=id, run=run["id"], t=run["trigger"]["t"], prompt=prompt,
+    return dict(id=id, run=run["id"], t=0 if at_start else run["trigger"]["t"], prompt=prompt,
                 choices=choices, answer="correct", check=dict(run=run["id"], metric=metric, op=op, value=value),
                 explain=explain, then=dict(run=then["id"], t=then["trigger"]["t"]))
 
@@ -447,7 +447,7 @@ def document(runs, source, recorded=None, only=None):
             [("No, the replica already has the cached posts", "Нет, в реплике уже есть сохранённые посты"),
              ("Yes, every cache miss needs a rebuild", "Да, промахи кэша требуют восстановления")],
             ("The replica serves {replica_hits} misses and the store reads {rebuild_reads} posts for rebuilds.",
-             "Реплика обслуживает {replica_hits} {replica_hits|промах|промаха|промахов}, а чтений для восстановления — {rebuild_reads}.")))
+             "Реплика обслуживает {replica_hits} {replica_hits|промах|промаха|промахов}, а чтений для восстановления — {rebuild_reads}."), at_start=True))
     if source == "panel":
         questions = [q for q in questions if supported(q["check"], finished)]
     story = []
