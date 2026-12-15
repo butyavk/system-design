@@ -5,6 +5,7 @@ RUN python -m venv .venv && .venv/bin/python -m pip install -q --disable-pip-ver
 COPY consistent-hashing/run.sh .
 COPY run-python-panel.sh /run-python-panel.sh
 COPY consistent-hashing/panel/ panel/
+COPY consistent-hashing/flow/ flow/
 COPY guide/ /guide/
 ENV PANEL_HOST=0.0.0.0
 EXPOSE 8199
