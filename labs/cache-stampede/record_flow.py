@@ -77,7 +77,8 @@ def record():
         if not run["requests"] or not run["samples"]:
             raise RuntimeError(f"Incomplete measurement for {run['id']}")
         run["source"] = "recording"
-        run.pop("active", None)
+        run.pop("live", None)
+        run.pop("now", None)
         print(run["id"], json.dumps(run["totals"], sort_keys=True), flush=True)
     path = ROOT / "flow" / "flow.json"
     path.parent.mkdir(exist_ok=True)

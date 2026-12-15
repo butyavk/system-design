@@ -20,7 +20,7 @@ export function mergePanelFlow(recording, live) {
   const questions = (live?.questions || recording?.questions || []).filter(question => {
     const check = question.check;
     const run = runs.get(check.run);
-    return run && (run.active || checks[check.op]?.(run.totals[check.metric], check.value));
+    return run && ((run.live ?? run.active) || checks[check.op]?.(run.totals[check.metric], check.value));
   });
   return { ...base, ...live, runs: [...runs.values()], questions, story: [...story.values()] };
 }
@@ -54,7 +54,7 @@ export function mountPanelFlow(root, {
     let active;
     try {
       const live = await read(api, signal);
-      active = live.runs.find(run => run.active);
+      active = live.runs.find(run => (run.live ?? run.active));
       if (live.runs.length || previousLive?.runs.length) {
         update(live, active);
       }

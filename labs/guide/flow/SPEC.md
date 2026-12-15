@@ -220,8 +220,8 @@ it. `player.position()` exposes the current run, time and selection.
 
 - `runs[].source` is optional and takes `"panel"` or `"recording"`. It identifies
   the origin of each run when recorded and local runs share a player.
-- `runs[].active` is an optional boolean, set to `true` for a run still being
-  sampled. The latest sample is the current live position.
+- A run still being sampled carries `"live": true` and `"now"` (see the additions below). The
+  player also accepts the older `"active": true`. The latest sample is the current live position.
 
 ## Lab checklist
 
@@ -249,9 +249,10 @@ it. `player.position()` exposes the current run, time and selection.
   picks the form by the number. Prefer them to the stilted "Заказов: 3".
 - **Partial live runs** served by `/api/flow` while a run is active carry `"live": true` and
   `"now": <ms>`, the latest model time. Do not use other `x-` names for this.
-- **Group ids:** replicas in one box share a `group` that is not itself a node id, for example
-  `"group": "gateways"`. The box takes its label from the first node of the group unless
-  `topology.groups` gives one: `"groups": {"gateways": ["4 gateways", "4 шлюза"]}`.
+- **Group ids:** replicas in one box share a `group`. If the group id is also a node id, that node
+  is the box and edges attach to it (`"api"` with replicas `api-1`…`api-4`). Otherwise the box takes
+  its label from the first member, or from `topology.groups`:
+  `"groups": {"gateways": ["4 gateways", "4 шлюза"]}`.
 - **Optional per-sample node fields** beyond gauges are allowed, for example
   `"owner": "c2"` on a partition. The player shows them in the node's tooltip.
 - **`GET /api/flow?run=<id>`** may return a document with only that run, which keeps polling

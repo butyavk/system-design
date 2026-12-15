@@ -220,8 +220,9 @@ class FlowRun:
                       queue=peak, **{k: self.counts[k] for k in ("errors", "timeouts", "reuse")})
         if stats:
             totals["attempts"] = stats["hot"].get("attempts", 0)
+        live = dict(live=True, now=readings[-1]["t"] if readings else 0) if active else {}
         return dict(id=name, label=PRESETS[name], role="before" if name == "naive" else "after",
-                    source="panel", active=active,
+                    source="panel", **live,
                     config=dict(self.current["cfg"], workers=c.WORKERS, queue=c.QUEUE,
                                 hot_query_ms=round(c.HOT_QUERY * 1000), item_deadline_ms=round(c.DB_TIMEOUT * 1000)),
                     duration=duration, trigger=dict(t=TRIGGER, label=("The hot copy expires", "Горячая копия устарела")),

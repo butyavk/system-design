@@ -44,14 +44,30 @@ function options(select, entries, value) {
   select.value = value;
 }
 
+const isLive = run => Boolean(run?.live ?? run?.active);
+
 export function flowCaption(data, run, text, lang, event, cause) {
   const pair = data.compare?.[0];
   const sample = cause?.evidence && run.samples.find(s => s.t >= (cause.evidence.at ?? cause.from));
   const evidence = sample && { ...sample.series, ...Object.assign({}, ...Object.values(sample.nodes || {})) };
-  return flowText(text, lang).replace(/\{([a-zA-Z0-9_.]+)\}/g, (placeholder, key) => {
+  const value = key => {
     const [scope, name] = key.split('.');
-    if (name !== undefined) return data.runs.find(r => r.id === pair?.[scope])?.totals?.[name] ?? '—';
-    return event?.data?.[key] ?? evidence?.[key] ?? run.totals?.[key] ?? '—';
+    if (name === undefined) return event?.data?.[key] ?? evidence?.[key] ?? run.totals?.[key];
+    if (scope === 'before' || scope === 'after') return data.runs.find(r => r.id === pair?.[scope])?.totals?.[name];
+    return sample?.nodes?.[scope]?.[name];
+  };
+  // {n} prints a value; {n|one|few|many} (Russian) or {n|one|other} (English) picks a word form for it.
+  return flowText(text, lang).replace(/\{([a-zA-Z0-9_.-]+)(?:\|([^}]*))?\}/g, (placeholder, key, forms) => {
+    const v = value(key);
+    if (forms === undefined) return v ?? '—';
+    const words = forms.split('|');
+    const n = Math.abs(Number(v));
+    if (!Number.isFinite(n)) return words.at(-1);
+    if (words.length === 2) return n === 1 ? words[0] : words[1];
+    const [one, few, many] = words;
+    if (!Number.isInteger(n)) return few;
+    const d = n % 10, h = n % 100;
+    return d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many;
   });
 }
 
@@ -88,7 +104,7 @@ function diagram(topology, tr, tx, number) {
     const heading = element('div', 'lf-node-heading');
     const icon = element('span', 'lf-icon', symbols[main.kind]);
     icon.setAttribute('aria-hidden', 'true');
-    heading.append(icon, element('strong', '', tx(main.label)));
+    heading.append(icon, element('strong', '', tx(topology.groups?.[key] || main.label)));
     const replicas = element('div', 'lf-replicas');
     item.append(heading);
     if (members.length > 1) item.append(replicas);
@@ -241,9 +257,9 @@ function diagram(topology, tr, tx, number) {
       board.dataset.run = run.id;
       title.textContent = tx(run.label);
       source.textContent = run.source === 'panel'
-        ? (run.active ? tr('Live', 'В эфире') : tr('Panel run', 'Запуск в панели'))
+        ? (isLive(run) ? tr('Live', 'В эфире') : tr('Panel run', 'Запуск в панели'))
         : tr('Recording', 'Запись');
-      source.dataset.active = String(Boolean(run.active));
+      source.dataset.active = String(Boolean(isLive(run)));
       request = selected;
       route = eventIndex;
       activeEvent = request?.events[eventIndex];
@@ -429,7 +445,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   function position() {
     return { run: run.id, t: Math.round(t), select: request?.id, pair: request?.pair, playing };
   }
-  const relevantQuestions = () => run.active ? [] : (data.questions || []).filter(q => q.run === run.id);
+  const relevantQuestions = () => isLive(run) ? [] : (data.questions || []).filter(q => q.run === run.id);
   function eventIndex(selected, current) {
     if (!selected) return -1;
     if (selected === request && exactEvent !== undefined) return exactEvent;
@@ -591,7 +607,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     const canCompare = Boolean(findPair());
     compareButton.hidden = !canCompare;
     compareButton.setAttribute('aria-pressed', String(comparison));
-    liveButton.hidden = !run.active;
+    liveButton.hidden = !isLive(run);
     liveButton.setAttribute('aria-pressed', String(follow));
     playButton.textContent = playing ? tr('Pause', 'Пауза') : tr('Play', 'Пуск');
     playButton.setAttribute('aria-label', playButton.textContent);
@@ -812,7 +828,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     emit('data', position());
   }
   function goLive() {
-    if (!run.active) return;
+    if (!isLive(run)) return;
     pause();
     follow = true;
     exactEvent = undefined;

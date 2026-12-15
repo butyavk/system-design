@@ -70,7 +70,6 @@ function check(file) {
   if (nodes.size < 2) err('topology needs at least two nodes');
   const groups = d.topology?.groups || {};
   for (const [g, label] of Object.entries(groups)) pair(label, `group ${g}`);
-  for (const n of nodes.values()) if (n.group && nodes.has(n.group)) err(`node ${n.id}: group ${n.group} must not be a node id`);
   const cells = new Set();
   for (const n of nodes.values()) {
     const c = `${n.col},${n.row}`;
