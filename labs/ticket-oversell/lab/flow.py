@@ -18,7 +18,7 @@ NODES = [
          gauges=[gauge("done", "Finished", "Завершено", BUYERS), gauge("refused", "Refused", "Отказы")]),
     dict(id="apps", kind="service", label=["Apps", "Приложения"], col=1, row=0,
          gauges=[gauge("waiting", "Waiting", "Ждут записи")]),
-    *[dict(id=f"app-{i}", group="apps", kind="service", label=[f"app-{i}", f"Узел app-{i}"], col=1, row=i-1)
+    *[dict(id=f"app-{i}", group="apps", kind="service", label=[f"App {i}", f"Прил. {i}"], col=1, row=i-1)
       for i in range(1, APPS+1)],
     dict(id="db", kind="database", label=["Concert", "Концерт"], col=2, row=0, gauges=[
         gauge("sold", "Tickets", "Билеты", CAPACITY), gauge("counter", "DB counter", "Счётчик БД"),
@@ -81,8 +81,8 @@ def causes(name, samples, duration, totals):
         if "shared" in totals:
             add("race", "bad", lambda s: s["sold"] >= totals["collisionAt"],
                 ["Lost update", "Потерянное обновление"],
-                ["app-{first} and app-{second} both read {shared} and each issued a ticket. Both wrote {next}.",
-                 "app-{first} и app-{second} прочитали {shared} и выдали по билету. Оба записали {next}."])
+                ["Apps {first} and {second} both read {shared} and each issued a ticket. Both wrote {next}.",
+                 "Приложения {first} и {second} прочитали {shared} и выдали по билету. Оба записали {next}."])
         add("overflow", "bad", lambda s: s["oversold"] > 0,
             ["Capacity exceeded", "Билетов больше, чем мест"],
             ["{sold} tickets for {capacity} seats. The counter still allows sales.",
@@ -96,8 +96,8 @@ def causes(name, samples, duration, totals):
             ["No seats available", "Свободных мест нет"],
             ["Unpaid holds still count against capacity.", "Неоплаченные брони всё ещё занимают места."])
         add("expiry", "good", lambda s: s["released"], ["Back on sale", "Снова в продаже"],
-            ["Expired holds freed {released} seats for waiting buyers.",
-             "Срок брони истёк. Для покупателей из очереди освободилось мест — {released}."])
+            ["Expired holds freed {released} {released|seat|seats} for waiting buyers.",
+             "Срок брони истёк. Для покупателей из очереди освободилось {released} {released|место|места|мест}."])
     return result
 
 
@@ -157,29 +157,35 @@ def question(run, t, prompt, options, answer, metric, op, value, explain):
                 check=dict(run=run, metric=metric, op=op, value=value), explain=explain)
 
 
+def first_sale(runs):
+    """Time of the first issued ticket in run A, so the question comes before any hint of the answer."""
+    run = next((r for r in runs if r["id"] == "read"), None)
+    return next((s["t"] for s in run["samples"] if s["series"]["sold"] > 0), 250) if run else 250
+
+
 def document(runs):
     questions = [
-        question("read", 250,
+        question("read", first_sale(runs),
                  ["How many tickets will be sold with 20 seats?", "Сколько билетов продадут на 20 мест?"],
                  {"limit": ["Exactly 20", "Ровно 20"], "more": ["More than 20", "Больше 20"]},
                  "more", "sold", ">", CAPACITY,
                  ["{sold} tickets were issued. Lost increments left the counter at {counter}.",
-                  "Выдали билетов — {sold}. Из-за потерянных обновлений на счётчике только {counter}."]),
+                  "Выдали {sold} {sold|билет|билета|билетов}. Из-за потерянных обновлений на счётчике только {counter}."]),
         question("atomic", 250,
                  ["What happens when the last seat goes?", "Что произойдёт после продажи последнего места?"],
                  {"stop": ["Further buyers are refused", "Остальные получат отказ"],
                   "more": ["Waiting writers can still sell", "Ожидающие записи ещё смогут продать билеты"]},
                  "stop", "refused", "==", BUYERS-CAPACITY,
                  ["The database checks the limit when writing. Tickets issued: {sold}, refusals: {refused}.",
-                  "База проверяет лимит при записи. Выдано билетов — {sold}, отказов — {refused}."]),
+                  "База проверяет лимит при записи. Выдано {sold} {sold|билет|билета|билетов}, {refused} {refused|отказ|отказа|отказов}."]),
         question("hold", 1100,
                  ["A buyer left without paying. What happens to the hold when its TTL ends?",
                   "Покупатель ушёл без оплаты. Что будет с бронью по истечении TTL?"],
                  {"stays": ["It blocks the seat indefinitely", "Место останется занятым навсегда"],
                   "free": ["The cleanup returns the seat to sale", "После очистки место вернётся в продажу"]},
                  "free", "released", ">", 0,
-                 ["Cleanup released {released} seats. Waiting buyers could try again.",
-                  "После очистки освободилось мест — {released}. Покупатели из очереди смогли повторить попытку."])]
+                 ["Cleanup released {released} {released|seat|seats}. Waiting buyers could try again.",
+                  "После очистки освободилось {released} {released|место|места|мест}. Покупатели из очереди смогли повторить попытку."])]
     if any(r["id"] == "hold" and not r["config"]["ttlMs"] for r in runs):
         questions.pop()
     story = [dict(step=r["id"], run=r["id"], t=0, until=r["duration"], select=r["requests"][0]["id"])

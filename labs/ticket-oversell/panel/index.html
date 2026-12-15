@@ -60,7 +60,7 @@ for(const [index,step] of steps.entries()){
  card.append(heading,copy);
  if(step.id==='hold'){
    const label=document.createElement('label');
-   label.append(ttl,tr(' Release expired holds',' Освобождать просроченные брони'));
+   label.append(ttl,tr(' Holds expire after the TTL',' Брони истекают через TTL'));
    card.append(label);
  }
  button.dataset.name=step.id;

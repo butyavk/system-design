@@ -35,7 +35,7 @@ Open [the local panel](http://localhost:8201/?lang=en) if it does not open autom
 
 - **A · Read then write.** Select the first buyers and compare their reads. Can the ticket count cross capacity while the database counter still shows room?
 - **B · Conditional update.** Look for a writer waiting for SQLite. Follow a refused buyer. A refusal is the correct result when the venue is full.
-- **C · Hold with TTL.** Every fourth buyer to secure a place in the initial allocation leaves before paying. Watch the sum of tickets and holds. After cleanup, the waiting buyers try again. Locally, clear **Release expired holds** and repeat C. Unpaid seats stay unavailable indefinitely, even though their buyers have gone.
+- **C · Hold with TTL.** Every fourth buyer to secure a place in the initial allocation leaves before paying. Watch the sum of tickets and holds. After cleanup, the waiting buyers try again. Locally, clear **Holds expire after the TTL** and repeat C. Unpaid seats stay unavailable indefinitely, even though their buyers have gone.
 
 Purchase p99 runs from the click to successful issue, including time in the app queue and any retry. Refusals and abandoned checkouts are counted separately. Processing delays make the race visible. The timings describe this experiment.
 
@@ -54,7 +54,7 @@ B moves the check into the write. The database evaluates the condition against t
 UPDATE concert SET sold = sold + 1 WHERE sold < 20;
 ```
 
-Insert a ticket only if the update changed the row. Commit both changes together. In C, count active holds against capacity too. Payment converts a valid hold into a ticket in a short transaction. Cleanup deletes expired holds after their two-second TTL.
+Insert a ticket only if the update changed the row. Commit both changes together. In C, count unreleased holds against capacity too. Payment converts a valid hold into a ticket in a short transaction. Cleanup deletes expired holds after their two-second TTL.
 
 ## How to fix it in production
 

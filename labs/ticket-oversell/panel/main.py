@@ -1,5 +1,6 @@
 """Local experiment controls and live snapshots."""
 import json
+import errno
 import mimetypes
 import os
 import traceback
@@ -93,7 +94,14 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(os.getenv("PANEL_PORT", "8201"))
     host = os.getenv("PANEL_HOST", "127.0.0.1")
-    with ThreadingHTTPServer((host, port), Handler) as server:
+    try:
+        server = ThreadingHTTPServer((host, port), Handler)
+    except OSError as exc:
+        if exc.errno != errno.EADDRINUSE:
+            raise
+        raise SystemExit(f"Port {port} is already in use on {host}, or another lab from this folder is running. "
+                         f"Try PANEL_PORT=18201 ./run.sh.") from exc
+    with server:
         url = os.getenv("PANEL_URL", f"http://{host}:{port}")
         print(f"Control panel: {url}", flush=True)
         if os.getenv("NO_OPEN") != "1":
