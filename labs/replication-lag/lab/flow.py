@@ -469,8 +469,8 @@ class FlowRun:
                           lambda s: s["nodes"][REPLICA_A]["lag"], "first")
         add("normal-lag", span, REPLICA_A, "warn",
             ["Replicas trail the primary", "Реплики отстают от основного узла"],
-            ["Replica A is {replica-a.lag} ms behind. A read from that replica can return the old name.",
-             "Реплика A отстаёт на {replica-a.lag} мс. Чтение с этой реплики может вернуть старое имя."],
+            ["At the start of the run, replica A fell {replica-a.lag} ms behind. A read from that replica can return the old name.",
+             "В начале опыта реплика A отстала на {replica-a.lag} мс. Чтение с этой реплики может вернуть старое имя."],
             "lag_a")
 
         span = self.spans(lambda s: max(lags(s)) >= SLOW_LAG_MS,
@@ -480,8 +480,8 @@ class FlowRun:
             slow = REPLICA_A if lags(sample)[0] >= lags(sample)[1] else REPLICA_B
             add("lag-spike", span, slow, "warn",
                 [f"Replica {letter(slow)} falls far behind", f"Реплика {letter(slow)} сильно отстаёт"],
-                [f"Replica {letter(slow)} is {{{slow}.lag}} ms behind and misses {{{slow}.behind}} log entries.",
-                 f"Реплика {letter(slow)} отстаёт на {{{slow}.lag}} мс, ей не хватает записей: {{{slow}.behind}}."],
+                [f"Replica {letter(slow)} was {{{slow}.lag}} ms behind when the backlog peaked, with {{{slow}.behind}} log entries left to apply.",
+                 f"Реплика {letter(slow)} на пике очереди отставала на {{{slow}.lag}} мс. Осталось применить {{{slow}.behind}} {{{slow}.behind|запись|записи|записей}}."],
                 "lag_b" if slow == REPLICA_B else "lag_a")
 
         span = self.spans(lambda s: s["series"]["stale_rate"] >= 1, lambda s: s["series"]["stale_rate"])
@@ -518,8 +518,8 @@ class FlowRun:
         if span and span["best"] > 0:
             add("primary-full", span, PRIMARY, "bad",
                 ["The primary runs out of read slots", "На основном узле кончаются слоты чтения"],
-                ["All {capacity} read slots are busy. {errors} reads have been refused so far.",
-                 "Все слоты чтения заняты ({capacity}). Отказов в чтении пока: {errors}."],
+                ["When the primary ran out of read slots, all {capacity} were busy. By then it had refused {errors} reads.",
+                 "В момент перегрузки были заняты все слоты чтения ({capacity}). К этому моменту узел отклонил {errors} {errors|чтение|чтения|чтений}."],
                 "primary_busy")
         causes.sort(key=lambda c: (c["from"], c["id"]))
         return causes
