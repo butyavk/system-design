@@ -5,6 +5,7 @@ RUN python -m venv .venv && .venv/bin/python -m pip install -q --disable-pip-ver
 COPY video-premiere-cdn/run.sh video-premiere-cdn/check_premiere.py ./
 COPY video-premiere-cdn/lab/ lab/
 COPY video-premiere-cdn/panel/ panel/
+COPY video-premiere-cdn/flow/ flow/
 COPY guide/ /guide/
 ENV NO_OPEN=1 PANEL_HOST=0.0.0.0
 EXPOSE 8197

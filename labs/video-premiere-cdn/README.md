@@ -13,3 +13,9 @@ The FastAPI panel runs the players and advances the active edge, shield, origin 
 With the panel running, `python3 check_premiere.py` runs all presets in model time, compares their results and reports wall-clock duration and host load. `--preset cold` runs just the cold premiere smoke check.
 
 The [lab guide](https://butyavk.github.io/system-design/labs/video-premiere-cdn/) has the experiments, measurements and chart definitions.
+
+### Re-record the flow
+
+From the repository root, run `PANEL_PORT=18197 python3 labs/video-premiere-cdn/record_flow.py`.
+Use `--panel http://127.0.0.1:18197` to reuse a running panel. The recorder runs
+the presets on the model clock and updates both copies of the flow.
