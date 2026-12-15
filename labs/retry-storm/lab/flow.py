@@ -415,7 +415,7 @@ def teaching(runs):
         ["No, most requests will make one attempt", "Нет, у большинства будет по одной попытке"],
         ["Across the run the frontend made {ratio} backend attempts per user request.",
          "Среднее число вызовов бэкенда на запрос выросло до {ratio}."])
-    add("queue-after-stall", "e1", "released", "release_queue", ">=", QUEUE_WARNING,
+    add("queue-after-stall", "e1", "queueing", "release_queue", ">=", QUEUE_WARNING,
         ["Will lifting the stall leave a backlog?",
          "Останется ли очередь после того, как бэкенд снова заработает?"],
         ["Yes, old attempts will still be waiting", "Да, старые попытки ещё будут ждать"],
