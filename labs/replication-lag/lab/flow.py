@@ -502,11 +502,11 @@ class FlowRun:
         if route != "primary" and route in ("window", "write-lsn", "seen-lsn"):
             span = self.spans(lambda s: s["nodes"][PRIMARY]["busy"] >= 1, lambda s: s["nodes"][PRIMARY]["served"])
             if route == "window":
-                text = ["For {window_ms} ms after a save the app reads from the primary: {served} reads went there.",
-                        "В течение {window_ms} мс после сохранения приложение читает с основного узла: туда ушло {served} чтений."]
+                text = ["For {window_ms} ms after a save the app reads from the primary. By this point the primary had served {served} reads.",
+                        "В течение {window_ms} мс после сохранения приложение читает с основного узла. К этому моменту узел обслужил {served} {served|чтение|чтения|чтений}."]
             else:
-                text = ["No replica was safe to read from, so {served} reads went to the primary.",
-                        "Ни одна реплика не годилась для чтения, поэтому {served} чтений ушли на основной узел."]
+                text = ["The app switched reads to the primary when no replica had the required write. By this point the primary had served {served} reads.",
+                        "Если нужной записи не было ни на одной реплике, приложение читало с основного узла. К этому моменту узел обслужил {served} {served|чтение|чтения|чтений}."]
             add("primary-reads", span, PRIMARY, "good",
                 ["The primary answers what replicas cannot", "Основной узел отвечает за то, что реплики не могут"],
                 text, "primary_busy")
