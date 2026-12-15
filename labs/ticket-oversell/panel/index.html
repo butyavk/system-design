@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="./guide/language.js"></script>
+<title>Ticket sales</title>
+<style>
+:root{color-scheme:light dark;font:16px/1.5 system-ui;--accent:light-dark(#095f5a,#7fe3cd);--line:color-mix(in srgb,CanvasText 24%,Canvas)}
+body{max-width:1080px;margin:auto;padding:1rem}
+nav,header{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+header{justify-content:space-between}
+h1{font-size:clamp(1.5rem,4vw,2rem);line-height:1.15}
+a{color:var(--accent)}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr));gap:1rem}
+article{border:1px solid var(--line);padding:1rem;border-radius:.75rem;display:flex;flex-direction:column}
+h2{font-size:1.12rem;margin:0}
+button{font:inherit;color:Canvas;background:var(--accent);padding:.45rem;border:0;border-radius:.5rem;cursor:pointer;margin-top:auto}
+button:disabled{opacity:.5}
+label{margin-bottom:.7rem}
+#results{overflow:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:.45rem;border-bottom:1px solid var(--line)}
+th:first-child{text-align:left}
+#status{font-weight:600;color:var(--accent)}
+</style>
+</head>
+<body>
+<header><h1></h1><nav><a data-trace-link href="./trace"></a><a href="?lang=en">EN</a><a href="?lang=ru">RU</a></nav></header>
+<main>
+<p id="intro"></p>
+<div id="cards"></div>
+<p role="status" id="status"></p>
+<div id="results"><table><thead></thead><tbody></tbody></table></div>
+</main>
+<script type="module" src="./guide/flow/inline.js"></script>
+<script type="module">
+const lang=document.documentElement.lang;
+const tr=(en,ru)=>lang==='ru'?ru:en;
+const el=selector=>document.querySelector(selector);
+const title=tr('Ticket sales: overselling seats','Продажа билетов: продали больше мест');
+document.title=el('h1').textContent=title;
+el('#intro').textContent=tr('60 buyers, 20 seats, 4 app instances. Each run starts with an empty database. Expand Trace to follow a buyer.',
+'60 покупателей, 20 мест, 4 экземпляра приложения. Каждый запуск начинается с пустой базы. Раскройте путь запроса, чтобы проследить за покупателем.');
+const {steps}=await (await fetch('./guide/scenarios/ticket-oversell.json')).json();
+const metrics={
+ sold:['Tickets / seats','Билеты / места'],counter:['DB counter','Счётчик БД'],oversold:['Excess tickets','Лишние билеты'],
+ refused:['Refused','Отказы'],holds:['Holds','Брони'],stuck:['Abandoned holds','Брошенные брони'],
+ released:['Released','Освобождено'],waits:['Lock waits','Ожидания записи'],p99:['Purchase p99, ms','p99 покупки, мс']
+};
+let pending=false;
+const buttons=[];
+const ttl=document.createElement('input');
+ttl.type='checkbox';ttl.checked=true;
+for(const [index,step] of steps.entries()){
+ const card=document.createElement('article');
+ const heading=document.createElement('h2'),copy=document.createElement('p'),button=document.createElement('button');
+ heading.textContent='ABC'[index]+' · '+step[lang].title;
+ copy.textContent=step[lang].text;
+ card.append(heading,copy);
+ if(step.id==='hold'){
+   const label=document.createElement('label');
+   label.append(ttl,tr(' Holds expire after the TTL',' Брони истекают через TTL'));
+   card.append(label);
+ }
+ button.dataset.name=step.id;
+ button.textContent=tr('Run','Запустить');
+ button.onclick=async()=>{
+   pending=true;disable(true);
+   try{
+     const response=await fetch('./api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:step.id,ttl:ttl.checked})});
+     if(!response.ok) throw Error();
+   }catch{el('#status').textContent=tr('Could not start','Не удалось запустить')}
+   finally{pending=false}
+ };
+ buttons.push(button);card.append(button);el('#cards').append(card);
+}
+function disable(value){for(const control of [...buttons,ttl])control.disabled=value}
+el('thead').innerHTML='<tr><th>'+tr('Measurement','Показатель')+'</th><th>A</th><th>B</th><th>C</th></tr>';
+async function refresh(){
+ try{
+  const {run,results}=await (await fetch('./api/stats')).json();
+  disable(pending||run.active);
+  el('#status').textContent=run.error?tr('Run failed','Ошибка запуска'):run.active?tr('Running…','Идёт опыт…'):tr('Ready','Готово');
+  el('tbody').innerHTML=Object.entries(metrics).map(([key,label])=>'<tr><th>'+tr(...label)+'</th>'+steps.map(({id})=>{
+    const row=results[id];
+    return '<td>'+(row?row[key]+(key==='sold'?' / '+row.capacity:''):'—')+'</td>';
+  }).join('')+'</tr>').join('');
+ }catch{el('#status').textContent=tr('Panel unavailable','Панель недоступна')}
+ setTimeout(refresh,250);
+}
+refresh();
+</script>
+</body>
+</html>

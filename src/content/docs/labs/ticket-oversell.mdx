@@ -1,0 +1,70 @@
+---
+title: 'Ticket sales: overselling seats'
+description: 'Race to buy concert tickets, compare issued tickets with the sales counter and see when an unpaid seat returns to sale.'
+sidebar:
+  order: 13
+  label: 'Ticket sales: overselling seats'
+---
+
+import LabFlow from '~/components/LabFlow.astro';
+import LabQuick from '~/components/LabQuick.astro';
+
+## What you will see
+
+A concert has **20 seats**. **60 buyers** click Buy together. Four app instances share one concert row. Each successful purchase adds a ticket to a separate table. Which number would you show the person at the door?
+
+### Trace a request
+
+Start with **Read then write**. Predict the result before opening the comparison. In **Explore**, follow the same buyer across runs. In **Engineering**, check the measurements.
+
+<LabFlow slug="ticket-oversell" />
+
+## Run it
+
+From the [lab folder](https://github.com/butyavk/system-design/tree/main/labs/ticket-oversell) run the launcher with Python 3.11 or later. It uses the standard library.
+
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/ticket-oversell
+./run.sh
+```
+
+Open [the local panel](http://localhost:8201/?lang=en) if it does not open automatically. Choose **Run** under a preset. Each run gets a fresh database. Expand **Trace for this step** for live data. Stop with Ctrl+C. With Docker, use `docker compose up --build --wait` in the same directory and stop with `docker compose down`.
+
+## What to look at
+
+- **A · Read then write.** Select the first buyers and compare their reads. Can the ticket count cross capacity while the database counter still shows room?
+- **B · Conditional update.** Look for a writer waiting for SQLite. Follow a refused buyer. A refusal is the correct result when the venue is full.
+- **C · Hold with TTL.** Every fourth buyer to secure a place in the initial allocation leaves before paying. Watch the sum of tickets and holds. After cleanup, the waiting buyers try again. Locally, clear **Holds expire after the TTL** and repeat C. Unpaid seats stay unavailable indefinitely, even though their buyers have gone.
+
+Purchase p99 runs from the click to successful issue, including time in the app queue and any retry. Refusals and abandoned checkouts are counted separately. Processing delays make the race visible. The timings describe this experiment.
+
+<details>
+<summary>Compare the recorded results for A and B</summary>
+<LabQuick slug="ticket-oversell" />
+</details>
+
+## Why it happens
+
+SQLite in WAL mode allows readers alongside a writer. Each app has its own connection. In A, each app reads outside the write transaction. If both read the same value, each writes that value plus one. Both tickets commit, but the counter reflects only one increment. This is a **lost update**. Serializing the writes alone cannot repair a decision based on an earlier read.
+
+B moves the check into the write. The database evaluates the condition against the current row.
+
+```sql
+UPDATE concert SET sold = sold + 1 WHERE sold < 20;
+```
+
+Insert a ticket only if the update changed the row. Commit both changes together. In C, count unreleased holds against capacity too. Payment converts a valid hold into a ticket in a short transaction. Cleanup deletes expired holds after their two-second TTL.
+
+## How to fix it in production
+
+- For general admission, use the conditional update. For assigned seats, enforce uniqueness on concert and seat. If several checks must agree, lock the relevant row with `SELECT ... FOR UPDATE` in a database that supports it. SQLite here takes a database-wide write lock.
+- An optimistic alternative is to include the version you read in the update condition and increment it on success. On conflict, reread and recheck availability. Bound retries under contention.
+- Commit a hold with an owner and expiry before contacting the payment service. Check ownership and expiry again when confirming. Make payment callbacks idempotent and reconcile late charges. Never keep the database lock through checkout.
+- For a huge release, meter requests through a waiting room. Keep the inventory check in the database even when the queue limits traffic.
+
+## Interview angle
+
+A customer paid just as the hold expired. Which transaction won, how can you prove it, and how will you handle a payment for a seat already sold to someone else? State the invariant **issued tickets + valid holds ≤ capacity** and name the transaction that protects it.
+
+Read about [transactions and isolation](/data/relational-databases/), [consistency patterns](/fundamentals/consistency-patterns/) and [backpressure](/async/queues-and-back-pressure/).

@@ -12,6 +12,11 @@ interface Intro {
 }
 
 export const intros: Record<keyof typeof recordings, Intro> = {
+  'ticket-oversell': {
+    question: ['Does the sales counter match the number of tickets?', 'Совпадает ли счётчик продаж с числом билетов?'],
+    before: ['Read then write', 'Чтение перед записью'], after: ['Conditional update', 'Условное обновление'], metrics: [0, 1, 2],
+    takeaway: ['Compare issued tickets with the counter used to admit the next buyer. Count refusals separately.', 'Сравните число выданных билетов со счётчиком, по которому принимают следующего покупателя. Отдельно посчитайте отказы.'],
+  },
   'cache-stampede': {
     question: ['How many requests reach the database when a popular key expires?', 'Сколько запросов дойдёт до базы, когда истечёт срок жизни популярной записи?'],
     before: ['No lock', 'Без защиты'], after: ['Lease', 'Аренда'], metrics: [0, 2, 3],

@@ -1,0 +1,20 @@
+{
+  "target": "#results",
+  "steps": [
+    {
+      "id": "read", "preset": "read", "run": "button[data-name=read]",
+      "en": {"title": "Read then write", "text": "Follow a buyer from the first wave. Compare tickets issued with the counter that gates sales."},
+      "ru": {"title": "Чтение перед записью", "text": "Проследите за покупателем из первой волны. Сравните число выданных билетов со счётчиком, от которого зависит продажа."}
+    },
+    {
+      "id": "atomic", "preset": "atomic", "run": "button[data-name=atomic]",
+      "en": {"title": "Conditional update", "text": "Watch the writers take turns. Check which buyer gets a refusal when the counter reaches capacity."},
+      "ru": {"title": "Условное обновление", "text": "Проследите за очередностью записей. Посмотрите, кто получит отказ, когда счётчик достигнет лимита."}
+    },
+    {
+      "id": "hold", "preset": "hold", "run": "button[data-name=hold]",
+      "en": {"title": "Hold with TTL", "text": "Follow a buyer who leaves without paying. Watch the holds and then select a buyer who tried again."},
+      "ru": {"title": "Бронь с TTL", "text": "Проследите за покупателем, который ушёл без оплаты. Посмотрите на брони и выберите покупателя, который повторил попытку."}
+    }
+  ]
+}
