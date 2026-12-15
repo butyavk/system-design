@@ -469,8 +469,8 @@ class FlowRun:
                           lambda s: s["nodes"][REPLICA_A]["lag"], "first")
         add("normal-lag", span, REPLICA_A, "warn",
             ["Replicas trail the primary", "Реплики отстают от основного узла"],
-            ["Replica A is {replica-a.lag} ms behind. A reload inside that gap shows the old name.",
-             "Реплика A отстаёт на {replica-a.lag} мс. Перезагрузка в этот промежуток покажет старое имя."],
+            ["Replica A is {replica-a.lag} ms behind. A read from that replica can return the old name.",
+             "Реплика A отстаёт на {replica-a.lag} мс. Чтение с этой реплики может вернуть старое имя."],
             "lag_a")
 
         span = self.spans(lambda s: max(lags(s)) >= SLOW_LAG_MS,
@@ -488,15 +488,15 @@ class FlowRun:
         add("stale-reads", span, "clients", "bad",
             ["Users miss their own save", "Пользователи не видят своё сохранение"],
             ["{stale_rate} reads in the last second returned the name from before the save.",
-             "За последнюю секунду {stale_rate} чтений вернули имя из времени до сохранения."],
+             "За последнюю секунду старое имя вернулось {stale_rate} {stale_rate|раз|раза|раз}."],
             "stale_rate")
 
         if route in ("write-lsn", "seen-lsn", "bounded"):
             span = self.spans(lambda s: s["nodes"]["app"]["waiting"] >= 1, lambda s: s["nodes"]["app"]["waiting"])
             add("lsn-wait", span, "app", "good",
                 ["Reads wait for their write", "Чтение ждёт свою запись"],
-                ["{waiting} reads wait at the app until a replica reaches the LSN of the save.",
-                 "{waiting} чтений ждут в приложении, пока реплика дойдёт до LSN сохранения."],
+                ["The app is holding {waiting} reads while it looks for a replica that has applied the required write.",
+                 "В приложении ждут {waiting} {waiting|чтение|чтения|чтений}. Оно ищет реплику, где уже есть нужная запись."],
                 "stale_rate")
 
         if route != "primary" and route in ("window", "write-lsn", "seen-lsn"):
