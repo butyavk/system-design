@@ -37,6 +37,9 @@ jobs:
           npm run flashcards
           git diff --exit-code -- public/flashcards
 
+      - name: Check lab flow recordings (schema, numbers from runs, public copies)
+        run: node scripts/check-flows.mjs
+
       - name: Check diagrams (render, readable width, EN/RU parity)
         run: |
           npx playwright install --with-deps chromium

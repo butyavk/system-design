@@ -1,0 +1,226 @@
+#!/usr/bin/env node
+// Validates every labs/<slug>/flow/flow.json against labs/guide/flow/SPEC.md
+// and checks that public/lab-flow/<slug>.json is an identical copy.
+// Usage: node scripts/check-flows.mjs [file.json ...]
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+
+const root = new URL('..', import.meta.url).pathname;
+const KINDS = new Set('clients gateway service cache database queue broker worker cdn dns store device provider ledger'.split(' '));
+const OUTCOMES = new Set('ok error timeout dropped duplicate stale late'.split(' '));
+const TONES = new Set(['bad', 'warn', 'good']);
+const STATES = new Set(['ok', 'warn', 'bad', 'idle']);
+const ROLES = new Set(['before', 'after', 'other']);
+const OPS = { '>=': (a, b) => a >= b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '<': (a, b) => a < b, '==': (a, b) => a === b };
+const MAX_BYTES = 400 * 1024;
+
+const files = process.argv.slice(2).length ? process.argv.slice(2) :
+  readdirSync(join(root, 'labs')).map(s => join(root, 'labs', s, 'flow', 'flow.json')).filter(existsSync);
+
+let failures = 0;
+for (const file of files) {
+  const errors = check(file);
+  if (errors.length) {
+    failures++;
+    console.error(`FAIL ${file}`);
+    for (const e of errors.slice(0, 40)) console.error('  - ' + e);
+    if (errors.length > 40) console.error(`  … ${errors.length - 40} more`);
+  } else console.log(`PASS ${file}`);
+}
+if (!files.length) console.log('No flow recordings yet.');
+process.exit(failures ? 1 : 0);
+
+function check(file) {
+  const errors = [];
+  const err = m => errors.push(m);
+  const raw = readFileSync(file);
+  let d;
+  try { d = JSON.parse(raw); } catch (e) { return ['invalid JSON: ' + e.message]; }
+  if (raw.length > MAX_BYTES) err(`${raw.length} bytes, budget ${MAX_BYTES}`);
+  const pair = (v, where) => {
+    if (!Array.isArray(v) || v.length !== 2 || v.some(s => typeof s !== 'string' || !s.trim())) err(`${where}: needs ["English", "Русский"]`);
+    else if (!/[А-Яа-яЁё]/.test(v[1]) && /[A-Za-z]{3}/.test(v[1].replace(/\{[^}]*\}/g, ''))) err(`${where}: Russian text looks untranslated`);
+  };
+  if (d.schema !== 1) err('schema must be 1');
+  const slug = file.match(/labs\/([^/]+)\/flow\/flow\.json$/)?.[1];
+  if (slug && d.slug !== slug) err(`slug ${d.slug} does not match folder ${slug}`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.recorded || '')) err('recorded must be YYYY-MM-DD');
+
+  // Topology
+  const nodes = new Map(), edges = new Map();
+  for (const [i, n] of (d.topology?.nodes || []).entries()) {
+    const w = `node ${n.id ?? i}`;
+    if (!/^[a-z0-9-]+$/.test(n.id || '')) err(`${w}: bad id`);
+    if (nodes.has(n.id)) err(`${w}: duplicate`);
+    nodes.set(n.id, n);
+    if (!KINDS.has(n.kind)) err(`${w}: unknown kind ${n.kind}`);
+    pair(n.label, `${w}.label`);
+    if (!Number.isInteger(n.col) || n.col < 0 || n.col > 3 || !Number.isInteger(n.row) || n.row < 0) err(`${w}: col 0-3 and row >= 0 required`);
+    for (const g of n.gauges || []) {
+      pair(g.label, `${w}.gauge ${g.key}.label`);
+      if (!['slots', 'bar', 'number'].includes(g.style)) err(`${w}.gauge ${g.key}: style`);
+      if (g.style !== 'number' && !(g.max > 0)) err(`${w}.gauge ${g.key}: max required`);
+    }
+  }
+  if (nodes.size < 2) err('topology needs at least two nodes');
+  const cells = new Set();
+  for (const n of nodes.values()) {
+    const c = `${n.col},${n.row}`;
+    if (cells.has(c) && !n.group) err(`node ${n.id}: grid cell ${c} already used`);
+    cells.add(c);
+  }
+  for (const e of d.topology?.edges || []) {
+    if (edges.has(e.id)) err(`edge ${e.id}: duplicate`);
+    edges.set(e.id, e);
+    if (!nodes.has(e.from) || !nodes.has(e.to)) err(`edge ${e.id}: unknown endpoint`);
+    if (e.label) pair(e.label, `edge ${e.id}.label`);
+  }
+  const linked = (a, b) => [...edges.values()].some(e => (e.from === a && e.to === b) || (e.from === b && e.to === a));
+
+  // Vocabulary and metrics
+  const vocab = d.vocab || {};
+  for (const [k, v] of Object.entries(vocab)) {
+    pair(v.text, `vocab.${k}`);
+    if (v.tone && !TONES.has(v.tone)) err(`vocab.${k}: tone`);
+  }
+  const metrics = new Map((d.metrics || []).map(m => [m.key, m]));
+  for (const m of metrics.values()) {
+    pair(m.label, `metric ${m.key}.label`);
+    if (!['lower', 'higher', 'none'].includes(m.better)) err(`metric ${m.key}: better must be lower|higher|none`);
+  }
+  if (!metrics.size) err('metrics are empty');
+
+  // Runs
+  const runs = new Map();
+  for (const r of d.runs || []) {
+    const w = `run ${r.id}`;
+    if (runs.has(r.id)) err(`${w}: duplicate`);
+    runs.set(r.id, r);
+    pair(r.label, `${w}.label`);
+    if (!ROLES.has(r.role)) err(`${w}: role`);
+    if (!(r.duration > 0)) err(`${w}: duration`);
+    if (r.trigger) pair(r.trigger.label, `${w}.trigger.label`);
+    const samples = r.samples || [];
+    if (samples.length < 5) err(`${w}: fewer than 5 samples`);
+    if (samples.length > 400) err(`${w}: ${samples.length} samples, at most 400`);
+    let last = -1;
+    for (const s of samples) {
+      if (!Number.isInteger(s.t) || s.t < last || s.t > r.duration) { err(`${w}: sample t ${s.t} out of order or range`); break; }
+      last = s.t;
+      for (const [id, v] of Object.entries(s.nodes || {})) {
+        if (!nodes.has(id)) { err(`${w}: sample node ${id} unknown`); break; }
+        if (v.state && !STATES.has(v.state)) err(`${w}: sample ${id}.state ${v.state}`);
+      }
+      for (const id of Object.keys(s.edges || {})) if (!edges.has(id)) { err(`${w}: sample edge ${id} unknown`); break; }
+      for (const k of Object.keys(s.series || {})) if (!metrics.has(k)) { err(`${w}: series ${k} is not a metric`); break; }
+    }
+    for (const m of metrics.values()) if (m.chart && !samples.some(s => Number.isFinite(s.series?.[m.key]))) err(`${w}: chart metric ${m.key} has no samples`);
+    const reqs = r.requests || [];
+    if (reqs.length < 6 || reqs.length > 40) err(`${w}: ${reqs.length} requests, need 6-40`);
+    const ids = new Set();
+    for (const q of reqs) {
+      const rw = `${w} request ${q.id}`;
+      if (ids.has(q.id)) err(`${rw}: duplicate id`);
+      ids.add(q.id);
+      pair(q.label, `${rw}.label`);
+      pair(q.summary, `${rw}.summary`);
+      if (!OUTCOMES.has(q.outcome)) err(`${rw}: outcome ${q.outcome}`);
+      const ev = q.events || [];
+      if (!ev.length) { err(`${rw}: no events`); continue; }
+      let t = -1;
+      for (const [i, e] of ev.entries()) {
+        if (!Number.isInteger(e.t) || e.t < t || e.t > r.duration) err(`${rw}: event ${i} time ${e.t}`);
+        t = e.t;
+        if (!vocab[e.type]) err(`${rw}: event type ${e.type} missing from vocab`);
+        if (!nodes.has(e.at)) err(`${rw}: event ${i} at ${e.at} unknown`);
+        if (e.to && e.to !== e.at && !linked(e.at, e.to)) err(`${rw}: no edge between ${e.at} and ${e.to}`);
+        if (e.end && i !== ev.length - 1) err(`${rw}: end before the last event`);
+        if (vocab[e.type]) resolve(vocab[e.type].text, [e.data, r.totals], `${rw} event ${e.type}`);
+      }
+      if (!ev.at(-1).end) err(`${rw}: last event needs "end": true`);
+    }
+    for (const c of r.causes || []) {
+      const cw = `${w} cause ${c.id}`;
+      if (!(c.from >= 0 && c.to > c.from && c.to <= r.duration)) err(`${cw}: from/to`);
+      if (!!c.node === !!c.edge) err(`${cw}: needs node or edge`);
+      if (c.node && !nodes.has(c.node)) err(`${cw}: node ${c.node}`);
+      if (c.edge && !edges.has(c.edge)) err(`${cw}: edge ${c.edge}`);
+      if (!TONES.has(c.tone)) err(`${cw}: tone`);
+      pair(c.title, `${cw}.title`);
+      pair(c.text, `${cw}.text`);
+      const sample = c.evidence ? samples.find(s => s.t >= (c.evidence.at ?? c.from)) : null;
+      const flat = sample ? { ...sample.series, ...Object.assign({}, ...Object.values(sample.nodes || {})) } : null;
+      resolve(c.text, [flat, r.totals], cw);
+      resolve(c.title, [flat, r.totals], cw);
+    }
+    if (!r.totals || !Object.keys(r.totals).length) err(`${w}: totals empty`);
+  }
+  for (const role of ['before', 'after']) if (![...runs.values()].some(r => r.role === role)) err(`no ${role} run`);
+  for (const r of runs.values()) {
+    const causes = r.causes || [];
+    if (r.role === 'before' && !causes.some(c => c.tone === 'bad')) err(`run ${r.id}: before run needs a bad cause`);
+    if (r.role === 'after' && !causes.some(c => c.tone === 'good')) err(`run ${r.id}: after run needs a good cause`);
+  }
+
+  // Comparisons
+  const cmp = d.compare || [];
+  if (!cmp.length) err('compare is empty');
+  for (const c of cmp) {
+    if (!runs.has(c.before) || !runs.has(c.after)) { err(`compare ${c.before}→${c.after}: unknown run`); continue; }
+    for (const k of c.metrics || []) {
+      if (!metrics.has(k)) err(`compare: ${k} is not a metric`);
+      for (const id of [c.before, c.after]) if (!Number.isFinite(runs.get(id).totals?.[k])) err(`compare: run ${id} has no total ${k}`);
+    }
+    const pairsBefore = new Set(runs.get(c.before).requests?.map(q => q.pair).filter(Boolean));
+    if (!runs.get(c.after).requests?.some(q => pairsBefore.has(q.pair))) err(`compare ${c.before}→${c.after}: no paired requests`);
+  }
+  const first = cmp[0] && { before: runs.get(cmp[0].before)?.totals, after: runs.get(cmp[0].after)?.totals };
+
+  // Questions
+  const qs = d.questions || [];
+  if (qs.length < 3) err(`${qs.length} questions, need at least 3`);
+  for (const q of qs) {
+    const qw = `question ${q.id}`;
+    const r = runs.get(q.run);
+    if (!r) { err(`${qw}: run ${q.run}`); continue; }
+    if (!(q.t >= 0 && q.t <= r.duration)) err(`${qw}: t`);
+    pair(q.prompt, `${qw}.prompt`);
+    pair(q.explain, `${qw}.explain`);
+    const choices = q.choices || [];
+    if (choices.length < 2) err(`${qw}: needs 2+ choices`);
+    for (const c of choices) pair(c.label, `${qw} choice ${c.id}`);
+    if (!choices.some(c => c.id === q.answer)) err(`${qw}: answer not among choices`);
+    const k = q.check, cr = runs.get(k?.run);
+    if (!k || !cr || !OPS[k.op] || !Number.isFinite(cr.totals?.[k.metric])) err(`${qw}: check must reference a run total`);
+    else if (!OPS[k.op](cr.totals[k.metric], k.value)) err(`${qw}: check fails, ${k.run}.${k.metric} = ${cr.totals[k.metric]} is not ${k.op} ${k.value}`);
+    resolve(q.explain, [r.totals], qw);
+    resolve(q.prompt, [r.totals], qw);
+    if (q.then && (!runs.has(q.then.run) || !(q.then.t >= 0))) err(`${qw}: then`);
+  }
+  for (const s of d.story || []) {
+    const r = runs.get(s.run);
+    if (!r) err(`story ${s.step}: run ${s.run}`);
+    else if (s.select && !r.requests.some(q => q.id === s.select)) err(`story ${s.step}: request ${s.select} not in ${s.run}`);
+  }
+  if (slug) {
+    const scenario = join(root, 'labs/guide/scenarios', slug + '.json');
+    if (existsSync(scenario)) {
+      const steps = JSON.parse(readFileSync(scenario)).steps.map(s => s.id);
+      for (const id of steps) if (!(d.story || []).some(s => s.step === id)) err(`story cue missing for walkthrough step ${id}`);
+    }
+    const copy = join(root, 'public/lab-flow', slug + '.json');
+    if (!existsSync(copy)) err(`missing ${copy}; run node scripts/sync-flows.mjs`);
+    else if (!readFileSync(copy).equals(raw)) err(`${copy} differs; run node scripts/sync-flows.mjs`);
+  }
+  return errors;
+
+  function resolve(text, scopes, where) {
+    if (!Array.isArray(text)) return;
+    for (const s of text) for (const [, key] of s.matchAll(/\{([a-zA-Z0-9_.]+)\}/g)) {
+      const [scope, name] = key.includes('.') ? key.split('.') : [null, key];
+      const found = scope ? Number.isFinite(first?.[scope]?.[name]) || typeof first?.[scope]?.[name] === 'string'
+        : scopes.some(o => o && (Number.isFinite(o[name]) || typeof o[name] === 'string'));
+      if (!found) err(`${where}: placeholder {${key}} does not resolve`);
+    }
+  }
+}
