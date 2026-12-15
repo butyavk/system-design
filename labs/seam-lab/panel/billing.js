@@ -51,7 +51,7 @@ async function runBillingBurst(variant) {
       });
       if (!change.ok) throw new Error("Could not set the billing fault");
     }
-    const r = await fetch(variant ? "/api/billing/burst?route=ingress" : "/api/billing/burst", { method: "POST" });
+    const r = await fetch(variant ? "/api/billing/burst?guided=true" : "/api/billing/burst", { method: "POST" });
     if (!r.ok) throw new Error("Could not run the concurrent charges");
     const b = await r.json();
     burstResult.textContent = b.error ? t(b.error)

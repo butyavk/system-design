@@ -148,7 +148,7 @@ def controlled_flags(panel):
 
 def record(panel, preset, route):
     wait_for_load(preset)
-    response = request(panel, f"/api/billing/burst?route={route}", post=True)
+    response = request(panel, f"/api/billing/burst?route={route}&guided=true", post=True)
     run, = request(panel, f"/api/flow?run={preset}")["runs"]
     totals = run["totals"]
     measured = {"ok": totals["accepted"], "business": totals["refused"], "balance": totals["balance"]}
@@ -183,9 +183,9 @@ def main():
     with panel_url(args.panel) as panel, controlled_flags(panel) as (flag, initial):
         flag(OUTAGE, 0)
         flag(FAULT, 1)
-        race = record(panel, RACE, "ingress")
+        race = record(panel, RACE, "shop")
         flag(FAULT, 0)
-        atomic = record(panel, ATOMIC, "ingress")
+        atomic = record(panel, ATOMIC, "shop")
 
         if not initial["billing_cleanup_mono_api"]:
             flag(WEIGHT, 100)

@@ -30,12 +30,6 @@ async def route(user_id: str, request: Request):
 BILLING_SERVICE = ports.url("BILLING_SERVICE", 8002)
 
 
-@app.post("/shop/{user_id}/pay")
-async def route_charge(user_id: str, request: Request):
-    # Forward the guided burst through ingress while preserving its shop facade path.
-    return await forward_billing(MONOLITH, request, request.headers.get("x-via", "?"), True)
-
-
 @app.post("/billing/{user_id}/{operation}")
 async def route_billing(user_id: str, operation: str, request: Request):
     to_service = db.flag("billing_cleanup_mono_api") or random.random() * 100 < db.flag("billing_ingress_service_pct")

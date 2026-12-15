@@ -13,7 +13,8 @@ ATOMIC = "wallet"  # Existing walkthrough preset ID.
 RACE = "race"
 UNAVAILABLE = "billing-unavailable"
 RESTORED = "billing-restored"
-RUN_IDS = (RACE, ATOMIC, UNAVAILABLE, RESTORED)
+MANUAL = "manual"
+RUN_IDS = (RACE, ATOMIC, UNAVAILABLE, RESTORED, MANUAL)
 RECORDING = Path(__file__).resolve().parents[1] / "flow" / "flow.json"
 OPENING_BALANCE = 1000
 CHARGE_AMOUNT = 700
@@ -120,7 +121,8 @@ runs_lock = Lock()
 
 
 @contextmanager
-def capture(preset, route):
+def capture(preset, route, *, manual=False):
+    key = MANUAL if manual else preset
     run = Capture(preset, route)
     try:
         run.path.touch(mode=0o600, exist_ok=False)
@@ -128,15 +130,15 @@ def capture(preset, route):
         yield None
         return
     with runs_lock:
-        runs[preset] = run
+        runs[key] = run
     try:
         yield run
     finally:
         try:
             if not run.completed:
                 with runs_lock:
-                    if runs.get(preset) is run:
-                        del runs[preset]
+                    if runs.get(key) is run:
+                        del runs[key]
             else:
                 result = build_run(run, run.events(), None)
                 with runs_lock:
@@ -374,7 +376,7 @@ QUESTIONS = [
 
 
 def document(available, source, selected=None, recorded=None):
-    all_runs = {run["id"]: run for run in available}
+    all_runs = {run["id"]: run for run in available if selected is None or run["id"] == selected}
     comparisons = [pair for pair in COMPARISONS if pair["before"] in all_runs and pair["after"] in all_runs]
     questions = []
     for q in QUESTIONS:
@@ -405,7 +407,7 @@ def document(available, source, selected=None, recorded=None):
         "topology": TOPOLOGY, "vocab": {event: {"text": props[2], **({"tone": props[3]} if len(props) > 3 else {})}
                                      for event, props in EVENTS.items()},
         "metrics": METRICS, "runs": [all_runs[identifier] for identifier in RUN_IDS
-                                    if identifier in all_runs and (selected is None or identifier == selected)],
+                                    if identifier in all_runs],
         "compare": comparisons, "questions": questions, "story": story,
     }
 
@@ -417,7 +419,10 @@ def panel_document(selected):
         recorded = {}
     merged = {run["id"]: run for run in recorded.get("runs", [])}
     with runs_lock:
-        active = list(runs.values())
-    for run in active:
-        merged[run.preset] = run.view()
+        active = list(runs.items())
+    for key, run in active:
+        view = run.view()
+        if key == MANUAL:
+            view = dict(view, id=MANUAL, role="other", label=["Manual run", "Ручной прогон"])
+        merged[key] = view
     return document(merged.values(), "panel", selected, recorded.get("recorded"))
