@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script src="/guide/language.js"></script>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kubernetes rollout lab</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#17202b;--mu:#5a6573;--bd:#d0d7e0;--pr:#1971c2;--ok:#2f9e44;--bad:#e03131;--warn:#e8590c;--sec:#eef2f6;--vi:#7048e8}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1318;--card:#171c23;--fg:#e6ebf1;--mu:#94a0ae;--bd:#2c3440;--pr:#4dabf7;--ok:#51cf66;--bad:#ff6b6b;--warn:#ffa94d;--sec:#1d242d;--vi:#9775fa}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,sans-serif}
+header{padding:14px 20px;border-bottom:1px solid var(--bd);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
+h1{font-size:18px;margin:0}
+.langs{display:flex;gap:4px}
+.langs a{color:var(--mu);text-decoration:none;font-size:12.5px;padding:2px 6px;border-radius:4px}
+.langs a[aria-current=true]{color:var(--fg);background:var(--sec);font-weight:600}
+.top{margin-left:auto}
+main{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;padding:16px 20px}
+main>section{min-width:0}
+@media (max-width:1000px){main{grid-template-columns:minmax(0,1fr);padding:16px}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px 16px;margin-bottom:16px}
+.card h2{font-size:14px;margin:0 0 10px}
+button,select{font:inherit;font-size:12.5px;border:1px solid var(--bd);background:var(--sec);color:var(--fg);border-radius:6px;padding:4px 9px}
+button{cursor:pointer}
+button:hover{border-color:var(--pr)}
+button:disabled{cursor:default;opacity:.6}
+ol.exps{margin:0;padding-left:20px}
+ol.exps li{margin:0 0 10px}
+ol.exps .row{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+ol.exps .name{font-weight:600}
+ol.exps li.cur .name{color:var(--pr)}
+ol.exps p{margin:2px 0 0;color:var(--mu);font-size:12.5px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.controls label{display:flex;align-items:center;gap:6px}
+.note{color:var(--mu);font-size:12.5px;margin:6px 0 0}
+.status{font-weight:600;padding:10px 12px;border-radius:8px;background:var(--sec);margin:0 0 12px}
+.status.ok{color:var(--ok)}
+.status.bad{color:var(--bad)}
+.big{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:16px}
+@media (max-width:760px){.big{grid-template-columns:1fr 1fr}}
+.tile{background:var(--sec);border-radius:8px;padding:8px 10px}
+.tile .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.tile .l{color:var(--mu);font-size:12px}
+.pods{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+@media (max-width:760px){.pods{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pod{border:2px solid var(--bd);border-radius:8px;padding:6px 8px;font-size:12px;background:var(--sec)}
+.pod b{display:block;font-size:13px}
+.pod[data-state=ok]{border-color:var(--ok)}
+.pod[data-state=warn]{border-color:var(--warn)}
+.pod[data-state=bad]{border-color:var(--bad)}
+.pod[data-state=idle]{opacity:.55}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mu);margin-bottom:4px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+svg{width:100%;height:auto;display:block}
+svg .grid{stroke:var(--bd);stroke-width:1}
+svg .ax{font-size:10.5px;fill:var(--mu)}
+svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}
+.log{max-height:300px;overflow:auto;margin:0;padding:0;list-style:none;font-size:12.5px}
+.log li{padding:3px 0;border-bottom:1px solid var(--bd);display:grid;grid-template-columns:64px 52px 1fr;gap:6px}
+.log .t{color:var(--mu);font-variant-numeric:tabular-nums}
+.log li[data-tone=bad] .m{color:var(--bad)}
+.log li[data-tone=good] .m{color:var(--ok)}
+pre{margin:0;padding:10px;background:var(--sec);border-radius:8px;overflow:auto;font-size:12px}
+#guide-trace{width:min(100% - 24px,1080px);margin:0 auto 12px}
+#guide-trace summary{cursor:pointer;padding:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i="title"></h1>
+  <nav class="langs" aria-label="Language / Язык"><a href="?lang=en">EN</a><a href="?lang=ru">RU</a></nav>
+  <a id="trace-link" style="color:var(--pr)" data-i="trace"></a>
+  <div class="top"><button id="reset" data-i="reset"></button></div>
+</header>
+<main>
+<section>
+  <div class="card">
+    <h2 data-i="experiments"></h2>
+    <ol class="exps" id="exps"></ol>
+    <p class="note" data-i="hint"></p>
+  </div>
+  <div class="card">
+    <h2 data-i="switches"></h2>
+    <div class="controls" id="controls"></div>
+    <button id="custom" data-i="runCustom"></button>
+  </div>
+  <div class="card">
+    <h2 data-i="model"></h2>
+    <p class="note" style="margin:0" data-i="modelText"></p>
+  </div>
+</section>
+<section>
+  <p class="status" id="status" role="status"></p>
+  <div class="big" id="tiles"></div>
+  <div class="card">
+    <h2 data-i="podsTitle"></h2>
+    <div class="pods" id="pods"></div>
+  </div>
+  <div class="card">
+    <h2 data-i="chartTitle"></h2>
+    <div class="legend" id="legend"></div>
+    <svg id="chart" viewBox="0 0 920 170" role="img"></svg>
+    <p class="note" data-i="axis"></p>
+  </div>
+  <div class="card">
+    <h2 data-i="logTitle"></h2>
+    <ol class="log" id="log" aria-live="polite"></ol>
+  </div>
+  <div class="card">
+    <h2 data-i="yamlTitle"></h2>
+    <pre id="yaml"></pre>
+  </div>
+</section>
+</main>
+<details id="guide-trace">
+  <summary data-i="traceInline"></summary>
+  <div id="guide-flow"></div>
+</details>
+<script>
+const ru = document.documentElement.lang === 'ru';
+const lang = ru ? 'ru' : 'en';
+document.documentElement.lang = lang;
+document.querySelector('.langs a[href="?lang=' + lang + '"]').setAttribute('aria-current', 'true');
+const tr = (en, ruText) => ru ? ruText : en;
+document.getElementById('trace-link').href = '/trace?lang=' + lang;
+const words = {
+  title: tr('Kubernetes: a rolling update under load', 'Kubernetes: выкатка под нагрузкой'),
+  trace: tr('Trace a request ↗', 'Путь запроса ↗'),
+  traceInline: tr('Trace a request here', 'Путь запроса на этой странице'),
+  reset: tr('Stop and reset', 'Остановить и сбросить'),
+  experiments: tr('Experiments', 'Опыты'),
+  hint: tr('Run starts three v1 pods, waits until they are warm, then sends 60 requests/s. The new version is applied at 2 s. Each run lasts 14 s.',
+           'Запуск поднимает три пода v1, ждёт их прогрева и подаёт 60 запросов/с. Новая версия применяется на 2 с. Каждый опыт длится 14 с.'),
+  switches: tr('Custom settings', 'Свои настройки'),
+  runCustom: tr('Run with these settings', 'Запустить с этими настройками'),
+  model: tr('A model, not a cluster', 'Модель, а не кластер'),
+  modelText: tr('Each pod is a real HTTP process. A Python controller plays the kubelet, the Deployment and the Service: it starts and stops pods, probes them, keeps the endpoint list, sends SIGTERM and SIGKILL and kills a pod that goes over its memory limit. Time runs 10 times faster than in the YAML below.',
+                'Каждый под — настоящий HTTP-процесс. Контроллер на Python играет роль kubelet, Deployment и Service: запускает и останавливает поды, проверяет их, ведёт список адресов, шлёт SIGTERM и SIGKILL и убивает под, вышедший за лимит памяти. Время идёт в 10 раз быстрее, чем в YAML ниже.'),
+  podsTitle: tr('Pods now', 'Поды сейчас'),
+  chartTitle: tr('Service endpoints and failed requests', 'Адреса Service и неудачные запросы'),
+  axis: tr('Seconds from the start of traffic. The dashed line marks the new version.',
+           'Секунды от начала трафика. Пунктир — применение новой версии.'),
+  logTitle: tr('Controller events', 'События контроллера'),
+  yamlTitle: tr('The same settings as a real Deployment', 'Те же настройки в настоящем Deployment'),
+};
+document.title = words.title;
+document.querySelectorAll('[data-i]').forEach(e => { e.textContent = words[e.dataset.i]; });
+
+const presets = [
+  ['no-probes', tr('A. No probes, instant exit', 'A. Без проверок, мгновенный выход'),
+   tr('New pods get traffic while cold; old pods die on SIGTERM.', 'Новые поды получают трафик холодными, старые умирают по SIGTERM.')],
+  ['graceful', tr('B. Readiness + preStop + graceful drain', 'B. Readiness, preStop и плавное завершение'),
+   tr('Pods join when ready and leave the Service before SIGTERM.', 'Поды входят готовыми и покидают Service до SIGTERM.')],
+  ['low-limit', tr('C. Memory limit too low', 'C. Слишком низкий лимит памяти'),
+   tr('The new version needs more memory under load than its 140 MiB limit.', 'Новой версии под нагрузкой нужно больше памяти, чем лимит 140 МиБ.')],
+];
+const experiments = document.querySelector('#exps');
+for (const [id, title, text] of presets) {
+  const item = document.createElement('li');
+  item.dataset.name = id;
+  item.innerHTML = '<div class="row"><span class="name"></span><button></button></div><p></p>';
+  item.querySelector('.name').textContent = title;
+  item.querySelector('p').textContent = text;
+  const button = item.querySelector('button');
+  button.textContent = tr('Run', 'Запуск');
+  button.setAttribute('aria-label', button.textContent + ' — ' + title);
+  button.onclick = () => control({action: 'run', preset: id});
+  experiments.append(item);
+}
+const switches = [
+  ['readiness', tr('Readiness probe', 'Readiness-проверка')],
+  ['liveness', tr('Liveness probe', 'Liveness-проверка')],
+  ['prestop', tr('preStop wait', 'Ожидание в preStop')],
+  ['drain', tr('Drain on SIGTERM', 'Дорабатывать по SIGTERM')],
+  ['min_ready', 'minReadySeconds'],
+];
+const controls = document.querySelector('#controls');
+for (const [key, title] of switches) {
+  const label = document.createElement('label');
+  const input = document.createElement('input');
+  input.type = 'checkbox';
+  input.name = key;
+  label.append(input, title);
+  controls.append(label);
+}
+const limitLabel = document.createElement('label');
+const limit = document.createElement('select');
+limit.name = 'limit';
+for (const value of [256, 140]) limit.append(new Option(value + tr(' MiB', ' МиБ'), value));
+limitLabel.append(tr('Memory limit ', 'Лимит памяти '), limit);
+controls.append(limitLabel);
+document.querySelector('#custom').onclick = () => {
+  const settings = Object.fromEntries(switches.map(([key]) => [key, controls.querySelector(`[name=${key}]`).checked]));
+  settings.limit = Number(limit.value);
+  control({action: 'run', settings});
+};
+document.querySelector('#reset').onclick = () => control({action: 'reset'});
+
+const messages = {
+  rollout: () => tr('The Deployment gets the new version v2', 'Deployment получил новую версию v2'),
+  complete: () => tr('Rollout complete', 'Выкатка завершена'),
+  deadline: () => tr('ProgressDeadlineExceeded: the rollout is stuck', 'ProgressDeadlineExceeded: выкатка застряла'),
+  create: () => tr('pod created', 'под создан'),
+  started: () => tr('container started', 'контейнер запущен'),
+  'probe-fail': d => tr('readiness probe failed', 'readiness-проверка не прошла'),
+  ready: d => d.probe ? tr('readiness probe passed', 'readiness-проверка прошла') : tr('ready without a probe', 'готов без проверки'),
+  'endpoint-add': d => tr('in the Service endpoints (', 'в списке адресов Service (') + d.endpoints + ')',
+  'endpoint-remove': d => tr('out of the Service endpoints (', 'убран из списка адресов Service (') + d.endpoints + ')',
+  terminate: () => tr('marked for deletion', 'помечен на удаление'),
+  prestop: d => 'preStop: ' + d.wait + tr(' ms wait', ' мс ожидания'),
+  sigterm: d => 'SIGTERM, ' + tr('in flight: ', 'в работе: ') + d.inflight,
+  sigkill: () => 'SIGKILL',
+  exit: d => tr('exited, cut off: ', 'завершился, оборвано: ') + d.dropped,
+  oomkilled: d => 'OOMKilled: ' + d.mem + ' / ' + d.limit + tr(' MiB', ' МиБ'),
+  'liveness-fail': () => tr('liveness probe failed', 'liveness-проверка не прошла'),
+  backoff: d => 'CrashLoopBackOff: ' + tr('restart in ', 'перезапуск через ') + d.delay + tr(' ms', ' мс'),
+  restart: () => tr('container restarted', 'контейнер перезапущен'),
+};
+const tones = {oomkilled: 'bad', sigkill: 'bad', deadline: 'bad', backoff: 'bad', complete: 'good', 'liveness-fail': 'bad'};
+
+let busy = false, failure = '', lastLog = '', lastYaml = '';
+async function control(body) {
+  busy = true;
+  failure = '';
+  render(null);
+  try {
+    const r = await fetch('/api/control', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    if (!r.ok) throw new Error((await r.json()).detail);
+  } catch (err) {
+    failure = err.message;
+  } finally {
+    busy = false;
+    refresh();
+  }
+}
+
+function chart(state) {
+  const w = 920, h = 170, max = state.max / 1000;
+  const x = t => 34 + t / 1000 * (w - 46) / max;
+  const top = Math.max(state.replicas + 2, ...state.samples.map(s => s.endpoints));
+  const failedTop = Math.max(10, ...state.samples.map(s => s.failed));
+  const y = (n, scale) => h - 22 - n / scale * (h - 34);
+  let out = [0, top / 2, top].map(n => '<path class="grid" d="M34 ' + y(n, top) + 'H' + (w - 12) + '"/><text class="ax" x="4" y="' + (y(n, top) + 4) + '">' + n + '</text>').join('');
+  for (let s = 0; s <= max; s += 2) out += '<text class="ax" text-anchor="middle" x="' + x(s * 1000) + '" y="' + (h - 5) + '">' + s + '</text>';
+  out += '<path stroke="var(--warn)" stroke-dasharray="4 4" d="M' + x(state.trigger) + ' 8V' + (h - 22) + '"/>';
+  out += '<text class="ax" text-anchor="end" fill="var(--bad)" x="' + (w - 2) + '" y="' + (y(failedTop, failedTop) - 4) + '">' + failedTop + '</text>';
+  const line = (key, scale, color) => '<polyline stroke="var(--' + color + ')" points="' + state.samples.map(s => x(s.t) + ',' + y(s[key], scale)).join(' ') + '"/>';
+  out += line('endpoints', top, 'mu') + line('ready', top, 'ok') + line('failed', failedTop, 'bad');
+  document.querySelector('#chart').innerHTML = out;
+  document.querySelector('#chart').setAttribute('aria-label', words.chartTitle);
+  document.querySelector('#legend').innerHTML = [
+    ['mu', tr('Endpoints listed', 'Адресов в списке')],
+    ['ok', tr('Endpoints that can answer', 'Адреса, способные ответить')],
+    ['bad', tr('Failed requests, total (right scale up to ', 'Неудачные запросы, всего (шкала до ') + failedTop + ')'],
+  ].map(([color, text]) => '<span><i style="background:var(--' + color + ')"></i>' + text + '</span>').join('');
+}
+
+function render(state) {
+  const running = busy || (state && ['starting', 'running'].includes(state.phase));
+  document.querySelectorAll('#exps button, #custom').forEach(b => { b.disabled = running; });
+  controls.querySelectorAll('input, select').forEach(i => { i.disabled = running; });
+  if (!state) return;
+  const status = document.querySelector('#status');
+  const title = presets.find(([id]) => id === state.preset)?.[1] || (state.settings ? tr('Custom settings', 'Свои настройки') : '');
+  const now = state.samples.at(-1)?.t ?? 0;
+  const phase = {
+    idle: tr('No run yet. Choose an experiment.', 'Опыта ещё не было. Выберите опыт.'),
+    starting: tr('Starting three v1 pods and waiting for them to warm up…', 'Запускаем три пода v1 и ждём прогрева…'),
+    running: tr('Running · ', 'Идёт · ') + (now / 1000).toFixed(1) + tr(' s', ' с'),
+    complete: tr('Finished', 'Завершено'),
+    error: tr('Failed', 'Ошибка'),
+  }[state.phase];
+  status.className = 'status ' + (failure || state.error ? 'bad' : state.phase === 'running' ? 'ok' : '');
+  status.textContent = failure || state.error || (title ? title + ' · ' : '') + phase;
+  experiments.querySelectorAll('li').forEach(li => li.classList.toggle('cur', li.dataset.name === state.preset));
+  if (state.settings && !running) {
+    for (const [key] of switches) controls.querySelector(`[name=${key}]`).checked = state.settings[key];
+    limit.value = state.settings.limit;
+  }
+  const t = state.totals || {};
+  const tiles = [
+    [t.failed ?? '—', tr('Failed requests', 'Неудачные запросы')],
+    [t.sent ?? '—', tr('Requests answered or failed', 'Запросов завершено')],
+    [t.rollout_s !== undefined ? t.rollout_s + tr(' s', ' с') : (state.rolled ? tr('not yet', 'ещё нет') : '—'), tr('Rollout time', 'Время выкатки')],
+    [t.restarts ?? '—', tr('Container restarts', 'Перезапуски контейнеров')],
+    [t.updated !== undefined ? t.updated + '/' + state.replicas : '—', tr('New pods available', 'Новых подов доступно')],
+  ];
+  document.querySelector('#tiles').innerHTML = tiles.map(([n, l]) => '<div class="tile"><div class="n">' + n + '</div><div class="l">' + l + '</div></div>').join('');
+  const pods = document.querySelector('#pods');
+  pods.innerHTML = '';
+  for (let i = 1; i <= 2 * state.replicas; i++) {
+    const p = state.pods['pod-' + i] || {state: 'idle'};
+    const card = document.createElement('div');
+    card.className = 'pod';
+    card.dataset.state = p.state;
+    const version = i <= state.replicas ? 'v1' : 'v2';
+    const lines = p.inflight === undefined ? [tr('not created', 'не создан')]
+      : [tr('in flight ', 'в работе ') + p.inflight, (p.mem ? p.mem : '—') + ' / ' + state.limit + tr(' MiB', ' МиБ'), tr('restarts ', 'перезапуски ') + (p.restarts ?? 0)];
+    card.innerHTML = '<b></b>' + lines.map(() => '<div></div>').join('');
+    card.querySelector('b').textContent = tr('Pod ', 'Под ') + i + ' · ' + version;
+    card.querySelectorAll('div').forEach((div, k) => { div.textContent = lines[k]; });
+    pods.append(card);
+  }
+  chart(state);
+  const log = JSON.stringify(state.log);
+  if (log !== lastLog) {
+    lastLog = log;
+    document.querySelector('#log').innerHTML = '';
+    for (const row of state.log) {
+      const li = document.createElement('li');
+      li.dataset.tone = tones[row.kind] || (row.kind === 'exit' && row.data.dropped ? 'bad' : '');
+      li.innerHTML = '<span class="t"></span><span></span><span class="m"></span>';
+      const [time, pod, message] = li.children;
+      time.textContent = (row.t / 1000).toFixed(2) + tr(' s', ' с');
+      pod.textContent = row.pod ? tr('pod ', 'под ') + row.pod.split('-')[1] : '';
+      message.textContent = messages[row.kind] ? messages[row.kind](row.data) : row.kind;
+      document.querySelector('#log').append(li);
+    }
+  }
+  if (state.yaml && state.yaml !== lastYaml) {
+    lastYaml = state.yaml;
+    document.querySelector('#yaml').textContent = state.yaml;
+  }
+}
+
+let polling = false;
+async function refresh() {
+  if (polling || busy) return;
+  polling = true;
+  try {
+    const r = await fetch('/api/state');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    render(await r.json());
+  } catch (err) {
+    document.querySelector('#status').textContent = err.message;
+    document.querySelector('#status').className = 'status bad';
+  } finally {
+    polling = false;
+  }
+}
+refresh();
+setInterval(refresh, 400);
+fetch('/api/manifest?preset=no-probes').then(r => r.text()).then(text => {
+  if (!lastYaml) document.querySelector('#yaml').textContent = text;
+});
+</script>
+<script type="module">
+  import { mountPanelFlow } from './guide/flow/panel.js';
+  const trace = document.querySelector('#guide-trace');
+  trace.addEventListener('toggle', () => {
+    if (trace.open) mountPanelFlow(document.querySelector('#guide-flow'), { walkthrough: false });
+  }, { once: true });
+</script>
+</body>
+</html>

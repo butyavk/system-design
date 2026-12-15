@@ -506,6 +506,19 @@ export const flashcards: Flashcard[] = [
     },
   },
   {
+    id: 'arch-rolling-update',
+    section: 'architecture',
+    link: '/architecture/service-discovery-and-mesh/',
+    front: {
+      en: "How does a Kubernetes rolling update avoid failed requests?",
+      ru: "Как выкатка в Kubernetes обходится без неудачных запросов?",
+    },
+    back: {
+      en: "**Joining:** a readiness probe keeps a warming pod out of the Service endpoints; without it, a running container counts as ready. A liveness probe only restarts a stuck container and never gates traffic.\n**Leaving:** endpoint removal and SIGTERM start at the same time, and proxies learn about the removal later. A short `preStop` sleep lets them catch up, then the app finishes requests in flight within `terminationGracePeriodSeconds`.\n**Pace:** `maxSurge` and `maxUnavailable` set how many pods change at once. With `maxUnavailable: 0` and `minReadySeconds`, a crashing new version stalls the rollout instead of removing old pods.",
+      ru: "**Вход:** readiness-проверка не пускает прогревающийся под в список адресов Service; без неё запущенный контейнер сразу считается готовым. Liveness-проверка лишь перезапускает зависший контейнер и трафиком не управляет.\n**Выход:** удаление из списка адресов и SIGTERM начинаются одновременно, а прокси узнают об удалении позже. Короткая пауза в `preStop` даёт им догнать, затем приложение дорабатывает запросы в работе за `terminationGracePeriodSeconds`.\n**Темп:** `maxSurge` и `maxUnavailable` задают, сколько подов меняется сразу. При `maxUnavailable: 0` и `minReadySeconds` падающая новая версия останавливает выкатку, а не убирает старые поды.",
+    },
+  },
+  {
     id: 'arch-mesh',
     section: 'architecture',
     link: '/architecture/service-discovery-and-mesh/',

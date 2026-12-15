@@ -329,6 +329,16 @@ On Kubernetes, Services, EndpointSlices and cluster DNS provide discovery out of
 
 Read more: https://butyavk.github.io/system-design/architecture/service-discovery-and-mesh/
 
+### `arch-rolling-update`
+
+Q: How does a Kubernetes rolling update avoid failed requests?
+
+A: **Joining:** a readiness probe keeps a warming pod out of the Service endpoints; without it, a running container counts as ready. A liveness probe only restarts a stuck container and never gates traffic.
+**Leaving:** endpoint removal and SIGTERM start at the same time, and proxies learn about the removal later. A short `preStop` sleep lets them catch up, then the app finishes requests in flight within `terminationGracePeriodSeconds`.
+**Pace:** `maxSurge` and `maxUnavailable` set how many pods change at once. With `maxUnavailable: 0` and `minReadySeconds`, a crashing new version stalls the rollout instead of removing old pods.
+
+Read more: https://butyavk.github.io/system-design/architecture/service-discovery-and-mesh/
+
 ### `arch-mesh`
 
 Q: What does a service mesh give you, and when is it overkill?
