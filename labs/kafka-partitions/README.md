@@ -12,3 +12,7 @@ With the panel running, use `python3 check_stream.py` (Python 3.11+), or `docker
 - The broker holds the append-only logs and group offsets and manages membership. Consumers and the notification sink run on their own Unix sockets.
 - Each preset starts a new generation across the processes. A concurrent run or a start from stale controls gets an HTTP conflict. A service failure is visible on the panel.
 - The model is in-memory and deterministic. A busy host can delay the display. Watch the panel's wall lag for paced runs.
+
+## Flow recording
+
+The panel serves `GET /api/flow`, the data behind the shared flow player. It follows a bounded sample of orders through their partition, consumer and the notification sink, and returns the recording in `flow/flow.json` with the runs you made since start on top. To re-record it, run `python3 labs/kafka-partitions/record_flow.py` from the repository root. The script starts the lab on a free port from 18198 (or on `PANEL_PORT`), runs the walkthrough presets on the model clock, checks that the traced totals match the panel's own, writes `flow/flow.json` and copies it to `public/lab-flow/`. Use `--panel URL` to record from a panel that is already running. It prints the host load and warns when it exceeds the CPU count.

@@ -128,7 +128,7 @@ class Broker:
             if part.owner is None or tick < part.ready:
                 part.paused += 1
 
-        jobs = {}
+        jobs, source = {}, {}
         for worker, member in self.members.items():
             if worker == self.crashed:
                 continue
@@ -149,7 +149,8 @@ class Broker:
             if batch:
                 part = self.parts[batch.partition]
                 jobs[worker] = dict(lease=batch.started, events=part.log[batch.start:batch.end])
-        return {"jobs": jobs}
+                source[worker] = batch.partition
+        return {"jobs": jobs, "source": source}
 
     def finish(self, tick, progress):
         for worker, done in progress:
@@ -168,4 +169,5 @@ class Broker:
                     owners=[p.owner if p.ready <= tick else None for p in self.parts],
                     paused=[p.paused for p in self.parts], touched=sorted(self.touched),
                     rebalances=self.rebalances, evictions=self.evictions, commits=self.commits,
-                    lost=self.skipped, crash_at=self.crash_at)
+                    lost=self.skipped, crash_at=self.crash_at,
+                    committed=[p.committed for p in self.parts], crashed=self.crashed)
