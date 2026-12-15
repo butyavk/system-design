@@ -191,6 +191,38 @@ sample, the run's `totals`. `{after.key}` reads the `after` run of the first `co
 - Works from 360 px wide, in light and dark themes, in Chromium and WebKit, and with keyboard
   only.
 
+## Panel integration
+
+Mount `labs/guide` at `/guide`. Serve completed and in-progress runs at
+`GET /api/flow` and the canonical recording at `GET /flow/recording.json`.
+The endpoints can also be passed as `api` and `recording` options. The
+example assumes the Trace page is at `/trace`.
+
+```html
+<script src="./guide/language.js"></script>
+<div id="trace"></div>
+<script type="module">
+  import { mountPanelFlow } from './guide/flow/panel.js';
+  mountPanelFlow(document.querySelector('#trace'));
+</script>
+```
+
+The helper replaces a recorded run by ID with its panel counterpart and
+follows new active runs. Seeking or selecting a request holds the position.
+The learner can resume following with **Follow live**. During recording,
+a live run can have fewer samples and traced requests than a completed run.
+The helper listens for `lab-guide-step` with `detail: { slug, step }`, which
+the guided walkthrough dispatches on step changes. Call
+`player.applyCue(stepId, { autoplay: false })` to apply a cue without starting
+it. `player.position()` exposes the current run, time and selection.
+
+## Additions
+
+- `runs[].source` is optional and takes `"panel"` or `"recording"`. It identifies
+  the origin of each run when recorded and local runs share a player.
+- `runs[].active` is an optional boolean, set to `true` for a run still being
+  sampled. The latest sample is the current live position.
+
 ## Lab checklist
 
 1. Instrument the lab to record per-request events and samples without changing its

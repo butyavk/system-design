@@ -1,228 +1,40 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Путь запроса · Request trace</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trace a request</title>
+<script src="./guide/language.js"></script>
 <style>
-*{box-sizing:border-box}
-body{margin:auto;max-width:780px;font:15px/1.42 var(--font-sans,system-ui);color:var(--foreground,inherit)}
-main{--ink:#dcecff;--mint:#65ecd3;--alert:#ff998d;--edge:#385473;--bg:#10233a;--radius2:var(--radius,14px)}
-header,.row,.actions,footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-header,footer{justify-content:space-between;font-size:13px;margin:6px 0 10px}
-button,select,input{font:inherit;min-height:43px;cursor:pointer}
-button,select{color:inherit;background:transparent;border:1px solid var(--border,#889caf);border-radius:9px;padding:7px 12px}
-select{width:100%;height:44px;margin-bottom:9px;text-overflow:ellipsis}
-option{background:Canvas;color:CanvasText}
-button[aria-pressed=true],#play{background:#067669;color:white;border-color:#067669;font-weight:650}
-button:disabled{opacity:.45;cursor:default}
-.row button{flex:1}
-.board{background:var(--bg);color:var(--ink);padding:16px;border-radius:var(--radius2);margin:10px 0}
-.meta,.clock{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;font-variant-numeric:tabular-nums}
-.meta{color:#b5cee6;flex-wrap:wrap}
-.grid{position:relative;display:grid;grid-template-columns:42% 42%;justify-content:space-between;row-gap:62px;margin:14px 0}
-.node{border:1.5px solid var(--edge);border-radius:10px;background:#192f4a;display:grid;place-content:center;text-align:center;min-height:87px;padding:6px;position:relative;z-index:1}
-.node b{font-size:16px}
-.node span{color:#b5cee6;font-size:13px}
-.node.active{border-color:var(--mint);color:var(--mint);background:#123e43}
-.bad,.node.bad{color:var(--alert);border-color:var(--alert);background:#422837}
-#connections{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-#cache{grid-column:1;grid-row:2}
-#api{grid-column:2;grid-row:1}
-#db{grid-column:2;grid-row:2}
-#bar{display:flex;gap:2px;width:100%;margin:5px auto 0;justify-content:center}
-#bar i{width:6px;height:8px;border-radius:2px;background:#46617c}
-#bar i.full{background:#ff998d}
-#pool{display:flex;gap:4px;justify-content:center;margin:4px 0}
-#pool i{background:#294761;font:600 12px/19px system-ui;min-width:19px;border-radius:4px;color:#c4d7ea}
-#pool .here{background:var(--mint);color:#0b2334}
-#pool .owner{outline:2px solid #ffcf73}
-#caption{margin:0;min-height:3.5em;font-size:16px}
-.clock{color:var(--mint);font-weight:650;margin-bottom:5px}
-.actions{flex-wrap:nowrap}
-#play{min-width:113px}
-input{width:100%;min-width:45px;accent-color:#098e7a;margin:0}
-.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:9px 0}
-.summary div{border:1px solid var(--border,#879db5);border-radius:10px;padding:9px}
-.summary strong{display:block;font-size:20px}
-small{display:block;font-size:13px}
-a{color:var(--primary,#14867d)}
-@media(max-width:480px){body{font-size:14px}.node b{font-size:14px}.node span{font-size:12px}#caption{font-size:14px;min-height:5.8em}.summary div{padding:6px}.summary strong{font-size:17px}.actions button,.row button{padding:6px 9px}small{font-size:12px}}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark}a{color:var(--primary,#65ecd3)}}
+  :root { color-scheme: light dark; }
+  body { margin: 0; background: Canvas; color: CanvasText; font: 1rem/1.45 system-ui, sans-serif; }
+  main { width: min(100% - 1.5rem, 1080px); margin: 1.25rem auto 2rem; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+  h1 { font-size: clamp(1.5rem, 4vw, 2.15rem); margin: .4rem 0 .8rem; }
+  nav { display: flex; gap: .8rem; }
+  nav a, #back { color: CanvasText; }
 </style>
+</head>
+<body>
 <main>
-<header><b id="title"></b><span id="source"></span></header>
-<select id="choice"></select>
-<div class="row"><button id="naive"></button><button id="lease"></button></div>
-<section class="board">
-<div class="meta"><span id="identity"></span><span id="start"></span></div>
-<div class="grid">
-<svg id="connections" aria-hidden="true"></svg>
-<div id="buyer" class="node"><b></b><span></span></div>
-<div id="api" class="node"><b></b><div id="pool"></div><span></span></div>
-<div id="cache" class="node"><b></b><span></span></div>
-<div id="db" class="node"><b></b><span></span><div id="bar"></div></div>
-</div>
-<div id="context" style="font-size:13px;color:#ffcf73;margin-bottom:8px"></div>
-<div class="clock"><span id="position"></span><span id="time"></span></div>
-<p id="caption" aria-live="polite"></p>
-</section>
-<div class="actions"><button id="play"></button><button id="prev">←</button><input id="seek" type="range" min="0" value="0"><button id="next">→</button></div>
-<header id="compare"></header>
-<div class="summary"></div>
-<footer><span id="note"></span><a id="back" hidden></a></footer>
+  <a id="back" href="./"></a>
+  <header>
+    <h1>Trace a request</h1>
+    <nav aria-label="Language / Язык"><a href="?lang=en" lang="en">EN</a><a href="?lang=ru" lang="ru">RU</a></nav>
+  </header>
+  <div id="flow" aria-label="Trace a request"></div>
 </main>
-<script>
-const data = /*DATA*/;
-const $ = id => document.getElementById(id);
-const en = new URLSearchParams(location.search).get('lang') === 'en';
-const t = (ru,eng) => en ? eng : ru;
-document.documentElement.lang = en ? 'en' : 'ru';
-const label = (id,ru,eng) => $(id).textContent = t(ru,eng);
-label('title','Путь одного запроса','Trace one request');
-label('source',...(data.local ? ['Ваши два запуска','Your two runs'] : ['Запись двух запусков','Two recorded runs']));
-label('naive','Без защиты','Unprotected');
-label('lease','С арендой','With a lease');
-label('compare','За весь опыт · без защиты → с арендой','Whole run · unprotected → with a lease');
-label('note','Шаги замедлены. На часах — время запроса.','Slow motion. Clock shows measured request time.');
-if(location.pathname === '/trace'){
-  document.body.style.padding='10px';
-  $('back').hidden = false;
-  $('back').href = '/?mode=story&lang=' + document.documentElement.lang;
-  label('back','Провести оба опыта ↗','Run both experiments ↗');
-}
-for(const [id,ru,eng] of [['choice','Выберите запрос','Choose a request'],['prev','Назад','Back'],['next','Вперёд','Next'],['seek','Событие','Event']]){
-  $(id).setAttribute('aria-label',t(ru,eng));
-}
-const [before,after] = [data.naive,data.lease];
-for (const [key,ru,eng] of [['attempts','Попытки загрузки смартфона','Phone load attempts'],['queue','Пик очереди БД','Peak DB queue'],['errors','Ошибки других товаров','Other item errors']]){
-  document.querySelector('.summary').insertAdjacentHTML('beforeend','<div><strong>'+before[key]+' → '+after[key]+'</strong><small>'+t(ru,eng)+'</small></div>');
-}
-const events = {
-  send:['buyer','api','Запрос поступает в одно из четырёх приложений.','One of four app instances handles the request.'],
-  lookup:['api','cache','Приложение проверяет общую копию товара в кэше.','The app looks for a shared copy in the cache.'],
-  hit:['cache','api','Копия свежая. Читать базу не нужно.','The copy is fresh. No database read needed.'],
-  miss:['cache','api','Готовой копии нет. Решение о загрузке принимает приложение.','No usable copy. The app decides how to load it.'],
-  lease:['cache','api','Кэш выдал этому приложению временное право на загрузку товара.','The cache granted this app a temporary right to load the item.'],
-  wait:['api','cache','Другой запрос уже загружает смартфон. Этот запрос проверяет кэш каждые 10 мс.','A load is in progress. This request polls the cache every 10 ms.'],
-  shared:['cache','api','Копия готова. Этот запрос обошёлся без обращения к базе.','The shared copy is ready. This request skipped the database.'],
-  query:['api','db','Приложение просит базу прочитать товар.','The app asks the database to read the item.'],
-  admitted:['api','db','База приняла запрос. Время ожидания уже входит в лимит приложения.','The database accepted the request. Queue time counts against the app deadline.'],
-  refused:['api','db','Все места заняты. База разворачивает запрос прямо на входе.','The queue is full. The database refuses the request at admission.'],
-  working:['db','db','Освободилось рабочее место. База читает товар.','A worker is available. The database reads the item.'],
-  done:['db','api','База закончила чтение и вернула данные приложению.','The database finished the read and returned the data.'],
-  filled:['api','cache','Приложение положило результат в общий кэш.','The app wrote the result to the shared cache.'],
-  db_reject:['api','buyer','Покупатель получил ошибку. Для этого запроса в очереди не хватило места.','The customer gets an error because the queue was full.'],
-  timeout:['api','buyer','Приложение перестало ждать. В этой модели база продолжает принятую работу.','The app stopped waiting. This database continues admitted work.'],
-  received:['api','buyer','Покупатель получил карточку товара.','The customer received the item details.'],
-  unavailable:['api','buyer','Сервис недоступен. Покупатель получил ошибку.','Service unavailable. The customer got an error.']
-};
-const params=new URLSearchParams(location.search);
-let side=params.get('side')==='lease'?'lease':'naive', step=0, timer, intro=true;
-const has = (p,key) => p.events.some(e=>e[1]===key);
-const paired = Object.keys(before.paths).filter(id=>after.paths[id]);
-const rank = id => {
-  const a=before.paths[id], b=after.paths[id];
-  if(!a.hot) return has(a,'refused') ? 0 : has(a,'timeout') ? 1 : 5;
-  return has(b,'wait') && has(a,'refused') ? 2 : has(b,'lease') ? 3 : 4;
-};
-const item = p => p.hot ? t('Смартфон','Phone') : t('Чехол','Case');
-const outcome = p => has(p,'timeout') ? t('тайм-аут','timeout') : has(p,'refused') ? t('отказ','refused') : has(p,'wait') ? t('общая копия','shared copy') : has(p,'lease') && p.hot ? t('загрузчик','loader') : has(p,'received') ? t('успех','success') : t('ошибка','error');
-for (const id of paired.sort((a,b)=>rank(a)-rank(b))){
-  const a=before.paths[id], b=after.paths[id];
-  $('choice').add(new Option(item(a)+' · '+outcome(a)+' → '+outcome(b)+' · #'+id,id));
-}
-const path=()=>data[side].paths[$('choice').value];
-function route(from,to,color){
-  const svg=$('connections'), box=svg.getBoundingClientRect();
-  const line=(a,b,on)=>{
-    const r=$(a).getBoundingClientRect(),s=$(b).getBoundingClientRect();
-    const x=r.x+r.width/2-box.x,y=r.y+r.height/2-box.y;
-    const dx=s.x+s.width/2-box.x-x,dy=s.y+s.height/2-box.y-y;
-    const edge=rect=>.5/Math.max(Math.abs(dx)/rect.width,Math.abs(dy)/rect.height);
-    const f=edge(r),g=1-edge(s);
-    const coords='M'+(x+dx*f)+' '+(y+dy*f)+' L'+(x+dx*g)+' '+(y+dy*g);
-    const moving=on && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return '<path d="'+coords+'" stroke="'+(on?color:'#526e8e')+'" stroke-width="'+(on?3:1.5)+'" '+(on?'marker-end="url(#tip)"':'stroke-dasharray="4 4"')+'/>'+
-      (moving?'<circle r="4" fill="'+color+'"><animateMotion dur="1.05s" repeatCount="indefinite" path="'+coords+'"/></circle>':'');
-  };
-  svg.innerHTML='<defs><marker id="tip" markerWidth="5" markerHeight="5" refX="5" refY="2.5" orient="auto"><path fill="'+color+'" d="M0 0L5 2.5L0 5Z"/></marker></defs>'+
-    ['buyer','cache','db'].map(id=>line('api',id,false)).join('')+(from!==to?line(from,to,true):'');
-  if(!timer){ svg.pauseAnimations(); svg.setCurrentTime(.47) }
-}
-function draw(){
-  const p=path(), rows=p.events, [ms,code,busy,queued]=rows[step];
-  const seen=k=>rows.slice(0,step+1).some(e=>e[1]===k);
-  const failed=seen('timeout')||seen('db_reject')||seen('unavailable');
-  let [from,to,ru,eng]=events[code], text=t(ru,eng);
-  if(seen('timeout') && code==='done'){
-    to='db';
-    text=t('База завершила работу впустую. Покупатель уже получил ошибку.','The database finished too late. The customer already got an error.');
-  }
-  if(code==='query' && p.hot && side==='naive') text=t('Копия смартфона истекла. Каждый промах отправляет ещё один запрос в ту же базу.','The phone copy expired. Each miss sends another request to the same database.');
-  if(code==='refused'&&side==='naive') text=t('Очередь заполнена повторными чтениями смартфона. База отклонила запрос на входе.','Repeated phone reads filled the queue. The database rejected this request at admission.');
-  if(code==='wait' && p.hot && after.owner) text='API '+after.owner+t(' загружает смартфон. Этот запрос проверяет кэш каждые 10 мс.',' loads the phone. This request polls the cache every 10 ms.');
-  if(code==='shared') text+=t(' Всего дождались копии — ',' Total served from shared copy — ')+after.reuse+'.';
-  const danger=failed||code==='refused';
-  function node(id,title,sub){
-    const n=$(id);
-    n.querySelector('b').textContent=title;
-    n.querySelector('span').textContent=sub;
-    n.className='node'+(id===to?' active':'')+((id===to&&danger)||(id==='buyer'&&failed)||(id==='db'&&seen('refused'))?' bad':'');
-  }
-  node('buyer',item(p),failed?outcome(p):seen('received')?t('Получен','Received'):t('Ждёт ответа','Waiting'));
-  node('api',t('Приложения','Apps'),'API '+p.api);
-  $('pool').innerHTML=[1,2,3,4].map(i=>'<i class="'+(i===p.api?'here ':'')+(p.hot&&side==='lease'&&(seen('wait')||seen('lease'))&&!seen('shared')&&!seen('filled')&&i===after.owner?'owner':'')+'">'+i+'</i>').join('');
-  node('cache',t('Общий кэш','Shared cache'),seen('shared')||seen('filled')||seen('hit')?t('Копия готова','Ready'):seen('wait')||seen('lease')?t('Аренда · API ','Lease · API ')+(seen('lease')?p.api:after.owner):seen('miss')?t('Нет копии','Miss'):t('Проверка','Lookup'));
-  const cap=busy!==undefined?busy+'/4 · '+queued+'/12':t('4 места · очередь 12','4 slots · queue 12');
-  node('db',t('База данных','Database'),seen('refused')?t('Отказ · 12/12','Full · 12/12'):seen('done')?t('Прочитано','Done'):seen('working')?t('Чтение','Reading'):code==='wait'||seen('shared')?t('Без запроса','Skipped'):cap);
-  const count=seen('refused')?12:queued;
-  $('bar').innerHTML=count===undefined?'':Array.from({length:12},(_,i)=>'<i class="'+(i<count?'full':'')+'"></i>').join('');
-  $('identity').textContent='#'+$('choice').value+' · API '+p.api;
-  $('start').textContent=t('После истечения TTL +','After expiry +')+p.offset+t(' мс',' ms');
-  $('caption').textContent=text;
-  if (location.pathname==='/trace'){
-    $('context').textContent=side==='lease'&&after.owner
-      ? t('Смартфон · API '+after.owner+' получило аренду · дождались копии '+after.reuse,
-          'Phone · API '+after.owner+' acquired the lease · '+after.reuse+' shared reads')
-      : t('Смартфон · попыток загрузки за опыт — ','Phone · load attempts during run — ')+data[side].attempts;
-  }
-  $('position').textContent=t('Шаг ','Step ')+(step+1)+' / '+rows.length;
-  $('time').textContent=ms.toLocaleString(en?'en':'ru')+t(' мс',' ms');
-  for(const s of ['naive','lease']) $(s).setAttribute('aria-pressed',s===side);
-  $('seek').max=rows.length-1;
-  $('seek').value=step;
-  $('seek').setAttribute('aria-valuetext',$('position').textContent+' · '+text);
-  $('prev').disabled=step===0;
-  $('next').disabled=step===rows.length-1;
-  $('play').textContent=timer?t('Ⅱ Пауза','Ⅱ Pause'):intro&&step>0?t('▶ С начала','▶ Play all'):step===rows.length-1?t('↻ Сначала','↻ Replay'):t('▶ Пуск','▶ Play');
-  route(from,to,danger?'#ff998d':'#65ecd3');
-}
-function stop(){clearInterval(timer);timer=null}
-function jump(i){intro=false;stop();step=i;draw()}
-$('play').onclick=()=>{
-  if(timer) return jump(step);
-  if(intro||step===path().events.length-1) step=0;
-  intro=false;
-  timer=setInterval(()=>{
-    if(++step>=path().events.length-1)stop();
-    draw();
-  },2150);
-  draw();
-};
-$('next').onclick=()=>jump(step+1);
-$('prev').onclick=()=>jump(step-1);
-$('seek').oninput=e=>jump(+e.target.value);
-$('choice').onchange=()=>jump(0);
-for(const s of ['naive','lease']) $(s).onclick=()=>{side=s;jump(0)};
-if(paired.length){
-  addEventListener('resize',draw);
-  if(paired.includes(params.get('id'))) $('choice').value=params.get('id');
-  step=Math.max(0,path().events.findIndex(e=>['refused','timeout','wait','lease'].includes(e[1])));
-  draw();
-}else{
-  document.querySelector('.board').textContent=t('Нет общих запросов. Повторите оба опыта.','No matching requests. Run both experiments again.');
-  document.querySelector('.actions').style.display='none';
-  for(const s of ['naive','lease','choice'])$(s).disabled=true;
-}
+<script type="module">
+  import { mountPanelFlow } from './guide/flow/panel.js';
+  const lang = document.documentElement.lang;
+  const ru = lang === 'ru';
+  document.title = document.querySelector('h1').textContent = ru ? 'Путь запроса' : 'Trace a request';
+  document.querySelector('#flow').setAttribute('aria-label', document.title);
+  document.querySelector(`a[lang="${lang}"]`).setAttribute('aria-current', 'page');
+  const back = document.querySelector('#back');
+  back.href = `./?mode=story&lang=${lang}`;
+  back.textContent = ru ? '← К опытам' : '← Back to experiments';
+  mountPanelFlow(document.querySelector('#flow'), { walkthrough: false });
 </script>
+</body>
 </html>

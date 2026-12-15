@@ -56,4 +56,6 @@ and retries the preset. It fails after three noisy samples.
 
 Open **Trace a request** in the local panel header. Select a case that timed out. Pause at the error and advance one event. The database may still be working. Select **With a lease** to compare the same request in the other run.
 
-Two recorded runs are included. Complete both experiments in Story and reopen the trace to use your measurements. Requests are matched by their sequence in the first second after expiry. The clock starts when the request was sent. Totals below cover the entire run. The server retains the latest run of each kind until restart.
+Two recorded runs are included. Start either experiment and open the trace to follow its live measurements. The panel matches requests by their sequence in the generated traffic. The clock starts when traffic starts. The panel retains the latest run of each kind until restart.
+
+From this directory, run `PANEL_PORT=18191 python3 record_flow.py` to refresh both recordings. From the repository root, run `node scripts/sync-flows.mjs` to update the site copy.

@@ -9,6 +9,7 @@ sidebar:
     variant: tip
 ---
 
+import LabFlow from '~/components/LabFlow.astro';
 import LabQuick from '~/components/LabQuick.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -62,9 +63,9 @@ Stop with `docker compose down`.
 
 ### Trace a request
 
-Open **Trace a request** in the local panel header. Select a case that timed out. Pause at the error and advance one event. The database may still be working. Select **With a lease** to compare the same request in the other run.
+Follow one request through the cache and database, then compare what happens with a shared lease.
 
-Two recorded runs are included. Complete both experiments in Story and reopen the trace to use your measurements. Requests are matched by their sequence in the first second after expiry. The clock starts when the request was sent. Totals below cover the entire run. The server retains the latest run of each kind until restart.
+<LabFlow slug="cache-stampede" />
 
 | Process | Listens on | Role |
 |---|---|---|

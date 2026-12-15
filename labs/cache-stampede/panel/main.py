@@ -1,22 +1,23 @@
 """Control plane and open-loop load generator. All measurements are local to one run."""
 import asyncio
 import itertools
-import json
 import math
 import random
 import time
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from lab import config as c, wire
+from lab.flow import FlowRun, PRESETS as FLOW_PRESETS, dataset
 from lab.stats import Series
 
 app = FastAPI()
 app.mount("/guide", StaticFiles(directory=Path(__file__).resolve().parents[2] / "guide"), name="guide")
 PAGE = Path(__file__).with_name("index.html")
+RECORDING = PAGE.parents[1] / "flow" / "flow.json"
 gate = asyncio.Lock()
 epoch = 0
 ready = False
@@ -24,6 +25,8 @@ run = None
 task = None
 series = Series()
 traces = {}
+flow_runs = {}
+flow = None
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -41,16 +44,17 @@ async def confirmed(service, message, field, expected):
     raise HTTPException(502, f"{service} did not confirm {message['op']}")
 
 
-async def reset(at):
-    global epoch, ready, task, run, series
+async def reset(at, observe=False):
+    global epoch, ready, task, run, series, flow
     ready = False
     if task:
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
     run, task, series = None, None, Series()
+    flow = None
     epoch = time.monotonic()
     results = await asyncio.gather(*(
-        confirmed(service, dict(op="reset", epoch=epoch, at=at), "epoch", epoch)
+        confirmed(service, dict(op="reset", epoch=epoch, at=at, flow=observe), "epoch", epoch)
         for service in ("cache", "db", *c.APPS)
     ), return_exceptions=True)
     for result in results:
@@ -85,7 +89,7 @@ async def stop():
 
 @app.post("/api/run")
 async def start(body: dict):
-    global run, task, ready
+    global run, task, ready, flow
     async with gate:
         if task and not task.done():
             raise HTTPException(409, "An experiment is already running")
@@ -98,7 +102,7 @@ async def start(body: dict):
             raise HTTPException(422, "Unknown experiment")
         cfg = validate(patch)
         at = time.monotonic() + c.LEAD
-        await reset(at)
+        await reset(at, name in FLOW_PRESETS)
         try:
             await confirmed("cache", dict(op="seed", epoch=epoch, trigger=trigger, at=at, cfg=cfg),
                             "ok", True)
@@ -106,11 +110,12 @@ async def start(body: dict):
             ready = False
             raise
         run = dict(name=name, trigger=trigger, cfg=cfg, at=at, error=None, max_lag=0)
-        task = asyncio.create_task(experiment(run, epoch))
+        flow = FlowRun(run, epoch) if name in FLOW_PRESETS else None
+        task = asyncio.create_task(experiment(run, epoch, flow))
         return {"ok": True}
 
 
-async def experiment(current, generation):
+async def experiment(current, generation, capture):
     async def trigger():
         await asyncio.sleep(max(0, current["at"] - time.monotonic()))
         kind, cfg = current["trigger"], current["cfg"]
@@ -120,17 +125,22 @@ async def experiment(current, generation):
             await confirmed("cache", dict(op="expire", key=0, swr=cfg["swr"], epoch=generation),
                             "ok", True)
         # Wave and XFetch deadlines were seeded. Neither needs a second expiry.
+    sampler = asyncio.create_task(capture.sample()) if capture else None
     try:
         async with asyncio.TaskGroup() as group:
             group.create_task(trigger())
-            await generate(current, generation, group)
-        if current["name"] in ("naive", "lease"):
-            await collect_paths(current, generation)
+            await generate(current, generation, group, capture)
+        if capture:
+            await collect_paths(current, generation, capture)
     except* HTTPException as errors:
         current["error"] = errors.exceptions[0].detail
+    finally:
+        if sampler:
+            sampler.cancel()
+            await asyncio.gather(sampler, return_exceptions=True)
 
 
-async def generate(current, generation, group):
+async def generate(current, generation, group, capture):
     cfg, at = current["cfg"], current["at"]
     rng = random.Random(27)
     keys = range(c.KEYS)
@@ -152,13 +162,15 @@ async def generate(current, generation, group):
         if offset == batch % len(c.APPS):
             key = c.KEYS + index
         series.start(math.floor(sent - at), key == 0)
-        trace = (current["name"] in ("naive", "lease") and 0 <= sent - at < 1
-                 and (key == 0 or key >= c.KEYS))
-        group.create_task(user(target, key, sent, at, cfg, generation, index if trace else None))
+        replica = index % len(c.APPS) + 1
+        if capture:
+            capture.sent(replica)
+        trace = capture and capture.trace(when, key)
+        group.create_task(user(target, key, sent, at, cfg, generation, index if trace else None, capture, replica))
         index += 1
 
 
-async def user(target, key, sent, at, cfg, generation, tid=None):
+async def user(target, key, sent, at, cfg, generation, tid, capture, replica):
     try:
         request = dict(op="read", key=key, sent=sent, epoch=generation, cfg=cfg)
         if tid is not None:
@@ -174,8 +186,10 @@ async def user(target, key, sent, at, cfg, generation, tid=None):
         if tid is not None:
             status = reply["status"]
             end = status if status in ("timeout", "unavailable", "db_reject") else "received"
-            series.paths[tid] = dict(api=c.APPS.index(target) + 1, hot=key == 0,
+            series.paths[tid] = dict(api=replica, hot=key == 0,
                                      events=[[sent, "send"], *reply.get("steps", []), [sent + latency, end]])
+        if capture:
+            capture.received(replica, reply["status"], key, reply.get("from_lease", False))
         if second == 0 and key >= c.KEYS:
             series.cold_reads[key] = dict(app=c.APPS.index(target) + 1, status=reply["status"],
                                           ms=round(latency * 1000))
@@ -199,8 +213,8 @@ async def stats():
                     defaults=c.DEFAULTS, capacity=c.CAPACITY)
 
 
-async def collect_paths(current, generation):
-    # All five service processes share the host monotonic clock. DB work
+async def collect_paths(current, generation, capture):
+    # The services share the host monotonic clock. Database work
     # outlives a caller timeout, so join its events after the run drains.
     try:
         paths, stats = await asyncio.gather(*(
@@ -210,20 +224,23 @@ async def collect_paths(current, generation):
         return
     if generation != epoch:
         return
+    flow_runs[current["name"]] = capture.view(series.paths, paths, stats)
     owner = None
+    legacy_paths = {}
     for tid, trace in series.paths.items():
-        events = trace["events"]
-        start = events[0][0]
-        trace["offset"] = round(1000 * (start - current["at"]))
-        events.extend(paths.get(str(tid), []))
-        events.sort(key=lambda e: e[0])
-        for event in events:
-            event[0] = round(1000 * (event[0] - start), 2)
-            if trace["hot"] and event[1] == "lease":
+        start = trace["events"][0][0]
+        if not 0 <= start - current["at"] < 1:
+            continue
+        events = sorted([*trace["events"], *paths.get(str(tid), [])], key=lambda event: event[0])
+        legacy_paths[tid] = dict(trace, offset=round(1000 * (start - current["at"])),
+                                 events=[[round(1000 * (stamp - start), 2), kind, *values]
+                                         for stamp, kind, *values in events])
+        for _, kind, *_ in events:
+            if trace["hot"] and kind == "lease":
                 owner = trace["api"]
     rows = series.rows().values()
     traces[current["name"]] = dict(
-        paths=series.paths, owner=owner, attempts=stats["hot"].get("attempts", 0),
+        paths=legacy_paths, owner=owner, attempts=stats["hot"].get("attempts", 0),
         queue=max((r["queue"] for r in stats["rows"].values()), default=0),
         reuse=sum(r.get("phone_reuse", 0) for r in rows),
         errors=sum(r.get(k, 0) - r.get("hot_" + k, 0) for r in rows
@@ -237,8 +254,19 @@ async def latest_traces():
 
 @app.get("/trace", response_class=HTMLResponse)
 async def replay():
-    source = PAGE.with_name("trace.html").read_text()
-    if "naive" in traces and "lease" in traces:
-        data = json.dumps(dict(traces, local=True))
-        return source.replace("/*DATA*/", data)
-    return source.replace("/*DATA*/", PAGE.with_name("example.json").read_text())
+    return PAGE.with_name("trace.html").read_text()
+
+
+@app.get("/api/flow")
+async def latest_flow():
+    runs = dict(flow_runs)
+    if flow and task and not task.done():
+        runs[run["name"]] = flow.view(series.paths, active=True)
+    return dataset([runs[name] for name in FLOW_PRESETS if name in runs])
+
+
+@app.get("/flow/recording.json")
+async def flow_recording():
+    if not RECORDING.is_file():
+        raise HTTPException(404, "Flow recording is unavailable")
+    return FileResponse(RECORDING, media_type="application/json")
