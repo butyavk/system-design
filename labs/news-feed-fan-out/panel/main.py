@@ -6,11 +6,12 @@ import math
 from pathlib import Path
 import time
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from lab import config as c
+from lab.flow import CACHES, Flow, panel_document
 from lab.services import DIRECTORY
 from lab.wire import call
 
@@ -33,6 +34,10 @@ class Panel:
     task = None
     error = None
     lock = asyncio.Lock()
+
+    def __init__(self):
+        self.flow = None
+        self.flow_runs = {}
 
     async def rpc(self, service, op, **fields):
         return await call(DIRECTORY, service, op, epoch=self.epoch, **fields)
@@ -61,14 +66,42 @@ class Panel:
             raise RuntimeError("A service did not acknowledge reset")
         self.error = None
 
-    async def post(self, author, probe=None):
+    async def post(self, author, probe=None, trace=None):
         s = self.settings
+        flow = self.flow
         start = time.monotonic()
+        flow.counts["users-store-out"] += 1
         post = await self.rpc("store", "post", author=author)
+        flow.counts["users-store-back"] += 1
+        if author == 0 and flow.trigger is None:
+            flow.trigger = flow.elapsed(post[2])
+        if trace:
+            found = time.monotonic()
+            events = [flow.event(start, "publish", "users", "store"),
+                      flow.event(post[2], "stored", "store", "users"),
+                      flow.event(found, "followers", "users", "graph")]
+        flow.counts["users-graph-out"] += 1
         users = await self.rpc("graph", "followers", author=author)
+        flow.counts["users-graph-back"] += 1
         copies = 0
         if s["mode"] == "write" or (s["mode"] == "hybrid" and len(users) < s["threshold"]):
-            copies = await self.rpc("worker", "enqueue", users=users, post=post, probe=probe)
+            options = {}
+            if trace:
+                # Use the tail of the friend's batch to follow its full queue wait.
+                # The dashboard still measures its original first-recipient probe.
+                ordered = reversed(users) if trace == "friend" else iter(users)
+                recipient = next((u for u in ordered if not s["active"] or c.active(u)), None)
+                if recipient is not None:
+                    options["trace_user"] = recipient
+                    enqueued = time.monotonic()
+                    events.extend([flow.event(enqueued, "found", "graph", "users"),
+                                   flow.event(enqueued, "enqueue", "users", "worker")])
+            flow.counts["users-worker-out"] += 1
+            copies = await self.rpc("worker", "enqueue", users=users, post=post, probe=probe, **options)
+            flow.counts["users-worker-back"] += 1
+            if options:
+                events.append(flow.event(enqueued, "queued", "worker", data={"reader": recipient}))
+                flow.deliveries[post[0]] = (trace, recipient, post[2], events)
         if author == 0:
             self.post_sizes["celebrity"] = copies
         else:
@@ -83,19 +116,27 @@ class Panel:
                 await self.post(0)
                 probe = 48 if s["active"] else 47
                 await self.rpc("worker", "mark", ahead=self.post_sizes["celebrity"])
-                await self.post(c.followees(probe)[-1], probe=probe)
+                await self.post(c.followees(probe)[-1], probe=probe, trace="friend")
             case "loss":
                 await self.rpc(f"shard{c.LOST_SHARD}", "lose")
+                self.flow.trigger = self.flow.elapsed()
             case "delete":
                 await self.post(0)
                 await self.rpc("store", "delete", post_id=c.TARGET)
                 if s["deletion"] == "retract":
                     await self.rpc("worker", "enqueue", users=list(range(c.USERS)),
                                    post=[c.TARGET, 0, 0], remove=True)
+            case "return":
+                self.flow.trigger = self.flow.elapsed(self.trigger)
 
-    async def open_feed(self, user, kind):
+    async def open_feed(self, user, kind, serial):
         started = time.monotonic()
-        result = await self.rpc("feed", "open", user=user)
+        flow = self.flow
+        trace = flow.trace_open(kind, serial)
+        flow.counts["users-feed-out"] += 1
+        result = await self.rpc("feed", "open", user=user, trace=trace is not None)
+        flow.counts["users-feed-back"] += 1
+        path = result.pop("path", None)
         after = self.trigger is not None and started >= self.trigger
         result.update(after=after, kind=kind, user=user)
         self.opens.append(result)
@@ -105,6 +146,7 @@ class Panel:
             self.last_deleted = round(time.monotonic() - self.trigger, 2)
         pulled = result.pop("pulled", ())
         finished = time.monotonic()
+        flow.opened(trace, user, kind, started, finished, result, path)
         for post_id, author, posted in result["posts"]:
             if not posted or (user, post_id) in self.seen:
                 continue
@@ -144,8 +186,24 @@ class Panel:
     def duration(self):
         return 14 if self.settings["event"] == "delete" else c.DURATION
 
+    async def sample_flow(self, flow):
+        flow.sample(*await asyncio.gather(
+            self.rpc("worker", "flow_stats"), self.rpc("store", "stats"),
+            self.rpc("feed", "flow_stats"),
+            asyncio.gather(*(self.rpc(shard, "stats") for shard in CACHES)),
+        ))
+
+    async def flow_sampling(self, flow):
+        while True:
+            await self.sample_flow(flow)
+            elapsed = flow.elapsed()
+            near_incident = 1600 <= elapsed <= (4400 if self.settings["event"] == "loss" else 7900)
+            await asyncio.sleep(.09 if near_incident else .30)
+
     async def traffic(self):
         start = time.monotonic()
+        flow = self.flow
+        flow.start = start
         self.last_rates = (0, 0, start)
         # Use the same active visitors in all presets. Deliberately return inactive
         # users, or send a burst of opens to the lost shard, only at the trigger.
@@ -162,10 +220,11 @@ class Panel:
         next_open = next_post = start
         next_sample = start + .25
 
-        def launch(group, kind):
-            for user in group:
-                inflight.add(asyncio.create_task(self.open_feed(user, kind)))
+        def launch(group, kind, first):
+            for index, user in enumerate(group, first):
+                inflight.add(asyncio.create_task(self.open_feed(user, kind, index)))
 
+        sampler = asyncio.create_task(self.flow_sampling(flow))
         try:
             await self.sample(start)
             while time.monotonic() - start < self.duration():
@@ -183,24 +242,24 @@ class Panel:
                         next_loss = None
                     else:
                         users = [4 * n + 2 + c.LOST_SHARD for n in range(wave * 6, (wave + 1) * 6)]
-                        launch(users + users[:2], "loss")
+                        launch(users + users[:2], "loss", wave * 8)
                         next_loss += .12
                 if next_return is not None and now >= next_return:
                     user = next(returning, None)
                     if user is None:
                         next_return = None
                     else:
-                        launch([user], "return")
+                        launch([user], "return", user)
                         next_return += .06
                 if now >= next_open:
                     if event == "delete":
-                        launch([serial * 23 % c.USERS], "delete")
+                        launch([serial * 23 % c.USERS], "delete", serial)
                     else:
-                        launch([visitors[serial * 37 % len(visitors)]], "regular")
+                        launch([visitors[serial * 37 % len(visitors)]], "regular", serial)
                     serial += 1
                     next_open += 1 / open_rate
                 if now >= next_post and (self.settings["event"] != "delete" or posts == 0):
-                    await self.post(c.BIG + posts * 17 % c.ORDINARY)
+                    await self.post(c.BIG + posts * 17 % c.ORDINARY, trace="baseline" if posts == 0 else None)
                     posts += 1
                     next_post += .8
                 if now >= next_sample:
@@ -220,6 +279,15 @@ class Panel:
             for job in inflight:
                 job.cancel()
             await asyncio.gather(*inflight, return_exceptions=True)
+            sampler.cancel()
+            try:
+                await sampler
+            except asyncio.CancelledError:
+                pass
+        await self.sample_flow(flow)
+        flow.final = flow.elapsed()
+        if not self.error:
+            self.flow_runs[flow.id] = flow.run(self.state()["result"], self.history[-1], live=False)
 
     def state(self):
         live = self.task is not None and not self.task.done()
@@ -296,6 +364,18 @@ async def state():
     return panel.state()
 
 
+@app.get("/api/flow")
+async def flow_document(response: Response, run: str | None = None):
+    response.headers["Cache-Control"] = "no-store"
+    runs = panel.flow_runs.copy()
+    if not panel.lock.locked() and panel.flow and panel.task and not panel.task.done():
+        current = panel.flow
+        last = panel.history[-1] if panel.history else {}
+        if run is None or run == current.id:
+            runs[current.id] = current.run(panel.state()["result"], last, live=True)
+    return panel_document(runs, only=run)
+
+
 @app.post("/api/control")
 async def control(payload: dict):
     if panel.lock.locked() or (panel.task and not panel.task.done()):
@@ -321,5 +401,6 @@ async def control(payload: dict):
             panel.error = f"Reset failed: {exc or type(exc).__name__}"
             raise HTTPException(503, panel.error) from exc
         if action == "run":
+            panel.flow = Flow(preset or "custom", settings)
             panel.task = asyncio.create_task(panel.traffic())
         return panel.state()

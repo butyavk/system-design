@@ -18,4 +18,6 @@ FastAPI serves the panel on port 8195. The follow graph, post store, FIFO fan-ou
 
 With the panel running, use `python3 check_feed.py` to run all presets and print measurements. Use `--preset write` for the write-fan-out smoke test. The checker uses the standard library and resets the panel when it finishes.
 
+From the repository root, run `python3 labs/news-feed-fan-out/record_flow.py` to re-record both flow comparisons and update the public copy. The recorder starts a headless panel on `PANEL_PORT` (18195 by default). Use `--panel http://127.0.0.1:8195` to record from an idle panel with the same code.
+
 See the [guided lab](https://butyavk.github.io/system-design/labs/news-feed-fan-out/) for predictions, actual measurements and explanations.

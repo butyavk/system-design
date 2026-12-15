@@ -1,6 +1,6 @@
 """Local services. Each process owns its state and accepts only its current epoch."""
 import asyncio
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 import os
 from pathlib import Path
 import sys
@@ -167,13 +167,15 @@ class Worker(Service):
         self.deliveries = []
         self.example = None
         self.peak = 0
+        self.shard_writes = Counter()
+        self.paths = {}
         self.task = asyncio.create_task(self.work())
 
-    async def enqueue(self, users, post, remove=False, probe=None):
+    async def enqueue(self, users, post, remove=False, probe=None, trace_user=None):
         if self.settings["active"]:
             users = [u for u in users if c.active(u)]
         if users:
-            self.jobs.append((deque(users), post, remove, probe))
+            self.jobs.append((deque(users), post, remove, probe, trace_user))
             if not remove and post[1] >= c.BIG:
                 self.ordinary_pending.append(post[2])
             self.depth += len(users)
@@ -186,7 +188,7 @@ class Worker(Service):
             await asyncio.sleep(batch / c.INSERT_RATE)
             remaining = batch
             while remaining and self.jobs:
-                users, post, remove, probe = self.jobs[0]
+                users, post, remove, probe, trace_user = self.jobs[0]
                 take = min(len(users), remaining)
                 recipients = [users.popleft() for _ in range(take)]
                 remaining -= take
@@ -194,9 +196,19 @@ class Worker(Service):
                 visible = []
                 for name, group in groups:
                     if group:
-                        visible.extend(await self.rpc(name, "update", users=group, post=post, remove=remove))
+                        traced = trace_user is not None and trace_user in group
+                        if traced:
+                            started = time.monotonic()
+                        self.shard_writes[name + "-out"] += len(group)
+                        applied = await self.rpc(name, "update", users=group, post=post, remove=remove)
+                        self.shard_writes[name + "-back"] += len(group)
+                        if traced:
+                            self.paths[post[0]] = (started, time.monotonic(), trace_user in applied)
+                        visible.extend(applied)
                 if self.settings["recovery"] == "replica":
+                    self.shard_writes["replica-out"] += take
                     await self.rpc("replica", "update", users=recipients, post=post, remove=remove)
+                    self.shard_writes["replica-back"] += take
                     self.copies += take
                 self.depth -= take
                 if remove:
@@ -221,12 +233,18 @@ class Worker(Service):
         if self.task.done():
             self.task.result()
         deliveries, self.deliveries = self.deliveries, []
+        return dict(deliveries=deliveries, example=self.example, **self.queue_stats())
+
+    def queue_stats(self):
         oldest_ordinary = 0
         if self.ordinary_pending:
             oldest_ordinary = (time.monotonic() - self.ordinary_pending[0]) * 1000
         return dict(depth=self.depth, peak=self.peak, inserts=self.inserts, removals=self.removals,
-                    copies=self.copies, deliveries=deliveries, example=self.example,
+                    copies=self.copies,
                     oldest_ordinary=round(oldest_ordinary, 1))
+
+    async def flow_stats(self):
+        return dict(**self.queue_stats(), writes=self.shard_writes, paths=self.paths)
 
 
 class Feed(Service):
@@ -242,28 +260,51 @@ class Feed(Service):
         self.flights = {}
         self.rebuild_slots = asyncio.Semaphore(c.REBUILD_SLOTS)
         self.hits = self.fills = self.shared = 0
+        self.flow_counts = Counter()
 
-    async def rebuild(self, user, authors, shard):
+    async def observed_rpc(self, name, op, events, sent, received, **fields):
+        self.flow_counts[f"feed-{name}-out"] += 1
+        if events is not None:
+            events.append((time.monotonic(), sent, "feed", name))
+        reply = await self.rpc(name, op, **fields)
+        self.flow_counts[f"feed-{name}-back"] += 1
+        if events is not None:
+            events.append((time.monotonic(), received if reply is not None else
+                           ("refused" if name == "store" else "miss"), name, "feed"))
+        return reply
+
+    async def flow_stats(self):
+        return dict(calls=self.flow_counts, hits=self.hits)
+
+    async def rebuild(self, user, authors, shard, events):
         if self.settings["recovery"] == "limit":
             # Expire queued work once its first caller's wait budget is spent.
             await asyncio.wait_for(self.rebuild_slots.acquire(), c.REBUILD_WAIT)
             try:
-                return await self.fill(user, authors, shard)
+                return await self.fill(user, authors, shard, events)
             finally:
                 self.rebuild_slots.release()
-        return await self.fill(user, authors, shard)
+        return await self.fill(user, authors, shard, events)
 
-    async def fill(self, user, authors, shard):
-        posts = await self.rpc("store", "read", authors=authors, rebuild=True)
+    async def fill(self, user, authors, shard, events):
+        posts = await self.observed_rpc("store", "read", events, "rebuild", "posts",
+                                        authors=authors, rebuild=True)
         if posts is not None:
-            await self.rpc(shard, "fill", user=user, posts=posts)
+            await self.observed_rpc(shard, "fill", events, "fill", "filled", user=user, posts=posts)
             self.fills += 1
         return posts
 
-    async def open(self, user):
+    async def open(self, user, trace=False):
         start = time.monotonic()
+        events = [] if trace else None
+        result = await self.read_feed(user, start, events)
+        if trace:
+            result["path"] = events
+        return result
+
+    async def read_feed(self, user, start, events):
         s = self.settings
-        following = await self.rpc("graph", "following", user=user)
+        following = await self.observed_rpc("graph", "following", events, "following", "authors", user=user)
         pull = [a for a, count in following if s["mode"] == "read"
                 or (s["mode"] == "hybrid" and count >= s["threshold"])]
         pushed = [a for a, _ in following if a not in pull]
@@ -271,9 +312,9 @@ class Feed(Service):
         cold = partial = False
         if pushed:
             shard = f"shard{user % 2}"
-            cached = await self.rpc(shard, "get", user=user)
+            cached = await self.observed_rpc(shard, "get", events, "lookup", "hit", user=user)
             if cached is None and s["recovery"] == "replica":
-                cached = await self.rpc("replica", "get", user=user)
+                cached = await self.observed_rpc("replica", "get", events, "lookup", "hit", user=user)
                 if cached is not None:
                     self.hits += 1
             if cached is None:
@@ -284,25 +325,32 @@ class Feed(Service):
                         # leave early while its shared rebuild is still useful to others.
                         task = self.flights.get(user)
                         if task is None:
-                            task = asyncio.create_task(self.rebuild(user, pushed, shard))
+                            if events is not None:
+                                events.append((time.monotonic(), "wait", "feed", None))
+                            task = asyncio.create_task(self.rebuild(user, pushed, shard, events))
                             self.flights[user] = task
                             task.add_done_callback(lambda done: self.finish(user, done))
                         else:
                             self.shared += 1
+                            if events is not None:
+                                events.append((time.monotonic(), "shared", "feed", None))
                         cached = await asyncio.wait_for(asyncio.shield(task), c.REBUILD_WAIT)
                     else:
-                        cached = await self.rebuild(user, pushed, shard)
+                        cached = await self.rebuild(user, pushed, shard, events)
                 except TimeoutError:
                     partial = True
                     cached = []
+                    if events is not None:
+                        events.append((time.monotonic(), "cap", "feed", None))
                 if cached is None:
                     return self.response(start, cold, len(pull), error=True)
-        pulled = await self.rpc("store", "read", authors=pull) if pull else []
+        pulled = await self.observed_rpc("store", "read", events, "pull", "posts", authors=pull) if pull else []
         if pulled is None:
             return self.response(start, cold, len(pull), error=True)
         posts = merge(cached + pulled, c.CACHE_LIMIT)
         if s["deletion"] == "filter":
-            deleted = await self.rpc("store", "read", authors=[], ids=[p[0] for p in posts])
+            deleted = await self.observed_rpc("store", "read", events, "check-deletion", "checked",
+                                              authors=[], ids=[p[0] for p in posts])
             if deleted is None:
                 return self.response(start, cold, len(pull), error=True)
             posts = [p for p in posts if p[0] not in deleted]
