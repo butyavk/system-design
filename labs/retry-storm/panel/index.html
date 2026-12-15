@@ -14,6 +14,9 @@ body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-app
 header{padding:14px 20px;border-bottom:1px solid var(--bd);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
 h1{font-size:18px;margin:0}
 header span{color:var(--mu)}
+#trace-link,.guide-trace summary{color:var(--pr)}
+.guide-trace{margin:0 20px 16px}
+.guide-trace summary{cursor:pointer;padding:6px 0}
 .top{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .top button{padding:6px 10px}
 .top .run{font-weight:600;min-width:150px}
@@ -75,6 +78,7 @@ svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}
   <h1 data-i="title"></h1>
   <span data-i="sub"></span>
   <nav class="langs" data-ia="langNav"><a href="?lang=en" data-lang="en">EN</a><a href="?lang=ru" data-lang="ru">RU</a></nav>
+  <a id="trace-link" href="./trace" data-i="trace"></a>
   <div class="top">
     <button id="traffic" class="run"></button>
     <button id="reset" data-i="reset" data-it="resetTitle"></button>
@@ -155,6 +159,10 @@ svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}
   </div>
 </section>
 </main>
+<details class="guide-trace">
+  <summary data-i="traceInline"></summary>
+  <div id="guide-flow"></div>
+</details>
 <script>
 // Panel strings in English and Russian. Language: ?lang=en|ru, then the last choice, then the browser.
 const T = {
@@ -164,6 +172,7 @@ const T = {
     trafficStart: "▶ Start traffic", trafficStop: "■ Stop traffic",
     reset: "Reset", resetTitle: "Stop traffic, drop every request in flight, default switches, clear the charts",
     langNav: "Language",
+    trace: "Trace a request ↗", traceInline: "Trace for this step",
     exps: "Experiments",
     expsHint: "“Run” resets the lab, sets the switches, starts traffic and fires the trigger after 10 s. Then watch the charts for a minute.",
     run: "Run", fireIn: "trigger in {n} s",
@@ -213,6 +222,7 @@ const T = {
     trafficStart: "▶ Запустить трафик", trafficStop: "■ Остановить трафик",
     reset: "Сброс", resetTitle: "Остановить трафик, сбросить все запросы в полёте, переключатели по умолчанию, очистить графики",
     langNav: "Язык",
+    trace: "Путь запроса ↗", traceInline: "Путь запроса для этого шага",
     exps: "Опыты",
     expsHint: "«Запуск» сбрасывает лабу, ставит переключатели, запускает трафик и через 10 с включает триггер. Дальше минуту смотрите на графики.",
     run: "Запуск", fireIn: "триггер через {n} с",
@@ -268,6 +278,7 @@ function t(key, vars) {
 
 function translatePage() {
   document.documentElement.lang = LANG;
+  document.getElementById("trace-link").href = "./trace?lang=" + LANG;
   document.title = t("title");
   document.querySelectorAll("[data-i]").forEach(e => e.textContent = t(e.dataset.i));
   document.querySelectorAll("[data-it]").forEach(e => e.title = t(e.dataset.it));
@@ -568,5 +579,12 @@ refresh();
 setInterval(refresh, 1000);
 </script>
 <script type="module" src="/guide/walkthrough.js" data-lab="retry-storm"></script>
+<script type="module">
+  import { mountPanelFlow } from './guide/flow/panel.js';
+  const trace = document.querySelector('.guide-trace');
+  trace.addEventListener('toggle', () => {
+    if (trace.open) mountPanelFlow(document.querySelector('#guide-flow'));
+  }, { once: true });
+</script>
 </body>
 </html>

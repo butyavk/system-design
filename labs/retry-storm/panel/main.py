@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 
 import httpx
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -285,3 +285,15 @@ async def state() -> dict:
 @app.get("/", response_class=HTMLResponse)
 def index() -> str:
     return PAGE.read_text(encoding="utf-8") if PAGE.exists() else "panel"
+
+
+@app.get("/trace")
+async def trace():
+    return FileResponse(PAGE.with_name("trace.html"))
+
+
+@app.get("/flow/recording.json")
+async def flow_recording():
+    if not flow.RECORDING.is_file():
+        raise HTTPException(404, "Flow recording is unavailable")
+    return FileResponse(flow.RECORDING, media_type="application/json")

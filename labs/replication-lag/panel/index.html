@@ -13,6 +13,9 @@
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,sans-serif}
 header{padding:14px 20px;border-bottom:1px solid var(--bd);display:flex;gap:16px;align-items:baseline;flex-wrap:wrap}
 h1{font-size:18px;margin:0}
+#trace-link,.guide-trace summary{color:var(--pr)}
+.guide-trace{margin:0 20px 16px}
+.guide-trace summary{cursor:pointer;padding:6px 0}
 .top{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .top button{padding:6px 10px}
 @media (max-width:700px){.top{margin-left:0;width:100%}}
@@ -72,6 +75,7 @@ input{width:80px}
 <header>
   <h1 id="title"></h1>
   <nav class="langs" aria-label="Language / Язык"><a href="?lang=en">EN</a><a href="?lang=ru">RU</a></nav>
+  <a id="trace-link" href="./trace"></a>
   <div class="top"><button id="reset" disabled></button></div>
 </header>
 <main>
@@ -94,13 +98,20 @@ input{width:80px}
   <div class="charts" id="charts"></div>
 </section>
 </main>
+<details class="guide-trace">
+  <summary id="trace-inline"></summary>
+  <div id="guide-flow"></div>
+</details>
 <script>
 const ru = document.documentElement.lang === 'ru';
 const tr = (en, russian) => ru ? russian : en;
 const $ = selector => document.querySelector(selector);
 document.documentElement.lang = ru ? 'ru' : 'en';
+$('#trace-link').href = './trace?lang=' + document.documentElement.lang;
 $('.langs a[href="?lang=' + document.documentElement.lang + '"]').setAttribute('aria-current', 'true');
 const labels = {
+  'trace-link': tr('Trace a request ↗', 'Путь запроса ↗'),
+  'trace-inline': tr('Trace for this step', 'Путь запроса для этого шага'),
   title: tr('Replication lag · profile edits', 'Отставание реплик · правка профиля'),
   reset: tr('Stop and reset', 'Остановить и сбросить'),
   experiments: tr('Experiments', 'Эксперименты'),
@@ -352,5 +363,12 @@ poll();
 window.addEventListener('resize', render);
 </script>
 <script type="module" src="/guide/walkthrough.js" data-lab="replication-lag"></script>
+<script type="module">
+  import { mountPanelFlow } from './guide/flow/panel.js';
+  const trace = document.querySelector('.guide-trace');
+  trace.addEventListener('toggle', () => {
+    if (trace.open) mountPanelFlow(document.querySelector('#guide-flow'));
+  }, { once: true });
+</script>
 </body>
 </html>

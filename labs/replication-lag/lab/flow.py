@@ -469,8 +469,8 @@ class FlowRun:
                           lambda s: s["nodes"][REPLICA_A]["lag"], "first")
         add("normal-lag", span, REPLICA_A, "warn",
             ["Replicas trail the primary", "Реплики отстают от основного узла"],
-            ["Replica A is {replica-a.lag} ms behind. A reload inside that gap shows the old name.",
-             "Реплика A отстаёт на {replica-a.lag} мс. Перезагрузка в этот промежуток покажет старое имя."],
+            ["At the start of the run, replica A fell {replica-a.lag} ms behind. A read from that replica can return the old name.",
+             "В начале опыта реплика A отстала на {replica-a.lag} мс. Чтение с этой реплики может вернуть старое имя."],
             "lag_a")
 
         span = self.spans(lambda s: max(lags(s)) >= SLOW_LAG_MS,
@@ -480,33 +480,33 @@ class FlowRun:
             slow = REPLICA_A if lags(sample)[0] >= lags(sample)[1] else REPLICA_B
             add("lag-spike", span, slow, "warn",
                 [f"Replica {letter(slow)} falls far behind", f"Реплика {letter(slow)} сильно отстаёт"],
-                [f"Replica {letter(slow)} is {{{slow}.lag}} ms behind and misses {{{slow}.behind}} log entries.",
-                 f"Реплика {letter(slow)} отстаёт на {{{slow}.lag}} мс, ей не хватает записей: {{{slow}.behind}}."],
+                [f"Replica {letter(slow)} was {{{slow}.lag}} ms behind when the backlog peaked, with {{{slow}.behind}} log entries left to apply.",
+                 f"Реплика {letter(slow)} на пике очереди отставала на {{{slow}.lag}} мс. Осталось применить {{{slow}.behind}} {{{slow}.behind|запись|записи|записей}}."],
                 "lag_b" if slow == REPLICA_B else "lag_a")
 
         span = self.spans(lambda s: s["series"]["stale_rate"] >= 1, lambda s: s["series"]["stale_rate"])
         add("stale-reads", span, "clients", "bad",
             ["Users miss their own save", "Пользователи не видят своё сохранение"],
-            ["{stale_rate} reads in the last second returned the name from before the save.",
-             "За последнюю секунду {stale_rate} чтений вернули имя из времени до сохранения."],
+            ["At the peak, {stale_rate} reads in one second returned the name from before the save.",
+             "В пик сбоя за секунду старое имя вернулось {stale_rate} {stale_rate|раз|раза|раз}."],
             "stale_rate")
 
         if route in ("write-lsn", "seen-lsn", "bounded"):
             span = self.spans(lambda s: s["nodes"]["app"]["waiting"] >= 1, lambda s: s["nodes"]["app"]["waiting"])
             add("lsn-wait", span, "app", "good",
                 ["Reads wait for their write", "Чтение ждёт свою запись"],
-                ["{waiting} reads wait at the app until a replica reaches the LSN of the save.",
-                 "{waiting} чтений ждут в приложении, пока реплика дойдёт до LSN сохранения."],
+                ["At the peak, the app held {waiting} reads while checking whether replicas had applied the required write.",
+                 "В пик ожидания в очереди было {waiting} {waiting|чтение|чтения|чтений}. Приложение проверяло, дошла ли запись до реплик."],
                 "stale_rate")
 
         if route != "primary" and route in ("window", "write-lsn", "seen-lsn"):
             span = self.spans(lambda s: s["nodes"][PRIMARY]["busy"] >= 1, lambda s: s["nodes"][PRIMARY]["served"])
             if route == "window":
-                text = ["For {window_ms} ms after a save the app reads from the primary: {served} reads went there.",
-                        "В течение {window_ms} мс после сохранения приложение читает с основного узла: туда ушло {served} чтений."]
+                text = ["For {window_ms} ms after a save the app reads from the primary. By this point the primary had served {served} reads.",
+                        "В течение {window_ms} мс после сохранения приложение читает с основного узла. К этому моменту узел обслужил {served} {served|чтение|чтения|чтений}."]
             else:
-                text = ["No replica was safe to read from, so {served} reads went to the primary.",
-                        "Ни одна реплика не годилась для чтения, поэтому {served} чтений ушли на основной узел."]
+                text = ["The app switched reads to the primary when no replica had the required write. By this point the primary had served {served} reads.",
+                        "Если нужной записи не было ни на одной реплике, приложение читало с основного узла. К этому моменту узел обслужил {served} {served|чтение|чтения|чтений}."]
             add("primary-reads", span, PRIMARY, "good",
                 ["The primary answers what replicas cannot", "Основной узел отвечает за то, что реплики не могут"],
                 text, "primary_busy")
@@ -518,8 +518,8 @@ class FlowRun:
         if span and span["best"] > 0:
             add("primary-full", span, PRIMARY, "bad",
                 ["The primary runs out of read slots", "На основном узле кончаются слоты чтения"],
-                ["All {capacity} read slots are busy. {errors} reads have been refused so far.",
-                 "Все слоты чтения заняты ({capacity}). Отказов в чтении пока: {errors}."],
+                ["When the primary ran out of read slots, all {capacity} were busy. By then it had refused {errors} reads.",
+                 "В момент перегрузки были заняты все слоты чтения ({capacity}). К этому моменту узел отклонил {errors} {errors|чтение|чтения|чтений}."],
                 "primary_busy")
         causes.sort(key=lambda c: (c["from"], c["id"]))
         return causes
