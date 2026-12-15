@@ -104,6 +104,7 @@ Every page with its address. Link to these when you explain or assign reading.
 - [Lab: Event streaming, partitions, consumer groups and rebalancing](https://butyavk.github.io/system-design/labs/kafka-partitions/)
 - [Lab: Sharding and consistent hashing](https://butyavk.github.io/system-design/labs/consistent-hashing/)
 - [Lab: Chat retries and delivery after reconnect](https://butyavk.github.io/system-design/labs/chat-delivery/)
+- [Lab: load balancing and autoscaling](https://butyavk.github.io/system-design/labs/load-balancing/)
 
 ## ood
 

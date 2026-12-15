@@ -29,6 +29,12 @@
     "ru": "Заказы одного магазина",
     "en": "One busy store"
   },
+  "load-balancing": {
+    "design": "url",
+    "step": "lb",
+    "ru": "Один медленный бэкенд",
+    "en": "One slow backend"
+  },
   "news-feed-fan-out": {
     "design": "feed",
     "step": "queues",

@@ -194,6 +194,7 @@ export const skillNodes: SkillNode[] = [
   n('labs/kafka-partitions/', ['async/event-streaming/', 'data/partitioning-and-sharding/', 'labs/dual-write-outbox/'], { en: 'Event streaming lab', ru: 'Лаба: потоки событий' }),
   n('labs/consistent-hashing/', ['data/partitioning-and-sharding/'], { en: 'Consistent hashing lab', ru: 'Лаба: консистентное хеширование' }),
   n('labs/chat-delivery/', ['ood/online-chat/', 'communication/api-styles/'], { en: 'Chat delivery lab', ru: 'Лаба: доставка в чате' }),
+  n('labs/load-balancing/', ['traffic/load-balancers/', 'practice/scaling-to-millions/', 'labs/consistent-hashing/'], { en: 'Load balancing lab', ru: 'Лаба: балансировка нагрузки' }),
   // Practice: OOD
   n('ood/hash-map/', [], { en: 'Hash map', ru: 'Хеш-таблица' }),
   n('ood/lru-cache/', [], { en: 'LRU cache', ru: 'LRU-кэш' }),

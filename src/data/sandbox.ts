@@ -192,7 +192,7 @@ export const designs: Design[] = [
         points: [l('302 by default', '302 по умолчанию'), l('count clicks', 'считаем клики'), l('change or expire the link', 'можно поменять или отключить ссылку'), l('301 is cached by browsers', '301 кэшируется браузером')],
       },
     ],
-    links: ['practice/url-shortener-pastebin/', 'caching/cache-strategies/', 'labs/cache-stampede/', 'labs/replication-lag/', 'labs/rate-limiter/'],
+    links: ['practice/url-shortener-pastebin/', 'caching/cache-strategies/', 'labs/cache-stampede/', 'labs/replication-lag/', 'labs/rate-limiter/', 'labs/load-balancing/'],
   },
   {
     id: 'chat',

@@ -1,0 +1,44 @@
+{
+  "target": "#tiles",
+  "steps": [
+    {
+      "id": "round-robin",
+      "preset": "round-robin",
+      "run": "[data-preset=\"round-robin\"]",
+      "en": {
+        "title": "Round robin and one slow backend",
+        "text": "At 2 s a noisy neighbour makes backend 2 twice as slow. Round robin still sends it every third request. Watch its line grow, then compare the median with p99."
+      },
+      "ru": {
+        "title": "Круговой обход и один медленный бэкенд",
+        "text": "На 2-й секунде шумный сосед вдвое замедляет бэкенд 2. Круговой обход всё равно шлёт ему каждый третий запрос. Следите, как растёт его очередь, и сравните медиану с p99."
+      }
+    },
+    {
+      "id": "least-outstanding",
+      "preset": "least-outstanding",
+      "run": "[data-preset=\"least-outstanding\"]",
+      "en": {
+        "title": "Send work where the least is unfinished",
+        "text": "Same traffic, same slow backend. The balancer now picks the backend with the fewest unfinished requests. Watch the share sent to backend 2 and p99."
+      },
+      "ru": {
+        "title": "Туда, где меньше незавершённых",
+        "text": "Тот же трафик и тот же медленный бэкенд. Теперь балансировщик выбирает бэкенд с наименьшим числом незавершённых запросов. Следите за долей запросов на бэкенд 2 и за p99."
+      }
+    },
+    {
+      "id": "autoscale",
+      "preset": "autoscale",
+      "run": "[data-preset=\"autoscale\"]",
+      "en": {
+        "title": "A spike, warm-up and cooldown",
+        "text": "Traffic jumps at 4 s. The autoscaler adds a backend when the line gets long, but a new backend warms up for 4 s first. Watch the gap between the decision and new capacity, and the extra backends that stay after the spike."
+      },
+      "ru": {
+        "title": "Всплеск, прогрев и пауза",
+        "text": "На 4-й секунде трафик резко растёт. Автомасштабирование добавляет бэкенд, когда очередь становится длинной, но новый бэкенд сначала 4 с прогревается. Следите за разрывом между решением и новой мощностью и за лишними бэкендами после всплеска."
+      }
+    }
+  ]
+}
