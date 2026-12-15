@@ -32,7 +32,7 @@ process.exit(failures ? 1 : 0);
 
 function check(file) {
   const errors = [];
-  const err = m => errors.push(m);
+  const err = m => { if (!errors.includes(m)) errors.push(m); };
   const raw = readFileSync(file);
   let d;
   try { d = JSON.parse(raw); } catch (e) { return ['invalid JSON: ' + e.message]; }
@@ -223,6 +223,11 @@ function check(file) {
 
   function resolve(text, scopes, where) {
     if (!Array.isArray(text)) return;
+    // A word form chosen by a number must be printed next to that number.
+    for (const s of text) for (const [, key] of s.matchAll(/\{([a-zA-Z0-9_.-]+)\|[^}]*\}/g))
+      if (!s.includes(`{${key}}`)) err(`${where}: {${key}|…} picks a word form but the text never prints {${key}}`);
+    const numbers = s => (s.match(/\{[a-zA-Z0-9_.-]+\}/g) || []).sort().join();
+    if (text.length === 2 && numbers(text[0]) !== numbers(text[1])) err(`${where}: English and Russian print different values (${numbers(text[0]) || 'none'} vs ${numbers(text[1]) || 'none'})`);
     for (const s of text) for (const [, key] of s.matchAll(/\{([a-zA-Z0-9_.-]+)(?:\|[^}]*)?\}/g)) {
       const [scope, name] = key.includes('.') ? key.split('.') : [null, key];
       const ok = v => Number.isFinite(v) || typeof v === 'string';
