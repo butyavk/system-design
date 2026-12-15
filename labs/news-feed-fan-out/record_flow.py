@@ -3,7 +3,6 @@
 import argparse
 from contextlib import contextmanager
 import json
-import operator
 import os
 from pathlib import Path
 import subprocess
@@ -11,11 +10,10 @@ import tempfile
 import time
 
 from check_feed import request
-from lab.flow import PRESETS, RECORDING, document
+from lab.flow import PRESETS, RECORDING, document, supported
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-OPS = {">=": operator.ge, "<": operator.lt, ">": operator.gt, "==": operator.eq}
 
 
 @contextmanager
@@ -43,7 +41,11 @@ def panel_url(existing):
         finally:
             if process.poll() is None:
                 process.terminate()
-                process.wait(timeout=15)
+                try:
+                    process.wait(timeout=15)
+                except subprocess.TimeoutExpired:
+                    process.kill()
+                    process.wait()
 
 
 def load_report(label):
@@ -101,7 +103,7 @@ def verify(data):
     for question in data["questions"]:
         check = question["check"]
         value = runs[check["run"]]["totals"][check["metric"]]
-        if not OPS[check["op"]](value, check["value"]):
+        if not supported(check, runs):
             raise RuntimeError(f"{question['id']}: question check failed for {check}: measured {value}")
     for run in runs.values():
         tone = "bad" if run["role"] == "before" else "good"

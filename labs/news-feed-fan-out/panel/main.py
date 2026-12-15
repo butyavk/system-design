@@ -201,6 +201,13 @@ class Panel:
             await asyncio.sleep(.09 if near_incident else .30)
 
     async def traffic(self):
+        try:
+            await self.run_traffic()
+        except Exception as exc:
+            logging.exception("Experiment failed")
+            self.error = str(exc) or type(exc).__name__
+
+    async def run_traffic(self):
         start = time.monotonic()
         flow = self.flow
         flow.start = start
@@ -272,9 +279,6 @@ class Panel:
                 await asyncio.sleep(.005)
             await asyncio.gather(*inflight)
             await self.sample(start)
-        except Exception as exc:
-            logging.exception("Experiment failed")
-            self.error = str(exc) or type(exc).__name__
         finally:
             for job in inflight:
                 job.cancel()
@@ -286,8 +290,7 @@ class Panel:
                 pass
         await self.sample_flow(flow)
         flow.final = flow.elapsed()
-        if not self.error:
-            self.flow_runs[flow.id] = flow.run(self.state()["result"], self.history[-1], live=False)
+        self.flow_runs[flow.id] = flow.run(self.state()["result"], self.history[-1], live=False)
 
     def state(self):
         live = self.task is not None and not self.task.done()

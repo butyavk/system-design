@@ -2,6 +2,8 @@
 
 An upload API accepts thumbnail jobs. Workers take leases from a broker and call a renderer with three slots. At sustained overload, users wait longer for every new thumbnail.
 
+The trace uses 1 second as an example of how long a user might wait. Jobs can still finish after that point.
+
 ## Run
 
 ```sh

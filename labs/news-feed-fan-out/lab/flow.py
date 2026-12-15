@@ -3,6 +3,7 @@ from collections import Counter
 from datetime import date
 import json
 import math
+import operator
 from pathlib import Path
 import time
 
@@ -12,6 +13,7 @@ SLUG = "news-feed-fan-out"
 RECORDING = Path(__file__).resolve().parents[1] / "flow" / "flow.json"
 PRESETS = ("write", "hybrid", "loss", "limit", "replica")
 RUNS = {
+    "custom": ("other", ("Custom settings", "Свои настройки")),
     "write": ("before", ("Fan-out on write", "Рассылка при записи")),
     "hybrid": ("after", ("Hybrid feed", "Гибридная лента")),
     "loss": ("before", ("Uncapped rebuilds", "Восстановление без лимита")),
@@ -20,6 +22,7 @@ RUNS = {
 }
 CACHES = ("shard0", "shard1", "replica")
 LATE_MS = 1000
+OPS = {">=": operator.ge, "<": operator.lt, ">": operator.gt, "==": operator.eq}
 
 
 def node(id, kind, col, row, label, gauges=(), group=None):
@@ -369,7 +372,7 @@ def causes(run):
     elif run["id"] == "replica" and totals["replica_hits"] > 0 and not totals["rebuild_reads"]:
         show("replica-serves", "replica", "good", ("The replica serves cached posts", "Реплика отдаёт сохранённые посты"),
              ("The replica handles {replica_hits} cache misses with {rebuild_reads} rebuild reads.",
-              "Реплика обслуживает {replica_hits} {replica_hits|промах|промаха|промахов} кэша без чтения для восстановления."),
+              "Реплика обслуживает {replica_hits} {replica_hits|промах|промаха|промахов} кэша, а чтений для восстановления — {rebuild_reads}."),
              lambda s: s["nodes"]["replica"]["hits"] > 0, lambda s: -s["t"])
     return causes
 
@@ -381,6 +384,11 @@ def question(id, run, then, metric, op, value, prompt, options, explain, reverse
     return dict(id=id, run=run["id"], t=run["trigger"]["t"], prompt=prompt,
                 choices=choices, answer="correct", check=dict(run=run["id"], metric=metric, op=op, value=value),
                 explain=explain, then=dict(run=then["id"], t=then["trigger"]["t"]))
+
+
+def supported(check, runs):
+    value = runs[check["run"]]["totals"].get(check["metric"])
+    return value is not None and OPS[check["op"]](value, check["value"])
 
 
 def document(runs, source, recorded=None, only=None):
@@ -440,6 +448,8 @@ def document(runs, source, recorded=None, only=None):
              ("Yes, every cache miss needs a rebuild", "Да, промахи кэша требуют восстановления")],
             ("The replica serves {replica_hits} misses and the store reads {rebuild_reads} posts for rebuilds.",
              "Реплика обслуживает {replica_hits} {replica_hits|промах|промаха|промахов}, а чтений для восстановления — {rebuild_reads}.")))
+    if source == "panel":
+        questions = [q for q in questions if supported(q["check"], finished)]
     story = []
     for step in ("write", "hybrid"):
         if step in ready:
