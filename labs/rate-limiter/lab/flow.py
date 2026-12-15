@@ -46,11 +46,12 @@ def edge(edge_id, start, end, en, ru):
 
 
 TOPOLOGY = {
+    "groups": {"gateways": [f"{c.GATEWAYS} gateways", f"{c.GATEWAYS} шлюза"]},
     "nodes": [
         node("clients", "clients", "Clients", "Клиенты", 0),
-        node(GATEWAY, "gateway", "Gateways", "Шлюзы", 1, group=GATEWAY,
+        node(GATEWAY, "gateway", "Gateways", "Шлюзы", 1, group="gateways",
              gauges=[gauge("local_counters", "Local counters", "Локальные счётчики")]),
-        *(node(f"gateway-{i}", "gateway", "Gateway", "Шлюз", 1, group=GATEWAY)
+        *(node(f"gateway-{i}", "gateway", "Gateway", "Шлюз", 1, group="gateways")
           for i in range(2, c.GATEWAYS + 1)),
         node("store", "store", "Quota store", "Хранилище квот", 1, 1,
              gauges=[gauge("store_entries", "Bot entries", "Записи бота")]),

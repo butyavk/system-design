@@ -197,20 +197,20 @@ class FlowTrace:
         rules = {
             "duplicate": ("duplicates", PRIMARY_DEVICE, "bad",
                           ["Duplicate on the device", "Дубль на устройстве"],
-                          ["The retry left {duplicates} extra copies on the phone.",
-                           "После повтора на телефоне появились лишние копии: {duplicates}."]),
+                          ["The retry left {duplicates} extra {duplicates|copy|copies} on the phone.",
+                           "После повтора на телефоне {duplicates|появилась|появились|появилось} {duplicates} {duplicates|лишняя копия|лишние копии|лишних копий}."]),
             "dedup": ("reused", "log", "good",
                       ["The unique key matches", "Уникальный ключ совпал"],
-                      ["SQLite reused {reused} rows when the send was retried.",
-                       "При повторе SQLite вернула существующие записи: {reused}."]),
+                      ["SQLite reused {reused} {reused|row|rows} when the send was retried.",
+                       "На повтор SQLite вернула уже сохранённую запись, новой не появилось."]),
             "live-only": ("missed_signals", PRIMARY_DEVICE, "bad",
                           ["Offline notifications pass by", "Уведомления пропущены"],
-                          ["The phone missed the live signal while {missing} saved rows were still waiting.",
-                           "К моменту пропущенного уведомления на телефоне нет записей: {missing}."]),
+                          ["The phone missed the live signal while {missing} saved {missing|row was|rows were} still waiting.",
+                           "Телефон пропустил уведомление: {missing} {missing|сохранённой записи|сохранённых записей|сохранённых записей} на нём нет."]),
             "catch-up": ("replayed", PRIMARY_DEVICE, "good",
                          ["History fills the gap", "История заполняет пропуск"],
-                         ["The phone read {replayed} rows in order from history.",
-                          "Телефон по порядку дочитал записи из истории: {replayed}."]),
+                         ["The phone read {replayed} {replayed|row|rows} in order from history.",
+                          "Телефон по порядку дочитал из истории {replayed} {replayed|запись|записи|записей}."]),
         }
         metric, node, tone, title, caption = rules[self.preset]
         causes = []
@@ -248,5 +248,6 @@ class FlowTrace:
         if self.trigger:
             run["trigger"] = self.trigger
         if self.active:
-            run["x-active"] = True
+            run["live"] = True
+            run["now"] = self.t
         return run

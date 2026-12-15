@@ -91,7 +91,7 @@ def question(run, other, question_id, prompt, right, wrong, metric, op, value, e
 
 
 def flow_document(runs, recorded, source):
-    complete = {run["id"]: run for run in runs if not run.get("x-active")}
+    complete = {run["id"]: run for run in runs if not run.get("live")}
     questions = []
     if {"duplicate", "dedup"} <= complete.keys():
         before, after = complete["duplicate"], complete["dedup"]
@@ -101,15 +101,15 @@ def flow_document(runs, recorded, source):
                       "Первое подтверждение потерялось: что покажет телефон после повтора?"],
                      ["An extra copy", "Лишнюю копию"], ["Only the original", "Только исходное сообщение"],
                      "duplicates", ">", 0,
-                     ["The same message was saved again, leaving {duplicates} extra copies on the phone.",
-                      "Сообщение сохранилось повторно, и на телефоне появились лишние копии: {duplicates}."]),
+                     ["The same message was saved again, leaving {duplicates} extra {duplicates|copy|copies} on the phone.",
+                      "Сообщение сохранилось повторно, и на телефоне {duplicates|появилась|появились|появилось} {duplicates} {duplicates|лишняя копия|лишние копии|лишних копий}."]),
             question(after, before, "unique-key",
                      ["What will SQLite do when the retry uses the same unique key?",
                       "Что сделает SQLite, если повтор придёт с тем же уникальным ключом?"],
                      ["Return the original row", "Вернёт исходную запись"], ["Append a new row", "Добавит новую запись"],
                      "reused", ">", 0,
-                     ["SQLite reused {reused} rows for the retry.",
-                      "При повторе SQLite снова вернула существующие записи: {reused}."]),
+                     ["SQLite reused {reused} {reused|row|rows} for the retry.",
+                      "На повтор SQLite вернула уже сохранённую запись, новой не появилось."]),
         ])
     if {"live-only", "catch-up"} <= complete.keys():
         before, after = complete["live-only"], complete["catch-up"]
@@ -119,15 +119,15 @@ def flow_document(runs, recorded, source):
                       "Заполнится ли пропуск, если после подключения телефон слушает только новые уведомления?"],
                      ["The gap stays", "Пропуск останется"], ["The gap closes", "Пропуск заполнится"],
                      "missing", ">", 0,
-                     ["New live messages arrived, but {missing} rows are still missing on the phone.",
-                      "Новые уведомления пришли, но на телефоне всё ещё нет записей: {missing}."]),
+                     ["New live messages arrived, but {missing} {missing|row is|rows are} still missing on the phone.",
+                      "Новые уведомления пришли, но {missing} {missing|записи|записей|записей} на телефоне по-прежнему нет."]),
             question(after, before, "history-gap",
                      ["What will the phone do with history after its last received row?",
                       "Что сделает телефон с историей после последней полученной записи?"],
                      ["Fill the gap", "Заполнит пропуск"], ["Leave the gap open", "Оставит пропуск"],
                      "missing", "==", 0,
-                     ["The phone read {replayed} rows in order, leaving {missing} missing.",
-                      "Телефон прочитал записи по порядку ({replayed}), пропущенных осталось {missing}."]),
+                     ["The phone read {replayed} {replayed|row|rows} in order; {missing} still missing.",
+                      "Телефон по порядку прочитал {replayed} {replayed|запись|записи|записей}, пропусков осталось: {missing}."]),
         ])
     return {"schema": 1, "slug": "chat-delivery", "recorded": recorded, "source": source,
             "topology": TOPOLOGY, "vocab": VOCAB, "metrics": METRICS, "runs": runs,

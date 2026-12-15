@@ -110,7 +110,7 @@ def main():
         runs = []
         for preset in PRESETS:
             run = request(panel, f"/api/flow/run?preset={preset}", method="POST")
-            if run.get("id") != preset or run.get("source") != "panel" or run.get("x-active"):
+            if run.get("id") != preset or run.get("source") != "panel" or run.get("live"):
                 raise RuntimeError(f"The panel did not return a completed {preset} run.")
             runs.append({**run, "source": "recording"})
             print(f"{preset} ({run['duration']} ms): {json.dumps(run['totals'], sort_keys=True)}", flush=True)

@@ -563,7 +563,7 @@ def build_run(run, pairs, picks, final=True):
     out.update(samples=samples(tracer, pairs, final=final), requests=requests(tracer, picks, final),
                causes=causes(tracer, tot, final), totals=tot)
     if not final:
-        out.update({"x-live": True, "x-t": ms(len(tracer.rows) - 1)})
+        out.update({"live": True, "now": ms(len(tracer.rows) - 1)})
     return out
 
 
