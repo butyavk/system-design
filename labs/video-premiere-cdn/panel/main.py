@@ -12,6 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from lab import config as c
+from lab.flow import FlowRun, TICK_MS, panel_document
 from lab.player import Player
 from lab.services import DIRECTORY
 from lab.wire import call
@@ -28,6 +29,8 @@ class Panel:
         self.epoch = 0
         self.task = None
         self.lock = asyncio.Lock()
+        self.flow = None
+        self.flow_runs = {}
 
     async def rpc(self, name, op, **fields):
         response = await call(DIRECTORY, name, op, timeout=20, epoch=self.epoch, **fields)
@@ -62,6 +65,7 @@ class Panel:
         last_stale = None
         pre_event_played = pre_event_stalled = 0
         start = time.monotonic()
+        flow = self.flow
         try:
             for tick in range(c.END):
                 target = start + tick * pace
@@ -71,9 +75,14 @@ class Panel:
 
                 replies = {msg["id"]: msg for msg in inbox["panel"]}
                 new = defaultdict(list)
+                t = tick * TICK_MS
                 for player in players:
-                    request = player.advance(tick, replies.get(player.number))
+                    response = replies.get(player.number)
+                    old_segment, was_stalling = player.segment, player.stalling
+                    request = player.advance(tick, response)
+                    flow.player_step(t, player, response, request, old_segment, was_stalling)
                     if request:
+                        flow.packet(t, "panel", request)
                         new[request["to"]].append(request)
 
                 # Preserve service order when routing simultaneous arrivals. The
@@ -85,7 +94,9 @@ class Panel:
                     if isinstance(result, Exception):
                         raise RuntimeError(f"{name} stopped at tick {tick}: {type(result).__name__} {result}")
                     stats[name] = result["metrics"]
+                    flow.decisions(t, name, stats[name])
                     for message in result["messages"]:
+                        flow.packet(t, name, message)
                         new[message["to"]].append(message)
                 inbox = new
 
@@ -148,9 +159,14 @@ class Panel:
                                     normal_dns=round(totals["normal_dns"] / ((c.EVENT - c.PREMIERE) * c.TICK), 1),
                                     example=dict(viewer=example.number + 1, first=round(example.first * c.TICK, 1),
                                                  hit=example.first_hit, errors=example.errors) if example else None)
+                flow.observe(t, stats, players, edges, self.history[-1], self.summary)
         except Exception as exc:
             logging.exception("Experiment stopped")
             self.error = str(exc) or type(exc).__name__
+        finally:
+            if self.error is None and len(flow.samples) == c.END:
+                self.flow_runs[flow.id] = flow.document()
+            self.flow = None
 
     def state(self):
         return dict(epoch=self.epoch, settings=self.settings, preset=self.preset, error=self.error,
@@ -193,6 +209,14 @@ async def state():
     return panel.state()
 
 
+@app.get("/api/flow")
+async def flow(run: str | None = None):
+    runs = panel.flow_runs.copy()
+    if panel.flow is not None:
+        runs[panel.flow.id] = panel.flow.document(live=True)
+    return panel_document(runs, run)
+
+
 @app.post("/api/run")
 async def run(body: dict):
     async with panel.lock:
@@ -221,6 +245,7 @@ async def run(body: dict):
         except RuntimeError as exc:
             raise HTTPException(503, str(exc)) from exc
         if action == "run":
+            panel.flow = FlowRun(preset, selected)
             panel.task = asyncio.create_task(panel.run(0 if fast else c.PACE))
         return panel.state()
 

@@ -14,7 +14,10 @@ PLAYER = "panel"
 
 
 def reply(request, ok=True, **fields):
-    return dict(to=request["src"], id=request["id"], ok=ok, **fields)
+    response = dict(to=request["src"], id=request["id"], ok=ok, **fields)
+    if "trace" in request:
+        response["trace"] = request["trace"]
+    return response
 
 
 class Resolver:
@@ -88,7 +91,8 @@ class Cache:
 
     def advance(self, tick, inbox):
         outgoing = []
-        hits = requests = dead = 0
+        hits = requests = dead = joined = 0
+        traces = []
         event = self.settings["event"] if self.name == c.EDGES[0] and tick >= c.EVENT else None
         if not self.shield and tick == 0 and self.settings["warm"] == "on":
             keys = ["manifest", *(f"{i}:{quality}" for i in range(2) for quality in c.SIZES)]
@@ -107,20 +111,30 @@ class Cache:
             viewer = request["src"] == PLAYER
             requests += viewer
             if event == "down":
+                decision = "dead"
                 dead += viewer
                 self.deliver(tick, request, False, event)
             elif key in self.cache:
+                decision = "hit"
                 hits += viewer
                 self.deliver(tick, request, True, event, hit=True)
             else:
                 if self.collapse and key in self.by_key:
+                    decision = "join"
+                    joined += 1
                     self.flights[self.by_key[key]][1].append(request)
                 else:
                     self.serial += 1
                     self.flights[self.serial] = (key, [request])
                     if self.collapse:
                         self.by_key[key] = self.serial
-                    outgoing.append(dict(to=self.upstream, src=self.name, id=self.serial, key=key))
+                    decision = "miss"
+                    upstream = dict(to=self.upstream, src=self.name, id=self.serial, key=key)
+                    if "trace" in request:
+                        upstream["trace"] = request["trace"]
+                    outgoing.append(upstream)
+            if "trace" in request:
+                traces.append((request["trace"], decision))
 
         waiting = sum(len(waiters) for _, waiters in self.flights.values())
         for due, request in self.delivery:
@@ -128,7 +142,7 @@ class Cache:
                 outgoing.append(request)
         self.delivery = [(due, request) for due, request in self.delivery if due > tick]
         return outgoing, dict(hits=hits, requests=requests, dead=dead,
-                              waiting=waiting,
+                              waiting=waiting, joined=joined, traces=traces,
                               warm=sum(map(c.size, self.warmed)),
                               unused=sum(map(c.size, self.warmed - self.used)))
 
