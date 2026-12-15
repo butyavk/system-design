@@ -8,7 +8,7 @@ import sys
 import time
 
 from . import config as c
-from .flow import event
+from .flow import GATEWAY, event
 from .wire import Disconnected, call, serve
 
 DIRECTORY = Path(os.environ.get("LAB_RUN", ".run"))
@@ -162,18 +162,18 @@ class Service:
 
         async def store(op, **fields):
             if trace is not None:
-                trace.append(event(trace_start, op, "gateway-1", to="store", via=replica))
+                trace.append(event(trace_start, op, GATEWAY, to="store", via=replica))
             result = await call(DIRECTORY, "store", op, epoch=epoch, key=key, arrival=arrival, **fields)
             if result.get("stale"):
                 raise Disconnected("stale store reply")
             if trace is not None:
-                trace.append(event(trace_start, "store-reply", "store", to="gateway-1", via=replica))
+                trace.append(event(trace_start, "store-reply", "store", to=GATEWAY, via=replica))
             return result
 
         if algorithm != "off" and self.settings["scope"] == "local":
             delay = self.edge.decide(algorithm, key, arrival, c.LIMIT, c.BURST)
             if trace is not None:
-                trace.append(event(trace_start, "local-check", "gateway-1", via=replica))
+                trace.append(event(trace_start, "local-check", GATEWAY, via=replica))
         elif algorithm != "off":
             try:
                 async with asyncio.timeout(c.TIMEOUT):
@@ -192,7 +192,7 @@ class Service:
                 if epoch != self.epoch:
                     return {"stale": True}
                 if trace is not None:
-                    trace.append(event(trace_start, "store-fault", "store", to="gateway-1", via=replica))
+                    trace.append(event(trace_start, "store-fault", "store", to=GATEWAY, via=replica))
                 degraded = True
                 fallback = self.settings["fallback"]
                 if fallback == "closed":
@@ -200,7 +200,7 @@ class Service:
                 elif fallback == "local":
                     delay = self.edge.decide("fixed", key, arrival, c.LIMIT // c.GATEWAYS, 0)
                     if trace is not None:
-                        trace.append(event(trace_start, "local-check", "gateway-1", via=replica))
+                        trace.append(event(trace_start, "local-check", GATEWAY, via=replica))
 
         if epoch != self.epoch:
             return {"stale": True}
@@ -208,18 +208,18 @@ class Service:
         trace_fields = {"trace": trace} if trace is not None else {}
         if delay > 0:
             if trace is not None:
-                trace.append(event(trace_start, "deny", "gateway-1", via=replica))
+                trace.append(event(trace_start, "deny", GATEWAY, via=replica))
             return {"status": 429, "retry_after": max(1, math.ceil(delay)),
                     "decision": decision, "degraded": degraded} | trace_fields
         backend_fields = {"bot_tick": round(arrival * 1000)} if key == "bot" else {}
         if trace is not None:
-            trace.append(event(trace_start, "forward", "gateway-1", to="backend", via=replica))
+            trace.append(event(trace_start, "forward", GATEWAY, to="backend", via=replica))
             backend_fields["trace_start"] = trace_start
         result = await call(DIRECTORY, "backend", "request", epoch=epoch, **backend_fields)
         if trace is not None:
             trace.extend(result.pop("trace", []))
             reply_type = "backend-refusal" if result.get("status") == 503 else "backend-reply"
-            trace.append(event(trace_start, reply_type, "backend", to="gateway-1", via=replica))
+            trace.append(event(trace_start, reply_type, "backend", to=GATEWAY, via=replica))
         return result | {"decision": decision, "degraded": degraded} | trace_fields
 
 

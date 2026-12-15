@@ -30,7 +30,7 @@ LABELS = {
     "down-local": ["Store down, local quota", "Хранилище недоступно, локальная квота"],
     "custom": ["Custom settings", "Свои настройки"],
 }
-GATEWAY = "gateway-1"
+GATEWAY = "gateways"
 
 
 def node(node_id, kind, en, ru, col, row=0, **fields):
@@ -49,10 +49,11 @@ TOPOLOGY = {
     "groups": {"gateways": [f"{c.GATEWAYS} gateways", f"{c.GATEWAYS} шлюза"]},
     "nodes": [
         node("clients", "clients", "Clients", "Клиенты", 0),
-        node(GATEWAY, "gateway", "Gateways", "Шлюзы", 1, group="gateways",
+        # The box is a node with the group's id; each gateway is a replica inside it.
+        node(GATEWAY, "gateway", "Gateways", "Шлюзы", 1,
              gauges=[gauge("local_counters", "Local counters", "Локальные счётчики")]),
-        *(node(f"gateway-{i}", "gateway", "Gateway", "Шлюз", 1, group="gateways")
-          for i in range(2, c.GATEWAYS + 1)),
+        *(node(f"gateway-{i}", "gateway", f"Gateway {i}", f"Шлюз {i}", 1, group=GATEWAY)
+          for i in range(1, c.GATEWAYS + 1)),
         node("store", "store", "Quota store", "Хранилище квот", 1, 1,
              gauges=[gauge("store_entries", "Bot entries", "Записи бота")]),
         node("backend", "service", "Backend", "Бэкенд", 2,
