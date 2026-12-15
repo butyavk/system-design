@@ -12,7 +12,7 @@ const TONES = new Set(['bad', 'warn', 'good']);
 const STATES = new Set(['ok', 'warn', 'bad', 'idle']);
 const ROLES = new Set(['before', 'after', 'other']);
 const OPS = { '>=': (a, b) => a >= b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '<': (a, b) => a < b, '==': (a, b) => a === b };
-const MAX_BYTES = 400 * 1024;
+const MAX_BYTES = 600 * 1024;
 
 const files = process.argv.slice(2).length ? process.argv.slice(2) :
   readdirSync(join(root, 'labs')).map(s => join(root, 'labs', s, 'flow', 'flow.json')).filter(existsSync);
@@ -51,6 +51,7 @@ function check(file) {
   for (const [i, n] of (d.topology?.nodes || []).entries()) {
     const w = `node ${n.id ?? i}`;
     if (!/^[a-z0-9-]+$/.test(n.id || '')) err(`${w}: bad id`);
+    if (['before', 'after'].includes(n.id)) err(`${w}: id is reserved for placeholders`);
     if (nodes.has(n.id)) err(`${w}: duplicate`);
     nodes.set(n.id, n);
     if (!KINDS.has(n.kind)) err(`${w}: unknown kind ${n.kind}`);
@@ -63,6 +64,9 @@ function check(file) {
     }
   }
   if (nodes.size < 2) err('topology needs at least two nodes');
+  const groups = d.topology?.groups || {};
+  for (const [g, label] of Object.entries(groups)) pair(label, `group ${g}`);
+  for (const n of nodes.values()) if (n.group && nodes.has(n.group)) err(`node ${n.id}: group ${n.group} must not be a node id`);
   const cells = new Set();
   for (const n of nodes.values()) {
     const c = `${n.col},${n.row}`;
@@ -149,7 +153,7 @@ function check(file) {
       pair(c.title, `${cw}.title`);
       pair(c.text, `${cw}.text`);
       const sample = c.evidence ? samples.find(s => s.t >= (c.evidence.at ?? c.from)) : null;
-      const flat = sample ? { ...sample.series, ...Object.assign({}, ...Object.values(sample.nodes || {})) } : null;
+      const flat = sample ? { ...sample.series, ...Object.assign({}, ...Object.values(sample.nodes || {})), __nodes: sample.nodes } : null;
       resolve(c.text, [flat, r.totals], cw);
       resolve(c.title, [flat, r.totals], cw);
     }
@@ -216,10 +220,12 @@ function check(file) {
 
   function resolve(text, scopes, where) {
     if (!Array.isArray(text)) return;
-    for (const s of text) for (const [, key] of s.matchAll(/\{([a-zA-Z0-9_.]+)\}/g)) {
+    for (const s of text) for (const [, key] of s.matchAll(/\{([a-zA-Z0-9_.-]+)(?:\|[^}]*)?\}/g)) {
       const [scope, name] = key.includes('.') ? key.split('.') : [null, key];
-      const found = scope ? Number.isFinite(first?.[scope]?.[name]) || typeof first?.[scope]?.[name] === 'string'
-        : scopes.some(o => o && (Number.isFinite(o[name]) || typeof o[name] === 'string'));
+      const ok = v => Number.isFinite(v) || typeof v === 'string';
+      const found = scope ? (scope === 'before' || scope === 'after' ? ok(first?.[scope]?.[name])
+        : scopes.some(o => o && ok(o.__nodes?.[scope]?.[name])))
+        : scopes.some(o => o && ok(o[name]));
       if (!found) err(`${where}: placeholder {${key}} does not resolve`);
     }
   }

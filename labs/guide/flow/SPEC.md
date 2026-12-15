@@ -206,3 +206,21 @@ sample, the run's `totals`. `{after.key}` reads the `after` run of the first `co
    section.
 6. Run `node scripts/check-flows.mjs`, `node scripts/check-lab-flow.mjs <slug>`
    (Playwright, both languages, Chromium and WebKit, 390 px and 1280 px) and the site's CI steps.
+
+## Additions after the pilots (chat-delivery, rate-limiter, kafka-partitions)
+
+- **Size budget is 600 KB** per `flow.json`. Sample densely, every 50-100 ms, around the trigger,
+  causes and traced events. Use 300-600 ms steps where nothing changes.
+- **Node-scoped placeholders:** `{p4.lag}` reads gauge `lag` of node `p4` from the evidence
+  sample. Use them when several nodes share a gauge key.
+- **Plurals:** `{n|заказ|заказа|заказов}` in Russian and `{n|order|orders}` in English. The player
+  picks the form by the number. Prefer them to the stilted "Заказов: 3".
+- **Partial live runs** served by `/api/flow` while a run is active carry `"live": true` and
+  `"now": <ms>`, the latest model time. Do not use other `x-` names for this.
+- **Group ids:** replicas in one box share a `group` that is not itself a node id, for example
+  `"group": "gateways"`. The box takes its label from the first node of the group unless
+  `topology.groups` gives one: `"groups": {"gateways": ["4 gateways", "4 шлюза"]}`.
+- **Optional per-sample node fields** beyond gauges are allowed, for example
+  `"owner": "c2"` on a partition. The player shows them in the node's tooltip.
+- **`GET /api/flow?run=<id>`** may return a document with only that run, which keeps polling
+  light.
