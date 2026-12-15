@@ -157,7 +157,8 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
-app.mount("/guide", StaticFiles(directory=Path(__file__).resolve().parents[2] / "guide"), name="guide")
+GUIDE = Path(__file__).resolve().parents[2] / "guide"
+app.mount("/guide", StaticFiles(directory=GUIDE), name="guide")
 
 
 @app.get("/")
@@ -168,6 +169,16 @@ async def index():
 @app.get("/panel.js")
 async def script():
     return FileResponse(Path(__file__).with_name("panel.js"), media_type="text/javascript")
+
+
+@app.get("/trace")
+def trace_page():
+    return FileResponse(GUIDE / "flow" / "trace.html")
+
+
+@app.get("/flow/recording.json")
+def flow_recording():
+    return FileResponse(flow.RECORDING, media_type="application/json")
 
 
 @app.get("/api/flow")

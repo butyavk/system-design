@@ -6,7 +6,7 @@ from typing import Literal
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -26,7 +26,8 @@ async def lifespan(_app):
 
 
 app = FastAPI(lifespan=lifespan)
-app.mount("/guide", StaticFiles(directory=Path(__file__).resolve().parents[2] / "guide"), name="guide")
+GUIDE = Path(__file__).resolve().parents[2] / "guide"
+app.mount("/guide", StaticFiles(directory=GUIDE), name="guide")
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -75,6 +76,16 @@ def set_flag(f: FlagIn) -> dict:
 @app.post("/api/billing/burst")
 def billing_burst(route: Literal["shop", "ingress", "service"] = "shop") -> dict:
     return billing_traffic.burst(route)
+
+
+@app.get("/trace")
+def trace_page():
+    return FileResponse(GUIDE / "flow" / "trace.html")
+
+
+@app.get("/flow/recording.json")
+def flow_recording():
+    return FileResponse(charge_flow.RECORDING, media_type="application/json")
 
 
 @app.get("/api/flow")

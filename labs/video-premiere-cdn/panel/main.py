@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from lab import config as c
-from lab.flow import FlowRun, TICK_MS, panel_document
+from lab.flow import RECORDING, FlowRun, TICK_MS, panel_document
 from lab.player import Player
 from lab.services import DIRECTORY
 from lab.wire import call
@@ -196,7 +196,8 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
-app.mount("/guide", StaticFiles(directory=Path(__file__).resolve().parents[2] / "guide"), name="guide")
+GUIDE = Path(__file__).resolve().parents[2] / "guide"
+app.mount("/guide", StaticFiles(directory=GUIDE), name="guide")
 
 
 @app.get("/")
@@ -207,6 +208,16 @@ async def index():
 @app.get("/api/state")
 async def state():
     return panel.state()
+
+
+@app.get("/trace")
+def trace_page():
+    return FileResponse(GUIDE / "flow" / "trace.html")
+
+
+@app.get("/flow/recording.json")
+def flow_recording():
+    return FileResponse(RECORDING, media_type="application/json")
 
 
 @app.get("/api/flow")

@@ -72,6 +72,7 @@ svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}
   <h1 data-i="title"></h1>
   <nav class="langs" aria-label="Language / Язык"><a href="?lang=en">EN</a><a href="?lang=ru">RU</a></nav>
   <div class="top"><button id="reset" data-i="reset"></button></div>
+  <a data-trace-link href="/trace">Trace</a>
 </header>
 <main>
 <section>
@@ -350,5 +351,6 @@ async function initialize() {
 initialize().catch(exc => { $('#status').textContent = exc.message; });
 </script>
 <script type="module" src="/guide/walkthrough.js" data-lab="dual-write-outbox"></script>
+<script type="module" src="/guide/flow/inline.js"></script>
 </body>
 </html>

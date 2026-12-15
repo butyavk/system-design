@@ -225,7 +225,9 @@ async function panelCase(browser, lang, width, reduced, keyShots) {
     const live = await liveResponse.json();
     const recording = recordingResponse.ok() ? await recordingResponse.json() : data;
     const merged = mergePanelFlow(recording, live);
-    assert.ok(!merged.runs.some(run => run.active), 'wait for the panel run to finish before testing replay');
+    assert.ok(recordingResponse.ok(), `panel recording: HTTP ${recordingResponse.status()}`);
+    assert.deepEqual(recording, data, 'panel serves the canonical recording');
+    assert.ok(!merged.runs.some(run => run.live ?? run.active), 'wait for the panel run to finish before testing replay');
     const response = await page.goto(new URL(`trace?lang=${lang}`, panel).href);
     assert.ok(response.ok(), `Trace page: HTTP ${response.status()}`);
     const flow = page.locator('.lab-flow');
@@ -234,15 +236,17 @@ async function panelCase(browser, lang, width, reduced, keyShots) {
     await interactions(page, flow, merged, lang, width, reduced, false);
     for (const liveRun of live.runs) {
       const run = merged.runs.find(run => run.id === liveRun.id);
-      assert.equal(run.source, 'panel');
+      assert.equal(run.source, liveRun.source ?? 'panel');
       await chooseRun(flow, run.id);
-      const label = lang === 'ru' ? 'Запуск в панели' : 'Panel run';
+      const label = run.source === 'recording'
+        ? (lang === 'ru' ? 'Запись' : 'Recording')
+        : (lang === 'ru' ? 'Запуск в панели' : 'Panel run');
       assert.equal(await board(flow, run.id).locator('.lf-source').textContent(), label);
     }
     if (keyShots && lang === 'en' && width === 1280) {
       await chooseRun(flow, merged.compare[0].before);
       const run = merged.runs.find(r => r.id === merged.compare[0].before);
-      await scrub(flow, run.causes.find(c => c.tone === 'bad').from);
+      await scrub(flow, (run.causes.find(c => c.tone === 'bad') || run.causes[0]).from);
       await action(flow, 'compare').click();
       await snap(page.locator('main'), 'panel-trace');
     }

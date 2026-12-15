@@ -10,6 +10,7 @@ sidebar:
 ---
 
 import LabQuick from '~/components/LabQuick.astro';
+import LabFlow from '~/components/LabFlow.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -55,6 +56,12 @@ docker compose up --build --wait
 </Tabs>
 
 <LabPanelStart port={8194} lang="ru" />
+
+### Путь запроса
+
+Проследите задачу от поступления до выполнения или отказа. Одна секунда ожидания в записи — условный порог, после которого пользователь уходит.
+
+<LabFlow slug="queues-back-pressure" />
 
 | Процесс | Слушает | Что делает |
 |---|---|---|

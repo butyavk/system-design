@@ -7,6 +7,7 @@ sidebar:
 ---
 
 import LabQuick from '~/components/LabQuick.astro';
+import LabFlow from '~/components/LabFlow.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 
 <LabQuick slug="chat-delivery" />
@@ -24,6 +25,12 @@ cd system-design/labs/chat-delivery
 Use Python 3.11 or later. You can also start with `docker compose up --build --wait`. Stop with Ctrl+C or `docker compose down`. You can pause the delivery trace or jump to any event.
 
 <LabPanelStart port={8200} />
+
+### Trace a request
+
+Follow a message across devices and see what changes after a reconnect. The presets inject lost acknowledgements and disconnects.
+
+<LabFlow slug="chat-delivery" />
 
 ## What to compare
 

@@ -7,6 +7,7 @@ sidebar:
 ---
 
 import LabQuick from '~/components/LabQuick.astro';
+import LabFlow from '~/components/LabFlow.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 
 <LabQuick slug="consistent-hashing" lang="ru" />
@@ -24,6 +25,12 @@ cd system-design/labs/consistent-hashing
 Нужен Python 3.11 или новее. Можно запустить через `docker compose up --build --wait`. Для остановки используйте Ctrl+C или `docker compose down`.
 
 <LabPanelStart port={8199} lang="ru" />
+
+### Путь запроса
+
+Проследите запрос при добавлении узла и сравните, куда переходят ключи. Поток запросов и мощность узлов заданы моделью для этой записи.
+
+<LabFlow slug="consistent-hashing" />
 
 ## Что сравнить
 

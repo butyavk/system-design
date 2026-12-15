@@ -49,10 +49,13 @@ const isLive = run => Boolean(run?.live ?? run?.active);
 export function flowCaption(data, run, text, lang, event, cause) {
   const pair = data.compare?.[0];
   const sample = cause?.evidence && run.samples.find(s => s.t >= (cause.evidence.at ?? cause.from));
-  const evidence = sample && { ...sample.series, ...Object.assign({}, ...Object.values(sample.nodes || {})) };
   const value = key => {
     const [scope, name] = key.split('.');
-    if (name === undefined) return event?.data?.[key] ?? evidence?.[key] ?? run.totals?.[key];
+    if (name === undefined) {
+      const readings = Object.values(sample?.nodes || {}).filter(node => Object.hasOwn(node, key));
+      return event?.data?.[key] ?? sample?.series?.[key]
+        ?? (readings.length === 1 ? readings[0][key] : run.totals?.[key]);
+    }
     if (scope === 'before' || scope === 'after') return data.runs.find(r => r.id === pair?.[scope])?.totals?.[name];
     return sample?.nodes?.[scope]?.[name];
   };
@@ -77,6 +80,63 @@ const symbols = {
   provider: '◉', ledger: '▥',
 };
 
+// Join boxes through the grid gutters. Choose the shortest route outside every
+// box, including on the folded layout where distant columns may share a row.
+function wireRoute(a, b, boxes, xs, ys) {
+  const port = (box, side, toward) => {
+    if (side === 'vertical') return [box.x, toward < box.y ? box.top - 4 : box.bottom + 4];
+    return [toward < box.x ? box.left - 4 : box.right + 4, box.y];
+  };
+  const clear = (from, to) => {
+    const x1 = Math.min(from[0], to[0]), x2 = Math.max(from[0], to[0]);
+    const y1 = Math.min(from[1], to[1]), y2 = Math.max(from[1], to[1]);
+    return boxes.every(box => x2 <= box.left - 2 || x1 >= box.right + 2
+      || y2 <= box.top - 2 || y1 >= box.bottom + 2);
+  };
+  let best;
+  let shortest = Infinity;
+  function consider(points) {
+    const route = points.filter((point, i) => !i || point[0] !== points[i - 1][0] || point[1] !== points[i - 1][1]);
+    let length = (route.length - 2) * 12;
+    for (let i = 1; i < route.length; i++) {
+      const from = route[i - 1], to = route[i];
+      if (!clear(from, to)) return;
+      length += Math.abs(from[0] - to[0]) + Math.abs(from[1] - to[1]);
+    }
+    if (route.length > 1 && length < shortest) {
+      shortest = length;
+      best = route;
+    }
+  }
+  for (const x of xs) {
+    const start = port(a, 'horizontal', x), end = port(b, 'horizontal', x);
+    consider([start, [x, a.y], [x, b.y], end]);
+  }
+  for (const y of ys) {
+    const start = port(a, 'vertical', y), end = port(b, 'vertical', y);
+    consider([start, [a.x, y], [b.x, y], end]);
+  }
+  if (best) return best;
+  for (const startY of ys) {
+    const start = port(a, 'vertical', startY);
+    if (!clear(start, [a.x, startY])) continue;
+    for (const endY of ys) {
+      const end = port(b, 'vertical', endY);
+      if (!clear([b.x, endY], end)) continue;
+      for (const x of xs) consider([start, [a.x, startY], [x, startY], [x, endY], [b.x, endY], end]);
+    }
+  }
+  return best;
+}
+
+function gutters(boxes, start, end) {
+  const tracks = new Map();
+  for (const box of boxes) tracks.set(box[start], Math.max(box[end], tracks.get(box[start]) ?? 0));
+  const sorted = [...tracks].sort(([a], [b]) => a - b);
+  return [sorted[0][0] - 7, ...sorted.slice(1).map(([edge], i) => (sorted[i][1] + edge) / 2),
+    sorted.at(-1)[1] + 7];
+}
+
 function diagram(topology, tr, tx, number) {
   const board = element('section', 'lf-board');
   const header = element('header', 'lf-board-head');
@@ -86,31 +146,50 @@ function diagram(topology, tr, tx, number) {
   const scene = element('div', 'lf-scene');
   const grid = element('div', 'lf-grid');
   const links = svg('svg', { class: 'lf-links', 'aria-hidden': 'true' });
-  const layer = svg('svg', { class: 'lf-leaders', 'aria-hidden': 'true' });
+  const overlay = svg('svg', { class: 'lf-overlay', 'aria-hidden': 'true' });
+  const linksDetail = element('details', 'lf-edge-detail');
+  linksDetail.open = topology.edges.length <= 5;
+  linksDetail.append(element('summary', '', tr('Connection counts', 'Счётчики связей')));
   const counters = element('div', 'lf-edges');
+  linksDetail.append(counters);
   const calls = element('div', 'lf-calls');
   const edges = new Map();
   const nodes = new Map();
   const groups = new Map();
+  const boxes = [];
+  const wires = new Map();
 
   for (const node of topology.nodes) {
     const key = node.group || node.id;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(node);
   }
+  const columnCounts = new Map();
+  for (const members of groups.values()) {
+    const col = (members.find(n => n.id === members[0].group) || members[0]).col;
+    columnCounts.set(col, (columnCounts.get(col) || 0) + 1);
+  }
+  // Keep two adjacent columns with multiple nodes aligned in the folded grid.
+  const columns = Math.max(...columnCounts.keys()) + 1;
+  const pairMiddle = (columns === 3 || columns === 4 && columnCounts.get(3) === 1)
+    && columnCounts.get(0) === 1 && columnCounts.get(1) > 1 && columnCounts.get(2) > 1;
+  const shift = pairMiddle ? 1 : 0;
+  const foldedRows = new Set();
   for (const [key, members] of groups) {
-    const main = members.find(n => n.id === key) || members[0];
+    const groupNode = members.find(n => n.id === key);
+    const main = groupNode || members[0];
     const item = element('div', 'lf-node');
     const heading = element('div', 'lf-node-heading');
     const icon = element('span', 'lf-icon', symbols[main.kind]);
     icon.setAttribute('aria-hidden', 'true');
-    heading.append(icon, element('strong', '', tx(topology.groups?.[key] || main.label)));
+    const name = tx(topology.groups?.[key] || main.label);
+    heading.append(icon, element('strong', '', name));
     const replicas = element('div', 'lf-replicas');
     item.append(heading);
     if (members.length > 1) item.append(replicas);
     for (const n of members) {
-      const replica = members.length > 1 && (n !== main || !members.some(m => m.id === key))
-        ? element('span', 'lf-replica', tx(n.label))
+      const replica = members.length > 1 && n !== groupNode
+        ? element('div', 'lf-replica', tx(n.label))
         : null;
       if (replica) {
         replica.dataset.replica = n.id;
@@ -138,32 +217,56 @@ function diagram(topology, tr, tx, number) {
         (replica || item).append(line);
         return { gauge, readout, track, slots };
       });
-      nodes.set(n.id, { item, replica, gauges });
+      nodes.set(n.id, { item, replica, gauges, name: replica ? tx(n.label) : name });
     }
-    item.dataset.node = main.id;
+    item.dataset.node = key;
     item.style.setProperty('--col', main.col + 1);
     item.style.setProperty('--row', main.row + 1);
-    item.style.setProperty('--phone-col', main.col % 2 + 1);
-    item.style.setProperty('--phone-row', main.row * (topology.nodes.some(n => n.col > 1) ? 2 : 1) + Math.floor(main.col / 2) + 1);
+    const leading = pairMiddle && main.col === 0;
+    const trailing = pairMiddle && main.col === 3;
+    const foldedCol = main.col + shift;
+    const row = leading ? 0 : trailing ? Math.max(...topology.nodes.map(n => n.row)) + 2
+      : main.row * (columns > 2 && !shift ? 2 : 1) + Math.floor(foldedCol / 2);
+    foldedRows.add(row);
+    boxes.push({ item, members, row, col: foldedCol % 2 + 1, fullWidth: leading || trailing });
     grid.append(item);
   }
-  grid.style.setProperty('--columns', Math.max(...topology.nodes.map(n => n.col)) + 1);
+  const rows = [...foldedRows].sort((a, b) => a - b);
+  for (const { item, row, col, fullWidth } of boxes) {
+    item.style.setProperty('--phone-col', fullWidth ? '1 / -1' : col);
+    item.style.setProperty('--phone-row', rows.indexOf(row) + 1);
+  }
+  grid.style.setProperty('--columns', columns);
 
-  for (const edge of topology.edges) {
-    const line = svg('path', { class: 'lf-wire', 'data-edge': edge.id });
-    const arrow = svg('path', { class: 'lf-arrow' });
+  const edgeNames = topology.edges.map(edge => tx(edge.label));
+  for (const [index, edge] of topology.edges.entries()) {
+    const from = nodes.get(edge.from);
+    const to = nodes.get(edge.to);
+    const key = [from.item.dataset.node, to.item.dataset.node].join('/');
+    if (!wires.has(key)) {
+      const line = svg('path', { class: 'lf-wire', 'data-edge': edge.id });
+      const arrow = svg('path', { class: 'lf-arrow' });
+      links.append(line, arrow);
+      wires.set(key, { from: from.item, to: to.item, line, arrow, readings: [] });
+    }
+    const wire = wires.get(key);
     const label = element('div', 'lf-counter');
     label.dataset.edge = edge.id;
-    const name = tx(edge.label) || `${tx(topology.nodes.find(n => n.id === edge.from).label)} → ${tx(topology.nodes.find(n => n.id === edge.to).label)}`;
+    const endpoints = `${from.name} → ${to.name}`;
+    const description = edgeNames[index];
+    const name = description && edgeNames.indexOf(description) === edgeNames.lastIndexOf(description)
+      ? description : endpoints;
+    label.title = [endpoints, description].filter(Boolean).join(' · ');
     const count = element('span', 'lf-count');
     label.append(element('span', '', name), count);
     counters.append(label);
-    links.append(line, arrow);
-    edges.set(edge.id, { edge, line, arrow, label, count });
+    edges.set(edge.id, { edge, wire, label, count, name });
   }
+  const highlightedWire = svg('path', { class: 'lf-wire lf-highlight', visibility: 'hidden' });
+  const pins = svg('g');
   const token = svg('circle', { class: 'lf-token', r: 7, visibility: 'hidden' });
-  links.append(token);
-  scene.append(grid, links, counters, calls, layer);
+  overlay.append(highlightedWire, pins, token);
+  scene.append(grid, links, overlay, calls, linksDetail);
   board.append(header, scene);
 
   let activeEvent;
@@ -174,71 +277,78 @@ function diagram(topology, tr, tx, number) {
   let currentTime;
   const point = (node, origin) => {
     const rect = node.getBoundingClientRect();
-    return { x: rect.left + rect.width / 2 - origin.left, y: rect.top + rect.height / 2 - origin.top, w: rect.width, h: rect.height };
+    const left = rect.left - origin.left, top = rect.top - origin.top;
+    const w = rect.width, h = rect.height;
+    return { left, top, w, h, right: left + w, bottom: top + h, x: left + w / 2, y: top + h / 2 };
   };
   function draw() {
     const origin = scene.getBoundingClientRect();
     if (!origin.width || board.hidden) return;
-    const centers = new Map();
-    for (const [id, n] of nodes) centers.set(id, point(n.item, origin));
-    for (const item of edges.values()) {
-      const { edge, line, arrow } = item;
-      const a = centers.get(edge.from);
-      const b = centers.get(edge.to);
-      const dx = b.x - a.x;
-      const dy = b.y - a.y;
-      if (!dx && !dy) {
-        const x = a.x + a.w / 2;
-        const y = a.y;
-        line.setAttribute('d', `M ${x},${y - 12} q 18,-8 18,12 q 0,20 -18,12`);
-        arrow.setAttribute('d', `M ${x + 7},${y + 8} L ${x},${y + 12} l 7,4`);
-        item.anchor = { x: x + 18, y };
+    const layout = new Map(boxes.map(({ item }) => [item, point(item, origin)]));
+    const rects = [...layout.values()];
+    const partial = rects.filter(box => box.w < grid.clientWidth - 1);
+    const xs = gutters(partial.length ? partial : rects, 'left', 'right');
+    const ys = gutters(rects, 'top', 'bottom');
+    for (const wire of wires.values()) {
+      const { from, to, line, arrow } = wire;
+      const a = layout.get(from), b = layout.get(to);
+      if (a === b) {
+        const { right: x, y } = a;
+        line.setAttribute('d', `M ${x},${y - 9} q 16,-8 16,9 q 0,17 -16,9`);
+        arrow.setAttribute('d', `M ${x + 6},${y + 8} L ${x},${y + 9} l 6,4`);
+        wire.anchor = { x: x + 16, y };
         continue;
       }
-      const xSide = Math.abs(dx) / Math.max(1, (a.w + b.w) / 2) >= Math.abs(dy) / Math.max(1, (a.h + b.h) / 2);
-      const sign = Math.sign(xSide ? dx : dy);
-      const start = xSide ? { x: a.x + sign * a.w / 2, y: a.y } : { x: a.x, y: a.y + sign * a.h / 2 };
-      const end = xSide ? { x: b.x - sign * (b.w / 2 + 3), y: b.y } : { x: b.x, y: b.y - sign * (b.h / 2 + 3) };
-      const m = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
-      line.setAttribute('d', xSide
-        ? `M ${start.x},${start.y} C ${m.x},${start.y} ${m.x},${end.y} ${end.x},${end.y}`
-        : `M ${start.x},${start.y} C ${start.x},${m.y} ${end.x},${m.y} ${end.x},${end.y}`);
-      arrow.setAttribute('d', xSide
-        ? `M ${end.x - sign * 6},${end.y - 4} L ${end.x},${end.y} l ${-sign * 6},4`
-        : `M ${end.x - 4},${end.y - sign * 6} L ${end.x},${end.y} l 4,${-sign * 6}`);
-      item.anchor = m;
+      const points = wireRoute(a, b, rects, xs, ys);
+      if (!points) {
+        line.removeAttribute('d');
+        arrow.removeAttribute('d');
+        wire.anchor = undefined;
+        continue;
+      }
+      const [x, y] = points.at(-1);
+      const [lastX, lastY] = points.at(-2);
+      const dx = Math.sign(x - lastX), dy = Math.sign(y - lastY);
+      line.setAttribute('d', 'M ' + points.map(point => point.join(',')).join(' L '));
+      arrow.setAttribute('d', `M ${x - dx * 6 + dy * 3},${y - dy * 6 + dx * 3} L ${x},${y} L ${x - dx * 6 - dy * 3},${y - dy * 6 - dx * 3}`);
+      wire.anchor = line.getPointAtLength(line.getTotalLength() / 2);
     }
-    for (const { cause, card, leader, pin } of callouts) {
-      const end = point(card, origin);
-      const node = centers.get(cause.node);
-      const start = node ? { x: node.x, y: node.y + node.h / 2 } : edges.get(cause.edge)?.anchor;
-      if (!start) continue;
-      const y = end.y - end.h / 2;
-      leader.setAttribute('d', `M ${start.x},${start.y} V ${y - 7} H ${end.x} V ${y}`);
-      pin.setAttribute('cx', start.x);
-      pin.setAttribute('cy', start.y);
+    for (const { cause, pin } of callouts) {
+      const node = nodes.get(cause.node);
+      const box = node && point(node.replica || node.item, origin);
+      const anchor = box ? { x: box.right - 7, y: box.top + 7 } : edges.get(cause.edge)?.wire.anchor;
+      pin.setAttribute('visibility', anchor ? 'visible' : 'hidden');
+      if (anchor) {
+        pin.setAttribute('x', anchor.x);
+        pin.setAttribute('y', anchor.y);
+      }
     }
     drawToken(origin);
   }
   function drawToken(origin) {
     if (!origin.width) return;
+    highlightedWire.setAttribute('visibility', 'hidden');
     if (!activeEvent) {
       token.setAttribute('visibility', 'hidden');
       delete token.dataset.at;
       return;
     }
+    const via = nodes.get(activeEvent.via);
     const n = nodes.get(activeEvent.at);
-    const at = point(n.replica || n.item, origin);
-    const start = { x: at.x - at.w / 2 + 8, y: at.y - at.h / 2 + 8 };
-    let position = start;
-    const next = request.events[route + 1];
-    if (!reduced && next && next.at === activeEvent.to && next.t > activeEvent.t && currentTime > activeEvent.t) {
-      const edge = [...edges.values()].find(({ edge: e }) =>
-        (e.from === activeEvent.at && e.to === next.at) || (e.from === next.at && e.to === activeEvent.at));
-      if (edge && edge.line.getTotalLength() > 0) {
+    const at = point(via?.item === n.item && via.replica || n.replica || n.item, origin);
+    let position = { x: at.left + 4, y: at.top + 4 };
+    const wire = [...edges.values()].find(({ edge }) =>
+      (edge.from === activeEvent.at && edge.to === activeEvent.to)
+      || (edge.to === activeEvent.at && edge.from === activeEvent.to));
+    if (wire?.wire.line.hasAttribute('d')) {
+      const line = wire.wire.line;
+      highlightedWire.setAttribute('d', line.getAttribute('d'));
+      highlightedWire.setAttribute('visibility', 'visible');
+      const next = request.events[route + 1];
+      if (!reduced && next?.at === activeEvent.to && next.t > activeEvent.t && currentTime > activeEvent.t) {
         const progress = Math.min(1, (currentTime - activeEvent.t) / Math.min(260, next.t - activeEvent.t));
-        const length = edge.line.getTotalLength();
-        position = edge.line.getPointAtLength(length * (edge.edge.from === activeEvent.at ? progress : 1 - progress));
+        position = line.getPointAtLength(line.getTotalLength() *
+          (wire.edge.from === activeEvent.at ? progress : 1 - progress));
       }
     }
     token.setAttribute('cx', position.x);
@@ -246,13 +356,20 @@ function diagram(topology, tr, tx, number) {
     token.setAttribute('visibility', 'visible');
     token.dataset.at = activeEvent.at;
   }
-  const observer = new ResizeObserver(draw);
+  let resizeFrame;
+  const observer = new ResizeObserver(() => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(draw);
+  });
   observer.observe(scene);
   observer.observe(grid);
 
   return {
     board,
-    destroy() { observer.disconnect(); },
+    destroy() {
+      observer.disconnect();
+      cancelAnimationFrame(resizeFrame);
+    },
     render(data, run, selected, eventIndex, t, staticToken) {
       board.dataset.run = run.id;
       title.textContent = tx(run.label);
@@ -266,17 +383,28 @@ function diagram(topology, tr, tx, number) {
       currentTime = t;
       reduced = staticToken;
       const reading = sampleAt(run.samples, t);
+      const states = ['bad', 'warn', 'ok'];
+      for (const { item, members } of boxes) {
+        const readings = members.map(n => reading?.nodes?.[n.id]?.state);
+        item.dataset.state = reading?.nodes?.[item.dataset.node]?.state
+          || states.find(state => readings.includes(state)) || 'idle';
+        item.dataset.selected = String(nodes.get(activeEvent?.at)?.item === item);
+      }
       for (const [id, { item, replica, gauges }] of nodes) {
         const state = reading?.nodes?.[id];
         const active = activeEvent?.at === id;
-        if (item.dataset.node === id) {
-          item.dataset.state = state?.state || 'idle';
-          item.dataset.selected = String(active || (nodes.get(activeEvent?.at)?.item === item));
-        }
         if (replica) {
           replica.dataset.state = state?.state || 'idle';
           replica.dataset.selected = String(active || activeEvent?.via === id);
         }
+        const extra = Object.entries(state || {}).filter(([key]) =>
+          key !== 'state' && !gauges.some(({ gauge }) => gauge.key === key));
+        const description = extra.map(([key, value]) => {
+          const label = key === 'owner' ? tr('Owner', 'Владелец') : key.replaceAll('_', ' ');
+          return `${label}: ${nodes.get(value)?.name ?? (typeof value === 'number' ? number(value) : value)}`;
+        }).join(' · ');
+        const target = replica || item;
+        if (target.title !== description) target.title = description;
         for (const { gauge, readout, track, slots } of gauges) {
           const value = state?.[gauge.key];
           readout.textContent = value == null ? '—' : number(value) + (gauge.max ? `/${number(gauge.max)}` : '');
@@ -284,14 +412,18 @@ function diagram(topology, tr, tx, number) {
           for (const [index, slot] of slots.entries()) slot.classList.toggle('filled', index < value);
         }
       }
-      for (const [id, { line, arrow, label, count }] of edges) {
+      for (const wire of wires.values()) wire.readings.length = 0;
+      for (const [id, { wire, label, count }] of edges) {
         const edge = reading?.edges?.[id];
-        const tone = edge?.state || 'idle';
-        line.dataset.state = arrow.dataset.state = label.dataset.state = tone;
-        const volume = (edge?.out || 0) + (edge?.back || 0);
-        line.style.strokeWidth = String(1.5 + Math.min(4, Math.log10(volume + 1)));
+        if (edge) wire.readings.push(edge);
+        label.dataset.state = edge?.state || 'idle';
         count.textContent = edge ? `↑${number(edge.out || 0)}  ↓${number(edge.back || 0)}` : '—';
         count.setAttribute('aria-label', edge ? `${tr('Sent', 'Отправлено')} ${edge.out || 0}, ${tr('Returned', 'Вернулось')} ${edge.back || 0}` : '—');
+      }
+      for (const { line, arrow, readings } of wires.values()) {
+        line.dataset.state = arrow.dataset.state = states.find(state => readings.some(r => r.state === state)) || 'idle';
+        const volume = readings.reduce((sum, r) => sum + (r.out || 0) + (r.back || 0), 0);
+        line.style.strokeWidth = String(1.15 + Math.min(2, Math.log10(volume + 1) / 2));
       }
       const previous = callouts.map(entry => entry.cause);
       const visible = (run.causes || []).filter(c => c.from <= t && t <= c.to);
@@ -301,13 +433,16 @@ function diagram(topology, tr, tx, number) {
           card.dataset.cause = cause.id;
           card.dataset.tone = cause.tone;
           const caption = text => flowCaption(data, run, text, tr('en', 'ru'), null, cause);
-          card.append(element('strong', '', caption(cause.title)), element('span', '', caption(cause.text)));
-          const leader = svg('path', { class: 'lf-leader', 'data-tone': cause.tone });
-          const pin = svg('circle', { class: 'lf-pin', r: 4, 'data-tone': cause.tone });
-          return { cause, card, leader, pin };
+          const target = nodes.get(cause.node) || edges.get(cause.edge);
+          card.append(element('span', 'lf-call-target', target?.name),
+            element('strong', '', caption(cause.title)), element('span', '', caption(cause.text)));
+          const pin = svg('rect', { class: 'lf-pin', width: 7, height: 7, rx: 2, 'data-tone': cause.tone });
+          // The square marks the cause. The round token identifies the selected request.
+          pin.setAttribute('transform', 'translate(-3.5 -3.5)');
+          return { cause, card, pin };
         });
         calls.replaceChildren(...callouts.map(c => c.card));
-        layer.replaceChildren(...callouts.flatMap(c => [c.leader, c.pin]));
+        pins.replaceChildren(...callouts.map(c => c.pin));
         draw();
       } else if (!board.hidden) drawToken(scene.getBoundingClientRect());
     },
@@ -372,10 +507,20 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   sideSwitch.setAttribute('aria-label', tr('Comparison run', 'Опыт для сравнения'));
   const sides = [button('', 'before'), button('', 'after')];
   sideSwitch.append(...sides);
-  toolbar.append(runField, requestField, liveButton, compareButton, sideSwitch);
+  const summary = element('p', 'lf-request-summary');
+  toolbar.append(runField, requestField, liveButton, compareButton, sideSwitch, summary);
   const boards = element('div', 'lf-boards');
-  const diagrams = [diagram(data.topology, tr, tx, number), diagram(data.topology, tr, tx, number)];
-  boards.append(...diagrams.map(x => x.board));
+  let diagrams;
+  let topologyKey;
+  function renderTopology() {
+    const key = JSON.stringify(data.topology);
+    if (key === topologyKey) return;
+    topologyKey = key;
+    diagrams?.forEach(item => item.destroy());
+    diagrams = Array.from({ length: 2 }, () => diagram(data.topology, tr, tx, number));
+    boards.replaceChildren(...diagrams.map(x => x.board));
+  }
+  renderTopology();
   const timeline = element('section', 'lf-timeline');
   const controls = element('div', 'lf-controls');
   const playButton = button(tr('Play', 'Пуск'), 'play');
@@ -454,28 +599,31 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
 
   let displayedMarkers;
   function renderMarkers() {
+    const width = markers.clientWidth;
     const entries = [
       ...(run.trigger ? [{ t: run.trigger.t, kind: 'trigger', label: tx(run.trigger.label) }] : []),
       ...(run.causes || []).map(c => ({ t: c.from, to: c.to, kind: c.tone, label: tx(c.title) })),
       ...relevantQuestions().map(q => ({ t: q.t, kind: 'question', label: tx(q.prompt), question: q })),
     ];
-    const key = JSON.stringify([entries, duration()]);
+    const key = JSON.stringify([entries, duration(), width]);
     if (key === displayedMarkers) return;
     displayedMarkers = key;
     triggerLabel.textContent = run.trigger ? `${time(run.trigger.t)} · ${tx(run.trigger.label)}` : '';
     triggerLabel.hidden = !run.trigger;
-    const lanes = [];
+    const questionLanes = [];
+    const causeLanes = [];
     markers.replaceChildren(...entries.sort((a, b) => a.t - b.t).flatMap(entry => {
       const marker = button(entry.question ? '?' : '', 'marker', `${time(entry.t)} · ${entry.label}`);
       marker.dataset.kind = entry.kind;
       if (entry.question) marker.dataset.question = entry.question.id;
       marker.title = entry.label;
       marker.style.left = `${entry.t / duration() * 100}%`;
-      if (entry.question) {
-        const fraction = entry.t / duration();
-        const free = lanes.findIndex(end => fraction - end >= .065);
+      if (entry.kind !== 'trigger') {
+        const lanes = entry.question ? questionLanes : causeLanes;
+        const x = entry.t / duration() * width;
+        const free = lanes.findIndex(end => x - end >= (entry.question ? 24 : 15));
         const lane = free < 0 ? lanes.length : free;
-        lanes[lane] = fraction;
+        lanes[lane] = x;
         marker.style.setProperty('--lane', lane);
       }
       marker.onclick = () => {
@@ -489,8 +637,16 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
       window.style.width = `${(entry.to - entry.t) / duration() * 100}%`;
       return [window, marker];
     }));
-    markers.style.minHeight = `${Math.max(24, 15 + lanes.length * 20)}px`;
+    const causeHeight = Math.max(23, 10 + causeLanes.length * 13);
+    markers.style.setProperty('--question-top', `${causeHeight}px`);
+    markers.style.minHeight = `${causeHeight + questionLanes.length * 22}px`;
   }
+  let markerFrame;
+  const markerObserver = new ResizeObserver(() => {
+    cancelAnimationFrame(markerFrame);
+    markerFrame = requestAnimationFrame(renderMarkers);
+  });
+  markerObserver.observe(markers);
 
   let logKey;
   function renderLog(index) {
@@ -555,7 +711,10 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
       row.dataset.after = to ?? '';
       const change = metric.better === 'lower' ? from - to : to - from;
       if (metric.better !== 'none' && Number.isFinite(change) && change) row.dataset.tone = change > 0 ? 'good' : 'bad';
-      row.append(element('span', '', tx(metric.label)), element('strong', '', `${from == null ? '—' : number(from)} → ${to == null ? '—' : number(to)}`));
+      const value = n => n == null ? '—' : number(n);
+      const readings = element('strong');
+      readings.append(element('span', '', `${value(from)} →`), element('span', '', value(to)));
+      row.append(element('span', '', tx(metric.label)), readings);
       return row;
     }));
   }
@@ -596,6 +755,9 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     }
     options(runPicker, runOptions, run.id);
     options(requestPicker, requestOptions, request?.id || '');
+    summary.hidden = !request;
+    const description = request && flowCaption(data, run, request.summary, lang);
+    if (summary.textContent !== description) summary.textContent = description || '';
     sideSwitch.hidden = !pair || Boolean(dual);
     if (pair && !dual) sides.forEach((side, i) => {
       const sideRun = findRun(i ? pair.after : pair.before);
@@ -811,17 +973,21 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   function setData(updated, { followLive = false } = {}) {
     const id = run.id;
     const selection = request;
+    const previousEvent = selection?.events[exactEvent];
     data = updated;
+    renderTopology();
     extent = Math.max(...data.runs.map(r => r.duration));
-    const active = data.runs.find(r => r.active);
+    const active = data.runs.find(isLive);
     run = (followLive || follow ? active : undefined) || findRun(id) || data.runs[0];
     request = run.requests.find(r =>
       (run.id === id && r.id === selection?.id) || (soughtPair && r.pair === soughtPair));
-    if (selection !== request) exactEvent = undefined;
+    if (run.id !== id || selection?.id !== request?.id
+      || JSON.stringify(previousEvent) !== JSON.stringify(request?.events[exactEvent])) exactEvent = undefined;
     if (followLive || follow) {
-      follow = true;
+      follow = isLive(run);
       pause();
-      t = run.samples.at(-1)?.t ?? t;
+      exactEvent = undefined;
+      t = run.now ?? run.samples.at(-1)?.t ?? t;
     }
     t = Math.min(t, duration());
     render();
@@ -833,7 +999,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     follow = true;
     exactEvent = undefined;
     question = undefined;
-    t = run.samples.at(-1)?.t ?? 0;
+    t = run.now ?? run.samples.at(-1)?.t ?? 0;
     render();
     emit('seek', position());
   }
@@ -876,6 +1042,8 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     destroy() {
       pause();
       diagrams.forEach(d => d.destroy());
+      markerObserver.disconnect();
+      cancelAnimationFrame(markerFrame);
       root.removeEventListener('keydown', keyboard);
       widescreen.removeEventListener('change', render);
       motion.removeEventListener('change', onMotion);

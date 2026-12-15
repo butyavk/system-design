@@ -13,7 +13,8 @@ from .placement import KEY_COUNT, KEYS, REQUEST_COUNT, assignments
 
 PANEL = Path(__file__).resolve().parent
 app = FastAPI()
-app.mount("/guide", StaticFiles(directory=PANEL.parents[1] / "guide"), name="guide")
+GUIDE = PANEL.parents[1] / "guide"
+app.mount("/guide", StaticFiles(directory=GUIDE), name="guide")
 
 
 @lru_cache(maxsize=128)
@@ -66,6 +67,16 @@ def run(algorithm: Literal["modulo", "ring"] = "modulo",
     if preset:
         flow.ran.add(preset)
     return result
+
+
+@app.get("/trace")
+def trace_page():
+    return FileResponse(GUIDE / "flow" / "trace.html")
+
+
+@app.get("/flow/recording.json")
+def flow_recording():
+    return FileResponse(flow.RECORDING, media_type="application/json")
 
 
 @app.get("/api/flow")
