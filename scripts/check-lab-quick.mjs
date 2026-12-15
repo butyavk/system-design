@@ -34,9 +34,13 @@ try {
         await page.locator('details:has(.quick) > summary').click();
         const rows = await lab.locator('#summary tbody tr:visible').evaluateAll(rows =>
           rows.map(row => [...row.cells].slice(1).map(cell => cell.textContent.replace(',', '.'))));
-        const pair = flow.compare[0];
-        assert.deepEqual(rows, pair.metrics.map(key => [pair.before, pair.after].map(id =>
-          String(flow.runs.find(run => run.id === id).totals[key]))));
+        // Every recorded row must match the flow totals; the table shows the first two runs.
+        const {keys, runs} = recordings[slug];
+        const totals = id => flow.runs.find(run => run.id === id).totals;
+        const expected = id => keys.map(key => totals(id)[key] === undefined ? 'not yet' : String(totals(id)[key]));
+        for (const [id, [row]] of Object.entries(runs)) assert.deepEqual(row, expected(id), `${slug} ${id}`);
+        const [before, after] = Object.keys(runs);
+        assert.deepEqual(rows, keys.map((_, i) => [expected(before)[i], expected(after)[i]]), slug);
         assert(await lab.evaluate(el => el.scrollWidth <= el.clientWidth + 1), slug);
         continue;
       }

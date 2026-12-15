@@ -1,6 +1,7 @@
 {
   "ticket-oversell": {
     "flowOnly": true,
+    "keys": ["sold", "counter", "refused"],
     "labels": [
       [
         "Tickets",
@@ -283,6 +284,7 @@
   },
   "idempotent-provider": {
     "flowOnly": true,
+    "keys": ["orders", "couriers", "duplicates", "timeouts", "retries"],
     "labels": [
       ["Orders", "Заказы"],
       ["Couriers dispatched", "Отправлено курьеров"],
@@ -345,6 +347,7 @@
   },
   "kubernetes-rollout": {
     "flowOnly": true,
+    "keys": ["failed", "min_ready", "rollout_s"],
     "labels": [
       ["Failed requests", "Неудачные запросы"],
       ["Fewest endpoints that could answer", "Минимум адресов, способных ответить"],
@@ -358,6 +361,7 @@
   },
   "load-balancing": {
     "flowOnly": true,
+    "keys": ["p99", "p50", "mean", "timeouts", "peak_waiting", "slow_share"],
     "labels": [
       ["p99 latency, ms", "Задержка p99, мс"],
       ["Median latency (p50), ms", "Медианная задержка (p50), мс"],
