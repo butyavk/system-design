@@ -12,4 +12,4 @@ The balancer and the backends are separate processes that speak plain HTTP/1.1 o
 
 With the panel running, use `python3 check_balancing.py` to run every preset and check the measured effects, or pass preset IDs, for example `python3 check_balancing.py round-robin least-outstanding`. Set `PANEL_URL` if the panel is not on port 8203. The checker uses the standard library.
 
-From the repository root, run `PANEL_PORT=18203 python3 labs/load-balancing/record_flow.py` to re-record the three guided runs and sync the public copy. Add `--panel http://127.0.0.1:18203` to use an already running panel.
+From the repository root, run `PANEL_PORT=18203 python3 labs/load-balancing/record_flow.py` to re-record the three guided runs and sync the public copy. Add `--panel http://127.0.0.1:18203` to use an already running panel. The recorder repeats a run, up to three times, if the load generator, the readings or the autoscaler fell more than 50 ms behind schedule, and refuses to write a recording whose questions would come after their answers.

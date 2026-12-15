@@ -20,10 +20,14 @@ SCALE_EVERY_MS = 250      # the autoscaler reads the backends this often
 SCALE_OUT_QUEUE = 4       # waiting requests per ready backend that add a backend
 SCALE_OUT_FOR_MS = 500    # how long the queue must stay that long
 SCALE_OUT_STEP_MS = 1000  # at most one new backend per second
-SCALE_IN_BUSY = 50        # percent of busy slots below which a backend can go
-COOLDOWN_MS = 5000        # quiet time after the last change before removing a backend
+SCALE_IN_BUSY = 50        # percent of busy slots, averaged over the cooldown, below which a backend can go
+COOLDOWN_MS = 5000        # the line must stay short this long, and the pool unchanged, before removing a backend
 SEED = 11
 SAMPLE_MS = 100
+# A run whose clock slipped this much is not a fair measurement: the load generator sent late,
+# or readings and autoscaler decisions were missed. The panel reports it; recordings reject it.
+LAG_LIMIT_MS = 50         # how late the load generator, a reading or an autoscaler tick may come
+BROKEN_GAP_MS = 1000      # a gap this long makes the panel fail the run
 
 ALGORITHMS = ("round_robin", "least_outstanding", "p2c", "random")
 NAMES = tuple(f"backend{i}" for i in range(1, BACKENDS + 1))

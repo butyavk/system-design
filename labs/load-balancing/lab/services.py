@@ -27,9 +27,13 @@ class Backend:
         self.start = body["start"]
         self.state = "ready" if self.index <= c.START else "standby"
         self.ready_at = 0
+        self.boot_ms = None         # when the last boot started, in ms from the start
+        self.ready_ms = None        # when the last warm-up ended
+        self.cutoff = None          # while draining: the last request the balancer sent before removing us
+        self.drain_until = 0
         self.slots = asyncio.Semaphore(c.SLOTS)
         self.busy = self.waiting = 0
-        self.received = self.served = self.expired = 0
+        self.received = self.served = self.expired = self.refused = 0
 
     def now_ms(self):
         return ms(self.start, time.monotonic())
@@ -37,13 +41,18 @@ class Backend:
     def status(self):
         if self.state == "warming" and time.monotonic() >= self.ready_at:
             self.state = "ready"
-        if self.state == "draining" and not self.busy and not self.waiting:
+            self.ready_ms = self.boot_ms + c.WARMUP_MS
+        # Drained once every request the balancer sent before removing this backend has
+        # arrived and finished. A request lost on the way cannot hold the drain forever.
+        if (self.state == "draining" and not self.busy and not self.waiting
+                and (self.received >= self.cutoff or time.monotonic() >= self.drain_until)):
             self.state = "standby"
         return self.state
 
     def stats(self):
         return dict(status=self.status(), busy=self.busy, waiting=self.waiting, received=self.received,
-                    served=self.served, expired=self.expired, service_ms=c.service_ms(self.index, self.now_ms()))
+                    served=self.served, expired=self.expired, refused=self.refused, boot_ms=self.boot_ms, ready_ms=self.ready_ms,
+                    service_ms=c.service_ms(self.index, self.now_ms()))
 
     async def handle(self, method, path, body):
         if path == "/ping":
@@ -64,12 +73,18 @@ class Backend:
             if self.status() != "standby":
                 return 409, {"error": self.state}
             self.state = "warming"
-            self.ready_at = time.monotonic() + c.WARMUP_MS / 1000
+            booted = time.monotonic()
+            self.boot_ms = ms(self.start, booted)
+            self.ready_at = booted + c.WARMUP_MS / 1000
             return 200, self.stats()
         if path == "/drain":
+            # The balancer has already taken this backend out of routing. Finish what it sent
+            # before that (requests numbered up to cutoff) and accept nothing new.
             if self.status() != "ready":
                 return 409, {"error": self.state}
             self.state = "draining"
+            self.cutoff = int(body["cutoff"])
+            self.drain_until = time.monotonic() + c.TIMEOUT_MS / 1000
             return 200, self.stats()
         if path == "/work":
             return await self.work(body)
@@ -77,6 +92,11 @@ class Backend:
 
     async def work(self, body):
         epoch, slots = self.epoch, self.slots
+        state = self.status()
+        if not (state == "ready" or state == "draining" and body.get("seq", float("inf")) <= self.cutoff):
+            # Not in service: refuse at once, before any work, so the balancer can report it.
+            self.refused += 1
+            return 503, {"refused": state}
         arrived = time.monotonic()
         self.received += 1
         position = self.waiting + 1 if self.busy >= c.SLOTS else 0
@@ -127,6 +147,8 @@ class Balancer:
         self.routed = dict(self.outstanding)
         self.returned = dict(self.outstanding)
         self.timeouts = dict(self.outstanding)
+        self.failed = dict(self.outstanding)   # refused or unreachable: not a timeout
+        self.removed = set()                    # taken out of routing by the autoscaler
         self.joined = {}
         self.left = {}
         await self.check(self.epoch)
@@ -135,21 +157,35 @@ class Balancer:
     async def check(self, epoch):
         async def probe(index):
             try:
-                status, _ = await request(f"backend{index}", "GET", "/health", {"epoch": epoch}, timeout=.2)
-                return status == 200
+                status, reply = await request(f"backend{index}", "GET", "/health", {"epoch": epoch}, timeout=.2)
+                return reply.get("status") if status in (200, 503) else None
             except (OSError, TimeoutError, ValueError):
-                return False
+                return None
 
-        results = await asyncio.gather(*(probe(i) for i in range(1, c.BACKENDS + 1)))
+        results = dict(zip(range(1, c.BACKENDS + 1), await asyncio.gather(
+            *(probe(i) for i in range(1, c.BACKENDS + 1)))))
         if epoch != self.epoch:
             return
-        healthy = [i for i, ok in zip(range(1, c.BACKENDS + 1), results) if ok]
+        # A removed backend comes back only after it has drained and been booted again.
+        self.removed = {i for i in self.removed if results[i] in ("ready", "draining", None)}
+        healthy = [i for i, status in results.items() if status == "ready" and i not in self.removed]
         now = ms(self.start, time.monotonic())
         for i in set(healthy) - set(self.healthy):
             self.joined.setdefault(i, now)
         for i in set(self.healthy) - set(healthy):
             self.left.setdefault(i, now)
         self.healthy = healthy
+
+    async def remove(self, index):
+        """Drain a backend: stop routing to it first, then let it finish what it already has."""
+        if index not in self.healthy:
+            return 409, {"error": "not in the pool"}
+        self.removed.add(index)
+        self.healthy = [i for i in self.healthy if i != index]
+        self.left.setdefault(index, ms(self.start, time.monotonic()))
+        # choose() and the routed count change together without an await, so this is
+        # exactly the number of requests sent to the backend before it left the pool.
+        return await request(f"backend{index}", "POST", "/drain", dict(epoch=self.epoch, cutoff=self.routed[index]))
 
     async def health_loop(self, epoch):
         while True:
@@ -179,7 +215,8 @@ class Balancer:
 
     def stats(self):
         return dict(healthy=self.healthy, outstanding=self.outstanding, routed=self.routed,
-                    returned=self.returned, timeouts=self.timeouts, joined=self.joined, left=self.left)
+                    returned=self.returned, timeouts=self.timeouts, failed=self.failed,
+                    joined=self.joined, left=self.left)
 
     async def handle(self, method, path, body):
         if path == "/ping":
@@ -193,6 +230,8 @@ class Balancer:
             return 409, {"error": "old epoch"}
         if path == "/request":
             return await self.forward()
+        if path == "/remove":
+            return await self.remove(int(body["backend"]))
         return 404, {"error": path}
 
     async def forward(self):
@@ -208,13 +247,14 @@ class Balancer:
                        data=dict(backend=index, outstanding=self.outstanding[index]))]
         self.outstanding[index] += 1
         self.routed[index] += 1
+        seq = self.routed[index]
         try:
             status, reply = await request(f"backend{index}", "POST", "/work",
-                                          dict(epoch=epoch, deadline=deadline), timeout=deadline - arrived)
+                                          dict(epoch=epoch, deadline=deadline, seq=seq), timeout=deadline - arrived)
         except TimeoutError:
             status, reply = 504, {}
         except (OSError, ValueError):
-            status, reply = 502, {}
+            status, reply = 502, {"unreachable": True}
         finally:
             if epoch == self.epoch:
                 self.outstanding[index] -= 1
@@ -228,14 +268,18 @@ class Balancer:
             events.append(dict(t=ms(start, reply["started"]), type="work", at="backends", via=via,
                                data=dict(busy=reply["busy"], service_ms=reply["service_ms"])))
             events.append(dict(t=ms(start, reply["finished"]), type="done", at="backends", to="balancer", via=via))
-            end = "reply"
-        else:
+            end, code = "reply", 200
+        elif status == 504:
+            # Only a reply that did not come within TIMEOUT_MS is a timeout.
             self.timeouts[index] += 1
-            end = "timeout"
+            end, code = "timeout", 504
+        else:
+            self.failed[index] += 1
+            end, code = ("refused" if status == 503 else "unreachable"), 502
         finished = time.monotonic()
         events.append(dict(t=ms(start, finished), type=end, at="balancer", to="clients", via=via,
-                           data=dict(ms=round((finished - arrived) * 1000)), end=True))
-        return 200 if status == 200 else 504, dict(backend=index, events=events)
+                           data=dict(ms=round((finished - arrived) * 1000), backend=index), end=True))
+        return code, dict(backend=index, events=events)
 
 
 async def main(name):

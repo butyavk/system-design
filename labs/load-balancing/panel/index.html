@@ -166,7 +166,7 @@ const chartSpecs = [
    [['p50', h => h.p50], ['p99', h => h.p99], [tr('Timeout', 'Тайм-аут'), (h, s) => s.limits.timeout_ms, true]]],
   [tr('Waiting requests per backend', 'Ждущие запросы по бэкендам'),
    [1, 2, 3, 4, 5].map(i => [tr('Backend ', 'Бэкенд ') + i, h => h.backends[i - 1]])],
-  [tr('Ready backends', 'Готовые бэкенды'), [[tr('Ready', 'Готовы'), h => h.ready], [tr('Requests/s ÷ 50', 'Запросов/с ÷ 50'), h => h.rate / 50, true]]],
+  [tr('Backends in the pool', 'Бэкенды в пуле'), [[tr('In the pool', 'В пуле'), h => h.ready], [tr('Requests/s ÷ 50', 'Запросов/с ÷ 50'), h => h.rate / 50, true]]],
   [tr('Timed-out requests, total', 'Тайм-ауты, всего'), [[tr('Timeouts', 'Тайм-ауты'), h => h.errors]]],
 ];
 const charts = chartSpecs.map(([title, series]) => {
@@ -274,7 +274,10 @@ function render(state) {
   const last = state.history.at(-1);
   const status = state.running ? tr('Running', 'Идёт прогон') + (last ? ' · ' + number(last.t / 1000) + tr(' s', ' с') : '')
     : state.finished ? tr('Run complete', 'Прогон завершён') : tr('Choose an experiment', 'Выберите эксперимент');
-  $('#status').textContent = state.error || issue || (runLabel ? status + ' · ' + runLabel : status);
+  // A run whose clock slipped (a busy machine) still shows, but its numbers are not a fair measurement.
+  const late = state.finished && state.timing?.late
+    ? ' · ' + tr('this machine was too busy; numbers may be off', 'машина была перегружена, цифры могут быть неточны') : '';
+  $('#status').textContent = state.error || issue || (runLabel ? status + ' · ' + runLabel : status) + late;
   $('#status').classList.toggle('bad', Boolean(state.error || issue));
   $('#tiles').dataset.guideRun = JSON.stringify([
     state.epoch === selectedEpoch ? selectedPreset ?? '' : '', state.epoch,
@@ -287,9 +290,10 @@ function render(state) {
     [tr('Median (p50)', 'Медиана (p50)'), ms(t.p50)],
     [tr('Mean latency', 'Средняя задержка'), ms(t.mean)],
     [tr('Timeouts', 'Тайм-ауты'), number(t.timeouts)],
+    [tr('Refused or failed', 'Отказы и сбои'), number(t.failed)],
     [tr('Longest line at one backend', 'Самая длинная очередь'), number(t.peak_waiting)],
     [tr('Share sent to backend 2', 'Доля на бэкенд 2'), t.slow_share == null ? '—' : number(t.slow_share) + ' %'],
-    [tr('Most ready backends', 'Максимум готовых бэкендов'), number(t.peak_ready)],
+    [tr('Most backends in the pool', 'Максимум бэкендов в пуле'), number(t.peak_ready)],
     [tr('Decision → first request on the new backend', 'От решения до первого запроса на новый бэкенд'),
       t.first_traffic_lag_s == null ? '—' : number(t.first_traffic_lag_s) + tr(' s', ' с')],
   ];

@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 
 DIRECTORY = Path(os.environ.get("LAB_RUN", ".run"))
-REASONS = {200: "OK", 404: "Not Found", 409: "Conflict", 422: "Unprocessable Content",
+REASONS = {200: "OK", 404: "Not Found", 409: "Conflict", 422: "Unprocessable Content", 502: "Bad Gateway",
            503: "Service Unavailable", 504: "Gateway Timeout"}
 
 

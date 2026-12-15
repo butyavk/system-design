@@ -78,7 +78,11 @@ def load_report(label):
     return load[0]
 
 
-def record(url, preset):
+ATTEMPTS = 3
+
+
+def run_once(url, preset):
+    """Run one preset. Return its panel totals, or None if the clock slipped and the run must be repeated."""
     while load_report(f"{preset} before") > 8:
         print("Waiting for the one-minute load to fall to 8 or below.", flush=True)
         time.sleep(15)
@@ -96,16 +100,38 @@ def record(url, preset):
         time.sleep(.25)
     else:
         raise TimeoutError(f"{preset} did not finish")
-    data = request(url, f"/api/flow?run={preset}")
-    run = next((r for r in data["runs"] if r["id"] == preset and r["source"] == "panel"), None)
-    if run is None or run.get("live"):
-        raise RuntimeError(f"{preset}: the panel did not return a completed run")
-    if run["totals"]["timeouts"] != state["totals"]["timeouts"]:
-        raise RuntimeError(f"{preset}: flow totals differ from panel totals")
-    run["source"] = "recording"
-    print(f"{preset}: {json.dumps(run['totals'])}", flush=True)
     load_report(f"{preset} after")
-    return run
+    timing = state["timing"]
+    if timing["late"]:
+        # A late generator sends a burst, and a late autoscaler decides on stale readings:
+        # the recording would show effects of this machine, not of the model.
+        print(f"{preset}: clock slipped ({json.dumps(timing)}); repeating the run.", flush=True)
+        return None
+    print(f"{preset}: {json.dumps(state['totals'])} timing {json.dumps(timing)}", flush=True)
+    return state["totals"]
+
+
+def record(url, preset):
+    for _ in range(ATTEMPTS):
+        totals = run_once(url, preset)
+        if totals is not None:
+            return totals
+    raise RuntimeError(f"{preset}: the clock slipped in {ATTEMPTS} runs in a row; try on a quieter machine")
+
+
+def collect(url, expected):
+    """Fetch the finished runs once all are recorded, so runs with the same arrivals trace the same requests."""
+    runs = []
+    for preset in c.RECORDED:
+        data = request(url, f"/api/flow?run={preset}")
+        run = next((r for r in data["runs"] if r["id"] == preset and r["source"] == "panel"), None)
+        if run is None or run.get("live"):
+            raise RuntimeError(f"{preset}: the panel did not return a completed run")
+        if run["totals"] != expected[preset]:
+            raise RuntimeError(f"{preset}: flow totals differ from panel totals")
+        run["source"] = "recording"
+        runs.append(run)
+    return runs
 
 
 def verify(data):
@@ -113,6 +139,9 @@ def verify(data):
     runs = {r["id"]: r for r in data["runs"]}
     rr, lor, scale = (runs[k]["totals"] for k in c.RECORDED)
     problems = []
+    for name in c.RECORDED:
+        if runs[name]["totals"]["failed"]:
+            problems.append(f"{name}: requests failed without a timeout")
     if rr["busiest_backend"] != c.SLOW or rr["slow_peak"] < 4 * max(1, rr["fast_peak"]):
         problems.append("round robin: the slow backend must hold the longest line")
     if rr["p99"] < 3 * rr["p50"] or rr["p50"] > 2 * c.SERVICE_MS:
@@ -121,10 +150,31 @@ def verify(data):
         problems.append("least outstanding: backend 2 must get fewer requests, but some")
     if lor["p99"] * 2 > rr["p99"] or lor["timeouts"] > rr["timeouts"]:
         problems.append("least outstanding: p99 and timeouts must drop")
-    if scale.get("first_traffic_lag_ms", 0) < c.WARMUP_MS or scale.get("added", 0) < 1:
-        problems.append("autoscale: a new backend must take traffic only after its warm-up")
-    if scale.get("kept_ms", 0) < 2000 or scale.get("extra_after_spike", 0) < 1:
-        problems.append("autoscale: extra backends must stay after the spike")
+    # Autoscaling: decision, warm-up, health check, first request, in this order and as long as the text says.
+    out_at = scale.get("scale_out_at")
+    if out_at is None or not c.RAMP_AT_MS + c.SCALE_OUT_FOR_MS <= out_at < c.RAMP_UNTIL_MS:
+        problems.append(f"autoscale: the first scale-out must follow the spike by at least "
+                        f"{c.SCALE_OUT_FOR_MS} ms (got {out_at})")
+    else:
+        if not c.WARMUP_MS <= scale.get("warm_ms", -1) <= c.WARMUP_MS + c.SAMPLE_MS + 50:
+            problems.append(f"autoscale: warm-up took {scale.get('warm_ms')} ms")
+        if not 0 <= scale.get("check_wait_ms", -1) <= c.HEALTH_EVERY_MS + 50:
+            problems.append(f"autoscale: the health check added the backend {scale.get('check_wait_ms')} ms "
+                            "after its warm-up")
+        if not scale.get("first_ready_at", 0) <= scale.get("first_traffic_at", -1) <= scale["first_ready_at"] + 100:
+            problems.append("autoscale: the first request must follow the health check")
+    if scale.get("removed", 0) < 1 or scale.get("scale_in_at", 0) <= c.RAMP_UNTIL_MS:
+        problems.append("autoscale: a backend must be drained after the spike")
+    elif scale["quiet_ms"] < c.COOLDOWN_MS or scale["quiet_from"] < c.RAMP_AT_MS:
+        problems.append(f"autoscale: the drain came {scale['quiet_ms']} ms after the line became short")
+    if scale.get("timeouts_before_capacity") is None:
+        problems.append("autoscale: the new backend never took a request")
+    trigger = {r["id"]: r["trigger"]["t"] for r in data["runs"]}
+    outcome = {"busiest": None, "tail": None, "slow-share": None,
+               "warm-up": scale.get("first_traffic_at"), "cooldown": scale.get("scale_in_at")}
+    asked = {q["id"] for q in data["questions"]}
+    if asked != outcome.keys():
+        problems.append(f"questions: expected {sorted(outcome)}, got {sorted(asked)}")
     for question in data["questions"]:
         check = question["check"]
         value = runs[check["run"]]["totals"][check["metric"]]
@@ -132,9 +182,16 @@ def verify(data):
               ">": value > check["value"], "<=": value <= check["value"]}[check["op"]]
         if not ok:
             problems.append(f"question {question['id']}: {check['metric']} = {value}")
+        first = outcome.get(question["id"])
+        if not trigger[question["run"]] <= question["t"] or (first is not None and not question["t"] < first):
+            problems.append(f"question {question['id']} at {question['t']} ms is not between the trigger "
+                            f"and its outcome at {first} ms")
     for run, tone in ((runs["round-robin"], "bad"), (runs["least-outstanding"], "good")):
         if not any(cause["tone"] == tone for cause in run["causes"]):
             problems.append(f"{run['id']}: missing a measured {tone} cause")
+    a, b = ({r["id"] for r in runs[k]["requests"]} for k in ("round-robin", "least-outstanding"))
+    if a != b:
+        problems.append(f"traced requests differ between the first two runs: {sorted(a ^ b)}")
     if problems:
         raise RuntimeError("; ".join(problems))
 
@@ -144,7 +201,8 @@ def main():
     parser.add_argument("--panel", help="Use an already running load-balancing panel")
     args = parser.parse_args()
     with panel_url(args.panel) as url:
-        runs = [record(url, preset) for preset in c.RECORDED]
+        totals = {preset: record(url, preset) for preset in c.RECORDED}
+        runs = collect(url, totals)
     data = document(runs, source="record_flow.py")
     verify(data)
     encoded = json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"

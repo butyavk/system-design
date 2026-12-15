@@ -46,6 +46,7 @@ class Panel:
         self.current = None
         self.preset = None
         self.flow_runs = {}
+        self.finished = {}      # completed FlowRun objects, to pick the same requests in runs with the same arrivals
         self.recording = {}
         self.error = None
         self.epoch = None
@@ -79,7 +80,8 @@ class Panel:
                                           timeout=c.TIMEOUT_MS / 1000 + 1)
         except (OSError, TimeoutError, ValueError) as exc:
             logging.warning("Request %s failed at the client: %s", serial, exc)
-            status, reply = 502, {}
+            status, reply = 502, dict(events=[dict(t=self.now_ms(), type="no_reply", at="balancer",
+                                                   to="clients", end=True)])
         if status == 409:
             return
         run.finish(serial, sent_t, status, reply)
@@ -101,11 +103,20 @@ class Panel:
             await asyncio.sleep(max(0, c.SAMPLE_MS / 1000 - (self.now_ms() - t) / 1000))
 
     async def autoscaler(self, run, latest):
-        """Add a backend when the line is long; remove one after a quiet cooldown."""
-        history = deque()
-        last_out = last_change = -c.COOLDOWN_MS
+        """Add a backend when the line stays long; remove one after a cooldown of low load.
+
+        Three clocks, kept apart: when the line became long (breach), when it became short
+        again (low load), and when the pool last changed size.
+        """
+        history = deque()                   # (t, busy %) over the last COOLDOWN_MS
+        breach_since = low_since = last_out = last_change = None
+        tick = None
         while True:
             await asyncio.sleep(c.SCALE_EVERY_MS / 1000)
+            now = self.now_ms()
+            if tick is not None:
+                run.tick_gap_ms = max(run.tick_gap_ms, now - tick)
+            tick = now
             if not latest:
                 continue
             t, backends = latest
@@ -116,29 +127,35 @@ class Panel:
                 continue
             waiting = sum(backends[i - 1]["waiting"] for i in ready) / len(ready)
             busy = 100 * sum(backends[i - 1]["busy"] for i in ready) / (c.SLOTS * len(ready))
-            history.append((t, waiting, busy))
-            while history and history[0][0] < t - c.COOLDOWN_MS:
+            history.append((t, busy))
+            while history and history[0][0] <= t - c.COOLDOWN_MS:
                 history.popleft()
-            recent = [h for h in history if h[0] > t - c.SCALE_OUT_FOR_MS]
-            long_line = (history[0][0] <= t - c.SCALE_OUT_FOR_MS + c.SCALE_EVERY_MS
-                         and all(h[1] >= c.SCALE_OUT_QUEUE for h in recent))
-            # Average busy slots over the cooldown window; one busy reading does not block a scale-in.
-            quiet = (t - last_change >= c.COOLDOWN_MS and history[0][0] <= t - c.COOLDOWN_MS + c.SCALE_EVERY_MS
-                     and sum(h[2] for h in history) / len(history) < c.SCALE_IN_BUSY)
-            if long_line and standby and t - last_out >= c.SCALE_OUT_STEP_MS:
+            if waiting >= c.SCALE_OUT_QUEUE:
+                breach_since = t if breach_since is None else breach_since
+                low_since = None
+            else:
+                breach_since = None
+                low_since = t if low_since is None else low_since
+            long_line = breach_since is not None and t - breach_since >= c.SCALE_OUT_FOR_MS
+            settled = last_change is None or now - last_change >= c.COOLDOWN_MS
+            quiet = (low_since is not None and t - low_since >= c.COOLDOWN_MS and settled
+                     and sum(h[1] for h in history) / len(history) < c.SCALE_IN_BUSY)
+            if long_line and standby and (last_out is None or now - last_out >= c.SCALE_OUT_STEP_MS):
                 index = standby[0]
-                status, _ = await call(f"backend{index}", "/boot", dict(epoch=self.epoch))
+                status, reply = await call(f"backend{index}", "/boot", dict(epoch=self.epoch))
                 if status == 200:
-                    run.actions.append((t, "out", index))
-                    last_out = last_change = t
+                    # The decision time is when the backend started booting, not the time of the reading.
+                    at = reply["boot_ms"]
+                    run.actions.append((at, "out", index))
+                    last_out = last_change = at
             elif quiet and not warming and len(ready) > c.START:
                 index = ready[-1]
-                status, _ = await call(f"backend{index}", "/drain", dict(epoch=self.epoch))
+                status, _ = await call("balancer", "/remove", dict(epoch=self.epoch, backend=index))
                 if status == 200:
-                    run.actions.append((t, "in", index))
-                    last_change = t
-            if long_line:
-                last_change = max(last_change, t)
+                    at = self.now_ms()
+                    run.actions.append((at, "in", index))
+                    run.low_since.append(low_since)
+                    last_change = at
 
     async def traffic(self):
         run = self.current
@@ -148,22 +165,40 @@ class Panel:
         if self.settings["autoscale"]:
             helpers.append(asyncio.create_task(self.autoscaler(run, latest)))
         jobs = set()
+
+        def check_helpers():
+            # The sampler and the autoscaler run until cancelled. If one stopped, the run is broken.
+            for helper in helpers:
+                if helper.done():
+                    raise RuntimeError("Readings or the autoscaler stopped") from helper.exception()
+
         try:
             for serial, when in enumerate(arrivals(self.settings)):
-                await asyncio.sleep(max(0, self.start + when / 1000 - time.monotonic()))
+                due = self.start + when / 1000
+                await asyncio.sleep(max(0, due - time.monotonic()))
+                run.lag_ms = max(run.lag_ms, round((time.monotonic() - due) * 1000))
+                check_helpers()
                 job = asyncio.create_task(self.client(run, serial, round(when)))
                 jobs.add(job)
                 job.add_done_callback(jobs.discard)
             while jobs:
                 await asyncio.gather(*list(jobs))
             await asyncio.sleep(c.SAMPLE_MS / 1000)
+            check_helpers()
             for helper in helpers:
                 helper.cancel()
             await asyncio.gather(*helpers, return_exceptions=True)
             backends, balancer = await self.readings()
             run.sample(self.now_ms(), backends, balancer, c.rate_at(self.settings, self.now_ms()))
+            problem = run.incomplete()
+            if problem:
+                raise RuntimeError(problem)
             run.ended = True
-            self.flow_runs[run.id] = run.view()
+            self.finished[run.id] = run
+            # Runs with the same arrivals trace the same requests, so a request can be followed across them.
+            for other in self.finished.values():
+                if other.cfg["spike"] == run.cfg["spike"]:
+                    self.flow_runs[other.id] = other.view(peers=self.finished.values())
         except asyncio.CancelledError:
             raise
         except Exception as exc:
@@ -195,6 +230,7 @@ class Panel:
                     backends=[s["nodes"][f"backend-{i}"]["waiting"] for i in range(1, c.BACKENDS + 1)]))
         totals = run.totals() if run and run.records else {}
         return dict(running=running, error=self.error, epoch=self.epoch, preset=self.preset,
+                    timing=run.timing() if run else None,
                     settings=self.settings, duration=run.duration if run else 0,
                     trigger=(c.RAMP_AT_MS if self.settings["spike"] else c.NEIGHBOUR_AT_MS),
                     history=history, totals=totals, finished=bool(run and run.ended),

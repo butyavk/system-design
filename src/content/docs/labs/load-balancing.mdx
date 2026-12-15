@@ -12,13 +12,13 @@ import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 A load generator sends a steady 90 requests/s through a load balancer to three backends. At 2 s a noisy neighbour lands on the host of backend 2: each request there now takes 80 ms instead of 40 ms. Does the balancer notice? And when traffic jumps to 160 requests/s, how long does it take for new backends to help?
 
-<div id="quick"></div>
-
 ## Watch the recorded runs
 
 No installation needed. Press **Story** to follow the three steps, or **Explore** to scrub the timeline, pick a request and compare runs. The player stops before each outcome and asks you to predict it.
 
+<div id="quick">
 <LabFlow slug="load-balancing" />
+</div>
 
 <Aside type="tip" title="How to work through the lab">
 Before each run, say which backend will hold the longest line and what will happen to p99. Then check the diagram and the charts.
@@ -29,9 +29,9 @@ Before each run, say which backend will hold the longest line and what will happ
 - **Load generator.** Seeded arrivals at 90 requests/s, the same schedule in every run. In the third run traffic rises to 160 requests/s from 4 s to 12 s.
 - **Load balancer.** One process. It picks a backend for each request, checks every backend's health every 250 ms and gives up on a reply after 1,000 ms.
 - **Backends.** Five HTTP processes, three in service at the start. Each works on two requests at a time and keeps the rest in a line. A request takes 40 ms; on backend 2 it takes 80 ms from 2 s on. On each backend the diagram shows busy slots and the waiting line.
-- **Autoscaler.** Reads the backends every 250 ms. It adds a backend when the line averages 4 or more requests per ready backend for 500 ms, at most one per second. A new backend warms up for 4 s before it passes a health check. It removes a backend when fewer than 50% of slots were busy on average over 5 s and nothing changed for 5 s.
+- **Autoscaler.** Reads the backends every 250 ms. It adds a backend once the line has averaged 4 or more requests per ready backend for 500 ms in a row, at most one per second. A new backend warms up for 4 s; the balancer adds it to its pool at the next passing health check. The autoscaler removes a backend once the line has stayed below that threshold for 5 s, fewer than 50% of slots were busy on average over those 5 s, and the pool has not changed for 5 s.
 
-The charts show p50 and p99 latency over the last second, the requests waiting at the backends, the number of ready backends and timeouts so far.
+The charts show p50 and p99 latency over the last second, the requests waiting at the backends, the number of backends in the balancer's pool and timeouts so far.
 
 ## Run it
 
@@ -79,7 +79,7 @@ Round robin sends request 1 to backend 1, request 2 to backend 2, request 3 to b
 
 *Predict.* Which backend will hold the most waiting requests? Will p99 stay close to the median?
 
-*Watch.* Backend 2 still gets one request in three, but it can now finish only half as many. Its line grew to 40 while the other two never had more than 3 waiting. The median stayed at 42 ms. p99 reached the 1,000 ms timeout, and 362 of 1,795 requests timed out.
+*Watch.* Backend 2 still gets one request in three, but it can now finish only half as many. Its line grew to 40 while the other two never had more than 2 waiting. The median stayed at 43 ms. p99 reached the 1,000 ms timeout, and 363 of 1,795 requests timed out.
 
 ### 2. Least outstanding requests
 
@@ -87,7 +87,7 @@ The balancer counts the requests it has sent to each backend that have not come 
 
 *Predict.* Will slow backend 2 still get one request in three?
 
-*Watch.* Same traffic, same slow backend. Backend 2 got 24% of requests instead of 33%. Its line never went above 3. p99 fell from 1,001 ms to 152 ms, the mean from 292 ms to 58 ms, and no request timed out. Backend 2 is still slow, so its requests still pull p99 above the median.
+*Watch.* Same traffic, same slow backend. Backend 2 got 24% of requests instead of 33%. Its line never went above 4. p99 fell from 1,002 ms to 159 ms, the mean from 294 ms to 59 ms, and no request timed out. Backend 2 is still slow, so its requests still pull p99 above the median.
 
 ### 3. Autoscaling by queue
 
@@ -95,7 +95,11 @@ The balancer uses least outstanding requests. At 4 s traffic rises to 160 reques
 
 *Predict.* When will a new backend start taking traffic? When traffic drops back to 90 requests/s, will the extra backends leave right away?
 
-*Watch.* The line crossed the threshold and the autoscaler added backend 4 at 4.7 s, then backend 5 a second later. Backend 4 got its first request 4.3 s after the decision: 4 s of warm-up plus up to one health-check interval. During that gap the line kept growing, and 141 requests timed out. Backend 5 joined at 10 s. The line then shrank and was empty at 12.3 s, just after the spike ended. Five backends stayed ready for another 5.2 s, then the autoscaler drained backend 5. The run ended with 4 backends, one more than at the start.
+*Watch.* The line stayed above the threshold for 500 ms, and at 5.0 s the autoscaler booted backend 4, then backend 5 at 6.0 s. Backend 4 finished its 4 s warm-up at 9.0 s. The next health check added it to the pool 248 ms later, and it took its first request at 9.3 s, 4.3 s after the decision. By then 91 requests had timed out.
+
+Another 126 timed out after backend 4 joined. New requests went to the new backend, but the requests already waiting in the old lines kept their places, and those that had waited 1,000 ms still failed. Backend 5 joined at 10.3 s. In all, 217 of 2,357 requests timed out, all before the spike ended at 12 s.
+
+The line became short at 12.2 s and was empty at 12.5 s. Five backends stayed in the pool for another 5.1 s. At 17.3 s, 5.3 s after the spike ended, the autoscaler took backend 5 out of the pool and drained it. The run ended with 4 backends, one more than at the start.
 
 Run **Same spike, no autoscaling** to see what the extra backends saved.
 
@@ -103,9 +107,9 @@ Run **Same spike, no autoscaling** to see what the extra backends saved.
 
 The median of all latencies says what a typical request saw. The mean adds every request and divides. Neither tells you how many requests were very slow.
 
-In run 1 two requests in three went to fast backends, so more than half of all requests finished in about 40 ms. The median stayed at 42 ms even while backend 2's line grew. The mean rose to 292 ms but still looked like a moderately slow service, not like requests timing out. Only p99 showed the timeouts.
+In run 1 two requests in three went to fast backends, so more than half of all requests finished in about 40 ms. The median stayed at 43 ms even while backend 2's line grew. The trouble was plain elsewhere: the timeout counter shows 363 of 1,795 requests (20%), and the mean rose to 294 ms against a 43 ms median. A dashboard that shows only the median would have hidden all of it. p99 shows the tail latency: the slowest 1% of requests took the full 1,000 ms and timed out.
 
-The tail matters more than it looks. A page that calls ten backends waits for the slowest one. If each call has a 1% chance to be slow, about 10% of pages are slow (1 − 0.99¹⁰). [Dean and Barroso](https://cacm.acm.org/research/the-tail-at-scale/) show the same arithmetic for a request that fans out to 100 servers: 63% of such requests are slow. Watch p99 or p99.9 per backend, not only the fleet average. Put the alert on the tail.
+The tail matters more than it looks. A page that calls ten backends waits for the slowest one. If each call has a 1% chance to be slow, and calls are slow independently of each other, about 10% of pages are slow (1 − 0.99¹⁰). Real calls often share a cause, such as one slow backend, so treat this as a rough guide. [Dean and Barroso](https://cacm.acm.org/research/the-tail-at-scale/) show the same arithmetic for a request that fans out to 100 servers: 63% of such requests are slow. Watch p99 or p99.9 per backend, not only the fleet average. Put the alert on the tail.
 
 ## Balancing algorithms
 
@@ -117,15 +121,15 @@ The tail matters more than it looks. A page that calls ten backends waits for th
 | Power of two choices (P2C) | Two random backends, take the less loaded | Many balancers, large pools | Slightly worse than a full scan when one balancer sees everything |
 | Consistent hashing | A hash of a key (user, session, cache key) | Stickiness: the same key reaches the same backend | Hot keys; load follows the keys, not the backend's speed |
 
-**Least outstanding requests** reacts to latency without measuring it: a slow backend keeps its requests longer, so its count stays higher and it gets fewer new ones. AWS Application Load Balancer offers it as "least outstanding requests". Envoy's "least request" balancer uses power of two choices by default.
+**Least outstanding requests** reacts to latency without measuring it: a slow backend keeps its requests longer, so its count stays higher and it gets fewer new ones. AWS Application Load Balancer offers it as "least outstanding requests". When all hosts have the same weight, Envoy's "least request" balancer picks two random hosts and takes the one with fewer active requests, which is power of two choices ([Envoy docs](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/load_balancers)).
 
-**Power of two choices** checks only two random backends per request. With many balancers that cannot share counts, it still avoids the worst choice. In the classic model of n requests placed on n servers, Mitzenmacher showed that two random choices cut the expected maximum load from about log n / log log n to about log log n ([The Power of Two Choices in Randomized Load Balancing](https://www.eecs.harvard.edu/~michaelm/postscripts/tpds2001.pdf)). The panel has a **Power of two choices** preset with the same slow backend.
+**Power of two choices** checks only two random backends per request. With many balancers that cannot share counts, it still avoids the worst choice. In the classic model of n requests placed on n servers, Azar, Broder, Karlin and Upfal showed that two random choices cut the maximum load, with high probability, from about log n / log log n to about log log n. Mitzenmacher, who builds on their result, extended it to servers that keep receiving and finishing work ([The Power of Two Choices in Randomized Load Balancing](https://www.eecs.harvard.edu/~michaelm/postscripts/tpds2001.pdf)). The panel has a **Power of two choices** preset with the same slow backend.
 
 **Consistent hashing** is about stickiness, not speed. Use it when a backend keeps local state for a key, such as a cache shard or a session. See the [consistent hashing lab](/labs/consistent-hashing/) for how many keys move when a node joins.
 
 ## Health checks
 
-The balancer sends `GET /health` to every backend every 250 ms. A backend that answers with an error gets no new requests. A backend that has finished its warm-up gets traffic only after the next successful check, which is why the first request reached backend 4 a little more than 4 s after it was added.
+The balancer sends `GET /health` to every backend every 250 ms. A backend that answers with an error gets no new requests. A backend that has finished its warm-up gets traffic only after the next successful check. In run 3 backend 4 finished warming up at 9.0 s, and the next check added it 248 ms later.
 
 A health check answers "Can this backend serve?", not "Is it fast?". In run 1, backend 2 passed every check while its line grew to 40. Slow but alive is the case that health checks miss and load-aware balancing handles. Real balancers combine active checks with passive ones: they remove a backend after a run of failed or timed-out real requests (outlier detection).
 
@@ -148,9 +152,9 @@ The lab scales out on the line because it grows as soon as arrivals exceed what 
 - Keep spare capacity (headroom) or a pool of pre-warmed instances.
 - Shorten warm-up: smaller images, lazy loading, connection pools that open before the health check passes.
 
-**Cooldown** (or a stabilisation window) delays scale-in. Without it, the autoscaler removes a backend the moment load dips and adds it again when the load returns. The Kubernetes Horizontal Pod Autoscaler uses a 300-second stabilisation window for scale-down by default ([HPA docs](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)). The cost is paying for idle backends for a while. In run 3 that cost is 5.2 s of five backends where three would do.
+**Cooldown** (or a stabilisation window) delays scale-in. Without it, the autoscaler removes a backend the moment load dips and adds it again when the load returns. The Kubernetes Horizontal Pod Autoscaler uses a 300-second stabilisation window for scale-down by default ([HPA docs](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)). The cost is paying for idle backends for a while. In run 3 that cost is two extra backends for 5.3 s after the spike.
 
-Before removing a backend, drain it: stop sending new requests, let the requests it has finish, then shut it down. The lab drains backend 5 this way.
+Before removing a backend, drain it: take it out of the balancer's pool, let it finish the requests it already has, then shut it down. The lab does it in that order: the balancer stops routing to backend 5 first, and the backend refuses anything sent after that.
 
 ## Interview angle
 
@@ -161,14 +165,14 @@ Before removing a backend, drain it: stop sending new requests, let the requests
 
 ## Check yourself
 
-1. In run 1, why did the median stay at 42 ms while 362 requests timed out?
+1. In run 1, why did the median stay at 43 ms while 363 requests timed out?
 2. You have 20 balancer instances, each with its own counts. Which algorithm would you choose, and why?
 3. Your autoscaler uses CPU, and the service waits on a database. What happens during a spike?
 4. Why does the autoscaler keep extra backends after the spike, and what does that cost?
 
 ## Limits of the lab
 
-The backends sleep instead of doing work, so slowness is exact and repeatable. The noisy neighbour is a fixed doubling of service time. Real interference comes and goes. There is one balancer, so least outstanding requests sees every count. Booting a backend models provisioning and warm-up in a process that is already running. Timings vary by a few milliseconds between runs, but the conclusions above held in every run during development.
+The backends sleep instead of doing work, so slowness is exact and repeatable. The noisy neighbour is a fixed doubling of service time. Real interference comes and goes. There is one balancer, so least outstanding requests sees every count. Booting a backend models provisioning and warm-up in a process that is already running. Timings vary by a few milliseconds between runs, but the conclusions above held in every run during development. The recorder rejects a run in which the load generator, the readings or the autoscaler fell behind their schedule by more than 50 ms, because then the numbers describe a busy machine, not the model.
 
 ## Related pages
 

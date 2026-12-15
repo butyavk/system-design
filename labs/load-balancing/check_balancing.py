@@ -35,12 +35,17 @@ def run(name):
             continue
         assert state["epoch"] == epoch and not state["error"], state.get("error")
         if state["finished"]:
+            if state["timing"]["late"]:
+                print(f"Warning: {name} ran late on this machine: {json.dumps(state['timing'])}", flush=True)
             return state["totals"]
         time.sleep(.25)
     raise AssertionError(f"{name} did not finish")
 
 
 def check(results):
+    for name, r in results.items():
+        # Refusals and broken connections are not timeouts, and none should happen in these presets.
+        assert r["failed"] == 0, (name, r)
     rr = results.get("round-robin")
     if rr:
         assert rr["busiest_backend"] == c.SLOW and rr["p99"] >= 3 * rr["p50"], rr
@@ -54,7 +59,10 @@ def check(results):
         r = results["autoscale"]
         assert r.get("added", 0) >= 1 and r["peak_ready"] > c.START, r
         assert r.get("first_traffic_lag_ms", 0) >= c.WARMUP_MS, r
-        assert r.get("kept_ms", 0) >= 2000, r
+        assert r["scale_out_at"] >= c.RAMP_AT_MS + c.SCALE_OUT_FOR_MS, r
+        assert r.get("first_traffic_at", 0) >= r.get("first_ready_at", 1), r
+        assert r.get("removed", 0) >= 1 and r["scale_in_at"] > c.RAMP_UNTIL_MS, r
+        assert r["quiet_ms"] >= c.COOLDOWN_MS, r
         if "no-autoscale" in results:
             assert results["no-autoscale"]["peak_ready"] == c.START, results["no-autoscale"]
             assert results["no-autoscale"]["timeouts"] > r["timeouts"], (results["no-autoscale"], r)

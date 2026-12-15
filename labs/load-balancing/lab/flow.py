@@ -44,7 +44,7 @@ TOPOLOGY = {
              gauges=[gauge("outstanding", "Unfinished", "Не завершено")]),
         # The box is a node with the group's id; each backend is a replica inside it.
         node("backends", "service", "Backends", "Бэкенды", 2,
-             gauges=[gauge("ready", "Ready", "Готовы")]),
+             gauges=[gauge("ready", "In the pool", "В пуле")]),
         *(node(f"backend-{i}", "service", f"Backend {i}", f"Бэкенд {i}", 2, group="backends",
                gauges=[gauge("busy", "Busy", "Заняты", "slots", max=c.SLOTS),
                        gauge("waiting", "Waiting", "Ждут", "bar", max=40)])
@@ -66,8 +66,10 @@ def vocab(en, ru, **fields):
 
 VOCAB = {
     "send": vocab("The load generator sends a request.", "Генератор нагрузки отправляет запрос."),
-    "route": vocab("The balancer picks backend {backend}. It has {outstanding} unfinished requests.",
-                   "Балансировщик выбирает бэкенд {backend}. У него незавершённых запросов: {outstanding}."),
+    "route": vocab("The balancer picks backend {backend}. It has {outstanding} unfinished "
+                   "{outstanding|request|requests}.",
+                   "Балансировщик выбирает бэкенд {backend}. У него {outstanding} "
+                   "{outstanding|незавершённый запрос|незавершённых запроса|незавершённых запросов}."),
     "wait": vocab("Both slots are busy. The request waits in line at position {position}.",
                   "Оба слота заняты. Запрос ждёт в очереди, место {position}.", tone="warn"),
     "work": vocab("A slot takes the request. The work takes {service_ms} ms.",
@@ -78,6 +80,15 @@ VOCAB = {
                      "Через {ms} мс балансировщик перестаёт ждать и возвращает ошибку.", tone="bad"),
     "no_backend": vocab("No backend is healthy. The balancer refuses the request.",
                         "Нет ни одного здорового бэкенда. Балансировщик отклоняет запрос.", tone="bad"),
+    "refused": vocab("Backend {backend} is out of service and refuses the request. The balancer returns an error "
+                     "after {ms} ms.",
+                     "Бэкенд {backend} выведен из работы и отклоняет запрос. Через {ms} мс балансировщик "
+                     "возвращает ошибку.", tone="bad"),
+    "unreachable": vocab("The balancer cannot reach backend {backend} and returns an error after {ms} ms.",
+                         "Балансировщик не может связаться с бэкендом {backend} и через {ms} мс возвращает ошибку.",
+                         tone="bad"),
+    "no_reply": vocab("The balancer does not answer. The client gives up.",
+                      "Балансировщик не отвечает. Клиент перестаёт ждать.", tone="bad"),
 }
 
 
@@ -89,13 +100,13 @@ METRICS = [
     metric("p99", "p99 latency, ms", "Задержка p99, мс", "lower", chart=True),
     metric("p50", "Median latency (p50), ms", "Медианная задержка (p50), мс", "lower", chart=True),
     metric("waiting", "Requests waiting at backends", "Запросов ждут на бэкендах", "lower", chart=True),
-    metric("ready", "Ready backends", "Готовых бэкендов", "none", chart=True),
+    metric("ready", "Backends in the balancer pool", "Бэкендов в пуле балансировщика", "none", chart=True),
     metric("errors", "Timed-out requests so far", "Тайм-аутов к этому моменту", "lower", chart=True),
     metric("timeouts", "Timed-out requests", "Запросов с тайм-аутом", "lower"),
     metric("mean", "Mean latency, ms", "Средняя задержка, мс", "lower"),
     metric("peak_waiting", "Longest line at one backend", "Самая длинная очередь у одного бэкенда", "lower"),
     metric("slow_share", "Share of requests sent to backend 2, %", "Доля запросов на бэкенд 2, %", "lower"),
-    metric("peak_ready", "Most ready backends", "Больше всего готовых бэкендов", "none"),
+    metric("peak_ready", "Most backends in the pool", "Больше всего бэкендов в пуле", "none"),
 ]
 
 
@@ -117,8 +128,12 @@ class FlowRun:
         self.samples = []
         self.actions = []           # (t, "out" | "in", backend index)
         self.recent = deque()       # (finish t, latency ms) for the rolling percentiles
-        self.sent = self.replied = self.timeouts = 0
+        self.sent = self.replied = self.timeouts = self.failed = self.seen_failures = 0
         self.joined = {}
+        self.warm = {}              # backend index -> when its warm-up ended (the process is ready)
+        self.low_since = []         # for each scale-in: when the line became short
+        self.lag_ms = 0             # how late the load generator sent its latest-sent request
+        self.tick_gap_ms = 0        # the longest pause between two autoscaler ticks
         self.ended = False
 
     # ---- requests ----
@@ -134,8 +149,11 @@ class FlowRun:
         if latency is None:
             latency = max(0, finish_t - sent_t)
         outcome = "ok" if status == 200 else "timeout" if status == 504 else "error"
-        if outcome != "ok":
+        # A timeout means a backend did not reply in time. A refusal or a broken connection is not one.
+        if outcome == "timeout":
             self.timeouts += 1
+        elif outcome == "error":
+            self.failed += 1
         self.recent.append((finish_t, latency))
         self.records.append(dict(serial=serial, t=sent_t, backend=reply.get("backend"), outcome=outcome,
                                  ms=latency, events=[dict(t=sent_t, type="send", at="clients", to="balancer"),
@@ -146,20 +164,23 @@ class FlowRun:
         while self.recent and self.recent[0][0] < t - 1000:
             self.recent.popleft()
         window = [ms for _, ms in self.recent]
-        previous = self.samples[-1] if self.samples else None
         errors = self.timeouts
+        failures = self.timeouts + self.failed
         nodes = {}
         waiting_total = 0
         ready = 0
         warming = 0
+        pool = set(balancer["healthy"])
         for i, stats in enumerate(backends, start=1):
             status = stats["status"]
-            ready += status == "ready"
             warming += status == "warming"
             waiting_total += stats["waiting"]
+            if stats.get("ready_ms") is not None and i > c.START:
+                self.warm.setdefault(i, stats["ready_ms"])
             if status == "standby":
                 state = "idle"
-            elif status in ("warming", "draining"):
+            elif status in ("warming", "draining") or i not in pool:
+                # Warming up, draining, or warmed up but not yet added by a health check.
                 state = "warn"
             elif stats["waiting"] >= 2 * c.SCALE_OUT_QUEUE:
                 state = "bad"
@@ -171,8 +192,11 @@ class FlowRun:
             if status != "standby":
                 reading["service_ms"] = stats["service_ms"]
             nodes[f"backend-{i}"] = reading
+        # "Ready" on the diagram means the balancer routes to it, not that the process has warmed up.
+        ready = len(pool)
         outstanding = sum(balancer["outstanding"].values())
-        failing = bool(previous and errors > previous["series"]["errors"])
+        failing = failures > self.seen_failures
+        self.seen_failures = failures
         nodes["clients"] = dict(rate=rate, state="bad" if failing else "ok")
         nodes["balancer"] = dict(outstanding=outstanding,
                                  state="warn" if waiting_total >= c.SCALE_OUT_QUEUE * max(ready, 1) else "ok")
@@ -210,9 +234,10 @@ class FlowRun:
         busiest = max(peaks, key=lambda i: (peaks[i], -i))
         p50, p99 = percentile(latencies, .50), percentile(latencies, .99)
         totals = dict(
-            requests=len(self.records), timeouts=self.timeouts, p50=p50, p99=p99,
+            requests=len(self.records), timeouts=self.timeouts, failed=self.failed, p50=p50, p99=p99,
             mean=round(sum(latencies) / len(latencies)) if latencies else 0,
             tail_ratio=round(p99 / p50, 1) if p50 else 0,
+            timeout_share=round(100 * self.timeouts / max(1, len(self.records))),
             slow_share=round(100 * per_backend[c.SLOW] / max(1, len(self.records))),
             slow_requests=per_backend[c.SLOW],
             peak_waiting=max(peaks.values()), busiest_backend=busiest, slow_peak=peaks[c.SLOW],
@@ -224,65 +249,119 @@ class FlowRun:
         )
         outs = [(t, i) for t, kind, i in self.actions if kind == "out"]
         ins = [(t, i) for t, kind, i in self.actions if kind == "in"]
+        seconds = lambda value: round(value / 1000, 1)
         if outs:
             first_out, first_backend = outs[0]
             first_traffic = min((e["t"] for r in self.records for e in r["events"]
                                  if e["type"] == "route" and e["data"]["backend"] == first_backend),
                                 default=None)
-            totals.update(scale_out_at=first_out, first_backend=first_backend, added=len(outs),
-                          first_ready_at=self.joined.get(first_backend, self.duration))
+            totals.update(scale_out_at=first_out, scale_out_s=seconds(first_out), first_backend=first_backend,
+                          added=len(outs))
+            warm = self.warm.get(first_backend)
+            joined = self.joined.get(first_backend)
+            if warm is not None:
+                totals.update(warm_at=warm, warm_ms=warm - first_out, warm_s=seconds(warm - first_out))
+            if joined is not None:
+                totals.update(first_ready_at=joined, join_ms=joined - first_out, join_s=seconds(joined - first_out))
+                if warm is not None:
+                    totals["check_wait_ms"] = joined - warm
             if first_traffic is not None:
-                totals["first_traffic_at"] = first_traffic
-                totals["first_traffic_lag_ms"] = first_traffic - first_out
-                totals["first_traffic_lag_s"] = round((first_traffic - first_out) / 1000, 1)
+                before = sum(1 for r in self.records
+                             if r["outcome"] == "timeout" and r["events"][-1]["t"] <= first_traffic)
+                totals.update(first_traffic_at=first_traffic, first_traffic_s=seconds(first_traffic),
+                              first_traffic_lag_ms=first_traffic - first_out,
+                              first_traffic_lag_s=seconds(first_traffic - first_out),
+                              timeouts_before_capacity=before, timeouts_after_capacity=self.timeouts - before)
+            if len(outs) > 1:
+                second_out, second_backend = outs[1]
+                totals.update(second_backend=second_backend, second_out_s=seconds(second_out))
+                if second_backend in self.joined:
+                    totals["second_ready_s"] = seconds(self.joined[second_backend])
             spike_end = c.RAMP_UNTIL_MS if self.cfg["spike"] else self.duration
+            peak_t = max(self.samples, key=lambda s: s["series"]["waiting"])["t"] if self.samples else 0
+            cleared = next((s["t"] for s in self.samples if s["t"] > peak_t and s["series"]["waiting"] == 0), None)
+            if cleared is not None:
+                totals.update(line_cleared_at=cleared, line_cleared_s=seconds(cleared))
             removed_at = ins[0][0] if ins else None
             totals["kept_ms"] = (removed_at if removed_at is not None else self.duration) - spike_end
-            totals["kept_s"] = round(totals["kept_ms"] / 1000, 1)
+            totals["kept_s"] = seconds(totals["kept_ms"])
             totals["extra_after_spike"] = max(
                 (s["series"]["ready"] for s in self.samples if s["t"] >= spike_end), default=0) - c.START
             totals["removed"] = len(ins)
             if removed_at is not None:
-                totals["scale_in_at"] = removed_at
+                quiet_from = self.low_since[0]
+                totals.update(scale_in_at=removed_at, scale_in_s=seconds(removed_at), removed_backend=ins[0][1],
+                              quiet_from=quiet_from, quiet_from_s=seconds(quiet_from),
+                              quiet_ms=removed_at - quiet_from, quiet_s=seconds(removed_at - quiet_from))
         return totals
 
-    def requests(self):
+    def timing(self):
+        """How faithfully this run kept its clock."""
+        times = [s["t"] for s in self.samples]
+        gap = max((b - a for a, b in zip(times, times[1:])), default=0)
+        late = (self.lag_ms > c.LAG_LIMIT_MS or gap > c.SAMPLE_MS + c.LAG_LIMIT_MS
+                or self.tick_gap_ms > c.SCALE_EVERY_MS + c.LAG_LIMIT_MS)
+        return dict(lag_ms=self.lag_ms, sample_gap_ms=gap, tick_gap_ms=self.tick_gap_ms,
+                    samples=len(times), late=late)
+
+    def incomplete(self):
+        """Why the readings cannot stand for the run, or None."""
+        if self.replied != self.sent:
+            return f"{self.sent - self.replied} requests got no answer"
+        times = [s["t"] for s in self.samples]
+        if len(times) < 2:
+            return "The run has no readings"
+        gap = max(b - a for a, b in zip([0, *times], times))
+        if gap > c.BROKEN_GAP_MS:
+            return f"Readings stopped for {gap} ms"
+        last_event = max((r["events"][-1]["t"] for r in self.records), default=0)
+        if times[-1] < last_event:
+            return "The last reading is older than the last request"
+        return None
+
+    def interesting(self):
+        """Serial numbers worth tracing: failures, slow replies and the first requests on new backends."""
         records = self.records
-        chosen = {}
-
-        def add(record):
-            chosen.setdefault(record["serial"], record)
-
-        timed_out = [r for r in records if r["outcome"] != "ok"]
-        for r in timed_out[:1] + timed_out[len(timed_out) // 2:len(timed_out) // 2 + 1] + timed_out[-1:]:
-            add(r)
-        slow = sorted((r for r in records if r["backend"] == c.SLOW and r["outcome"] == "ok"),
-                      key=lambda r: -r["ms"])
-        for r in slow[:2]:
-            add(r)
+        failed = [r for r in records if r["outcome"] != "ok"]
+        picks = failed[:1] + failed[len(failed) // 2:len(failed) // 2 + 1] + failed[-1:]
+        picks += sorted((r for r in records if r["backend"] == c.SLOW and r["outcome"] == "ok"),
+                        key=lambda r: -r["ms"])[:2]
         for index in sorted(i for i in self.joined if i > c.START):
-            for r in [r for r in records if r["backend"] == index][:2]:
-                add(r)
+            picks += [r for r in records if r["backend"] == index][:2]
+        return {r["serial"] for r in picks}
+
+    def requests(self, peers=()):
+        records = self.records
+        by_serial = {r["serial"]: r for r in records}
+        # Runs with the same arrivals trace the same serial numbers, so every traced request has a twin.
+        wanted = set(self.interesting())
+        for peer in peers:
+            if peer is not self and peer.cfg["spike"] == self.cfg["spike"]:
+                wanted |= peer.interesting()
+        chosen = {serial: by_serial[serial] for serial in sorted(wanted) if serial in by_serial}
         step = 29 if len(records) < 1200 else 58
-        for r in records:
+        # Records arrive in the order requests finished; fill in serial order so every run picks alike.
+        for r in sorted(records, key=lambda r: r["serial"]):
             if r["serial"] % step == 0 and len(chosen) < 36:
-                add(r)
+                chosen.setdefault(r["serial"], r)
         result = []
         for r in sorted(chosen.values(), key=lambda r: r["serial"]):
             backend = r["backend"]
             label = ([f"Request {r['serial']} · backend {backend}", f"Запрос {r['serial']} · бэкенд {backend}"]
                      if backend else [f"Request {r['serial']}", f"Запрос {r['serial']}"])
             summary = ([f"Reply in {r['ms']} ms", f"Ответ за {r['ms']} мс"] if r["outcome"] == "ok"
-                       else [f"Timed out after {r['ms']} ms", f"Тайм-аут через {r['ms']} мс"])
+                       else [f"Timed out after {r['ms']} ms", f"Тайм-аут через {r['ms']} мс"]
+                       if r["outcome"] == "timeout" else [f"Failed after {r['ms']} ms", f"Ошибка через {r['ms']} мс"])
             entry = dict(id=str(r["serial"]), label=label, outcome=r["outcome"], summary=summary,
                          events=r["events"], rank=0)
+            # Arrivals match across all runs before the spike, and across runs without one.
             if r["t"] < (c.RAMP_AT_MS if self.cfg["spike"] else self.duration + 1):
                 entry["pair"] = f"r{r['serial']}"
             entry["_order"] = (0 if r["outcome"] != "ok" else 1 if backend == c.SLOW else
                                2 if backend and backend > c.START else 3, -r["ms"], r["serial"])
             result.append(entry)
         result.sort(key=lambda e: e["_order"])
-        # Lead with one request of each kind: a timeout, a slow reply, a new backend, a normal reply.
+        # Lead with one request of each kind: a failure, a slow reply, a new backend, a normal reply.
         leaders = {}
         for entry in result:
             leaders.setdefault(entry["_order"][0], entry)
@@ -293,10 +372,10 @@ class FlowRun:
             entry["rank"] = rank
         return result
 
-    def view(self, live=False):
+    def view(self, live=False, peers=()):
         totals = self.totals()
         samples = self.samples
-        requests = self.requests()
+        requests = self.requests(peers)
         last = max([s["t"] for s in samples] + [e["t"] for r in requests for e in r["events"]] + [1])
         duration = max(last, min(self.duration, last))
         spike = self.cfg["spike"]
@@ -309,7 +388,8 @@ class FlowRun:
                            if spike else {}),
                         health_every_ms=c.HEALTH_EVERY_MS,
                         **(dict(warmup_s=c.WARMUP_MS // 1000, scale_out_queue=c.SCALE_OUT_QUEUE,
-                                scale_in_busy_percent=c.SCALE_IN_BUSY, cooldown_s=c.COOLDOWN_MS // 1000)
+                                scale_out_for_ms=c.SCALE_OUT_FOR_MS, scale_in_busy_percent=c.SCALE_IN_BUSY,
+                                cooldown_s=c.COOLDOWN_MS // 1000)
                            if self.cfg["autoscale"] else {})),
             duration=duration,
             trigger=(dict(t=c.RAMP_AT_MS, label=["Traffic spike starts", "Начинается всплеск трафика"]) if spike
@@ -321,8 +401,35 @@ class FlowRun:
         return run
 
 
+def question_times(run_id, totals):
+    """When each run's questions are asked. Causes end before the next one, so the player can show them."""
+    if run_id == "round-robin":
+        return [c.NEIGHBOUR_AT_MS, c.NEIGHBOUR_AT_MS + 100]
+    if run_id == "least-outstanding":
+        return [c.NEIGHBOUR_AT_MS]
+    if run_id == "autoscale":
+        return [t for t in (totals.get("scale_out_at"), c.RAMP_UNTIL_MS) if t is not None]
+    return []
+
+
+HOW = {
+    "round_robin": ["Round robin still sends it every third request.",
+                    "Круговой обход всё равно шлёт ему каждый третий запрос."],
+    "least_outstanding": ["The balancer sends each request to the backend with the fewest unfinished requests.",
+                          "Балансировщик отправляет каждый запрос на бэкенд, у которого меньше всего незавершённых."],
+    "p2c": ["The balancer picks two backends at random and sends the request to the one with fewer unfinished requests.",
+            "Балансировщик берёт два случайных бэкенда и отправляет запрос тому, у кого меньше незавершённых."],
+    "random": ["The balancer picks a backend at random and does not look at its line.",
+               "Балансировщик выбирает бэкенд случайно и не смотрит на его очередь."],
+}
+TIMEOUTS = ["{errors} {errors|request|requests} so far waited longer than 1000 ms, and the balancer gave up.",
+            "{errors} {errors|запрос|запроса|запросов} к этому моменту {errors|ждал|ждали|ждали} дольше 1000 мс, "
+            "и балансировщик перестал ждать."]
+
+
 def causes(run, samples, duration, totals):
     windows = []
+    asked = question_times(run.id, totals)
 
     def window(cause_id, anchor, tone, title, text, matches, evidence=None, until=None):
         hit = [s for i, s in enumerate(samples) if matches(s, samples[i - 1] if i else s)]
@@ -330,9 +437,13 @@ def causes(run, samples, duration, totals):
             return
         start = hit[0]["t"]
         end = min(duration, until if until is not None else hit[-1]["t"] + c.SAMPLE_MS)
-        if end <= start:
+        # The player hides a cause that is still running when a question is asked, so end it before.
+        end = min([end, *(t - 1 for t in asked if t > start)])
+        visible = [s for s in hit if s["t"] <= end]
+        if end <= start or not visible:
             return
-        at = evidence(hit) if evidence else hit[-1]
+        # Without a chooser the evidence is the first sample, which is on screen as soon as the cause is.
+        at = evidence(visible) if evidence else visible[0]
         windows.append(dict(id=cause_id, **anchor, tone=tone, title=title, text=text,
                             **{"from": start, "to": end}, evidence=dict(at=at["t"])))
 
@@ -341,76 +452,86 @@ def causes(run, samples, duration, totals):
     peak_p99 = lambda hit: max(hit, key=lambda s: s["series"]["p99"])
     grew = lambda s, p: s["series"]["errors"] > p["series"]["errors"]
     neighbour = lambda s: s["t"] >= c.NEIGHBOUR_AT_MS
-    timeouts = (["{errors} {errors|request|requests} waited longer than 1000 ms, so the balancer gave up.",
-                 "{errors} {errors|запрос|запроса|запросов} ждали дольше 1000 мс, и балансировщик перестал ждать."])
-    if run.id == "round-robin" or (run.cfg["algorithm"] == "round_robin" and not run.cfg["spike"]):
-        window("slow-queue", dict(node=slow), "bad", ["Line at the slow backend", "Очередь у медленного бэкенда"],
-               ["A request takes {backend-2.service_ms} ms here, yet round robin still sends every third one. "
-                "{backend-2.waiting} are waiting.",
-                "Здесь запрос занимает {backend-2.service_ms} мс, но круговой обход всё равно шлёт сюда каждый третий. "
-                "Ждут: {backend-2.waiting}."],
-               lambda s, _: neighbour(s) and s["nodes"][slow]["waiting"] >= c.SCALE_OUT_QUEUE, peak_slow)
+    if not run.cfg["spike"]:
+        how = HOW[run.cfg["algorithm"]]
+        # A long line is one the diagram colours red: twice the autoscaler's threshold.
+        long_line = 2 * c.SCALE_OUT_QUEUE
+        if totals["slow_peak"] >= long_line:
+            window("slow-queue", dict(node=slow), "bad", ["Line at the slow backend", "Очередь у медленного бэкенда"],
+                   ["A request takes {backend-2.service_ms} ms here. " + how[0] + " {backend-2.waiting} "
+                    "{backend-2.waiting|request is|requests are} waiting.",
+                    "Здесь запрос занимает {backend-2.service_ms} мс. " + how[1] + " В очереди "
+                    "{backend-2.waiting|ждёт|ждут|ждут} {backend-2.waiting} "
+                    "{backend-2.waiting|запрос|запроса|запросов}."],
+                   lambda s, _: neighbour(s) and s["nodes"][slow]["waiting"] >= long_line, peak_slow)
+        # Positive causes only when the measurements earn them.
+        if totals["slow_share"] < 100 // c.START - 3:
+            window("avoid-slow", dict(node="balancer"), "good",
+                   ["The balancer routes around the slow backend", "Балансировщик обходит медленный бэкенд"],
+                   [how[0] + " Backend 2 got {slow_share}% of them.",
+                    how[1] + " Бэкенду 2 досталось {slow_share}% запросов."],
+                   lambda s, _: neighbour(s), lambda hit: hit[-1])
+        if totals["slow_peak"] < long_line and not totals["timeouts"] and not totals["failed"]:
+            window("short-line", dict(node=slow), "good", ["A short line", "Короткая очередь"],
+                   ["Backend 2 is still slow, but its line peaked at {backend-2.waiting}.",
+                    "Бэкенд 2 по-прежнему медленный, но в его очереди было не больше {backend-2.waiting}."],
+                   lambda s, _: neighbour(s), peak_slow)
         window("tail", dict(node="clients"), "bad", ["The tail grows, the median does not", "Растёт хвост, а не медиана"],
                ["Over the last second p99 is {p99} ms while the median is {p50} ms.",
                 "За последнюю секунду p99 — {p99} мс, а медиана — {p50} мс."],
                lambda s, _: neighbour(s) and s["series"]["p99"] >= 5 * c.SERVICE_MS, peak_p99)
-        window("timeouts", dict(node="balancer"), "warn", ["Requests time out", "Тайм-ауты"], timeouts,
-               grew, lambda hit: hit[-1])
-    elif not run.cfg["spike"]:
-        window("avoid-slow", dict(node="balancer"), "good",
-               ["The balancer routes around the slow backend", "Балансировщик обходит медленный бэкенд"],
-               ["Each request goes to the backend with the fewest unfinished requests. "
-                "Backend 2 got {slow_share}% of them.",
-                "Каждый запрос уходит на бэкенд с наименьшим числом незавершённых. "
-                "Бэкенду 2 досталось {slow_share}% запросов."],
-               lambda s, _: neighbour(s), lambda hit: hit[-1])
-        window("short-line", dict(node=slow), "good", ["A short line", "Короткая очередь"],
-               ["Backend 2 is still slow, but its line peaked at {backend-2.waiting}.",
-                "Бэкенд 2 по-прежнему медленный, но в его очереди было не больше {backend-2.waiting}."],
-               lambda s, _: neighbour(s), lambda hit: max(hit, key=lambda s: s["nodes"][slow]["waiting"]))
-        window("timeouts", dict(node="balancer"), "warn", ["Requests time out", "Тайм-ауты"], timeouts,
+        window("timeouts", dict(node="balancer"), "warn", ["Requests time out", "Тайм-ауты"], TIMEOUTS,
                grew, lambda hit: hit[-1])
     else:
         outs = [t for t, kind, _ in run.actions if kind == "out"]
         ins = [t for t, kind, _ in run.actions if kind == "in"]
-        first_join = min((t for i, t in run.joined.items() if i > c.START), default=None)
+        first_join = totals.get("first_ready_at")
         spike = lambda s: c.RAMP_AT_MS <= s["t"] < c.RAMP_UNTIL_MS
-        stop = outs[0] if outs else c.RAMP_UNTIL_MS
         window("spike", dict(edge="traffic"), "warn", ["Traffic spike", "Всплеск трафика"],
-               ["Traffic rises to 160 requests/s. {waiting} requests are waiting at the backends.",
-                "Трафик растёт до 160 запросов/с. На бэкендах ждут {waiting} запросов."],
-               lambda s, _: c.RAMP_AT_MS <= s["t"] <= stop, lambda hit: hit[-1], until=stop)
+               ["Traffic rises from 90 to {clients.rate} requests/s. Watch the lines at the backends.",
+                "Трафик растёт с 90 до {clients.rate} запросов/с. Следите за очередями на бэкендах."],
+               lambda s, _: spike(s), until=outs[0] if outs else c.RAMP_UNTIL_MS)
         if outs:
             ready_at = first_join if first_join is not None else duration
             window("warm-up", dict(node="autoscaler"), "warn", ["New backends are warming up", "Новые бэкенды прогреваются"],
-                   ["The autoscaler added a backend at once, but it needs 4 s of warm-up before it passes "
-                    "a health check. Meanwhile {waiting} requests wait.",
-                    "Автомасштабирование сразу добавило бэкенд, но ему нужно 4 с прогрева, чтобы пройти "
-                    "проверку здоровья. Пока ждут {waiting} запросов."],
-                   lambda s, _: outs[0] <= s["t"] < ready_at, peak_waiting, until=ready_at)
+                   ["{warming} {warming|backend is|backends are} warming up. A new backend needs 4 s of warm-up "
+                    "and gets no requests until a health check passes. Meanwhile {waiting} "
+                    "{waiting|request waits|requests wait} on the old backends.",
+                    "{warming} {warming|бэкенд прогревается|бэкенда прогреваются|бэкендов прогреваются}. Новому "
+                    "бэкенду нужно 4 с прогрева, и запросов он не получает, пока не пройдёт проверку здоровья. "
+                    "Пока на старых бэкендах {waiting|ждёт|ждут|ждут} {waiting} "
+                    "{waiting|запрос|запроса|запросов}."],
+                   lambda s, _: outs[0] <= s["t"] < ready_at,
+                   lambda hit: next((s for s in hit if s["nodes"]["autoscaler"]["warming"]), hit[0]), until=ready_at)
         window("lag-timeouts", dict(node="clients"), "bad", ["Timeouts while capacity is late", "Тайм-ауты, пока нет мощности"],
-               timeouts, lambda s, p: spike(s) and grew(s, p), lambda hit: hit[-1])
+               TIMEOUTS, lambda s, p: spike(s) and grew(s, p))
         if first_join is not None:
-            window("capacity", dict(node="backends"), "good", ["New capacity takes traffic", "Новая мощность в работе"],
-                   ["{ready} backends are ready and the line is down to {waiting} waiting.",
-                    "Готово бэкендов: {ready}, в очереди осталось {waiting}."],
-                   lambda s, _: first_join <= s["t"] < c.RAMP_UNTIL_MS,
-                   lambda hit: next((s for s in hit if s["series"]["waiting"] < c.SCALE_OUT_QUEUE), hit[-1]))
+            relief = any(first_join <= s["t"] < c.RAMP_UNTIL_MS
+                         and s["series"]["waiting"] < c.SCALE_OUT_QUEUE * s["series"]["ready"] for s in samples)
+            window("capacity", dict(node="backends"), "good" if relief else "warn",
+                   ["New capacity takes traffic", "Новая мощность в работе"],
+                   ["{ready} backends are in the pool, and new requests go to the new one. {waiting} "
+                    "{waiting|request still waits|requests still wait} in the old lines: a request that has "
+                    "waited 1000 ms still times out.",
+                    "В пуле {ready} {ready|бэкенд|бэкенда|бэкендов}, и новые запросы идут на новый. В старых очередях "
+                    "ещё {waiting|ждёт|ждут|ждут} {waiting} {waiting|запрос|запроса|запросов}: запрос, который "
+                    "прождал 1000 мс, всё равно получит тайм-аут."],
+                   lambda s, _: first_join <= s["t"] < c.RAMP_UNTIL_MS)
             removed = ins[0] if ins else duration
             window("cooldown", dict(node="autoscaler"), "warn", ["Extra backends stay", "Лишние бэкенды остаются"],
-                   ["Traffic is back to 90 requests/s, but {ready} backends stay ready until 5 s of low load have passed.",
-                    "Трафик вернулся к 90 запросам/с, но готовы {ready} бэкендов, пока не пройдёт 5 с низкой нагрузки."],
+                   ["Traffic is back to {clients.rate} requests/s, yet {ready} backends stay in the pool until "
+                    "the line has stayed short for 5 s.",
+                    "Трафик вернулся к {clients.rate} запросам/с, но в пуле остаются {ready} "
+                    "{ready|бэкенд|бэкенда|бэкендов}, пока очередь 5 с подряд не будет короткой."],
                    lambda s, _: c.RAMP_UNTIL_MS <= s["t"] < removed, lambda hit: hit[-1], until=removed)
             if ins:
-                window("scale-in", dict(edge="control"), "good", ["A backend is removed", "Бэкенд убран"],
-                       ["After the cooldown the autoscaler drains one backend. {ready} remain ready.",
-                        "После паузы автомасштабирование выводит один бэкенд. Готовы {ready}."],
+                window("scale-in", dict(edge="control"), "good", ["A backend is drained", "Бэкенд выведен из работы"],
+                       ["The line stayed short for 5 s, so the autoscaler took one backend out of the pool and let "
+                        "it finish its requests. {ready} remain.",
+                        "Очередь 5 с оставалась короткой, и автомасштабирование убрало один бэкенд из пула, дав ему "
+                        "закончить начатые запросы. Осталось {ready}."],
                        lambda s, _: s["t"] >= ins[0], lambda hit: hit[-1])
     return sorted(windows, key=lambda w: (w["from"], w["id"]))
-
-
-def peak_waiting(hit):
-    return max(hit, key=lambda s: s["series"]["waiting"])
 
 
 def question(question_id, run_id, t, prompt, choices, answer, metric_key, op, value, explain, then=None):
@@ -425,8 +546,9 @@ def question(question_id, run_id, t, prompt, choices, answer, metric_key, op, va
 def questions(by_id):
     result = []
     if "round-robin" in by_id:
+        first, second = question_times("round-robin", {})
         result += [
-            question("busiest", "round-robin", c.NEIGHBOUR_AT_MS,
+            question("busiest", "round-robin", first,
                      ["A noisy neighbour makes each request on backend 2 take 80 ms instead of 40 ms. "
                       "Round robin keeps its order. Which backend will hold the most waiting requests?",
                       "Шумный сосед замедлил бэкенд 2: запрос занимает 80 мс вместо 40 мс. "
@@ -434,10 +556,12 @@ def questions(by_id):
                      [("b1", ["Backend 1", "Бэкенд 1"]), ("b2", ["Backend 2, the slow one", "Бэкенд 2, медленный"]),
                       ("even", ["All three about the same", "У всех трёх примерно поровну"])],
                      "b2", "busiest_backend", "==", c.SLOW,
-                     ["Backend 2 peaked at {slow_peak} waiting requests, the others at {fast_peak}.",
-                      "У бэкенда 2 в пике ждали {slow_peak} запросов, у остальных не больше {fast_peak}."],
+                     ["Backend 2 peaked at {slow_peak} waiting {slow_peak|request|requests}, the others at "
+                      "{fast_peak}.",
+                      "У бэкенда 2 в пике {slow_peak|ждал|ждали|ждали} {slow_peak} "
+                      "{slow_peak|запрос|запроса|запросов}, у остальных не больше {fast_peak}."],
                      "least-outstanding"),
-            question("tail", "round-robin", c.NEIGHBOUR_AT_MS + 100,
+            question("tail", "round-robin", second,
                      ["Two requests in three still go to fast backends. Will p99 stay close to the median?",
                       "Два запроса из трёх по-прежнему уходят на быстрые бэкенды. Останется ли p99 рядом с медианой?"],
                      [("close", ["Yes, most requests are fast", "Да, большинство запросов быстрые"]),
@@ -448,7 +572,7 @@ def questions(by_id):
         ]
     if "least-outstanding" in by_id:
         result.append(question(
-            "slow-share", "least-outstanding", c.NEIGHBOUR_AT_MS,
+            "slow-share", "least-outstanding", question_times("least-outstanding", {})[0],
             ["The balancer now sends each request to the backend with the fewest unfinished requests. "
              "Will slow backend 2 still get one request in three?",
              "Теперь балансировщик отправляет запрос на бэкенд с наименьшим числом незавершённых. "
@@ -461,29 +585,34 @@ def questions(by_id):
              "Бэкенду 2 досталось {slow_share}% запросов ({slow_requests} всего)."],
             "round-robin"))
     run = by_id.get("autoscale")
-    if run and "scale_out_at" in run["totals"] and "first_traffic_lag_ms" in run["totals"]:
-        result += [
-            question("warm-up", "autoscale", run["totals"]["scale_out_at"],
-                     ["The queue crossed the threshold and the autoscaler adds a backend. "
-                      "When will it start taking traffic?",
-                      "Очередь превысила порог, и автомасштабирование добавляет бэкенд. "
-                      "Когда он начнёт принимать запросы?"],
-                     [("now", ["Within a second", "В течение секунды"]),
-                      ("later", ["Only after its 4 s warm-up", "Только после прогрева, 4 с"])],
-                     "later", "first_traffic_lag_ms", ">=", c.WARMUP_MS,
-                     ["Backend {first_backend} took its first request {first_traffic_lag_s} s after the decision.",
-                      "Бэкенд {first_backend} получил первый запрос через {first_traffic_lag_s} с после решения."]),
-        ]
-        if "kept_ms" in run["totals"]:
-            result.append(question(
-                "cooldown", "autoscale", c.RAMP_UNTIL_MS,
-                ["Traffic drops back to 90 requests/s. Will the extra backends leave right away?",
-                 "Трафик падает до 90 запросов/с. Уйдут ли лишние бэкенды сразу?"],
-                [("now", ["Yes, as soon as the line is empty", "Да, как только очередь опустеет"]),
-                 ("later", ["No, they stay through the 5 s cooldown", "Нет, они останутся на время паузы в 5 с"])],
-                "later", "kept_ms", ">=", 2000,
-                ["Extra backends stayed for {kept_s} s after the spike.",
-                 "Лишние бэкенды оставались ещё {kept_s} с после всплеска."]))
+    if run:
+        # Every question is kept; the recorder rejects a run whose question would come after its outcome.
+        totals = run["totals"]
+        result.append(question(
+            "warm-up", "autoscale", totals.get("scale_out_at", c.RAMP_AT_MS),
+            ["The line has been long for 500 ms, and the autoscaler adds a backend. "
+             "When will it start taking traffic?",
+             "Очередь 500 мс была длинной, и автомасштабирование добавляет бэкенд. "
+             "Когда он начнёт принимать запросы?"],
+            [("now", ["Within a second", "В течение секунды"]),
+             ("later", ["Only after its 4 s warm-up", "Только после прогрева, 4 с"])],
+            "later", "first_traffic_lag_ms", ">=", c.WARMUP_MS,
+            ["Backend {first_backend} finished warming up {warm_s} s after the decision, joined the pool at the "
+             "next health check and took its first request {first_traffic_lag_s} s after the decision.",
+             "Бэкенд {first_backend} закончил прогрев через {warm_s} с после решения, вошёл в пул на следующей "
+             "проверке здоровья и получил первый запрос через {first_traffic_lag_s} с после решения."]))
+        result.append(question(
+            "cooldown", "autoscale", c.RAMP_UNTIL_MS,
+            ["Traffic drops back to 90 requests/s. Will the extra backends leave right away?",
+             "Трафик падает до 90 запросов/с. Уйдут ли лишние бэкенды сразу?"],
+            [("now", ["Yes, as soon as the line is short", "Да, как только очередь станет короткой"]),
+             ("later", ["No, only after the line has stayed short for 5 s",
+                        "Нет, только когда очередь 5 с подряд будет короткой"])],
+            "later", "quiet_ms", ">=", c.COOLDOWN_MS,
+            ["The line became short at {quiet_from_s} s. Backend {removed_backend} left the pool at {scale_in_s} s, "
+             "{kept_s} s after the spike ended.",
+             "Очередь стала короткой на {quiet_from_s} с. Бэкенд {removed_backend} вышел из пула на {scale_in_s} с, "
+             "через {kept_s} с после конца всплеска."]))
     return result
 
 
