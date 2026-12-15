@@ -9,6 +9,7 @@ import sys
 import time
 
 from lab.config import CAPACITY, SERVICE_TIME
+from lab.flow_trace import BrokerTrace
 from lab.wire import call, serve
 
 
@@ -26,15 +27,18 @@ class Broker:
         self.overload_attempts = 0
         self.recovery = None
         self.paused = False
+        self.trace = BrokerTrace()
 
     def submit(self, job, kind, group, now):
         limit = self.config["limit"]
         if limit and len(self.jobs) >= limit:
             self.counts["rejected"] += 1
+            self.trace.event(job, now, "reject", outstanding=len(self.jobs))
             return 429
         self.counts["accepted"] += 1
         self.jobs[job] = dict(job=job, kind=kind, group=group, born=now,
                               available=now, until=0, deliveries=0)
+        self.trace.event(job, now, "admit")
         return 202
 
     def finish(self, row, outcome, now):
@@ -42,6 +46,7 @@ class Broker:
         del self.jobs[job]
         self.counts[outcome] += 1
         self.outcomes[job] = dict(outcome=outcome, seconds=round(now - row["born"], 3))
+        self.trace.event(job, now, outcome, elapsed_ms=round((now - row["born"]) * 1000))
         if outcome == "completed":
             self.done.append(now)
             self.latencies.append(now - row["born"])
@@ -75,10 +80,12 @@ class Broker:
                 self.recovery = round(now - row["first_lease"], 3)
             row.setdefault("first_lease", now)
             row["until"] = now + self.config["lease"] / 1000
+            self.trace.lease(row, now)
             return dict(row)
         return None
 
     def settle(self, job, deliveries, result, now):
+        self.trace.returned += 1
         row = self.jobs.get(job)
         if result in ("poison", "transient"):
             self.fault_attempts[result] += 1
@@ -97,6 +104,7 @@ class Broker:
             if self.config["classify"] and result in ("transient", "overload"):
                 delay = min(.16 * 2 ** (deliveries - 1), .64)
             row.update(until=0, available=now + delay)
+            self.trace.event(job, now, "retry")
         return True
 
     def snapshot(self, now):
@@ -132,6 +140,13 @@ class Broker:
                 return self.settle(request["job"], request["deliveries"], request["result"], now)
             case "stats":
                 return self.snapshot(now)
+            case "flow":
+                waiting = [row["born"] for row in self.jobs.values() if row["until"] <= now]
+                oldest = round((now - min(waiting)) * 1000) if waiting else 0
+                return self.trace.snapshot(len(waiting), len(self.jobs), oldest, self.counts) | {
+                    "jobs": self.trace.jobs, "overload": self.overload_attempts,
+                    "poison_failures": self.fault_attempts["poison"],
+                }
             case "pause":
                 self.paused = True
                 return True
@@ -142,6 +157,7 @@ class Broker:
                     if self.config["limit"] and len(self.jobs) >= self.config["limit"]:
                         break
                     self.jobs[job] = dict(row, kind="normal", born=now, available=now, until=0, deliveries=0)
+                    self.trace.event(job, now, "redrive")
                     del self.dead[job]
                 return len(self.dead)
 
