@@ -476,7 +476,7 @@ def causes(run, samples, duration, totals):
                    ["Backend 2 is still slow, but its line peaked at {backend-2.waiting}.",
                     "Бэкенд 2 по-прежнему медленный, но в его очереди было не больше {backend-2.waiting}."],
                    lambda s, _: neighbour(s), peak_slow)
-        window("tail", dict(node="clients"), "bad", ["The tail grows, the median does not", "Растёт хвост, а не медиана"],
+        window("tail", dict(node="clients"), "bad", ["p99 well above the median", "p99 намного выше медианы"],
                ["Over the last second p99 is {p99} ms while the median is {p50} ms.",
                 "За последнюю секунду p99 — {p99} мс, а медиана — {p50} мс."],
                lambda s, _: neighbour(s) and s["series"]["p99"] >= 5 * c.SERVICE_MS, peak_p99)
