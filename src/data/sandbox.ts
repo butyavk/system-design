@@ -645,7 +645,7 @@ export const designs: Design[] = [
         points: [l('unknown, not failed', '«неизвестно», а не «не прошло»'), l('money stays reserved', 'деньги в резерве'), l('status by our reference id', 'статус по нашему reference id'), l('no blind retry', 'без слепого повтора')],
       },
     ],
-    links: ['reliability/resilience-patterns/', 'practice/personal-finance-mint/', 'labs/seam-lab/', 'labs/dual-write-outbox/', 'labs/queues-back-pressure/'],
+    links: ['reliability/resilience-patterns/', 'practice/personal-finance-mint/', 'labs/seam-lab/', 'labs/dual-write-outbox/', 'labs/idempotent-provider/', 'labs/queues-back-pressure/'],
   },
   {
     id: 'booking',
@@ -766,6 +766,6 @@ export const designs: Design[] = [
         points: [l('daily, by reference id', 'ежедневно по reference id'), l('both ways', 'в обе стороны'), l('webhooks deduplicated by event id', 'вебхуки с дедупом по id события'), l('an alert to the owner', 'алерт владельцу')],
       },
     ],
-    links: ['reliability/resilience-patterns/', 'caching/cache-strategies/', 'reliability/rate-limiting/', 'labs/seam-lab/', 'labs/retry-storm/', 'labs/cache-stampede/', 'labs/queues-back-pressure/', 'labs/rate-limiter/', 'labs/ticket-oversell/'],
+    links: ['reliability/resilience-patterns/', 'caching/cache-strategies/', 'reliability/rate-limiting/', 'labs/seam-lab/', 'labs/retry-storm/', 'labs/cache-stampede/', 'labs/queues-back-pressure/', 'labs/rate-limiter/', 'labs/ticket-oversell/', 'labs/idempotent-provider/'],
   },
 ];

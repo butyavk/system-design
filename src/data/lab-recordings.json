@@ -281,6 +281,21 @@
       ]
     }
   },
+  "idempotent-provider": {
+    "flowOnly": true,
+    "labels": [
+      ["Orders", "Заказы"],
+      ["Couriers dispatched", "Отправлено курьеров"],
+      ["Duplicate dispatches", "Лишние выезды"],
+      ["Timeouts", "Таймауты"],
+      ["Retries", "Повторы"]
+    ],
+    "runs": {
+      "plain": [["12", "16", "4", "4", "4"]],
+      "order": [["12", "12", "0", "4", "4"]],
+      "attempt": [["12", "16", "4", "4", "4"]]
+    }
+  },
   "kafka-partitions": {
     "labels": [
       ["Peak partition lag", "Пик отставания партиции"],
