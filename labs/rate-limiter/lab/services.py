@@ -8,6 +8,7 @@ import sys
 import time
 
 from . import config as c
+from .flow import event
 from .wire import Disconnected, call, serve
 
 DIRECTORY = Path(os.environ.get("LAB_RUN", ".run"))
@@ -67,6 +68,8 @@ class Service:
         self.fault = None
         self.active = self.waiting = 0
         self.slots = asyncio.Semaphore(c.SLOTS)
+        self.received = self.replied = 0
+        self.bot_arrivals = []
 
     async def dispatch(self, request):
         op = request["op"]
@@ -83,41 +86,61 @@ class Service:
             return {"ok": True}
         if op == "sample":
             if self.name == "backend":
-                return {"active": self.active, "queue": self.waiting}
+                t = int(request["arrival"] * 1000)
+                return dict(active=self.active, queue=self.waiting, received=self.received,
+                            replied=self.replied,
+                            bot_rolling=sum(t - 1000 < tick <= t for tick in self.bot_arrivals))
             quota = self.quota if self.name == "store" else self.edge
             algorithm = self.settings["algorithm"]
             size = quota.size("bot", algorithm, request["arrival"]) if algorithm != "off" else 0
-            return {"ops": self.ops, "state": size}
+            return {"ops": self.ops, "state": size, "received": self.received, "replied": self.replied}
         if self.name == "backend":
-            return await self.backend(epoch)
+            return await self.backend(request, epoch)
         if self.name == "store":
             return await self.store(op, request, epoch)
         return await self.gateway(request, epoch)
 
-    async def backend(self, epoch):
+    async def backend(self, request, epoch):
+        self.received += 1
+        if "bot_tick" in request:
+            self.bot_arrivals.append(request["bot_tick"])
+        start = request.get("trace_start")
+        trace = [] if start is not None else None
         if self.active + self.waiting >= c.SLOTS + c.QUEUE:
-            return {"status": 503}
+            self.replied += 1
+            if trace is not None:
+                trace.append(event(start, "queue-full", "backend", data={"queue": self.waiting}))
+            return dict(status=503, trace=trace) if trace is not None else {"status": 503}
         slots = self.slots
+        if trace is not None and slots.locked():
+            trace.append(event(start, "wait", "backend", data={"position": self.waiting + 1}))
         self.waiting += 1
         async with slots:
             if self.epoch != epoch:
                 return {"stale": True}
             self.waiting -= 1
             self.active += 1
+            if trace is not None:
+                trace.append(event(start, "work", "backend", data={"busy": self.active}))
             try:
                 await asyncio.sleep(c.SERVICE_TIME)
-                return {"status": 200} if self.epoch == epoch else {"stale": True}
+                if self.epoch != epoch:
+                    return {"stale": True}
+                self.replied += 1
+                return dict(status=200, trace=trace) if trace is not None else {"status": 200}
             finally:
                 if self.epoch == epoch:
                     self.active -= 1
 
     async def store(self, op, request, epoch):
+        self.received += 1
         if self.fault == "down":
             raise Disconnected("store unavailable")
         self.ops += 1
         await asyncio.sleep(c.SLOW_DELAY if self.fault == "slow" else c.STORE_DELAY)
         if self.epoch != epoch:
             return {"stale": True}
+        self.replied += 1
         key, arrival = request["key"], request["arrival"]
         if op == "get":
             return {"count": self.quota.entries.get((key, int(arrival)), 0)}
@@ -133,15 +156,24 @@ class Service:
         key, arrival = request["key"], request["arrival"]
         delay = 0
         degraded = False
+        trace_start = request.get("trace_start")
+        trace = [] if trace_start is not None else None
+        replica = f"gateway-{int(self.name.removeprefix('gateway')) + 1}" if trace is not None else None
 
         async def store(op, **fields):
+            if trace is not None:
+                trace.append(event(trace_start, op, "gateway-1", to="store", via=replica))
             result = await call(DIRECTORY, "store", op, epoch=epoch, key=key, arrival=arrival, **fields)
             if result.get("stale"):
                 raise Disconnected("stale store reply")
+            if trace is not None:
+                trace.append(event(trace_start, "store-reply", "store", to="gateway-1", via=replica))
             return result
 
         if algorithm != "off" and self.settings["scope"] == "local":
             delay = self.edge.decide(algorithm, key, arrival, c.LIMIT, c.BURST)
+            if trace is not None:
+                trace.append(event(trace_start, "local-check", "gateway-1", via=replica))
         elif algorithm != "off":
             try:
                 async with asyncio.timeout(c.TIMEOUT):
@@ -159,21 +191,36 @@ class Service:
             except (OSError, Disconnected, TimeoutError):
                 if epoch != self.epoch:
                     return {"stale": True}
+                if trace is not None:
+                    trace.append(event(trace_start, "store-fault", "store", to="gateway-1", via=replica))
                 degraded = True
                 fallback = self.settings["fallback"]
                 if fallback == "closed":
                     delay = 1
                 elif fallback == "local":
                     delay = self.edge.decide("fixed", key, arrival, c.LIMIT // c.GATEWAYS, 0)
+                    if trace is not None:
+                        trace.append(event(trace_start, "local-check", "gateway-1", via=replica))
 
         if epoch != self.epoch:
             return {"stale": True}
         decision = (time.monotonic() - start) * 1000
+        trace_fields = {"trace": trace} if trace is not None else {}
         if delay > 0:
+            if trace is not None:
+                trace.append(event(trace_start, "deny", "gateway-1", via=replica))
             return {"status": 429, "retry_after": max(1, math.ceil(delay)),
-                    "decision": decision, "degraded": degraded}
-        result = await call(DIRECTORY, "backend", "request", epoch=epoch)
-        return result | {"decision": decision, "degraded": degraded}
+                    "decision": decision, "degraded": degraded} | trace_fields
+        backend_fields = {"bot_tick": round(arrival * 1000)} if key == "bot" else {}
+        if trace is not None:
+            trace.append(event(trace_start, "forward", "gateway-1", to="backend", via=replica))
+            backend_fields["trace_start"] = trace_start
+        result = await call(DIRECTORY, "backend", "request", epoch=epoch, **backend_fields)
+        if trace is not None:
+            trace.extend(result.pop("trace", []))
+            reply_type = "backend-refusal" if result.get("status") == 503 else "backend-reply"
+            trace.append(event(trace_start, reply_type, "backend", to="gateway-1", via=replica))
+        return result | {"decision": decision, "degraded": degraded} | trace_fields
 
 
 async def main(name):

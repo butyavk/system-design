@@ -11,3 +11,5 @@ From this directory, run `./run.sh` with Python 3.11+ or `docker compose up --bu
 The FastAPI panel dispatches synthetic requests in round-robin order. The four gateways, in-memory counter store and bounded backend each have a Unix socket and a separate process. `GET /api/demo` sends one request with a separate key while the panel is idle and exposes the actual HTTP status and `Retry-After` when rejected.
 
 With the panel running, use `python3 check_limiter.py` to run the comparisons or pass preset IDs, for example `python3 check_limiter.py fixed sliding token`. The checker uses the standard library.
+
+From the repository root, run `PANEL_PORT=18196 python3 labs/rate-limiter/record_flow.py` to re-record both flow comparisons and sync the public copy. Add `--panel http://127.0.0.1:18196` to use an already running panel.

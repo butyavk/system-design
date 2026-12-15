@@ -2,6 +2,7 @@
 import asyncio
 from collections import Counter, defaultdict
 from contextlib import asynccontextmanager
+import json
 import logging
 import math
 from pathlib import Path
@@ -13,8 +14,11 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from lab import config as c
+from lab import flow
 from lab.services import DIRECTORY
 from lab.wire import call
+
+RECORDING = Path(__file__).resolve().parents[1] / "flow" / "flow.json"
 
 
 def quantile(values, fraction):
@@ -54,6 +58,9 @@ class Panel:
     def __init__(self):
         self.lock = asyncio.Lock()
         self.task = None
+        self.flow_runs = {}
+        self.current_flow = None
+        self.recording = {}
 
     async def rpc(self, name, op, **values):
         result = await call(DIRECTORY, name, op, epoch=self.epoch, **values)
@@ -74,28 +81,47 @@ class Panel:
             if isinstance(result, BaseException) or result.get("epoch") != self.epoch:
                 raise RuntimeError(f"{name} did not acknowledge reset: {result}")
 
-    async def request(self, arrival, kind, key, gateway):
+    async def request(self, serial, arrival, kind, key, gateway, traced):
+        current = self.current_flow
+        current.sent += 1
+        send = None
+        fields = {}
+        if traced:
+            fields["trace_start"] = current.start
+            send = flow.event(current.start, "send", "clients", to=flow.GATEWAY,
+                              via=f"gateway-{gateway + 1}", data={"gateway": gateway + 1})
         start = time.monotonic()
-        reply = await self.rpc(f"gateway{gateway}", "request", key=key, arrival=arrival)
-        self.rows.append(reply | dict(t=arrival, kind=kind, ms=(time.monotonic() - start) * 1000))
-        return reply
+        reply = await self.rpc(f"gateway{gateway}", "request", key=key, arrival=arrival, **fields)
+        ms = (time.monotonic() - start) * 1000
+        current.reply(serial, arrival, kind, gateway, reply, send)
+        reply.pop("trace", None)
+        self.rows.append(reply | dict(t=arrival, kind=kind, ms=ms))
 
-    async def sample(self, elapsed, previous):
+    async def measure(self, elapsed):
         names = ("backend", "store")
         if self.settings["scope"] == "local" or self.settings["fallback"] == "local":
             names += c.SERVICES[2:]
         backend, store, *gateways = await asyncio.gather(
             *(self.rpc(name, "sample", arrival=elapsed) for name in names))
+        self.current_flow.sample(elapsed, backend, store, gateways)
+        return backend, store, gateways
+
+    async def sample(self, elapsed, previous):
+        backend, store, gateways = await self.measure(elapsed)
         last_t, last_ops = previous
         rate = (store["ops"] - last_ops) / max(elapsed - last_t, .001)
-        self.history.append(backend | dict(t=elapsed, ops=round(rate, 1),
-                                           state=store["state"] + sum(g["state"] for g in gateways)))
+        self.history.append(dict(active=backend["active"], queue=backend["queue"],
+                                 t=elapsed, ops=round(rate, 1),
+                                 state=store["state"] + sum(g["state"] for g in gateways)))
         return elapsed, store["ops"]
 
     async def traffic(self):
         start = time.monotonic()
+        self.current_flow.start = start
         event = self.settings["event"]
-        available = iter(enumerate(workload(event)))
+        arrivals = workload(event)
+        traced = flow.trace_serials(arrivals, event)
+        available = iter(enumerate(arrivals))
         pending = next(available, None)
         jobs = set()
         next_sample = 0
@@ -110,7 +136,9 @@ class Panel:
                     fired = True
                 while pending is not None and pending[1][0] <= elapsed * 1000:
                     serial, (tick, kind, key) = pending
-                    jobs.add(asyncio.create_task(self.request(tick / 1000, kind, key, serial % c.GATEWAYS)))
+                    jobs.add(asyncio.create_task(
+                        self.request(serial, tick / 1000, kind, key, serial % c.GATEWAYS, serial in traced)
+                    ))
                     pending = next(available, None)
                 # Let launched requests reach the backend before sampling its queue.
                 if elapsed >= next_sample:
@@ -121,6 +149,8 @@ class Panel:
                 for job in done:
                     job.result()
                 await asyncio.sleep(.004)
+            # Capture final counters after every reply without changing the existing panel history.
+            await self.measure(time.monotonic() - start)
         except Exception as exc:
             logging.exception("Experiment failed")
             self.error = str(exc) or type(exc).__name__
@@ -128,6 +158,13 @@ class Panel:
             for job in jobs:
                 job.cancel()
             await asyncio.gather(*jobs, return_exceptions=True)
+
+    def flow_state(self):
+        runs = {run["id"]: run for run in self.recording.get("runs", [])}
+        runs.update(self.flow_runs)
+        active = self.current_flow.run["id"] if self.task and not self.task.done() else None
+        return flow.document(list(runs.values()), source="panel",
+                             recorded=self.recording.get("recorded"), active=active)
 
     def state(self):
         # The boundary pair spans the trigger. Compare its bot traffic together.
@@ -174,6 +211,8 @@ panel = Panel()
 
 @asynccontextmanager
 async def lifespan(app):
+    if RECORDING.exists():
+        panel.recording = json.loads(RECORDING.read_text(encoding="utf-8"))
     async with asyncio.timeout(15):
         for name in c.SERVICES:
             while True:
@@ -205,6 +244,11 @@ async def state():
     return panel.state()
 
 
+@app.get("/api/flow")
+async def lab_flow():
+    return JSONResponse(panel.flow_state())
+
+
 @app.post("/api/control")
 async def control(payload: dict):
     if panel.lock.locked() or (panel.task and not panel.task.done()):
@@ -227,6 +271,9 @@ async def control(payload: dict):
             panel.error = f"Reset failed: {exc}"
             raise HTTPException(503, panel.error) from exc
         if action == "run":
+            panel.current_flow = flow.FlowRun(payload.get("preset"), settings)
+            run = panel.current_flow.run
+            panel.flow_runs[run["id"]] = run
             panel.task = asyncio.create_task(panel.traffic())
         return panel.state()
 
