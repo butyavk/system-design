@@ -56,6 +56,52 @@ def free_port():
         port += 1
 
 
+def port_busy(port):
+    with socket.socket() as probe:
+        return probe.connect_ex(("127.0.0.1", port)) == 0
+
+
+def listener_pids(port):
+    """Processes listening on the port, or None when `lsof` is not installed."""
+    try:
+        out = subprocess.run(["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-t"], capture_output=True, text=True)
+    except OSError:
+        return None
+    return {int(p) for p in out.stdout.split()}
+
+
+def parent_of(pid):
+    out = subprocess.run(["ps", "-o", "ppid=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+    return int(out) if out else 0
+
+
+def launched_here(proc, port):
+    """True when the process that listens on the port is the launched lab or one of its children."""
+    pids = listener_pids(port)
+    if pids is None:
+        return True        # no lsof: the port was free before launch and the launcher is still alive
+    for pid in pids:
+        for _ in range(8):
+            if pid == proc.pid:
+                return True
+            pid = parent_of(pid)
+    return False
+
+
+def wait_for_load(patience, limit):
+    """Wait until the one-minute load is at most `limit`; stop before the run if it never is."""
+    deadline = time.monotonic() + patience
+    while True:
+        load = os.getloadavg()[0]
+        if not limit or load <= limit:
+            return
+        if time.monotonic() >= deadline:
+            sys.exit(f"The one-minute load stayed at {load:.1f}, above {limit}, for {patience} s. Nothing was recorded. "
+                     "Try again on a quieter machine or raise --max-load.")
+        print(f"Waiting for the one-minute load to fall to {limit} (now {load:.1f})", flush=True)
+        time.sleep(15)
+
+
 def start_lab(port):
     log = tempfile.NamedTemporaryFile("w+", prefix="consistent-hashing-", suffix=".log", delete=False)
     env = dict(os.environ, NO_OPEN="1", PANEL_PORT=str(port), PANEL_HOST="127.0.0.1")
@@ -69,9 +115,14 @@ def start_lab(port):
             sys.exit(f"The lab did not start (it may already run from this folder; use --panel URL):\n{log.read()}")
         try:
             call(base, "/api/measure", timeout=2)
-            return proc, base, log
         except (URLError, OSError):
             time.sleep(.3)
+            continue
+        # Something answered. Accept it only if the launched lab owns the port, not a panel that was already there.
+        if proc.poll() is None and launched_here(proc, port):
+            return proc, base, log
+        stop_lab(proc, log)
+        sys.exit(f"Port {port} answers, but not from the lab started here. Nothing was recorded.")
     stop_lab(proc, log)
     sys.exit("The lab did not answer within 3 minutes.")
 
@@ -105,15 +156,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--panel", help="URL of a running panel; otherwise the lab is started and stopped here")
     parser.add_argument("--no-sync", action="store_true", help="do not copy the recording to public/lab-flow")
+    parser.add_argument("--patience", type=int, default=600,
+                        help="seconds to wait for the one-minute load to fall to --max-load (default 600)")
+    parser.add_argument("--max-load", type=float, default=8,
+                        help="record only when the one-minute load is at most this; 0 does not wait (default 8)")
     args = parser.parse_args()
 
     cpus = os.cpu_count() or 1
     print(f"Load at start (1/5/15 min): {[round(v, 2) for v in os.getloadavg()]}, CPUs: {cpus}", flush=True)
+    wait_for_load(args.patience, args.max_load)
     proc = log = None
     if args.panel:
         base = args.panel.rstrip("/")
     else:
         port = free_port()
+        if port_busy(port):
+            sys.exit(f"Port {port} is already in use. Choose another PANEL_PORT, or pass --panel URL to record from it.")
         print(f"Starting the lab on port {port}", flush=True)
         proc, base, log = start_lab(port)
     try:

@@ -124,14 +124,16 @@ def totals(tracer):
              spare=max(spare_count(tracer, r) for r in rows), shown_hot=last["view"],
              hot_orders=tracer.hot_appended, out_of_order=last["ooo"], lost=last["lost"],
              repeats=last["extra"], replayed=last["replayed"], commits=last["commit_count"],
-             produced=sum(tracer.appended), shown=last["shown"])
+             produced=sum(tracer.appended), shown=last["shown"],
+             # Orders the sink received again and ignored. It is 0 if any replay reached a customer,
+             # so `>= 1` proves "came again and every repeat was ignored".
+             replays_ignored=last["replayed"] if last["replayed"] and not last["extra"] else 0)
     if tracer.hot_appended:
         hp = hot_partition(s)
         t["hot_partition"] = f"P{hp + 1}"
-        t["hot_partitions"] = len({o["p"] for o in tracer.orders.values() if o["store"] == c.HOT_STORE})
-        waits = [first_wait(o) for o in tracer.orders.values()
-                 if o["store"] != c.HOT_STORE and o["p"] == hp and o["apply"]]
-        t["bystander_wait"] = max(waits, default=0)
+        # Counted over every order the producer sent, not over the followed sample.
+        t["hot_partitions"] = len(tracer.hot_parts)
+        t["bystander_wait"] = sec(tracer.bystander_wait)
     crash = tracer.crash
     if crash:
         ready = ready_tick(tracer)
@@ -282,14 +284,13 @@ def causes(tracer, tot, final=True):
             if final and tot["shown_hot"] < tot["hot_orders"]:
                 out.append(cause("stuck-orders", node="sink", window=(ms(c.INPUT_END), DURATION)))
     if s["salt"] > 1 and tracer.hot_appended:
-        first = min(o["t"] for o in tracer.orders.values() if o["store"] == c.HOT_STORE)
+        first = tracer.first_hot
         if tot["hot_partitions"] >= 2:
             out.append(cause("spread", node="producer", window=span(first, c.INPUT_END)))
         if tot["max_lag"] < thr:
             out.append(cause("no-lag", node=pid(hp), window=span(first, c.INPUT_END)))
     if tot["out_of_order"]:
-        stale = min(a[0] for o in tracer.orders.values() for a in o["apply"] if a[2] == "stale")
-        out.append(cause("reorder", node="sink", window=span(stale, c.END - 1)))
+        out.append(cause("reorder", node="sink", window=span(tracer.first_kind["stale"], c.END - 1)))
     crash = tracer.crash
     if not crash and s["trigger"] == "join":
         for p in range(tracer.parts):
@@ -306,12 +307,10 @@ def causes(tracer, tot, final=True):
             out.append(cause("unowned", node=pid(p), window=span(evict, end), at=end, series="max_lag"))
         if tot["lost"] and tracer.lost_tick is not None:
             out.append(cause("lost-orders", node=pid(p), window=span(tracer.lost_tick, c.END - 1)))
-        repeats = [a[0] for o in tracer.orders.values() for a in o["apply"] if a[2] == "repeat"]
-        if repeats:
-            out.append(cause("replays", node="sink", window=span(min(repeats), c.END - 1)))
-        ignored = [a[0] for o in tracer.orders.values() for a in o["apply"] if a[2] == "ignored"]
-        if ignored and not tot["repeats"]:
-            out.append(cause("dedupe", node="sink", window=span(min(ignored), c.END - 1)))
+        if "repeat" in tracer.first_kind:
+            out.append(cause("replays", node="sink", window=span(tracer.first_kind["repeat"], c.END - 1)))
+        if "ignored" in tracer.first_kind and not tot["repeats"]:
+            out.append(cause("dedupe", node="sink", window=span(tracer.first_kind["ignored"], c.END - 1)))
     return sorted(out, key=lambda item: item["from"])
 
 
