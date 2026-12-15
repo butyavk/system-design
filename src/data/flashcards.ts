@@ -886,6 +886,19 @@ export const flashcards: Flashcard[] = [
     },
   },
   {
+    id: 'ticket-oversell',
+    section: 'data',
+    link: '/labs/ticket-oversell/',
+    front: {
+      en: "How can two buyers both get the last seat if the database serializes writes?",
+      ru: "Как два покупателя могут получить последнее место, если база выполняет записи по очереди?",
+    },
+    back: {
+      en: "Both apps can read the old counter before either writes. Check availability inside the **conditional update** and issue a ticket in the same transaction only if the row changed.",
+      ru: "Оба приложения могут прочитать старое значение до первой записи. Проверяйте наличие мест в **условном обновлении** и выдавайте билет в той же транзакции, только если строка изменилась.",
+    },
+  },
+  {
     id: 'data-durability-availability',
     section: 'data',
     link: '/data/object-storage/',

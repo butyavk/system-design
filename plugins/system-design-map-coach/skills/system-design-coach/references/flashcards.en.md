@@ -624,6 +624,14 @@ Give each version a new key so CDN caches never need purging, validate uploads a
 
 Read more: https://butyavk.github.io/system-design/data/object-storage/
 
+### `ticket-oversell`
+
+Q: How can two buyers both get the last seat if the database serializes writes?
+
+A: Both apps can read the old counter before either writes. Check availability inside the **conditional update** and issue a ticket in the same transaction only if the row changed.
+
+Read more: https://butyavk.github.io/system-design/labs/ticket-oversell/
+
 ### `data-durability-availability`
 
 Q: Durability vs availability for object storage such as S3 Standard?

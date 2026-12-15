@@ -1,4 +1,44 @@
 {
+  "ticket-oversell": {
+    "flowOnly": true,
+    "labels": [
+      [
+        "Tickets",
+        "Билеты"
+      ],
+      [
+        "DB counter",
+        "Счётчик БД"
+      ],
+      [
+        "Refused",
+        "Отказы"
+      ]
+    ],
+    "runs": {
+      "read": [
+        [
+          "60",
+          "15",
+          "0"
+        ]
+      ],
+      "atomic": [
+        [
+          "20",
+          "20",
+          "40"
+        ]
+      ],
+      "hold": [
+        [
+          "20",
+          "20",
+          "35"
+        ]
+      ]
+    }
+  },
   "cache-stampede": {
     "labels": [
       ["Hot-key DB attempts", "Попытки загрузить горячий ключ"],

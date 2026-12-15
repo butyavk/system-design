@@ -65,6 +65,12 @@
     "ru": "Граница сервиса оплаты",
     "en": "A payment service boundary"
   },
+  "ticket-oversell": {
+    "design": "booking",
+    "step": "rdbms",
+    "ru": "Продажа билетов: продали больше мест",
+    "en": "Ticket sales: overselling seats"
+  },
   "video-premiere-cdn": {
     "design": "video",
     "step": "cdn",

@@ -7,6 +7,7 @@ import { chromium, webkit } from 'playwright';
 
 const base = new URL(process.argv[2]);
 const folder = process.argv[3];
+const recordings = JSON.parse(readFileSync(new URL('../src/data/lab-recordings.json', import.meta.url)));
 const labs = Object.keys(JSON.parse(readFileSync(new URL('../src/data/lab-links.json', import.meta.url))));
 const browser = await (process.env.BROWSER === 'webkit' ? webkit : chromium).launch();
 const scenarios = {
@@ -77,6 +78,14 @@ try {
         await page.goto(new URL(lang + 'labs/' + slug + '/#quick', base).href);
         await page.evaluate(() => document.fonts.ready);
         if (!lang && slug === 'cache-stampede') continue; // English replay only.
+        if (recordings[slug]?.flowOnly) {
+          const flow = page.locator('lab-flow-view');
+          await flow.scrollIntoViewIfNeeded();
+          await flow.locator('.lab-flow').waitFor();
+          assert(await flow.evaluate(el => el.scrollWidth <= el.clientWidth + 2), slug);
+          assert.equal(await page.locator('#quick video').count(), 0);
+          continue;
+        }
         const movie = page.locator('#quick video:visible').first();
         const box = await movie.boundingBox();
         assert(box.y > 0 && box.y + box.height <= height, [lang, width, slug, box.y + box.height].join(' '));

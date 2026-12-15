@@ -104,6 +104,7 @@
 - [Лаба: потоки событий, партиции и группы потребителей](https://butyavk.github.io/system-design/ru/labs/kafka-partitions/)
 - [Лабораторная: шардирование и консистентное хеширование](https://butyavk.github.io/system-design/ru/labs/consistent-hashing/)
 - [Лабораторная: повторы и доставка сообщений после переподключения](https://butyavk.github.io/system-design/ru/labs/chat-delivery/)
+- [Продажа билетов: продали больше мест](https://butyavk.github.io/system-design/ru/labs/ticket-oversell/)
 
 ## ood
 

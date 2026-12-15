@@ -2,9 +2,19 @@
 // Pass the base URL of the built site, including /system-design/.
 import assert from 'node:assert/strict';
 import { chromium, webkit } from 'playwright';
-import { readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const base = new URL(process.argv[2]);
+const recordings = JSON.parse(readFileSync(new URL('../src/data/lab-recordings.json', import.meta.url)));
+async function checkSummary(page, slug) {
+  const lab = page.locator('.quick');
+  assert.equal(await lab.locator('video').count(), 0);
+  const table = lab.locator('#summary table');
+  if (!await table.isVisible()) await lab.locator('xpath=ancestor::details[1]/summary').click();
+  assert(await table.isVisible(), slug);
+  assert.equal(await table.locator('tbody tr').count(), recordings[slug].labels.length);
+  assert(await lab.evaluate(el => el.scrollWidth <= el.clientWidth + 1), slug);
+}
 const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
 const browser = await engine.launch();
 const failures = [];
@@ -23,6 +33,10 @@ try {
     for (const file of labs) {
       const slug = file.slice(0, -5);
       await page.goto(new URL(prefix + slug + '/', base).href, {waitUntil: 'domcontentloaded'});
+      if (recordings[slug]?.flowOnly) {
+        await checkSummary(page, slug);
+        continue;
+      }
       const lab = page.locator('.quick');
       const replay = lab.locator('lab-replay');
       await replay.locator('.play').waitFor();
@@ -74,6 +88,12 @@ try {
   for (const file of labs) {
     const url = new URL('ru/labs/' + file.slice(0, -5) + '/#quick', base).href;
     await mobile.goto(url);
+    if (recordings[file.slice(0, -5)]?.flowOnly) {
+      await checkSummary(mobile, file.slice(0, -5));
+      await offlinePlayer.goto(url);
+      await checkSummary(offlinePlayer, file.slice(0, -5));
+      continue;
+    }
     const player = mobile.locator('lab-replay');
     await player.locator('.play').tap();
     await mobile.waitForFunction(() => document.querySelector('#narration').currentTime > 0);

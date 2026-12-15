@@ -645,7 +645,7 @@ export const designs: Design[] = [
         points: [l('unknown, not failed', '«неизвестно», а не «не прошло»'), l('money stays reserved', 'деньги в резерве'), l('status by our reference id', 'статус по нашему reference id'), l('no blind retry', 'без слепого повтора')],
       },
     ],
-    links: ['reliability/resilience-patterns/', 'practice/personal-finance-mint/', 'labs/seam-lab/', 'labs/dual-write-outbox/', 'labs/queues-back-pressure/'],
+    links: ['reliability/resilience-patterns/', 'practice/personal-finance-mint/', 'labs/seam-lab/', 'labs/dual-write-outbox/', 'labs/ticket-oversell/', 'labs/queues-back-pressure/'],
   },
   {
     id: 'booking',

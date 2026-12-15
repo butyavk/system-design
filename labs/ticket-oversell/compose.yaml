@@ -1,0 +1,13 @@
+services:
+  lab:
+    build:
+      context: ..
+      dockerfile: ticket-oversell/Dockerfile
+    ports:
+      - "127.0.0.1:${PANEL_PORT:-8201}:8201"   # this machine only: the panel has no login
+    init: true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8201/api/stats', timeout=2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 10

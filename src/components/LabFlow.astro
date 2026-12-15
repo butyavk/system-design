@@ -15,7 +15,7 @@ const steps = (scenarios[`../../labs/guide/scenarios/${slug}.json`]?.steps ?? []
   audio: tracks[`../../labs/guide/audio/${slug}/${lang}/${step.id}.mp3`] || '',
 }));
 const local = lang === 'en' ? '#run-it'
-  : ['rate-limiter', 'replication-lag'].includes(slug) ? '#как-запустить' : '#запуск';
+  : ['rate-limiter', 'replication-lag', 'ticket-oversell'].includes(slug) ? '#как-запустить' : '#запуск';
 const panels = ['story', 'explore', 'engineering'] as const;
 const tabLabels = [text('Story', 'История'), text('Explore', 'Исследовать'), text('Engineering', 'Данные')];
 ---
