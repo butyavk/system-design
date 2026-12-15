@@ -49,6 +49,9 @@ def reconcile(orders, broker, relay, shipping):
     )
 
 
+TRACE_GRACE = 5        # seconds a finished run may spend fetching its notes when it is closed (one fetch: 2 s)
+
+
 class Experiment:
     def __init__(self, config, preset=None):
         # Keep socket paths below the Unix limit even in a deep worktree.
@@ -103,9 +106,19 @@ class Experiment:
         self.task = asyncio.create_task(self.run())
 
     async def close(self):
+        if self.task and not self.task.done() and self.state == "done":
+            # The experiment has finished and only its notes are being fetched. Let that end, for a bounded
+            # time, before the services stop: a quick Reset or next Run must not throw the finished run away.
+            try:
+                await asyncio.wait_for(asyncio.shield(self.task), TRACE_GRACE)
+            except TimeoutError:
+                pass
         if self.task and not self.task.done():
             self.task.cancel()
             await asyncio.gather(self.task, return_exceptions=True)
+        if self.trace_state == "pending":
+            self.trace_state = "failed"
+            self.trace_error = "the experiment was closed before its notes were collected"
         for process in self.processes.values():
             if process.returncode is None:
                 try:

@@ -113,30 +113,33 @@ def start_lab(port):
     env = dict(os.environ, NO_OPEN="1", PANEL_PORT=str(port), PANEL_HOST="127.0.0.1")
     proc = subprocess.Popen(["./run.sh"], cwd=HERE, env=env, stdout=log, stderr=subprocess.STDOUT,
                             start_new_session=True)
-    base = "http://127.0.0.1:{0}".format(port)
-    deadline = time.monotonic() + 180
-    while time.monotonic() < deadline:
-        if proc.poll() is not None:
-            log.seek(0)
-            sys.exit("The lab did not start (it may already run from this folder; use --panel URL):\n"
-                     + log.read())
-        try:
-            call(base, "/api/state", timeout=2)
-        except (URLError, OSError):
-            time.sleep(.3)
-            continue
-        # Something answered. Make sure it is the lab that was just launched, not another panel.
-        owners = listener_pids(port)
-        if owners is None:
-            print("Cannot tell which process answers on port {0} (no lsof or ss); the port was free "
-                  "when the lab started.".format(port), flush=True)
-        elif not owners & family(proc.pid):
-            stop_lab(proc, log)
-            sys.exit("Port {0} is answered by process {1}, not by the lab that was launched. "
-                     "Nothing was recorded.".format(port, ", ".join(map(str, sorted(owners))) or "unknown"))
-        return proc, base, log
-    stop_lab(proc, log)
-    sys.exit("The lab did not answer within 3 minutes.")
+    # From here on the lab runs: any failure, including a reply that is not JSON, stops it first.
+    try:
+        base = "http://127.0.0.1:{0}".format(port)
+        deadline = time.monotonic() + 180
+        while time.monotonic() < deadline:
+            if proc.poll() is not None:
+                log.seek(0)
+                sys.exit("The lab did not start (it may already run from this folder; use --panel URL):\n"
+                         + log.read())
+            try:
+                call(base, "/api/state", timeout=2)
+            except (URLError, OSError):
+                time.sleep(.3)
+                continue
+            # Something answered. Make sure it is the lab that was just launched, not another panel.
+            owners = listener_pids(port)
+            if owners is None:
+                sys.exit("Cannot confirm that the lab started here answers on port {0}: neither lsof nor ss is "
+                         "available. Nothing was recorded; install one of them or pass --panel URL.".format(port))
+            if not owners & family(proc.pid):
+                sys.exit("Port {0} is answered by process {1}, not by the lab that was launched. "
+                         "Nothing was recorded.".format(port, ", ".join(map(str, sorted(owners))) or "unknown"))
+            return proc, base, log
+        sys.exit("The lab did not answer within 3 minutes.")
+    except BaseException:
+        stop_lab(proc, log)
+        raise
 
 
 def stop_lab(proc, log):
