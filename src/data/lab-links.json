@@ -35,6 +35,12 @@
     "ru": "Заказы одного магазина",
     "en": "One busy store"
   },
+  "kubernetes-rollout": {
+    "design": "url",
+    "step": "resilience",
+    "ru": "Выкатка без ошибок",
+    "en": "A rollout without errors"
+  },
   "news-feed-fan-out": {
     "design": "feed",
     "step": "queues",

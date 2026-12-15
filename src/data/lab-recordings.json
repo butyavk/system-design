@@ -343,6 +343,19 @@
       ]
     }
   },
+  "kubernetes-rollout": {
+    "flowOnly": true,
+    "labels": [
+      ["Failed requests", "Неудачные запросы"],
+      ["Fewest endpoints that could answer", "Минимум адресов, способных ответить"],
+      ["Rollout time, s", "Время выкатки, с"]
+    ],
+    "runs": {
+      "no-probes": [["101", "0", "0.2"]],
+      "graceful": [["0", "3", "8.1"]],
+      "low-limit": [["24", "3", "not yet"]]
+    }
+  },
   "news-feed-fan-out": {
     "labels": [
       ["Ordinary delivery p99", "Обычная доставка p99"],

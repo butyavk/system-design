@@ -223,7 +223,14 @@ def document(runs, *, source, recorded=None, active=None):
     return dict(schema=1, slug="kubernetes-rollout", recorded=recorded or date.today().isoformat(),
                 source=source, topology=TOPOLOGY, vocab=VOCAB, metrics=METRICS, runs=runs,
                 compare=[p for p in COMPARE if p["before"] in by_id and p["after"] in by_id],
-                questions=qs)
+                questions=qs, story=story(runs))
+
+
+def story(runs):
+    """One walkthrough cue per run, opening on its most instructive request."""
+    return [dict(step=run["id"], run=run["id"], t=0, until=run["duration"],
+                 select=min(run["requests"], key=lambda r: r.get("rank", 99))["id"])
+            for run in runs if run.get("requests")]
 
 
 class FlowRun:

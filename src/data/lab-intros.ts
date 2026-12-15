@@ -47,6 +47,11 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     before: ['One key', 'Один ключ'], after: ['Four keys', 'Четыре ключа'], metrics: [0, 1, 3],
     takeaway: ['Splitting one key across four partitions cuts lag, but orders from the store can now arrive out of sequence.', 'Четыре партиции обрабатывают заказы параллельно. Отставание сокращается, но порядок заказов магазина может нарушиться.'],
   },
+  'kubernetes-rollout': {
+    question: ['Will users see errors while three pods are replaced?', 'Увидят ли пользователи ошибки, пока заменяют три пода?'],
+    before: ['No probes', 'Без проверок'], after: ['Probes + drain', 'Проверки + drain'], metrics: [0, 1, 2],
+    takeaway: ['Readiness keeps cold pods out of the Service, and preStop plus a graceful drain let old pods finish their requests. The rollout takes longer, but no request fails.', 'Readiness не пускает холодные поды в Service, а preStop и плавное завершение дают старым подам доработать запросы. Выкатка длится дольше, но ни один запрос не падает.'],
+  },
   'news-feed-fan-out': {
     question: ['Why can a celebrity post delay a friend’s update?', 'Почему пост знаменитости задерживает новость от друга?'],
     before: ['On write', 'При записи'], after: ['Hybrid', 'Гибрид'], metrics: [0, 1],

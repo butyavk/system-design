@@ -10,6 +10,7 @@ sidebar:
 ---
 
 import LabFlow from '~/components/LabFlow.astro';
+import LabQuick from '~/components/LabQuick.astro';
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 Three pods serve steady traffic behind a Service. You apply a new version, and the Deployment replaces the pods one by one. Do users notice? It depends on four settings that are easy to leave out: a readiness probe, a `preStop` wait, a graceful shutdown in the app and a memory limit that fits the new version.
@@ -54,7 +55,9 @@ Open [the local panel](http://localhost:8204/?lang=en), choose an experiment and
 
 Pick a request or a pod's life and step through it. Compare the same request in the run without probes and in the run with them.
 
-<LabFlow slug="kubernetes-rollout" />
+<div id="quick">
+  <LabFlow slug="kubernetes-rollout" />
+</div>
 
 | Process | Listens on | Role |
 |---|---|---|
@@ -73,6 +76,12 @@ Each run starts three v1 pods and waits until they are warm. Then clients send 6
 ## The three runs
 
 The figures come from the recording on this page. Your local run will differ slightly.
+
+<details>
+<summary>Compare the recorded results for A and B</summary>
+
+<LabQuick slug="kubernetes-rollout" />
+</details>
 
 ### A. No probes, instant exit
 

@@ -1,0 +1,20 @@
+{
+  "target": "#exps",
+  "steps": [
+    {
+      "id": "no-probes", "preset": "no-probes", "run": "[data-name=no-probes] button",
+      "en": {"title": "A · No probes, instant exit", "text": "Three v1 pods serve steady traffic, and the update to v2 starts at 2 s. A new pod enters the Service as soon as it starts. An old pod exits as soon as it gets SIGTERM. Watch the endpoints that can answer."},
+      "ru": {"title": "A · Без проверок, мгновенный выход", "text": "Три пода v1 обслуживают ровный поток запросов, на 2-й секунде начинается обновление до v2. Новый под входит в Service сразу после запуска. Старый под завершается, как только получает SIGTERM. Следите за адресами, которые могут ответить."}
+    },
+    {
+      "id": "graceful", "preset": "graceful", "run": "[data-name=graceful] button",
+      "en": {"title": "B · Readiness, preStop and a graceful drain", "text": "The same update. A new pod joins the Service only after its readiness probe passes. An old pod leaves the endpoints, waits in preStop, then finishes its requests. Compare failed requests and rollout time with A."},
+      "ru": {"title": "B · Readiness, preStop и плавное завершение", "text": "То же обновление. Новый под входит в Service, только когда пройдёт readiness-проверку. Старый под выходит из списка адресов, ждёт в preStop и дорабатывает свои запросы. Сравните неудачные запросы и время выкатки с опытом A."}
+    },
+    {
+      "id": "low-limit", "preset": "low-limit", "run": "[data-name=low-limit] button",
+      "en": {"title": "C · Memory limit too low", "text": "The settings of B, but the memory limit is 140 MiB. Follow the memory of the new pod under load and the count of available v2 pods."},
+      "ru": {"title": "C · Слишком низкий лимит памяти", "text": "Настройки опыта B, но лимит памяти — 140 МиБ. Следите за памятью нового пода под нагрузкой и за числом доступных подов v2."}
+    }
+  ]
+}

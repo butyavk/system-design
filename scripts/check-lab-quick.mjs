@@ -33,7 +33,7 @@ try {
         await page.locator('#quick .lab-flow').waitFor();
         await page.locator('details:has(.quick) > summary').click();
         const rows = await lab.locator('#summary tbody tr:visible').evaluateAll(rows =>
-          rows.map(row => [...row.cells].slice(1).map(cell => cell.textContent)));
+          rows.map(row => [...row.cells].slice(1).map(cell => cell.textContent.replace(',', '.')))));
         const pair = flow.compare[0];
         assert.deepEqual(rows, pair.metrics.map(key => [pair.before, pair.after].map(id =>
           String(flow.runs.find(run => run.id === id).totals[key]))));

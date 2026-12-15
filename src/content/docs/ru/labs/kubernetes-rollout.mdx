@@ -10,6 +10,7 @@ sidebar:
 ---
 
 import LabFlow from '~/components/LabFlow.astro';
+import LabQuick from '~/components/LabQuick.astro';
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 Три пода обслуживают ровный поток запросов за Service. Вы применяете новую версию, и Deployment по одному заменяет поды. Заметят ли это пользователи? Зависит от четырёх настроек, которые легко забыть: readiness-проверки, паузы в `preStop`, плавного завершения в самом приложении и лимита памяти, в который помещается новая версия.
@@ -54,7 +55,9 @@ docker compose up --build --wait
 
 Выберите запрос или жизнь пода и пройдите их по шагам. Сравните один и тот же запрос в опыте без проверок и в опыте с ними.
 
-<LabFlow slug="kubernetes-rollout" />
+<div id="quick">
+  <LabFlow slug="kubernetes-rollout" />
+</div>
 
 | Процесс | Где слушает | Что делает |
 |---|---|---|
@@ -73,6 +76,12 @@ docker compose up --build --wait
 ## Три опыта
 
 Числа взяты из записи на этой странице. Ваш локальный запуск немного отличается.
+
+<details>
+<summary>Сравнить записанные итоги A и B</summary>
+
+<LabQuick slug="kubernetes-rollout" />
+</details>
 
 ### A. Без проверок, мгновенный выход
 
