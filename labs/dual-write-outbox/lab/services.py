@@ -7,7 +7,7 @@ import sqlite3
 import sys
 import time
 
-from lab.config import PUBLISH_TIMEOUT, RESTART_DELAY, SLOW_PUBLISH, every
+from lab.config import PUBLISH_TIMEOUT, RESTART_DELAY, SLOW_PUBLISH, crashes, every
 from lab.wire import Disconnected, call, serve
 
 
@@ -31,14 +31,17 @@ class Service:
         self.config = config
         self.trigger = float("inf")
         self.notes = []
+        self.dropped = 0
 
     def note(self, kind, event_id, **data):
         """Remember one step of one event for the flow recording. It never touches the lab's state."""
         if len(self.notes) < TRACE_LIMIT:
             self.notes.append([time.monotonic(), kind, event_id, data])
+        else:
+            self.dropped += 1
 
     async def trace(self):
-        return dict(events=self.notes)
+        return dict(events=self.notes, dropped=self.dropped)
 
     async def dispatch(self, message):
         op = message.pop("op")
@@ -168,7 +171,7 @@ class Orders(Service):
             self.tx_started = None
 
         if mode == "db-first":
-            if fault and every(event["id"], self.config["order_crash"]):
+            if fault and crashes(event["id"], self.config["order_crash"]):
                 # Drop the response and abandon this request's remaining work.
                 self.crashes += 1
                 self.note("crash", event["id"])

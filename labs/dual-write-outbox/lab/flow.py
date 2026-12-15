@@ -134,34 +134,29 @@ def hit(number, frequency):
     return c.every(number, frequency)
 
 
-def clean(number, settings):
-    """No fault is injected on this order in any walkthrough preset."""
-    return not any(hit(number, f) for f in (settings["order_crash"], settings["rollback"], settings["ambiguous"],
-                                            settings["relay_crash"], settings["consumer_crash"]))
-
-
 def schedule():
-    """Which orders each fault touches, taken from the presets and not from a recording."""
+    """Which orders each fault touches, taken from the presets and not from a recording.
+
+    A lost order is one that crashes after its commit in the db-first run and that the outbox run saves
+    and ships without any fault of its own. The same order id is then in both runs, so the pair shows
+    one order twice: lost without the outbox, delivered with it.
+    """
     first = BASELINE + 1
     orders = range(first, LAST_ORDER + 1)
     crash = c.PRESETS["db-first"]["order_crash"]
     outbox = c.settings("outbox", {})
-    every_fault = dict(order_crash=crash, rollback=outbox["rollback"], ambiguous=outbox["ambiguous"],
-                       relay_crash=outbox["relay_crash"], consumer_crash=outbox["consumer_crash"])
+    faults = dict(rollback=outbox["rollback"], ambiguous=outbox["ambiguous"],
+                  relay_crash=outbox["relay_crash"], consumer_crash=outbox["consumer_crash"])
 
     def only(key):
-        return next(n for n in orders if hit(n, every_fault[key])
-                    and not any(hit(n, every_fault[k]) for k in every_fault if k != key))
+        return next(n for n in orders if hit(n, faults[key])
+                    and not any(hit(n, faults[k]) for k in faults if k != key))
 
-    clean_orders = [n for n in orders if clean(n, every_fault)]
-    lost = [n for n in orders if hit(n, crash)][:3]
-    twins, used = [], set()
-    for number in lost:
-        twin = next(n for n in clean_orders if n > number and n not in used)
-        used.add(twin)
-        twins.append(twin)
-    normals = [3] + [next(n for n in clean_orders if n >= start and n not in used) for start in (24, 38)]
-    return dict(lost=lost, twins=twins, normals=normals,
+    clean_orders = [n for n in orders if not any(hit(n, f) for f in faults.values())]
+    lost = [n for n in clean_orders if c.crashes(n, crash)][:3]
+    normals = [3] + [next(n for n in clean_orders if n >= start and n not in lost and not c.crashes(n, crash))
+                     for start in (24, 38)]
+    return dict(lost=lost, normals=normals,
                 rollback=next(n for n in orders if hit(n, outbox["rollback"])),
                 ambiguous=only("ambiguous"), relay=only("relay_crash"), consumer=only("consumer_crash"))
 
@@ -326,7 +321,7 @@ def pick_requests(facts, mode, live_now=None):
     if mode == "db-first":
         chosen += [(n, "lost", "lost-{0}".format(i + 1)) for i, n in enumerate(plan["lost"])]
     else:
-        chosen += [(n, "twin", "lost-{0}".format(i + 1)) for i, n in enumerate(plan["twins"])]
+        chosen += [(n, "twin", "lost-{0}".format(i + 1)) for i, n in enumerate(plan["lost"])]
         chosen += [(plan["rollback"], "rollback", "rollback-1")]
         chosen += [(plan[k], k, "dup-" + k) for k in ("ambiguous", "relay", "consumer")]
     chosen += [(n, "normal", "normal-{0}".format(i + 1)) for i, n in enumerate(plan["normals"])]
@@ -403,6 +398,20 @@ def sample_grid(duration):
 
 # ------------------------------------------------------------- totals
 
+def relay_replays(notes):
+    """Relay crashes after which the relay published the same event again and the broker stored it again."""
+    step, replayed = {}, 0          # event id -> 1 after the crash, 2 after the relay publishes again
+    for t, source, kind, event_id, data in notes:
+        if source == "relay" and kind == "relay_crash":
+            step[event_id] = 1
+        elif source == "relay" and kind == "publish" and step.get(event_id) == 1:
+            step[event_id] = 2
+        elif source == "broker" and kind == "stored" and step.get(event_id) == 2:
+            step[event_id] = 3
+            replayed += 1
+    return replayed
+
+
 def totals_of(facts, samples, notes):
     stored_ids = {}
     for t, source, kind, event_id, data in notes:
@@ -417,7 +426,7 @@ def totals_of(facts, samples, notes):
         backlog=max(s["series"]["backlog"] for s in samples),
         duplicates=facts.n("seen"), extra=facts.n("extra"), skipped=facts.n("skipped"),
         shipments=facts.n("applied"), published=facts.n("stored"), log_repeats=facts.n("stored_again"),
-        relay_crashes=facts.n("relay_crash"), ambiguous=facts.n("ambiguous"),
+        relay_crashes=facts.n("relay_crash"), relay_replays=relay_replays(notes), ambiguous=facts.n("ambiguous"),
         consumer_crashes=facts.n("consumer_crash"), refused=len(refused),
         outage_ms=round(refused[-1] - refused[0]) if len(refused) > 1 else 0,
         heard=len(heard), unheard=saved - len(heard),
@@ -639,11 +648,11 @@ def questions(runs):
             choices=[dict(id="again", label=["It publishes the row again", "Опубликует строку ещё раз"]),
                      dict(id="skip", label=["It knows the row went out and skips it",
                                             "Поймёт, что строка ушла, и пропустит её"])],
-            answer="again", check=dict(run="outbox", metric="log_repeats", op=">=", value=4),
-            explain=["{relay_crashes} relay crashes and {ambiguous} late replies left {log_repeats} repeated "
-                     "events in the broker log.",
-                     "Сбоев ретранслятора: {relay_crashes}, поздних ответов: {ambiguous}. В журнале брокера "
-                     "осталось повторных событий: {log_repeats}."])
+            answer="again", check=dict(run="outbox", metric="relay_replays", op=">=", value=2),
+            explain=["The relay crashed {relay_crashes} times after publishing. After {relay_replays} of them it "
+                     "published the same event again.",
+                     "Ретранслятор падал после публикации раз: {relay_crashes}. После {relay_replays} из них он "
+                     "опубликовал то же событие ещё раз."])
         twin = dedup and find(dedup, "dup-relay")
         if twin:
             item["then"] = dict(run="dedup", t=when(twin, "relay_crash", 0))
@@ -651,10 +660,10 @@ def questions(runs):
     if outbox and find(outbox, "dup-consumer"):
         item = dict(
             id="second-delivery", run="outbox", t=when(find(outbox, "dup-consumer"), "deliver_again", 0),
-            prompt=["The broker delivers an event a second time. Shipping keeps no record of event IDs. "
-                    "What does it do?",
-                    "Брокер доставляет событие второй раз. Доставка не хранит идентификаторы событий. "
-                    "Что она сделает?"],
+            prompt=["The broker delivers an event a second time. Shipping does not use the event ID to "
+                    "skip a repeat. What does it do?",
+                    "Брокер доставляет событие второй раз. Доставка не использует идентификатор события, "
+                    "чтобы пропустить повтор. Что она сделает?"],
             choices=[dict(id="second", label=["Creates a second shipment", "Создаст второе отправление"]),
                      dict(id="skip", label=["Notices the repeat and skips it", "Заметит повтор и пропустит"])],
             answer="second", check=dict(run="outbox", metric="extra", op=">=", value=6),
