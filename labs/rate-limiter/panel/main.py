@@ -151,6 +151,8 @@ class Panel:
                 await asyncio.sleep(.004)
             # Capture final counters after every reply without changing the existing panel history.
             await self.measure(time.monotonic() - start)
+            run = self.current_flow.run
+            self.flow_runs[run["id"]] = run
         except Exception as exc:
             logging.exception("Experiment failed")
             self.error = str(exc) or type(exc).__name__
@@ -162,7 +164,12 @@ class Panel:
     def flow_state(self):
         runs = {run["id"]: run for run in self.recording.get("runs", [])}
         runs.update(self.flow_runs)
-        active = self.current_flow.run["id"] if self.task and not self.task.done() else None
+        active = None
+        if self.task and not self.task.done() and not self.error:
+            run = self.current_flow.run
+            active = run["id"]
+            now = run["samples"][-1]["t"] if run["samples"] else 0
+            runs[active] = dict(run, live=True, now=now)
         return flow.document(list(runs.values()), source="panel",
                              recorded=self.recording.get("recorded"), active=active)
 
@@ -283,8 +290,6 @@ async def control(payload: dict):
             raise HTTPException(503, panel.error) from exc
         if action == "run":
             panel.current_flow = flow.FlowRun(payload.get("preset"), settings)
-            run = panel.current_flow.run
-            panel.flow_runs[run["id"]] = run
             panel.task = asyncio.create_task(panel.traffic())
         return panel.state()
 

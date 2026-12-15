@@ -147,8 +147,8 @@ def panel_document(runs, run_id=None):
         recorded = document([], "panel")
     merged = {run["id"]: {**run, "source": "recording"} for run in recorded["runs"]}
     merged.update(runs)
-    recorded.update(teaching(list(merged.values())))
     recorded.update(source="panel", runs=[run for key, run in merged.items() if run_id is None or key == run_id])
+    recorded.update(teaching(recorded["runs"]))
     return recorded
 
 

@@ -32,7 +32,7 @@ def panel_url(existing):
         yield existing.rstrip("/")
         return
 
-    port = int(os.environ.get("PANEL_PORT", "8196"))
+    port = int(os.environ.get("PANEL_PORT", "18196"))
     if not 1 <= port <= 65535:
         raise ValueError("PANEL_PORT must be between 1 and 65535")
     url = f"http://127.0.0.1:{port}"

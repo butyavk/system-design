@@ -74,8 +74,8 @@ def set_flag(f: FlagIn) -> dict:
 
 
 @app.post("/api/billing/burst")
-def billing_burst(route: Literal["shop", "ingress", "service"] = "shop") -> dict:
-    return billing_traffic.burst(route)
+def billing_burst(route: Literal["shop", "service"] = "shop", guided: bool = False) -> dict:
+    return billing_traffic.burst(route, guided)
 
 
 @app.get("/trace")

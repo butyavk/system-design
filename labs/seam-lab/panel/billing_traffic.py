@@ -44,12 +44,12 @@ def schedule(tick):
         traffic.submit(_pool, call, "app", traffic.INGRESS, f"/billing/{user_id}/payout", 180, key + "-payout")
 
 
-def burst(route="shop"):
+def burst(route="shop", guided=False):
     with traffic.tracked():
-        return _burst(route)
+        return _burst(route, guided)
 
 
-def _burst(route):
+def _burst(route, guided):
     user_id = "burst-" + uuid4().hex[:8]
     key = uuid4().hex
     if route == "service":
@@ -63,7 +63,7 @@ def _burst(route):
         source, base, path = "app", traffic.INGRESS, f"/billing/{user_id}/debit"
     else:
         preset = charge_flow.RACE if unsafe else charge_flow.ATOMIC
-        source, base, path = "shop", traffic.INGRESS if route == "ingress" else traffic.MONOLITH, f"/shop/{user_id}/pay"
+        source, base, path = "shop", traffic.MONOLITH, f"/shop/{user_id}/pay"
 
     def charge(index):
         charge_key = recording.key(index) if recording else f"{key}-{index}"
@@ -78,7 +78,7 @@ def _burst(route):
         charge_trace.emit(charge_key, f"charge-direct-{status}" if direct else f"charge-{status}")
         return result
 
-    with charge_flow.capture(preset, route) as recording:
+    with charge_flow.capture(preset, route, manual=route == "shop" and not guided) as recording:
         with ThreadPoolExecutor(charge_flow.COUNT) as pool:
             results = list(pool.map(charge, range(charge_flow.COUNT)))
         with db.transaction() as c:

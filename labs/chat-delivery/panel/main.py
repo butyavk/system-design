@@ -77,7 +77,9 @@ async def get_flow(response: Response):
 
 async def execute(preset, paced):
     trace = FlowTrace(preset)
-    active_runs[preset] = trace
+    # An instant replay must not displace a paced trace between ticks.
+    if preset not in active_runs:
+        active_runs[preset] = trace
     frames = []
 
     async def tick():
