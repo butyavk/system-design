@@ -7,6 +7,7 @@ sidebar:
 ---
 
 import LabFlow from '~/components/LabFlow.astro';
+import LabQuick from '~/components/LabQuick.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -72,6 +73,12 @@ Besides the three guided runs, the panel has **Power of two choices**, **Random 
 ## The three runs
 
 The figures come from the recording above, made with the same code.
+
+<details>
+<summary>Compare the recorded results for round robin and least outstanding</summary>
+
+<LabQuick slug="load-balancing" />
+</details>
 
 ### 1. Round robin, 3 backends
 

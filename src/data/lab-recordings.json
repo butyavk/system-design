@@ -356,6 +356,22 @@
       "low-limit": [["24", "3", "not yet"]]
     }
   },
+  "load-balancing": {
+    "flowOnly": true,
+    "labels": [
+      ["p99 latency, ms", "Задержка p99, мс"],
+      ["Median latency (p50), ms", "Медианная задержка (p50), мс"],
+      ["Mean latency, ms", "Средняя задержка, мс"],
+      ["Timed-out requests", "Запросов с тайм-аутом"],
+      ["Longest line at one backend", "Самая длинная очередь у одного бэкенда"],
+      ["Share of requests sent to backend 2, %", "Доля запросов на бэкенд 2, %"]
+    ],
+    "runs": {
+      "round-robin": [["1002", "43", "294", "363", "40", "33"]],
+      "least-outstanding": [["159", "42", "59", "0", "4", "24"]],
+      "autoscale": [["1001", "226", "362", "217", "51", "20"]]
+    }
+  },
   "news-feed-fan-out": {
     "labels": [
       ["Ordinary delivery p99", "Обычная доставка p99"],

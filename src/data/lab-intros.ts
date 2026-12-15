@@ -52,6 +52,11 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     before: ['No probes', 'Без проверок'], after: ['Probes + drain', 'Проверки + drain'], metrics: [0, 1, 2],
     takeaway: ['Readiness keeps cold pods out of the Service, and preStop plus a graceful drain let old pods finish their requests. The rollout takes longer, but no request fails.', 'Readiness не пускает холодные поды в Service, а preStop и плавное завершение дают старым подам доработать запросы. Выкатка длится дольше, но ни один запрос не падает.'],
   },
+  'load-balancing': {
+    question: ['Which backend takes the slow requests when one of three slows down?', 'Куда уходят запросы, когда один из трёх бэкендов замедлился?'],
+    before: ['Round robin', 'По кругу'], after: ['Least outstanding', 'Наименьшая очередь'], metrics: [0, 1, 2, 3, 4, 5],
+    takeaway: ['Round robin keeps sending every third request to the slow backend, so its line grows until requests time out. Counting unfinished requests steers traffic away from it.', 'Круговой обход продолжает слать каждый третий запрос на медленный бэкенд, и очередь там растёт до тайм-аутов. Подсчёт незавершённых запросов уводит трафик от него.'],
+  },
   'news-feed-fan-out': {
     question: ['Why can a celebrity post delay a friend’s update?', 'Почему пост знаменитости задерживает новость от друга?'],
     before: ['On write', 'При записи'], after: ['Hybrid', 'Гибрид'], metrics: [0, 1],
