@@ -10,6 +10,7 @@ sidebar:
 ---
 
 import LabQuick from '~/components/LabQuick.astro';
+import LabFlow from '~/components/LabFlow.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -64,6 +65,12 @@ Stop with `docker compose down`. All six processes run in one container because 
 </Tabs>
 
 <LabPanelStart port={8090} />
+
+### Trace a request
+
+Follow one charge request and compare concurrent updates with an atomic update.
+
+<LabFlow slug="seam-lab" />
 
 Traffic is off at start. Press **▶ Start traffic** in the header. The panel has two tabs, **users** and **billing**, and an EN/RU switch.
 

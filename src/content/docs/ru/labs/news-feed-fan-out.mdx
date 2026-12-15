@@ -10,6 +10,7 @@ sidebar:
 ---
 
 import LabQuick from '~/components/LabQuick.astro';
+import LabFlow from '~/components/LabFlow.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -55,6 +56,12 @@ docker compose up --build --wait
 </Tabs>
 
 <LabPanelStart port={8195} lang="ru" />
+
+### Путь запроса
+
+Проследите запрос ленты и сравните, что меняется, когда доставка публикаций вынесена из пути чтения.
+
+<LabFlow slug="news-feed-fan-out" />
 
 | Процесс | Подключение | Что делает |
 |---|---|---|

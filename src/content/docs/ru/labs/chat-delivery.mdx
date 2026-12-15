@@ -7,6 +7,7 @@ sidebar:
 ---
 
 import LabQuick from '~/components/LabQuick.astro';
+import LabFlow from '~/components/LabFlow.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 
 <LabQuick slug="chat-delivery" lang="ru" />
@@ -24,6 +25,12 @@ cd system-design/labs/chat-delivery
 Нужен Python 3.11 или новее. Можно запустить через `docker compose up --build --wait`. Для остановки используйте Ctrl+C или `docker compose down`. Прогон можно поставить на паузу или перейти к любому событию.
 
 <LabPanelStart port={8200} lang="ru" />
+
+### Путь запроса
+
+Проследите доставку сообщения на устройства и сравните поведение после переподключения. В опытах принудительно теряются подтверждения и обрываются соединения.
+
+<LabFlow slug="chat-delivery" />
 
 ## Что сравнить
 

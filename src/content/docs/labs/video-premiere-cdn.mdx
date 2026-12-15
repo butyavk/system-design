@@ -10,6 +10,7 @@ sidebar:
 ---
 
 import LabQuick from '~/components/LabQuick.astro';
+import LabFlow from '~/components/LabFlow.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -53,6 +54,12 @@ Stop with `docker compose down`. Add `--rmi local` to remove the lab image.
 </Tabs>
 
 <LabPanelStart port={8197} />
+
+### Trace a request
+
+Follow one video segment and compare how the origin handles requests with and without a shield.
+
+<LabFlow slug="video-premiere-cdn" />
 
 | Process | Connection | Role |
 |---|---|---|

@@ -7,6 +7,7 @@ sidebar:
 ---
 
 import LabQuick from '~/components/LabQuick.astro';
+import LabFlow from '~/components/LabFlow.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 
 <LabQuick slug="consistent-hashing" />
@@ -24,6 +25,12 @@ cd system-design/labs/consistent-hashing
 Use Python 3.11 or later. You can also start with `docker compose up --build --wait`. Stop with Ctrl+C or `docker compose down`.
 
 <LabPanelStart port={8199} />
+
+### Trace a request
+
+Follow one request when a node goes offline and compare how keys move. Request traffic and node capacities are modelled for this trace.
+
+<LabFlow slug="consistent-hashing" />
 
 ## What to compare
 

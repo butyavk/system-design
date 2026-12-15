@@ -206,7 +206,8 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan)
-app.mount("/guide", StaticFiles(directory=Path(__file__).resolve().parents[2] / "guide"), name="guide")
+GUIDE = Path(__file__).resolve().parents[2] / "guide"
+app.mount("/guide", StaticFiles(directory=GUIDE), name="guide")
 
 
 @app.get("/")
@@ -269,6 +270,16 @@ async def reset():
                 raise HTTPException(503, str(exc)) from exc
             active = None
     return {"state": "idle"}
+
+
+@app.get("/trace")
+def trace_page():
+    return FileResponse(GUIDE / "flow" / "trace.html")
+
+
+@app.get("/flow/recording.json")
+def flow_recording():
+    return FileResponse(flow.RECORDING, media_type="application/json")
 
 
 @app.get("/api/flow")

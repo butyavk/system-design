@@ -10,6 +10,7 @@ sidebar:
 ---
 
 import LabQuick from '~/components/LabQuick.astro';
+import LabFlow from '~/components/LabFlow.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -55,6 +56,12 @@ Stop with `docker compose down`.
 </Tabs>
 
 <LabPanelStart port={8192} />
+
+### Trace a request
+
+Follow one order through a broker outage and see how the outbox preserves its event.
+
+<LabFlow slug="dual-write-outbox" />
 
 | Process | Listens on | Role |
 |---|---|---|

@@ -10,6 +10,7 @@ sidebar:
 ---
 
 import LabQuick from '~/components/LabQuick.astro';
+import LabFlow from '~/components/LabFlow.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
@@ -53,6 +54,12 @@ docker compose up --build --wait
 </Tabs>
 
 <LabPanelStart port={8197} lang="ru" />
+
+### Путь запроса
+
+Проследите запрос за фрагментом видео и сравните нагрузку на источник с промежуточным кэшем и без него.
+
+<LabFlow slug="video-premiere-cdn" />
 
 | Процесс | Подключение | Роль |
 |---|---|---|

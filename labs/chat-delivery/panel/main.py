@@ -22,7 +22,8 @@ Preset = Literal["duplicate", "dedup", "live-only", "catch-up"]
 app = FastAPI()
 app.include_router(router)
 app.mount("/messenger", StaticFiles(directory=PANEL / "messenger", html=True), name="messenger")
-app.mount("/guide", StaticFiles(directory=PANEL.parents[1] / "guide"), name="guide")
+GUIDE = PANEL.parents[1] / "guide"
+app.mount("/guide", StaticFiles(directory=GUIDE), name="guide")
 
 active_runs = {}
 live_runs = {}
@@ -48,6 +49,16 @@ async def run(preset: Preset = "duplicate"):
 async def run_flow(preset: Preset = "duplicate"):
     _, trace = await execute(preset, paced=True)
     return trace.as_run(source="panel")
+
+
+@app.get("/trace")
+def trace_page():
+    return FileResponse(GUIDE / "flow" / "trace.html")
+
+
+@app.get("/flow/recording.json")
+def flow_recording():
+    return FileResponse(RECORDING, media_type="application/json")
 
 
 @app.get("/api/flow")
