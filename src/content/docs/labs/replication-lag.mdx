@@ -11,6 +11,7 @@ sidebar:
 
 import LabQuick from '~/components/LabQuick.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
+import LabFlow from '~/components/LabFlow.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 <LabQuick slug="replication-lag" />
@@ -55,6 +56,12 @@ Stop with `docker compose down`.
 </Tabs>
 
 <LabPanelStart port={8193} />
+
+### Trace a request
+
+Follow a read to a lagging replica, then see where it goes when the app checks the position of the last write.
+
+<LabFlow slug="replication-lag" />
 
 | Process | Listens on | Role |
 |---|---|---|

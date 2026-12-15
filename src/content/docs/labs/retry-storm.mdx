@@ -11,6 +11,7 @@ sidebar:
 
 import LabQuick from '~/components/LabQuick.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
+import LabFlow from '~/components/LabFlow.astro';
 import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
 
 <LabQuick slug="retry-storm" />
@@ -64,6 +65,12 @@ Stop with `docker compose down`.
 </Tabs>
 
 <LabPanelStart port={8190} />
+
+### Trace a request
+
+Follow a request through the frontend and backend, then compare how a retry budget changes the queue.
+
+<LabFlow slug="retry-storm" />
 
 Traffic is off at start. The easiest way in is the **Experiments** list: **Run** resets the lab, sets the switches, starts traffic and fires the trigger 10 seconds later. The panel has an EN/RU switch.
 
