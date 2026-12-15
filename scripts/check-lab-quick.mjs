@@ -2,8 +2,9 @@
 // Pass the base URL of the built site, including /system-design/.
 import assert from 'node:assert/strict';
 import { chromium, webkit } from 'playwright';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
+const recordings = JSON.parse(readFileSync('src/data/lab-recordings.json', 'utf8'));
 const base = new URL(process.argv[2]);
 const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
 const browser = await engine.launch();
@@ -25,6 +26,20 @@ try {
       await page.goto(new URL(prefix + slug + '/', base).href, {waitUntil: 'domcontentloaded'});
       const lab = page.locator('.quick');
       const replay = lab.locator('lab-replay');
+      if (recordings[slug]?.flowOnly) {
+        const flow = JSON.parse(readFileSync(`labs/${slug}/flow/flow.json`, 'utf8'));
+        assert.equal(await replay.count(), 0);
+        await page.locator('#quick lab-flow-view').scrollIntoViewIfNeeded();
+        await page.locator('#quick .lab-flow').waitFor();
+        await page.locator('details:has(.quick) > summary').click();
+        const rows = await lab.locator('#summary tbody tr:visible').evaluateAll(rows =>
+          rows.map(row => [...row.cells].slice(1).map(cell => cell.textContent)));
+        const pair = flow.compare[0];
+        assert.deepEqual(rows, pair.metrics.map(key => [pair.before, pair.after].map(id =>
+          String(flow.runs.find(run => run.id === id).totals[key]))));
+        assert(await lab.evaluate(el => el.scrollWidth <= el.clientWidth + 1), slug);
+        continue;
+      }
       await replay.locator('.play').waitFor();
       if (await lab.getAttribute('id') === 'experiment') await lab.scrollIntoViewIfNeeded();
       const position = await replay.locator('.play').boundingBox();
@@ -74,6 +89,13 @@ try {
   for (const file of labs) {
     const url = new URL('ru/labs/' + file.slice(0, -5) + '/#quick', base).href;
     await mobile.goto(url);
+    if (recordings[file.slice(0, -5)]?.flowOnly) {
+      await mobile.locator('#quick .lab-flow').waitFor();
+      await offlinePlayer.goto(url);
+      await offlinePlayer.locator('details:has(.quick) > summary').tap();
+      assert(await offlinePlayer.locator('#summary table').isVisible(), file);
+      continue;
+    }
     const player = mobile.locator('lab-replay');
     await player.locator('.play').tap();
     await mobile.waitForFunction(() => document.querySelector('#narration').currentTime > 0);

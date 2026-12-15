@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="/guide/language.js"></script>
+<title>Courier dispatch / Вызов курьера</title>
+<style>
+:root {color-scheme:light dark; font:1rem/1.5 system-ui,sans-serif; --line:color-mix(in srgb, CanvasText 20%, Canvas)}
+body {max-width:65rem;margin:1.5rem auto;padding:0 1rem}
+header,nav {display:flex;align-items:center;gap:1rem;flex-wrap:wrap;justify-content:space-between}
+h1 {font-size:clamp(1.4rem,3vw,2rem);margin:.5rem 0}
+h2 {font-size:1.1rem;margin:0}
+#presets {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr));gap:.75rem}
+article {border:1px solid var(--line);border-radius:.75rem;padding:1rem;display:flex;flex-direction:column}
+article p {flex:1}
+button {font:inherit;font-weight:600;cursor:pointer;border:none;border-radius:.5rem;background:#17589b;color:white;padding:.65rem}
+button:disabled {opacity:.55;cursor:wait}
+button:hover:enabled {background:#164679}
+#results {overflow-x:auto}
+table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td {text-align:right;padding:.65rem;border-bottom:1px solid var(--line)}
+th:first-child {text-align:left}
+#status {font-weight:600}
+</style>
+</head>
+<body>
+<header><h1></h1><nav><a data-trace-link></a><a href="?lang=en" lang="en">EN</a><a href="?lang=ru" lang="ru">RU</a></nav></header>
+<main>
+<p id="intro"></p>
+<section id="presets"></section>
+<p id="status" role="status"></p>
+<div id="results"><table><thead></thead><tbody></tbody></table></div>
+</main>
+<script type="module" src="/guide/flow/inline.js"></script>
+<script type="module">
+const lang = document.documentElement.lang;
+const tr = (en, ru) => lang === 'ru' ? ru : en;
+const $ = selector => document.querySelector(selector);
+const element = (tag, text) => {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  return el;
+};
+document.title = $('h1').textContent = tr('Courier dispatch', 'Вызов курьера');
+$('#intro').textContent = tr('Run the experiments in order. The same replies arrive late each time. Open Trace to inspect individual orders.',
+  'Запустите опыты по порядку. Каждый раз опаздывают ответы на одни и те же заказы. Откройте «Путь запроса», чтобы изучить отдельный заказ.');
+const status = $('#status');
+async function read(path, options) {
+  const response = await fetch(path, options);
+  if (!response.ok) throw Error(response.status);
+  return response.json();
+}
+const { steps } = await read('/guide/scenarios/idempotent-provider.json');
+const { metrics } = await read('/api/flow');
+const heading = element('tr', '');
+heading.append(element('th', tr('Measurement', 'Показатель')));
+const buttons = [];
+for (const step of steps) {
+  const card = element('article', '');
+  card.dataset.name = step.id;
+  const button = element('button', tr('Run ', 'Запустить ') + step[lang].title[0]);
+  buttons.push(button);
+  button.onclick = async () => {
+    buttons.forEach(b => b.disabled = true);
+    try {
+      await read('/api/control', {method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({action:'run',preset:step.id})});
+    } catch {
+      status.textContent = tr('Could not start the run.', 'Не удалось запустить опыт.');
+    }
+    refresh();
+  };
+  card.append(element('h2', step[lang].title), element('p', step[lang].text), button);
+  $('#presets').append(card);
+  heading.append(element('th', step[lang].title[0]));
+}
+$('thead').append(heading);
+let timer;
+async function refresh() {
+  clearTimeout(timer);
+  try {
+    const {running, error, preset, totals} = await read('/api/state');
+    buttons.forEach(b => b.disabled = running);
+    const current = steps.find(s => s.id === preset);
+    status.textContent = error ? tr('Run failed. Try again.', 'Прогон прервался. Попробуйте снова.') :
+      current ? current[lang].title + (running ? tr(' · Running', ' · Идёт прогон') : tr(' · Complete', ' · Готово')) :
+      tr('Choose an experiment', 'Выберите опыт');
+    $('tbody').replaceChildren(...metrics.map(metric => {
+      const row = element('tr','');
+      row.append(element('th',tr(...metric.label)));
+      for (const step of steps) row.append(element('td',totals[step.id]?.[metric.key] ?? '—'));
+      return row;
+    }));
+  } catch {
+    status.textContent = tr('Connection lost. Reconnecting…', 'Связь прервалась. Подключаемся…');
+  }
+  timer = setTimeout(refresh, 350);
+}
+refresh();
+</script>
+</body>
+</html>

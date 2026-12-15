@@ -1,0 +1,20 @@
+{
+  "target": "#results",
+  "steps": [
+    {
+      "id": "plain", "preset": "plain", "run": "[data-name=plain] button",
+      "en": {"title": "A · Retry without a key", "text": "The shop needs a courier. The order service gets no reply in time and sends the same order again. Follow the dispatch IDs."},
+      "ru": {"title": "A · Повтор без ключа", "text": "Магазину нужен курьер. Сервис заказов не дождался ответа и отправил тот же заказ снова. Проследите за номерами вызовов."}
+    },
+    {
+      "id": "order", "preset": "order", "run": "[data-name=order] button",
+      "en": {"title": "B · Idempotency key per order", "text": "The service saves the order ID before contacting the provider and uses it as the key on every attempt. Watch the provider’s ledger after a retry."},
+      "ru": {"title": "B · Ключ идемпотентности на заказ", "text": "Сервис сохраняет ID заказа до обращения к провайдеру и использует его как ключ при каждой попытке. Посмотрите, что появится в журнале провайдера после повтора."}
+    },
+    {
+      "id": "attempt", "preset": "attempt", "run": "[data-name=attempt] button",
+      "en": {"title": "C · Key per attempt", "text": "Keep the order body unchanged but give each HTTP call its own key. Compare the courier count with the previous run."},
+      "ru": {"title": "C · Ключ на попытку", "text": "Оставьте тело заказа прежним, но дайте каждому HTTP-вызову свой ключ. Сравните число курьеров с предыдущим прогоном."}
+    }
+  ]
+}

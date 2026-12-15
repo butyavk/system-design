@@ -23,6 +23,12 @@
     "ru": "Заказ без отгрузки",
     "en": "An order with no shipment"
   },
+  "idempotent-provider": {
+    "design": "booking",
+    "step": "queues",
+    "ru": "Повторный вызов курьера",
+    "en": "Retrying courier dispatch"
+  },
   "kafka-partitions": {
     "design": "ride",
     "step": "streams",

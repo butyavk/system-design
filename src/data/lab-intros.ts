@@ -32,6 +32,11 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     before: ['Two writes', 'Две записи'], after: ['Outbox + ID', 'Outbox + ID'], metrics: [0, 1, 3], alternative: 2,
     takeaway: ['Saving the event with the order prevents gaps. Checking its ID protects against a second shipment on redelivery.', 'Событие сохраняется вместе с заказом и не теряется при сбое. Проверка ID защищает от повторной отгрузки.'],
   },
+  'idempotent-provider': {
+    question: ['What changed when the order became the key?', 'Что изменилось, когда ключом стал ID заказа?'],
+    before: ['No key', 'Без ключа'], after: ['Order key', 'Ключ заказа'], metrics: [0, 1, 2, 3, 4],
+    takeaway: ['The same replies arrived late. A stable key let the provider return the original dispatch on every retry.', 'Опоздали те же ответы. С постоянным ключом провайдер при каждом повторе возвращал номер исходного вызова.'],
+  },
   'kafka-partitions': {
     question: ['How can one busy store slow down a whole partition?', 'Как один популярный магазин задерживает целую партицию?'],
     before: ['One key', 'Один ключ'], after: ['Four keys', 'Четыре ключа'], metrics: [0, 1, 3],
