@@ -3,9 +3,20 @@
 The lab itself only computes who owns each of 10,000 keys. This module replays the same ownership
 as a stream of lookups on a model clock (milliseconds from the start of the run, independent of how
 busy the machine is): 100,000 lookups at 10,000 per second, a fifth node joins at 3,000 ms and the
-caches are warm before that. A key that changes owner misses once on its new owner and is cached
-there afterwards. A node serves 3,500 lookups a second, the origin 3,000 misses a second; what
-arrives above that waits in line, and the lookup is served late.
+caches are warm before that.
+
+The traffic model is causal. Every number below is a MODEL ASSUMPTION, not a measurement, and the
+same ones are listed in each run's `config`:
+
+* A node serves 3,500 lookups a second and the origin starts 3,000 fetches a second. Both are
+  first-in-first-out queues. A queue carries over from one window to the next; it is never reset.
+* A key that changed owner has no copy on its new node. The first lookup for it asks the origin;
+  the copy exists only when that fetch completes (20 ms after the origin starts it).
+* Lookups for the same key that arrive while the fetch is under way wait for it. They do not start
+  a second fetch (one fetch in flight per key). Lookups that arrive after it completes are hits.
+* A lookup is late when it queued 10 ms or longer. Plain origin latency is not lateness.
+* Counters follow time: a lookup counts as load when it reaches its node, a fetch as origin load
+  when the node sends it, and a hit or miss in the hit rate when the client gets the answer.
 
 It is plain Python with no web framework, so the panel (`GET /api/flow`) and the recording
 (`record_flow.py`, which reads the panel) share it. Numbers in captions come from the run through
@@ -33,9 +44,14 @@ TICKS = REQUEST_COUNT // PER_TICK
 DURATION = TICKS * TICK
 TRIGGER = 3000                # ms, the node joins
 TRIGGER_INDEX = TRIGGER * RATE
-NODE_CAPACITY = 350           # lookups a node serves per tick
-ORIGIN_CAPACITY = 300         # misses the origin serves per tick
-ORIGIN_MS = 20                # time to read one value at the origin
+NODE_CAPACITY = 350           # lookups a node serves per tick (assumption)
+ORIGIN_CAPACITY = 300         # fetches the origin starts per tick (assumption)
+ORIGIN_MS = 20                # time to read one value at the origin, after the fetch starts
+ROUTE_MS = 1                  # the router passes a lookup to its node
+REPLY_MS = 2                  # the node answers the router, the router answers the client
+LATE_MS = 10                  # a lookup that queued this long or more is late
+NODE_SERVICE = TICK / NODE_CAPACITY      # ms one lookup takes at a node
+ORIGIN_SPACING = TICK / ORIGIN_CAPACITY  # ms between two fetch starts at the origin
 SEED = 20261215               # the one key stream every run replays
 
 WARN, BAD = 90, 100           # percent of capacity
@@ -79,8 +95,19 @@ def pct(value, capacity):
     return round(value * 100 / capacity)
 
 
+def window(time):
+    """The load window a model time falls in, or None when it happens after the run has ended."""
+    return int(time // TICK) if time < DURATION else None
+
+
 class Model:
-    """One run: the key of every lookup, where it went, whether it hit and how long it waited."""
+    """One run: the key of every lookup, where it went, what it waited for and when it was answered.
+
+    Lookups are processed in the order their nodes serve them. A node serves in arrival order and
+    its queue never resets; the origin serves fetches in the order the nodes send them. Nothing is
+    read before it exists: a lookup is a hit only if the copy was stored at or before the moment
+    its node looked it up.
+    """
 
     def __init__(self, preset):
         algorithm, tokens, hot, _ = PRESETS[preset]
@@ -98,43 +125,55 @@ class Model:
                     keys[i] = 0
                     self.hot_at.add(i)
         self.keys = keys
-        self.node = [0] * REQUEST_COUNT
-        self.hit = [True] * REQUEST_COUNT
-        self.nwait = [0] * REQUEST_COUNT
-        self.owait = [0] * REQUEST_COUNT
-        self.arrivals = [[0] * (NODES + 1) for _ in range(TICKS)]
-        self.fetches = [[0] * (NODES + 1) for _ in range(TICKS)]
-        self.hits = [0] * TICKS
-        self.origin_in = [0] * TICKS
-        self.late_in = [0] * TICKS
-        seen = bytearray(KEY_COUNT)
+        count = REQUEST_COUNT
+        self.node = [0] * count
+        self.arrive = [0.0] * count      # reaches its node
+        self.start = [0.0] * count       # the node starts looking it up
+        self.checked = [0.0] * count     # the lookup is done; a missing key is sent to the origin
+        self.sent = [0.0] * count        # the origin fetch is sent (leaders only)
+        self.begun = [0.0] * count       # the origin starts it (leaders only)
+        self.ready = [0.0] * count       # the copy exists on the node (misses only)
+        self.answer = [0.0] * count      # the node has the value and can reply
+        self.kind = ["hit"] * count      # hit | fetch (starts the origin fetch) | join (waits for one)
+        self.nwait = [0] * count         # ms in the node's queue
+        self.owait = [0] * count         # ms the fetch it depends on waited in the origin's queue
+        self.queued = [False] * count    # queued LATE_MS or longer
+        free = [0.0] * (NODES + 1)
         for i, key in enumerate(keys):
-            tick = i // PER_TICK
-            cold = i >= TRIGGER_INDEX
-            node = self.after[key] if cold else self.before[key]
-            self.node[i] = node
-            order = self.arrivals[tick][node]
-            self.arrivals[tick][node] = order + 1
-            wait = 0 if order < NODE_CAPACITY else ceil_div((order - NODE_CAPACITY + 1) * TICK, NODE_CAPACITY)
-            miss = cold and self.moved[key] and not seen[key]
-            late = wait > 0
-            if miss:
-                seen[key] = 1
-                self.hit[i] = False
-                order = self.origin_in[tick]
-                self.origin_in[tick] = order + 1
-                self.fetches[tick][node] += 1
-                if order >= ORIGIN_CAPACITY:
-                    self.owait[i] = ceil_div((order - ORIGIN_CAPACITY + 1) * TICK, ORIGIN_CAPACITY)
-                    late = True
-            else:
-                self.hits[tick] += 1
-            self.nwait[i] = wait
-            if late:
-                self.late_in[tick] += 1
+            node = self.after[key] if i >= TRIGGER_INDEX else self.before[key]
+            arrive = i // RATE + ROUTE_MS
+            begin = max(float(arrive), free[node])
+            free[node] = begin + NODE_SERVICE
+            self.node[i], self.arrive[i], self.start[i], self.checked[i] = node, arrive, begin, free[node]
+        fetched = {}                     # key -> when its copy is stored on the new owner
+        origin_free = 0.0
+        for i in sorted(range(count), key=lambda j: (self.start[j], j)):
+            key = keys[i]
+            late = self.start[i] - self.arrive[i]
+            self.nwait[i] = round(late)
+            self.answer[i] = self.checked[i]
+            if i >= TRIGGER_INDEX and self.moved[key]:
+                stored = fetched.get(key)
+                if stored is None:
+                    self.kind[i] = "fetch"
+                    self.sent[i] = self.checked[i]
+                    self.begun[i] = max(self.sent[i], origin_free)
+                    origin_free = self.begun[i] + ORIGIN_SPACING
+                    stored = fetched[key] = self.begun[i] + ORIGIN_MS
+                elif stored > self.start[i]:
+                    self.kind[i] = "join"
+                if self.kind[i] != "hit":
+                    self.ready[i] = stored
+                    self.answer[i] = max(self.checked[i], stored)
+                    behind = max(0.0, stored - ORIGIN_MS - self.checked[i])
+                    self.owait[i] = round(behind)
+                    late += behind
+            self.queued[i] = late >= LATE_MS
+        self.hit = [kind == "hit" for kind in self.kind]
+        self.replied = [a + REPLY_MS for a in self.answer]     # the client has its answer
 
     def late(self, i):
-        return self.nwait[i] > 0 or self.owait[i] > 0
+        return self.queued[i]
 
 
 @lru_cache(maxsize=None)
@@ -179,13 +218,15 @@ def topology():
 VOCAB = {
     "send": {"text": ["A client asks for one key.", "Клиент запрашивает один ключ."]},
     "route": {"text": ["The router hashes the key and picks node N{node}.", "Роутер хеширует ключ и выбирает узел N{node}."]},
-    "queue": {"text": ["Node N{node} is over capacity, so the lookup waits {wait} ms.",
-                       "Узел N{node} перегружен, запрос ждёт {wait} мс."], "tone": "warn"},
+    "queue": {"text": ["Node N{node} is busy with earlier lookups, so this one waits {wait} ms.",
+                       "Узел N{node} занят прежними запросами, этот запрос ждёт {wait} мс."], "tone": "warn"},
     "hit": {"text": ["N{node} has the key in its cache.", "В кэше N{node} ключ есть."], "tone": "good"},
     "miss": {"text": ["N{node} has no copy of this key yet.", "У N{node} пока нет копии этого ключа."], "tone": "bad"},
     "fetch": {"text": ["N{node} asks the origin for the value.", "N{node} просит значение у источника."]},
-    "queue-origin": {"text": ["The origin is over capacity, so the fetch waits {wait} ms.",
-                              "Источник перегружен, запрос ждёт {wait} мс."], "tone": "warn"},
+    "join": {"text": ["An earlier lookup already asked the origin for this key, so this one waits for that fetch.",
+                      "Ранний запрос уже попросил у источника этот ключ, поэтому этот запрос ждёт ту же выборку."], "tone": "warn"},
+    "queue-origin": {"text": ["The origin is busy with earlier fetches, so this fetch waits {wait} ms.",
+                              "Источник занят прежними запросами, этот запрос ждёт {wait} мс."], "tone": "warn"},
     "fetched": {"text": ["The origin returns the value and N{node} keeps a copy.",
                          "Источник возвращает значение, и N{node} сохраняет копию."]},
     "reply": {"text": ["N{node} answers the router.", "N{node} отвечает роутеру."]},
@@ -211,7 +252,7 @@ METRICS = [
     {"key": "max_keys", "label": ["Largest share of keys, %", "Наибольшая доля ключей, %"], "better": "lower"},
     {"key": "busiest_peak", "label": ["Busiest node peak, % of capacity", "Пик самого занятого узла, % ёмкости"],
      "better": "lower"},
-    {"key": "late", "label": ["Lookups served late", "Запросы с опозданием"], "better": "lower"},
+    {"key": "late", "label": ["Lookups that queued 10 ms or longer", "Запросы, ждавшие в очереди 10 мс и дольше"], "better": "lower"},
 ]
 
 COMPARE = [
@@ -228,13 +269,14 @@ def questions(picks):
          "choices": [{"id": "most", "label": ["Most of them", "Большинство"]},
                      {"id": "few", "label": ["Only about one in five", "Только каждый пятый"]}],
          "answer": "few",
-         "check": {"run": "modulo", "metric": "moved", "op": ">=", "value": 70},
-         "explain": ["{moved}% of the keys changed owner, and {old_to_old} of them moved between old nodes.",
-                     "{moved}% ключей сменили владельца, {old_to_old} из них перешли между старыми узлами."],
+         # about a fifth: the kept share is within 5 points of one in five (kept_gap)
+         "check": {"run": "modulo", "metric": "kept_gap", "op": "<=", "value": 5},
+         "explain": ["{kept}% of the keys kept their owner and {moved}% changed it. {old_to_old} keys moved between old nodes.",
+                     "{kept}% ключей сохранили владельца, {moved}% сменили его. Между старыми узлами перешли {old_to_old} ключей."],
          "then": {"run": "ring", "t": TRIGGER}},
         {"id": "modulo-origin", "run": "modulo", "t": TRIGGER + TICK,
-         "prompt": ["Most keys now sit on a node with no copy. Can the origin keep up with the misses?",
-                    "У большинства ключей на новом узле нет копии. Справится ли источник с промахами?"],
+         "prompt": ["Most keys changed owner, and the new owner has no copy of them. Can the origin keep up with the misses?",
+                    "У большинства ключей сменился владелец, и у нового владельца нет их копий. Справится ли источник с промахами?"],
          "choices": [{"id": "yes", "label": ["Yes, it has spare capacity", "Да, у него есть запас"]},
                      {"id": "no", "label": ["No, the misses exceed its capacity", "Нет, промахов больше, чем он выдержит"]}],
          "answer": "no",
@@ -280,7 +322,7 @@ def story(picks):
         {"step": "modulo", "run": "modulo", "t": TRIGGER - 200, "until": TRIGGER + 2400, "select": str(picks["wasted"][0])},
         {"step": "sparse", "run": "sparse", "t": TRIGGER - 200, "until": TRIGGER + 1500, "select": str(picks["crowded"])},
         {"step": "ring", "run": "ring", "t": TRIGGER - 200, "until": TRIGGER + 2400, "select": str(picks["wasted"][0])},
-        {"step": "hot", "run": "hot", "t": TRIGGER - 200, "until": TRIGGER + 1500, "select": str(picks["hot_key"])},
+        {"step": "hot", "run": "hot", "t": TRIGGER - 200, "until": TRIGGER + 1500, "select": str(picks["key0"])},
     ]
 
 
@@ -288,8 +330,10 @@ def story(picks):
 
 @lru_cache(maxsize=1)
 def picks():
-    """Which lookups to trace. The stream is the same in every run, so the same index is the same
-    key at the same moment: that is what pairs a request with its twin in the other run."""
+    """Which lookups to trace. The stream is the same in every run, so one index is one lookup of one
+    key at one moment in all four runs: that is what pairs a request with its twin in another run.
+    Every pick is a lookup that is not replaced by the hot key (`plain`), so its key is the same in
+    every run."""
     modulo, sparse, ring, hot = (model(p) for p in ("modulo", "sparse", "ring", "hot"))
     big = max(range(NODES + 1), key=lambda n: sum(1 for o in sparse.after if o == n))
     hot_node = hot.after[0]
@@ -310,32 +354,36 @@ def picks():
         key = ring.keys[i]
         return not (modulo.moved[key] or sparse.moved[key] or ring.moved[key])
 
+    def waits(i, run, low, high=3000):
+        return low <= run.nwait[i] <= high
+
     wasted1 = first(lambda i: plain(i) and modulo.moved[ring.keys[i]] and modulo.after[ring.keys[i]] != NEW
                     and not ring.moved[ring.keys[i]] and not sparse.moved[ring.keys[i]]
-                    and not modulo.hit[i] and modulo.owait[i] >= 30 and not ring.late(i))
+                    and modulo.kind[i] == "fetch" and modulo.owait[i] >= 30 and not ring.late(i))
     wasted2 = first(lambda i: plain(i) and modulo.moved[ring.keys[i]] and modulo.after[ring.keys[i]] != NEW
                     and not ring.moved[ring.keys[i]] and not sparse.moved[ring.keys[i]]
-                    and not modulo.hit[i] and not modulo.late(i) and not ring.late(i)
+                    and modulo.kind[i] == "fetch" and not modulo.late(i) and not ring.late(i)
                     and modulo.node[i] != modulo.node[wasted1], skip={wasted1})
     to_new = first(lambda i: plain(i) and modulo.after[ring.keys[i]] == NEW and ring.after[ring.keys[i]] == NEW
-                   and not modulo.hit[i] and not ring.hit[i] and modulo.owait[i] >= 30 and not ring.late(i))
+                   and modulo.kind[i] == "fetch" and ring.kind[i] == "fetch" and modulo.owait[i] >= 30 and not ring.late(i))
     stays1 = first(lambda i: plain(i) and unmoved(i) and not any(m.late(i) for m in (modulo, sparse, ring, hot))
                    and sparse.node[i] != big)
     stays2 = first(lambda i: plain(i) and unmoved(i) and not any(m.late(i) for m in (modulo, sparse, ring, hot))
                    and sparse.node[i] != big and ring.node[i] != ring.node[stays1], skip={stays1})
-    crowded = first(lambda i: plain(i) and unmoved(i) and sparse.node[i] == big and sparse.nwait[i] >= 30
+    crowded = first(lambda i: plain(i) and unmoved(i) and sparse.node[i] == big and waits(i, sparse, 30)
                     and not ring.late(i) and not modulo.late(i))
-    sparse_new = first(lambda i: plain(i) and sparse.moved[ring.keys[i]] and not sparse.hit[i]
+    sparse_new = first(lambda i: plain(i) and sparse.moved[ring.keys[i]] and sparse.kind[i] == "fetch"
                        and not ring.moved[ring.keys[i]] and not ring.late(i))
-    key0_ring = first(lambda i: ring.keys[i] == 0)
-    hot_key = first(lambda i: i in hot.hot_at and hot.nwait[i] >= 25)
+    # Key 0 as an ordinary lookup of the stream: a quick hit on the ring, stuck behind the hot traffic in `hot`.
+    key0 = first(lambda i: plain(i) and ring.keys[i] == 0 and ring.hit[i] and not ring.late(i)
+                 and hot.late(i) and waits(i, hot, 25))
     victims = []
     for _ in range(2):
         victims.append(first(lambda i: plain(i) and ring.hit[i] and not ring.late(i) and hot.node[i] == hot_node
-                             and hot.nwait[i] >= 25 and hot.keys[i] != 0, skip=set(victims)))
+                             and waits(i, hot, 25) and hot.keys[i] != 0, skip=set(victims)))
     quiet = first(lambda i: plain(i) and ring.hit[i] and hot.node[i] != hot_node and not hot.late(i) and not ring.late(i))
     return {"wasted": [wasted1, wasted2], "to_new": to_new, "stays": [stays1, stays2], "crowded": crowded,
-            "sparse_new": sparse_new, "key0": key0_ring, "hot_key": hot_key, "victims": victims, "quiet": quiet,
+            "sparse_new": sparse_new, "key0": key0, "victims": victims, "quiet": quiet,
             "big": big, "hot_node": hot_node}
 
 
@@ -349,34 +397,39 @@ def event(t, kind, at, to=None, **data):
 
 
 def lookup_events(m, i):
+    """The events of one lookup, read from the model. Times are whole milliseconds and never go back."""
     node = node_id(m.node[i])
     number = m.node[i] + 1
-    t = i // RATE
-    events = [event(t, "send", "clients", "router"),
-              event(t + 1, "route", "router", node, node=number)]
-    t += 1
+    start = i // RATE
+    t = start + ROUTE_MS
+    events = [event(start, "send", "clients", "router"), event(t, "route", "router", node, node=number)]
     if m.nwait[i]:
         events.append(event(t, "queue", node, node=number, wait=m.nwait[i]))
         t += m.nwait[i]
-    if m.hit[i]:
+    kind = m.kind[i]
+    if kind == "hit":
         events.append(event(t + 1, "hit", node, node=number))
         t += 1
     else:
         events.append(event(t + 1, "miss", node, node=number))
-        events.append(event(t + 2, "fetch", node, "origin", node=number))
         t += 2
-        if m.owait[i]:
-            events.append(event(t, "queue-origin", "origin", wait=m.owait[i]))
-            t += m.owait[i]
-        t += ORIGIN_MS
-        events.append(event(t, "fetched", "origin", node, node=number))
+        if kind == "fetch":
+            events.append(event(t, "fetch", node, "origin", node=number))
+            if m.owait[i]:
+                events.append(event(t, "queue-origin", "origin", wait=m.owait[i]))
+                t += m.owait[i]
+            t += ORIGIN_MS
+            events.append(event(t, "fetched", "origin", node, node=number))
+        else:
+            events.append(event(t, "join", node, node=number))
+            t = max(t, round(m.ready[i]))
     events.append(event(t + 1, "reply", node, "router", node=number))
-    start = i // RATE
     late = m.late(i)
-    end = event(t + 2, "late" if late else "ok", "router", "clients", total=t + 2 - start)
+    total = t + 2 - start
+    end = event(t + 2, "late" if late else "ok", "router", "clients", total=total)
     end["end"] = True
     events.append(end)
-    return events, late, t + 2 - start
+    return events, late, total
 
 
 def summarize(m, i, total, late):
@@ -385,6 +438,9 @@ def summarize(m, i, total, late):
         if late:
             return [f"Cache hit on N{n}, but it waited {m.nwait[i]} ms in line", f"Попадание в кэш N{n}, но запрос ждал в очереди {m.nwait[i]} мс"]
         return [f"Cache hit on N{n}, {total} ms", f"Попадание в кэш N{n}, {total} мс"]
+    if m.kind[i] == "join":
+        return [f"Miss on N{n}: waited for a fetch already under way, {total} ms",
+                f"Промах на N{n}: ждал запроса к источнику, который уже идёт, {total} мс"]
     if late:
         return [f"Miss on N{n}: the busy origin answered after {total} ms", f"Промах на N{n}: загруженный источник ответил через {total} мс"]
     return [f"Miss on N{n}: the origin answered after {total} ms", f"Промах на N{n}: источник ответил через {total} мс"]
@@ -432,7 +488,7 @@ def plan_for(preset):
     if preset == "ring":
         base += [("victim", p["victims"][0]), ("victim", p["victims"][1]), ("quiet", p["quiet"])]
     if preset == "hot":
-        return [("hot_key", p["hot_key"]), ("victim", p["victims"][0]), ("victim", p["victims"][1]), ("quiet", p["quiet"]),
+        return [("hot_key", p["key0"]), ("victim", p["victims"][0]), ("victim", p["victims"][1]), ("quiet", p["quiet"]),
                 ("wasted", p["wasted"][0]), ("to_new", p["to_new"]), ("stays", p["stays"][0])]
     return base
 
@@ -441,6 +497,29 @@ def plan_for(preset):
 
 def state_of(percent):
     return "bad" if percent > BAD else "warn" if percent >= WARN else "ok"
+
+
+def counters(m):
+    """Per-window counts, each placed at the moment the event happens in the model."""
+    arrived = [[0] * (NODES + 1) for _ in range(TICKS)]     # lookup reaches its node
+    answered = [[0] * (NODES + 1) for _ in range(TICKS)]    # client gets the answer
+    hits = [[0] * (NODES + 1) for _ in range(TICKS)]        # ... and it was a hit
+    fetches = [[0] * (NODES + 1) for _ in range(TICKS)]     # node sends a fetch to the origin
+    stored = [[0] * (NODES + 1) for _ in range(TICKS)]      # the fetch comes back
+    for i in range(REQUEST_COUNT):
+        node = m.node[i]
+        if (k := window(m.arrive[i])) is not None:
+            arrived[k][node] += 1
+        if (k := window(m.replied[i])) is not None:      # still waiting at the end: not answered yet
+            answered[k][node] += 1
+            hits[k][node] += m.hit[i]
+        if m.kind[i] == "fetch":
+            if (k := window(m.sent[i])) is not None:
+                fetches[k][node] += 1
+            if (k := window(m.ready[i])) is not None:
+                stored[k][node] += 1
+    return {"arrived": arrived, "answered": answered, "hits": hits, "fetches": fetches, "stored": stored,
+            "fetch_sent": [sum(row) for row in fetches]}
 
 
 def build_run(preset, source):
@@ -454,11 +533,14 @@ def build_run(preset, source):
     donors = len({m.before[key] for key in range(KEY_COUNT) if m.moved[key] and m.after[key] == NEW})
     donor = next((m.before[key] + 1 for key in range(KEY_COUNT) if m.moved[key] and m.after[key] == NEW), 0) if donors == 1 else 0
     moved = round(moved_keys * 100 / KEY_COUNT, 1)
+    kept = round(100 - moved, 1)
     big = max(range(NODES + 1), key=lambda n: share_after[n])
 
-    load = [[pct(m.arrivals[k][n], NODE_CAPACITY) for n in range(NODES + 1)] for k in range(TICKS)]
-    origin = [pct(m.origin_in[k], ORIGIN_CAPACITY) for k in range(TICKS)]
-    hit_rate = [round(m.hits[k] * 100 / PER_TICK, 1) for k in range(TICKS)]
+    count = counters(m)
+    load = [[pct(count["arrived"][k][n], NODE_CAPACITY) for n in range(NODES + 1)] for k in range(TICKS)]
+    origin = [pct(count["fetch_sent"][k], ORIGIN_CAPACITY) for k in range(TICKS)]
+    answered = [sum(row) for row in count["answered"]]
+    hit_rate = [round(sum(count["hits"][k]) * 100 / answered[k], 1) if answered[k] else 100.0 for k in range(TICKS)]
     busiest = [max(row) for row in load]
 
     first_cold = TRIGGER // TICK
@@ -467,48 +549,55 @@ def build_run(preset, source):
         if hit_rate[k] >= RECOVERED:
             cold_ms = (k + 1) * TICK - TRIGGER if k > first_cold else 0
             break
-    after_lookups = [sum(m.arrivals[k][n] for k in range(first_cold, TICKS)) for n in range(NODES + 1)]
+    after_lookups = [sum(count["arrived"][k][n] for k in range(first_cold, TICKS)) for n in range(NODES + 1)]
     total_after = sum(after_lookups)
     busiest_node = max(range(NODES + 1), key=lambda n: after_lookups[n])
     totals = {
         "keys": KEY_COUNT, "nodes": NODES, "nodes_after": NODES + 1, "tokens": tokens, "hot_percent": hot,
         "lookups": REQUEST_COUNT, "even_keys": round(100 / (NODES + 1)),
-        "moved_keys": moved_keys, "moved": moved, "old_to_old": old_to_old, "donors": donors, "donor": donor,
+        "moved_keys": moved_keys, "moved": moved, "kept": kept, "kept_gap": round(abs(kept - 100 / (NODES + 1)), 1),
+        "old_to_old": old_to_old, "donors": donors, "donor": donor,
         "max_keys": round(share_after[big], 1), "big": big + 1,
         "hit_low": min(hit_rate[first_cold:]), "cold_ms": cold_ms,
-        "misses": sum(m.origin_in), "origin_peak": max(origin), "busiest_peak": max(busiest),
-        "late": sum(m.late_in),
+        "misses": m.kind.count("fetch"), "joined": m.kind.count("join"),
+        "origin_peak": max(origin), "busiest_peak": max(busiest),
+        "late": sum(m.queued), "unanswered": sum(1 for t in m.replied if t >= DURATION),
         "busiest_node": busiest_node + 1, "busiest_keys": round(share_after[busiest_node], 1),
         "busiest_traffic": round(after_lookups[busiest_node] * 100 / total_after, 1),
     }
 
     samples = []
-    routed = [0] * (NODES + 1)
-    fetched = [0] * (NODES + 1)
-    cumulative = 0
+    routed = [0] * (NODES + 1)       # reached the node
+    returned = [0] * (NODES + 1)     # answered to the client
+    fetched = [0] * (NODES + 1)      # fetches sent to the origin
+    stored = [0] * (NODES + 1)       # fetches that came back
+    sent = answered_total = 0
     for k in range(-1, TICKS):
         t = (k + 1) * TICK
         changed = t >= TRIGGER
         shares = share_after if changed else share_before
         if k >= 0:
-            cumulative += PER_TICK
+            sent += PER_TICK
+            answered_total += answered[k]
             for n in range(NODES + 1):
-                routed[n] += m.arrivals[k][n]
-                fetched[n] += m.fetches[k][n]
+                routed[n] += count["arrived"][k][n]
+                returned[n] += count["answered"][k][n]
+                fetched[n] += count["fetches"][k][n]
+                stored[n] += count["stored"][k][n]
         row_load = load[k] if k >= 0 else [0] * (NODES + 1)
         o = origin[k] if k >= 0 else 0
         nodes = {"clients": {"state": "ok"},
                  "router": {"moved": moved if changed else 0,
                             "state": "bad" if changed and moved >= MOVED_BAD else "warn" if changed and moved >= MOVED_WARN else "ok"},
                  "origin": {"load": o, "state": "idle" if o == 0 else state_of(o)}}
-        edges = {"lookups": {"out": cumulative, "back": cumulative, "state": "ok" if k >= 0 else "idle"}}
+        edges = {"lookups": {"out": sent, "back": answered_total, "state": "ok" if k >= 0 else "idle"}}
         for n in range(NODES + 1):
             member = shares[n] > 0
             node_state = "idle" if not member else state_of(row_load[n])
             nodes[node_id(n)] = {"keys": round(shares[n], 1), "load": row_load[n], "state": node_state}
-            edges[f"router-{node_id(n)}"] = {"out": routed[n], "back": routed[n], "state": node_state}
-            fetch_now = m.fetches[k][n] if k >= 0 else 0
-            edges[f"{node_id(n)}-origin"] = {"out": fetched[n], "back": fetched[n],
+            edges[f"router-{node_id(n)}"] = {"out": routed[n], "back": returned[n], "state": node_state}
+            fetch_now = count["fetches"][k][n] if k >= 0 else 0
+            edges[f"{node_id(n)}-origin"] = {"out": fetched[n], "back": stored[n],
                                               "state": state_of(o) if fetch_now else "idle"}
         series = {"hit_rate": hit_rate[k] if k >= 0 else 100.0, "moved": moved if changed else 0,
                   "busiest": busiest[k] if k >= 0 else 0, "origin": o}
@@ -520,7 +609,17 @@ def build_run(preset, source):
         "config": {"algorithm": algorithm, "tokens_per_node": tokens, "hot_percent": hot, "nodes": NODES,
                    "nodes_after": NODES + 1, "keys": KEY_COUNT, "lookups_per_second": RATE * 1000,
                    "node_capacity_per_second": NODE_CAPACITY * 1000 // TICK,
-                   "origin_capacity_per_second": ORIGIN_CAPACITY * 1000 // TICK, "warm_caches": True},
+                   "origin_capacity_per_second": ORIGIN_CAPACITY * 1000 // TICK, "warm_caches": True,
+                   # The traffic and the capacities are assumptions of this model, not measurements.
+                   "model_assumptions": {
+                       "traffic": "even lookups over all keys, 10,000 a second, one fixed random stream shared by every run",
+                       "capacities": "a node serves 3,500 lookups a second, the origin starts 3,000 fetches a second",
+                       "queues": "first in, first out; a queue carries over between windows and is never reset",
+                       "copy_available": "a copy exists only after its fetch completes",
+                       "origin_latency_ms": ORIGIN_MS,
+                       "one_fetch_per_key": "lookups that arrive while the fetch is under way wait for it",
+                       "late_after_ms": LATE_MS,
+                       "counters": "load counts when a lookup reaches its node, origin load when the fetch is sent, hit rate when the client is answered"}},
         "duration": DURATION,
         "trigger": {"t": TRIGGER, "label": ["A fifth node joins", "Добавляют пятый узел"]},
         "samples": samples,

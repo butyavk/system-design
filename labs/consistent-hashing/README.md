@@ -21,3 +21,11 @@ runs with the same id.
 
 The trace replays 100,000 key lookups on a model clock: a fifth node joins at 3 s.
 It does not depend on machine load, so repeated recordings are identical apart from the date.
+Every capacity, the traffic and the queues in it are model assumptions, listed under
+`model_assumptions` in each run's `config`: node and origin queues are first in, first out and carry over
+between windows, a copy exists only after its fetch completes, and lookups for a key that is being
+fetched wait for that fetch.
+
+The script stops if the port is already in use, accepts an answer only from the lab it started,
+and waits up to `--patience` seconds (default 600) for the one-minute load to fall to `--max-load`
+(default 8); if it does not, it exits before recording.
