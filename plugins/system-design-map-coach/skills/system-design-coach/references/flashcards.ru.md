@@ -329,6 +329,16 @@ A: **На клиенте**: вызывающий опрашивает реест
 
 Подробнее: https://butyavk.github.io/system-design/ru/architecture/service-discovery-and-mesh/
 
+### `arch-rolling-update`
+
+Q: Как выкатка в Kubernetes обходится без неудачных запросов?
+
+A: **Вход:** readiness-проверка не пускает прогревающийся под в список адресов Service; без неё запущенный контейнер сразу считается готовым. Liveness-проверка лишь перезапускает зависший контейнер и трафиком не управляет.
+**Выход:** при удалении пода обновление списка адресов и остановка контейнера kubelet начинаются параллельно. Адрес остаётся в EndpointSlice с пометкой «не готов», а прокси узнают об этом позже. SIGTERM приходит только после `preStop`, поэтому короткая пауза в `preStop` даёт прокси время догнать, хотя и не гарантирует этого. Затем приложение дорабатывает запросы в работе за `terminationGracePeriodSeconds`.
+**Темп:** `maxSurge` и `maxUnavailable` задают, сколько подов меняется сразу. При `maxUnavailable: 0` и `minReadySeconds` падающая новая версия останавливает выкатку, а не убирает старые поды.
+
+Подробнее: https://butyavk.github.io/system-design/ru/architecture/service-discovery-and-mesh/
+
 ### `arch-mesh`
 
 Q: Что даёт service mesh и когда он избыточен?

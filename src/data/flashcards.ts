@@ -506,6 +506,19 @@ export const flashcards: Flashcard[] = [
     },
   },
   {
+    id: 'arch-rolling-update',
+    section: 'architecture',
+    link: '/architecture/service-discovery-and-mesh/',
+    front: {
+      en: "How does a Kubernetes rolling update avoid failed requests?",
+      ru: "Как выкатка в Kubernetes обходится без неудачных запросов?",
+    },
+    back: {
+      en: "**Joining:** a readiness probe keeps a warming pod out of the Service endpoints; without it, a running container counts as ready. A liveness probe only restarts a stuck container and never gates traffic.\n**Leaving:** on deletion the endpoint update and the kubelet's shutdown start in parallel. The endpoint stays in the EndpointSlice marked not ready, and proxies learn about it later. SIGTERM comes only after `preStop`, so a short `preStop` sleep gives proxies time to catch up, though it does not guarantee they have. Then the app finishes requests in flight within `terminationGracePeriodSeconds`.\n**Pace:** `maxSurge` and `maxUnavailable` set how many pods change at once. With `maxUnavailable: 0` and `minReadySeconds`, a crashing new version stalls the rollout instead of removing old pods.",
+      ru: "**Вход:** readiness-проверка не пускает прогревающийся под в список адресов Service; без неё запущенный контейнер сразу считается готовым. Liveness-проверка лишь перезапускает зависший контейнер и трафиком не управляет.\n**Выход:** при удалении пода обновление списка адресов и остановка контейнера kubelet начинаются параллельно. Адрес остаётся в EndpointSlice с пометкой «не готов», а прокси узнают об этом позже. SIGTERM приходит только после `preStop`, поэтому короткая пауза в `preStop` даёт прокси время догнать, хотя и не гарантирует этого. Затем приложение дорабатывает запросы в работе за `terminationGracePeriodSeconds`.\n**Темп:** `maxSurge` и `maxUnavailable` задают, сколько подов меняется сразу. При `maxUnavailable: 0` и `minReadySeconds` падающая новая версия останавливает выкатку, а не убирает старые поды.",
+    },
+  },
+  {
     id: 'arch-mesh',
     section: 'architecture',
     link: '/architecture/service-discovery-and-mesh/',
