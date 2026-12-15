@@ -41,6 +41,12 @@
     "ru": "Выкатка без ошибок",
     "en": "A rollout without errors"
   },
+  "load-balancing": {
+    "design": "url",
+    "step": "lb",
+    "ru": "Один медленный бэкенд",
+    "en": "One slow backend"
+  },
   "news-feed-fan-out": {
     "design": "feed",
     "step": "queues",

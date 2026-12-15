@@ -98,7 +98,7 @@
 
 Пункты: 302 по умолчанию; считаем клики; можно поменять или отключить ссылку; 301 кэшируется браузером
 
-Подробнее: [Проектируем Pastebin или сокращатель ссылок](https://butyavk.github.io/system-design/ru/practice/url-shortener-pastebin/) · [Стратегии кэширования](https://butyavk.github.io/system-design/ru/caching/cache-strategies/) · [Лаба: лавина запросов к БД](https://butyavk.github.io/system-design/ru/labs/cache-stampede/) · [Лаба: отставание реплик, гарантии сессии и переключение при сбое](https://butyavk.github.io/system-design/ru/labs/replication-lag/) · [Лаба: ограничение частоты запросов, окна и общий счётчик](https://butyavk.github.io/system-design/ru/labs/rate-limiter/)
+Подробнее: [Проектируем Pastebin или сокращатель ссылок](https://butyavk.github.io/system-design/ru/practice/url-shortener-pastebin/) · [Стратегии кэширования](https://butyavk.github.io/system-design/ru/caching/cache-strategies/) · [Лаба: лавина запросов к БД](https://butyavk.github.io/system-design/ru/labs/cache-stampede/) · [Лаба: отставание реплик, гарантии сессии и переключение при сбое](https://butyavk.github.io/system-design/ru/labs/replication-lag/) · [Лаба: ограничение частоты запросов, окна и общий счётчик](https://butyavk.github.io/system-design/ru/labs/rate-limiter/) · [Лабораторная: балансировка нагрузки и автомасштабирование](https://butyavk.github.io/system-design/ru/labs/load-balancing/)
 
 ## Чат (`chat`)
 

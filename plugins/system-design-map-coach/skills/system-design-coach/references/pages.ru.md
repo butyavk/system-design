@@ -107,6 +107,7 @@
 - [Продажа билетов: продали больше мест](https://butyavk.github.io/system-design/ru/labs/ticket-oversell/)
 - [Внешний провайдер: повторы и ключ идемпотентности](https://butyavk.github.io/system-design/ru/labs/idempotent-provider/)
 - [Лаба: Kubernetes, выкатка под нагрузкой](https://butyavk.github.io/system-design/ru/labs/kubernetes-rollout/)
+- [Лабораторная: балансировка нагрузки и автомасштабирование](https://butyavk.github.io/system-design/ru/labs/load-balancing/)
 
 ## ood
 

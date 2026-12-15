@@ -107,6 +107,7 @@ Every page with its address. Link to these when you explain or assign reading.
 - [Ticket sales: overselling seats](https://butyavk.github.io/system-design/labs/ticket-oversell/)
 - [External provider: retries and idempotency keys](https://butyavk.github.io/system-design/labs/idempotent-provider/)
 - [Lab: Kubernetes, a rolling update under load](https://butyavk.github.io/system-design/labs/kubernetes-rollout/)
+- [Lab: load balancing and autoscaling](https://butyavk.github.io/system-design/labs/load-balancing/)
 
 ## ood
 

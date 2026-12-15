@@ -1,0 +1,44 @@
+{
+  "target": "#tiles",
+  "steps": [
+    {
+      "id": "round-robin",
+      "preset": "round-robin",
+      "run": "[data-preset=\"round-robin\"]",
+      "en": {
+        "title": "Round robin and one slow backend",
+        "text": "At 2 s a noisy neighbour lands on the host of backend 2: a request there now takes 80 ms instead of 40 ms. Round robin keeps sending requests in turn. Watch the line at each backend, and compare the median with p99."
+      },
+      "ru": {
+        "title": "Круговой обход и один медленный бэкенд",
+        "text": "На 2-й секунде на хост бэкенда 2 приходит шумный сосед: запрос там теперь занимает 80 мс вместо 40 мс. Круговой обход по-прежнему раздаёт запросы по очереди. Следите за очередью у каждого бэкенда и сравните медиану с p99."
+      }
+    },
+    {
+      "id": "least-outstanding",
+      "preset": "least-outstanding",
+      "run": "[data-preset=\"least-outstanding\"]",
+      "en": {
+        "title": "Send work where the least is unfinished",
+        "text": "Same traffic, same slow backend. The balancer now picks the backend with the fewest unfinished requests. Watch the share sent to backend 2 and p99."
+      },
+      "ru": {
+        "title": "Туда, где меньше незавершённых",
+        "text": "Тот же трафик и тот же медленный бэкенд. Теперь балансировщик выбирает бэкенд с наименьшим числом незавершённых запросов. Следите за долей запросов на бэкенд 2 и за p99."
+      }
+    },
+    {
+      "id": "autoscale",
+      "preset": "autoscale",
+      "run": "[data-preset=\"autoscale\"]",
+      "en": {
+        "title": "A traffic spike and an autoscaler",
+        "text": "From 4 s to 12 s traffic rises from 90 to 160 requests/s. The autoscaler adds a backend when the line stays long and removes one when load is low again. Watch when a new backend takes its first request, and how many backends stay after the spike."
+      },
+      "ru": {
+        "title": "Всплеск трафика и автомасштабирование",
+        "text": "С 4-й по 12-ю секунду трафик растёт с 90 до 160 запросов/с. Автомасштабирование добавляет бэкенд, когда очередь долго остаётся длинной, и убирает, когда нагрузка снова низкая. Следите, когда новый бэкенд получит первый запрос и сколько бэкендов останется после всплеска."
+      }
+    }
+  ]
+}
