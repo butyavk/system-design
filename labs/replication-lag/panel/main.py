@@ -327,6 +327,18 @@ async def index():
     return FileResponse(Path(__file__).with_name("index.html"))
 
 
+@app.get("/trace")
+async def trace():
+    return FileResponse(Path(__file__).with_name("trace.html"))
+
+
+@app.get("/flow/recording.json")
+async def flow_recording():
+    if not RECORDING.is_file():
+        raise HTTPException(404, "Flow recording is unavailable")
+    return FileResponse(RECORDING, media_type="application/json")
+
+
 @app.get("/api/flow")
 async def lab_flow(run: str | None = None):
     return JSONResponse(flow_document(run))
