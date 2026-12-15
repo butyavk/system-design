@@ -13,9 +13,10 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from lab import config, wire
+from lab import config, flow, wire
 from lab.policy import Budget, backoff
 from lab.stats import Series
+from lab.trace import HEADER
 
 TIMEOUT = 1.0                 # the client waits 1 s per attempt
 WINDOW = 60                   # seconds shown on the charts
@@ -26,16 +27,22 @@ budget = Budget()
 switch_off: dict[str, asyncio.Task] = {}   # per trigger: the task that will switch it off
 frontend: httpx.AsyncClient
 backend: httpx.AsyncClient
+arrival_rng: random.Random | None = None
+recording: flow.FlowRun | None = None
+recordings = {}
+flow_serial = 0
+flow_gate = asyncio.Lock()
 
 
 @asynccontextmanager
 async def lifespan(_app):
     global frontend, backend
     frontend, backend = config.client("frontend"), config.client("backend")
-    tasks = [asyncio.create_task(generate()), asyncio.create_task(mark())]
+    tasks = [asyncio.create_task(task()) for task in (generate, mark, capture_flow)]
     yield
     for task in tasks:
         task.cancel()
+    await asyncio.gather(*tasks, return_exceptions=True)
     await frontend.aclose()
     await backend.aclose()
 
@@ -51,7 +58,7 @@ async def generate() -> None:
         if not cfg["traffic_on"] or rate <= 0:
             await asyncio.sleep(0.1)
             continue
-        await asyncio.sleep(random.expovariate(rate))
+        await asyncio.sleep((arrival_rng or random).expovariate(rate))
         if config.current["traffic_on"]:
             asyncio.create_task(user_request())
 
@@ -67,30 +74,53 @@ async def mark() -> None:
 async def user_request() -> None:
     cfg = config.current
     epoch = cfg["reset_at"]
+    current_flow = recording
+    trace = current_flow.enroll() if current_flow is not None else None
+
+    def log(kind, **data):
+        if trace:
+            current_flow.event(trace, kind, **data)
+
     stats.add("users")
     budget.on_request()
+    timed_out = False
     for attempt in range(1 + int(cfg["client_retries"])):
         if attempt:
             if config.current["reset_at"] != epoch:  # "reset" stops requests already in flight
                 return
             if cfg["budget"] and not budget.take():
+                log("client_budget")
                 stats.add("budget_spent")
                 break
             await asyncio.sleep(backoff(cfg["backoff"], attempt))
         if config.current["reset_at"] != epoch:      # "reset" stops requests already in flight
             return
         stats.add("client_attempts")
+        timed_out = False
+        status = None
         try:
             now = time.time()
-            ok = await wire.post("frontend", "/work", {"X-Deadline": repr(now + TIMEOUT), "X-Sent": repr(now)},
-                                 TIMEOUT) == 200
-        except (TimeoutError, OSError):
-            ok = False
+            headers = {"X-Deadline": repr(now + TIMEOUT), "X-Sent": repr(now)}
+            if trace:
+                headers[HEADER] = trace
+                log("client_retry" if attempt else "client_send", attempt=attempt + 1)
+            status = await wire.post("frontend", "/work", headers, TIMEOUT)
+        except TimeoutError:
+            timed_out = True
+            log("client_wait_timeout")
+        except OSError:
+            log("client_unreachable")
         if config.current["reset_at"] != epoch:      # the answer belongs to the run before "reset"
             return
-        if ok:
+        if status is not None:
+            stats.totals["client_replies"] += 1
+        if status == 200:
+            log("user_ok")
             stats.add("user_ok")
             return
+        if status is not None:
+            log("front_answer_error", status=status)
+    log("user_timeout" if timed_out else "user_error")
     stats.add("user_failed")
 
 
@@ -102,6 +132,8 @@ def get_config() -> dict:
 class Setting(BaseModel):
     name: str
     value: float | str
+    preset: str | None = None
+    seed: int | None = None
 
 
 # Allowed values: a whole number in a range for the counts, 0 or 1 for the on/off switches.
@@ -109,7 +141,7 @@ RANGES = {"rate": (0, 50), "client_retries": (0, 5), "front_retries": (0, 5)}
 
 
 @app.post("/api/config")
-def set_config(s: Setting) -> dict:
+async def set_config(s: Setting) -> dict:
     if s.name not in config.DEFAULTS or s.name == "reset_at":
         raise HTTPException(404, "unknown switch")
     if s.name == "backoff":
@@ -124,7 +156,10 @@ def set_config(s: Setting) -> dict:
     low, high = RANGES.get(s.name, (0, 1))
     if not (math.isfinite(value) and value == int(value) and low <= value <= high):
         raise HTTPException(422, f"{s.name} is a whole number from {low} to {high}")
-    config.current[s.name] = int(value)
+    if s.name == "traffic_on":
+        await set_traffic(bool(value), s.preset, s.seed)
+    else:
+        config.current[s.name] = int(value)
     return {"ok": True}
 
 
@@ -154,7 +189,9 @@ async def trigger(t: Trigger) -> dict:
 @app.post("/api/reset")
 async def reset() -> dict:
     """Default switches, traffic off, every request in flight dropped, all counters cleared."""
-    config.current.update(config.DEFAULTS, reset_at=time.time())
+    async with flow_gate:
+        finish_flow()
+        config.current.update(config.DEFAULTS, reset_at=time.time())
     await asyncio.sleep(0.5)               # the other processes pick up reset_at (they poll every 0.3 s)
     answers = await asyncio.gather(frontend.post("/reset", timeout=3.0), backend.post("/reset", timeout=3.0),
                                    return_exceptions=True)
@@ -165,6 +202,63 @@ async def reset() -> dict:
     if failed:
         raise HTTPException(502, "reset did not reach: " + ", ".join(failed))
     return {"ok": True}
+
+
+async def flow_snapshots(cursors=None):
+    async def fetch(service, name):
+        params = {"after": cursors[name]} if cursors else {}
+        result = await service.get("/flow-snapshot", params=params, timeout=0.5)
+        return result.raise_for_status().json()
+
+    try:
+        return await asyncio.gather(fetch(frontend, "front"), fetch(backend, "back"))
+    except (httpx.HTTPError, ValueError):
+        return None
+
+
+def finish_flow():
+    global recording, arrival_rng
+    if recording is not None:
+        recordings[recording.preset] = recording.view()
+        recording = None
+    arrival_rng = None
+
+
+async def set_traffic(on, preset, seed):
+    global recording, flow_serial, arrival_rng
+    async with flow_gate:
+        if on and not config.current["traffic_on"]:
+            snapshots = await flow_snapshots()
+            if snapshots:
+                flow_serial += 1
+                preset = preset if preset in flow.PRESETS else "manual"
+                recording = flow.FlowRun(flow_serial, preset, config.current, stats.totals, *snapshots)
+                arrival_rng = random.Random(seed) if seed is not None else None
+        config.current["traffic_on"] = int(on)
+        if not on and recording is not None:
+            snapshots = await flow_snapshots(recording.cursors)
+            if snapshots:
+                recording.observe(stats.totals, *snapshots)
+            finish_flow()
+
+
+async def capture_flow():
+    while True:
+        next_sample = time.monotonic() + 0.1
+        async with flow_gate:
+            if recording is not None:
+                snapshots = await flow_snapshots(recording.cursors)
+                if snapshots:
+                    recording.observe(stats.totals, *snapshots)
+        await asyncio.sleep(max(0.01, next_sample - time.monotonic()))
+
+
+@app.get("/api/flow")
+async def get_flow(run: str | None = None) -> dict:
+    live = dict(recordings)
+    if recording is not None and run in (None, recording.preset):
+        live[recording.preset] = recording.view(live=True)
+    return flow.panel_document(live, run)
 
 
 async def _stats(service: httpx.AsyncClient, since: int) -> dict:
