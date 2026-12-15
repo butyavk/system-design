@@ -29,6 +29,8 @@ class Cache(Service):
         self.leases = {}
         self.version = 0
         self.token = 0
+        self.observed = 0
+        self.observe = request.get("flow", False)
 
     def put(self, key, item):
         self.version += 1
@@ -59,6 +61,12 @@ class Cache(Service):
                     soft = at
                 self.put(key, policy.entry(now, soft - now, c.query_time(key), cfg["swr"], key))
             return {"ok": True}
+        if op == "flow":
+            hot = self.entries.get(0)
+            return dict(commands=self.observed, hot_ready=int(bool(hot and hot["soft"] > now)),
+                        hot_lease=int(self.leases.get(0, (None, 0))[1] > now))
+        if self.observe and op != "expire":
+            self.observed += 1
         key = r["key"]
         item = self.get(key, now)
         if op == "get":
@@ -105,6 +113,8 @@ class Database(Service):
         self.busy = 0
         self.rows = {}
         self.hot = Counter()
+        self.flow_counts = Counter()
+        self.observe = request.get("flow", False)
         self.paths = {}
         self.at = request["at"]
         self.workers = [asyncio.create_task(self.work(self.epoch)) for _ in range(c.WORKERS)]
@@ -131,6 +141,10 @@ class Database(Service):
             try:
                 await asyncio.sleep(c.query_time(key))
                 self.row()["done"] += 1
+                if self.observe:
+                    self.flow_counts["done"] += 1
+                    if key == 0:
+                        self.flow_counts["hot_done"] += 1
                 if path is not None:
                     path.append([time.monotonic(), "done"])
                 result.set_result({"status": "ok", "value": key})
@@ -149,10 +163,15 @@ class Database(Service):
             if self.busy:
                 self.row()
             return {"rows": self.rows, "hot": self.hot}
+        if op == "flow":
+            return dict(self.flow_counts, busy=self.busy, queue=self.queue.qsize(),
+                        hot_attempts=self.hot["attempts"])
         if r["sent"] < self.epoch:
             return {"status": "old"}
         row = self.row()
         row["attempts"] += 1
+        if self.observe:
+            self.flow_counts["attempts"] += 1
         if r["key"] == 0:
             self.hot["attempts"] += 1
             row["popular"] += 1
@@ -168,6 +187,8 @@ class Database(Service):
                          self.busy, self.queue.qsize()])
         if self.queue.full():
             row["rejected"] += 1
+            if self.observe:
+                self.flow_counts["rejected"] += 1
             return {"status": "db_reject"}
         row["admitted"] += 1
         if r["key"] == 0:

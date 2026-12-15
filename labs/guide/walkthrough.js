@@ -379,6 +379,8 @@ function followRun() {
 
 function showStep(focus = true) {
   const step = currentStep();
+  document.documentElement.dataset.guideStep = step.id;
+  document.dispatchEvent(new CustomEvent('lab-guide-step', { detail: { slug: lab, step: step.id } }));
   get('step').textContent = `${index + 1} / ${scenario.steps.length} · ${step[lang].title}`;
   get('explanation').textContent = step[lang].text;
   if (lab === 'consistent-hashing' && step.id === 'hot' && lang === 'en') {

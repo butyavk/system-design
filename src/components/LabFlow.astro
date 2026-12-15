@@ -1,0 +1,236 @@
+---
+interface Props { slug: string }
+interface Copy { title: string; text: string }
+interface Scenario { steps: { id: string; en: Copy; ru: Copy }[] }
+
+const { slug } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const lang = Astro.url.pathname.slice(base.length).startsWith('ru/') ? 'ru' : 'en';
+const text = (en: string, ru: string) => lang === 'ru' ? ru : en;
+const scenarios = import.meta.glob<Scenario>('../../labs/guide/scenarios/*.json', { eager: true, import: 'default' });
+const tracks = import.meta.glob<string>('../../labs/guide/audio/*/*/*.mp3', { eager: true, query: '?url', import: 'default' });
+const steps = (scenarios[`../../labs/guide/scenarios/${slug}.json`]?.steps ?? []).map(step => ({
+  id: step.id,
+  ...step[lang],
+  audio: tracks[`../../labs/guide/audio/${slug}/${lang}/${step.id}.mp3`] || '',
+}));
+const local = lang === 'en' ? '#run-it'
+  : ['rate-limiter', 'replication-lag'].includes(slug) ? '#как-запустить' : '#запуск';
+const panels = ['story', 'explore', 'engineering'] as const;
+const tabLabels = [text('Story', 'История'), text('Explore', 'Исследовать'), text('Engineering', 'Данные')];
+---
+<lab-flow-view class="lab-flow-shell not-content" data-lang={lang} data-src={`${base}lab-flow/${slug}.json`} data-steps={JSON.stringify(steps)}>
+  <div class="lf-tabs" role="tablist" aria-label={text('Flow views', 'Виды трассы')}>
+    {panels.map((name, i) => (
+      <button type="button" id={`flow-${slug}-${name}-tab`} role="tab" data-tab={name}
+        aria-controls={`flow-${slug}-${name}`} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i ? -1 : 0}>
+        {tabLabels[i]}
+      </button>
+    ))}
+  </div>
+  <div id={`flow-${slug}-story`} role="tabpanel" data-panel="story" aria-labelledby={`flow-${slug}-story-tab`} class="lf-story"></div>
+  <div id={`flow-${slug}-explore`} role="tabpanel" data-panel="explore" aria-labelledby={`flow-${slug}-explore-tab`} hidden></div>
+  <div id={`flow-${slug}-engineering`} role="tabpanel" data-panel="engineering" aria-labelledby={`flow-${slug}-engineering-tab`} class="lf-engineering" hidden></div>
+  <p role="status" data-status>{text('Loading the recorded runs…', 'Загружаются записи опытов…')}</p>
+  <p><a href={local}>{text('Run this lab locally', 'Запустить лабу локально')}</a></p>
+</lab-flow-view>
+
+<style>
+  lab-flow-view { display: grid; gap: .65rem; }
+  lab-flow-view [hidden] { display: none !important; }
+</style>
+
+<script>
+  import { createFlow, flowCaption, flowText } from '../../labs/guide/flow/player.js';
+  import type { FlowData, FlowRun } from '../data/flow-types';
+
+  interface Step { id: string; title: string; text: string; audio: string }
+
+  class LabFlowView extends HTMLElement {
+    connectedCallback() {
+      if (this.dataset.initialized) return;
+      this.dataset.initialized = 'true';
+      void this.mount();
+    }
+
+    async mount() {
+      const lang = this.dataset.lang === 'ru' ? 'ru' : 'en';
+      const tr = (en: string, ru: string) => lang === 'ru' ? ru : en;
+      const status = this.querySelector<HTMLElement>('[data-status]')!;
+      let data: FlowData;
+      try {
+        const response = await fetch(this.dataset.src!);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        data = await response.json();
+        if (data.schema !== 1 || !data.runs.length) throw new Error('Invalid flow data');
+      } catch {
+        status.textContent = tr('The recording could not load.', 'Не удалось открыть запись.');
+        return;
+      }
+      status.hidden = true;
+
+      const steps: Step[] = JSON.parse(this.dataset.steps || '[]');
+      const tabs = [...this.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+      const story = this.querySelector<HTMLElement>('[data-panel=story]')!;
+      const explore = this.querySelector<HTMLElement>('[data-panel=explore]')!;
+      const engineering = this.querySelector<HTMLElement>('[data-panel=engineering]')!;
+      const playerRoot = document.createElement('div');
+      playerRoot.setAttribute('aria-label', tr('Run timeline and diagram', 'Шкала времени и схема опыта'));
+      const player = createFlow(playerRoot, { data, lang, mode: 'story' });
+      let stepIndex = 0;
+      let audio: HTMLAudioElement | undefined;
+      let activeTab = 'story';
+
+      function showStep(index: number, autoplay = true) {
+        audio?.pause();
+        audio = undefined;
+        player.pause();
+        stepIndex = index;
+        const step = steps[index];
+        const nav = document.createElement('div');
+        nav.className = 'lf-story-nav';
+        for (const [i, choice] of steps.entries()) {
+          const control = document.createElement('button');
+          control.type = 'button';
+          control.textContent = choice.title;
+          control.dataset.storyStep = choice.id;
+          control.setAttribute('aria-pressed', String(i === index));
+          control.onclick = () => {
+            showStep(i);
+            story.querySelector<HTMLButtonElement>('[aria-pressed=true]')?.focus({ preventScroll: true });
+          };
+          nav.append(control);
+        }
+        story.replaceChildren(nav);
+        if (step) {
+          const copy = document.createElement('p');
+          copy.textContent = step.text;
+          story.append(copy);
+          if (step.audio) {
+            audio = document.createElement('audio');
+            audio.controls = true;
+            audio.preload = 'metadata';
+            audio.src = step.audio;
+            audio.setAttribute('aria-label', tr('Step narration', 'Озвучка шага'));
+            story.append(audio);
+          }
+        }
+        story.append(playerRoot);
+        if (step) player.applyCue(step.id, { autoplay });
+      }
+
+      function engineeringView(id: string) {
+        const run = data.runs.find(run => run.id === id);
+        if (run) renderEngineering(engineering, run, data, lang, next => {
+          player.setRun(next);
+          engineeringView(next);
+          engineering.querySelector('select')?.focus({ preventScroll: true });
+        });
+      }
+
+      function switchTab(button: HTMLButtonElement) {
+        activeTab = button.dataset.tab!;
+        player.pause();
+        audio?.pause();
+        for (const tab of tabs) {
+          tab.tabIndex = tab === button ? 0 : -1;
+          tab.setAttribute('aria-selected', String(tab === button));
+        }
+        story.hidden = activeTab !== 'story';
+        explore.hidden = activeTab !== 'explore';
+        engineering.hidden = activeTab !== 'engineering';
+        playerRoot.dataset.mode = activeTab;
+        if (activeTab === 'story') showStep(stepIndex);
+        if (activeTab === 'explore') explore.append(playerRoot);
+        if (activeTab === 'engineering') engineeringView(player.position().run);
+      }
+
+      for (const [index, tab] of tabs.entries()) {
+        tab.onclick = () => switchTab(tab);
+        tab.onkeydown = event => {
+          const { key } = event;
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return;
+          event.preventDefault();
+          const next = key === 'Home' ? 0 : key === 'End' ? tabs.length - 1
+            : (index + (key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length;
+          tabs[next].focus();
+          switchTab(tabs[next]);
+        };
+      }
+      if (steps.length) showStep(0, false);
+      else switchTab(tabs[1]);
+    }
+  }
+
+  function renderEngineering(root: HTMLElement, run: FlowRun, data: FlowData, lang: 'en' | 'ru', select: (id: string) => void) {
+    const tr = (en: string, ru: string) => lang === 'ru' ? ru : en;
+    const tx = (pair: [string, string]) => flowText(pair, lang);
+    const nodeNames = new Map(data.topology.nodes.map(node => [node.id, tx(node.label)]));
+    const make = (tag: string, text: string) => {
+      const node = document.createElement(tag);
+      node.textContent = text;
+      return node;
+    };
+    const label = make('label', '');
+    label.className = 'lf-field';
+    label.append(make('span', tr('Run', 'Опыт')));
+    const picker = document.createElement('select');
+    picker.append(...data.runs.map(run => new Option(tx(run.label), run.id)));
+    picker.value = run.id;
+    picker.onchange = () => select(picker.value);
+    label.append(picker);
+    const table = (title: string, columns: string[], rows: Array<Array<string | number | HTMLElement>>) => {
+      const heading = make('h4', title);
+      const scroll = document.createElement('div');
+      scroll.className = 'lf-engineering-scroll';
+      scroll.tabIndex = 0;
+      scroll.setAttribute('role', 'region');
+      scroll.setAttribute('aria-label', title);
+      const table = document.createElement('table');
+      const head = table.createTHead().insertRow();
+      for (const name of columns) {
+        const th = make('th', name);
+        th.setAttribute('scope', 'col');
+        head.append(th);
+      }
+      const body = table.createTBody();
+      for (const row of rows) {
+        const tr = body.insertRow();
+        for (const value of row) {
+          const cell = tr.insertCell();
+          if (value instanceof HTMLElement) cell.append(value);
+          else cell.textContent = String(value);
+        }
+      }
+      scroll.append(table);
+      return [heading, scroll];
+    };
+    const compact = (reading: object | undefined) => reading ? JSON.stringify(reading) : '—';
+    const details = (reading: object | undefined, caption: string) => {
+      if (!reading) return '—';
+      const detail = document.createElement('details');
+      detail.append(make('summary', caption), make('code', compact(reading)));
+      return detail;
+    };
+    const events = run.requests.flatMap(request => request.events.map(event => ({ request, event })))
+      .sort((a, b) => a.event.t - b.event.t);
+    root.replaceChildren(
+      label,
+      make('h4', tr('Configuration', 'Настройки')),
+      make('pre', JSON.stringify(run.config, null, 2)),
+      ...table(tr('Request events', 'События запросов'), [tr('Time (ms)', 'Время (мс)'), tr('Request ID', 'ID запроса'),
+        tr('Node', 'Узел'), tr('Event', 'Событие'), tr('Data', 'Данные')],
+      events.map(({ event, request }) => [event.t, request.id, nodeNames.get(event.at) || event.at,
+        flowCaption(data, run, data.vocab[event.type]?.text, lang, event), compact(event.data)])),
+      ...table(tr('Samples', 'Замеры'), [tr('Time (ms)', 'Время (мс)'), tr('Nodes', 'Узлы'),
+        tr('Edges', 'Связи'), tr('Metrics', 'Метрики')],
+      run.samples.map(sample => [sample.t,
+        details(sample.nodes, tr('Node readings', 'Замеры узлов')),
+        details(sample.edges, tr('Edge readings', 'Замеры связей')),
+        Object.entries(sample.series || {}).map(([key, value]) => `${key}: ${value}`).join(' · ') || '—',
+      ])),
+    );
+  }
+
+  if (!customElements.get('lab-flow-view')) customElements.define('lab-flow-view', LabFlowView);
+</script>

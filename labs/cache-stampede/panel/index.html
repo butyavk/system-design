@@ -62,6 +62,8 @@ svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}
 .charts .card{margin:0}
 .charts .wide{grid-column:1/-1}
 #status{margin:0 0 12px}
+#guide-trace{width:min(100% - 24px,1080px);margin:0 auto 12px}
+#guide-trace summary{cursor:pointer;padding:6px 0}
 @media(max-width:680px){.charts{grid-template-columns:1fr}}
 </style>
 </head>
@@ -94,6 +96,10 @@ svg polyline{fill:none;stroke-width:2;stroke-linejoin:round}
   <p class="hint" data-i="axis"></p>
 </section>
 </main>
+<details id="guide-trace">
+  <summary data-i="traceInline"></summary>
+  <div id="guide-flow"></div>
+</details>
 <script>
 const ru = document.documentElement.lang === 'ru';
 const lang = ru ? 'ru' : 'en';
@@ -103,6 +109,7 @@ const tr = (en, ruText) => ru ? ruText : en;
 document.getElementById('trace-link').href = '/trace?lang=' + lang;
 const words = {
   trace: tr('Trace a request ↗', 'Путь запроса ↗'),
+  traceInline: tr('Trace for this step', 'Путь запроса для этого шага'),
   title: tr('Cache stampede lab', 'Лаба: лавина запросов к БД'),
   reset: tr('Stop and reset', 'Остановить и сбросить'),
   totals: tr('Entire run · totals and peaks', 'Весь опыт · суммы и пики'),
@@ -366,5 +373,12 @@ refresh();
 setInterval(refresh, 350);
 </script>
 <script type="module" src="/guide/walkthrough.js" data-lab="cache-stampede"></script>
+<script type="module">
+  import { mountPanelFlow } from './guide/flow/panel.js';
+  const trace = document.querySelector('#guide-trace');
+  trace.addEventListener('toggle', () => {
+    if (trace.open) mountPanelFlow(document.querySelector('#guide-flow'));
+  }, { once: true });
+</script>
 </body>
 </html>

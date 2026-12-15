@@ -2,7 +2,7 @@
 // Validates every labs/<slug>/flow/flow.json against labs/guide/flow/SPEC.md
 // and checks that public/lab-flow/<slug>.json is an identical copy.
 // Usage: node scripts/check-flows.mjs [file.json ...]
-import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
@@ -36,6 +36,10 @@ function check(file) {
   const raw = readFileSync(file);
   let d;
   try { d = JSON.parse(raw); } catch (e) { return ['invalid JSON: ' + e.message]; }
+  const firstPair = d.compare?.[0];
+  const first = firstPair && Object.fromEntries(['before', 'after'].map(role => [
+    role, d.runs?.find(r => r.id === firstPair[role])?.totals,
+  ]));
   if (raw.length > MAX_BYTES) err(`${raw.length} bytes, budget ${MAX_BYTES}`);
   const pair = (v, where) => {
     if (!Array.isArray(v) || v.length !== 2 || v.some(s => typeof s !== 'string' || !s.trim())) err(`${where}: needs ["English", "Русский"]`);
@@ -102,6 +106,8 @@ function check(file) {
     runs.set(r.id, r);
     pair(r.label, `${w}.label`);
     if (!ROLES.has(r.role)) err(`${w}: role`);
+    if (r.source !== undefined && !['panel', 'recording'].includes(r.source)) err(`${w}: source must be panel|recording`);
+    if (r.active !== undefined && typeof r.active !== 'boolean') err(`${w}: active must be boolean`);
     if (!(r.duration > 0)) err(`${w}: duration`);
     if (r.trigger) pair(r.trigger.label, `${w}.trigger.label`);
     const samples = r.samples || [];
@@ -178,8 +184,6 @@ function check(file) {
     const pairsBefore = new Set(runs.get(c.before).requests?.map(q => q.pair).filter(Boolean));
     if (!runs.get(c.after).requests?.some(q => pairsBefore.has(q.pair))) err(`compare ${c.before}→${c.after}: no paired requests`);
   }
-  const first = cmp[0] && { before: runs.get(cmp[0].before)?.totals, after: runs.get(cmp[0].after)?.totals };
-
   // Questions
   const qs = d.questions || [];
   if (qs.length < 3) err(`${qs.length} questions, need at least 3`);
