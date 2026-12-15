@@ -5,10 +5,13 @@ each consumer received, what each consumer applied, and the broker's summary. Th
 only reads them. It keeps a timeline per order and one row per tick for the flow recording.
 """
 from collections import deque
+from zlib import crc32
 
 from lab import config as c
 
-CAP = 1500          # orders followed in one run; the rest are only counted
+# Orders followed one by one in a run (the request sample). Every total is counted over ALL orders
+# on separate counters below; nothing a metric reports is read back from the sample.
+CAP = 1500
 WINDOW = 40         # busy share is measured over the last two model seconds
 NODES = 4           # the flow diagram has four partitions and four consumers
 
@@ -32,6 +35,12 @@ class Tracer:
         self.lost_tick = None
         self.appended = [0] * self.parts
         self.hot_appended = 0
+        self.hot_parts = set()        # partitions that received an order of the hot store
+        self.first_hot = None         # tick of the first hot order
+        self.hot_partition = crc32(str(c.HOT_STORE).encode()) % self.parts
+        self.waiting = {}             # other stores' orders in the hot partition: id -> arrival tick
+        self.bystander_wait = 0       # longest first wait of those orders, in ticks
+        self.first_kind = {}          # kind of apply ("stale", "repeat", "ignored") -> first tick
         self.fetched, self.commits, self.owner_of = {}, {}, {}
         self.sent, self.repeated = [0] * NODES, [0] * NODES
         self.seen, self.highest = set(), {}
@@ -69,7 +78,12 @@ class Tracer:
     def append(self, tick, partition, event):
         log = self.logs[partition]
         self.appended[partition] += 1
-        self.hot_appended += event[1] == c.HOT_STORE
+        if event[1] == c.HOT_STORE:
+            self.hot_appended += 1
+            self.hot_parts.add(partition)
+            self.first_hot = tick if self.first_hot is None else self.first_hot
+        elif partition == self.hot_partition:
+            self.waiting[event[0]] = tick
         if len(self.orders) < CAP:
             event_id, store, sequence, _ = event
             self.orders[event_id] = dict(
@@ -102,11 +116,15 @@ class Tracer:
         else:
             self.seen.add(event_id)
             kind = "first"
+            arrived = self.waiting.pop(event_id, None)
+            if arrived is not None:
+                self.bystander_wait = max(self.bystander_wait, tick - arrived)
             if sequence < self.highest.get(store, 0):
                 kind = "stale"
                 self.out_of_order[store] = self.out_of_order.get(store, 0) + 1
             self.highest[store] = max(sequence, self.highest.get(store, 0))
             self.view[store] = self.view.get(store, 0) + 1
+        self.first_kind.setdefault(kind, tick)
         if event_id in self.orders:
             self.orders[event_id]["apply"].append((tick, worker, kind, before))
         else:

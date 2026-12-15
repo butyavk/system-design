@@ -82,9 +82,11 @@ class Panel:
                 stats = await self.rpc("broker", "finish", tick=tick,
                                        progress=[(worker, result["done"])
                                                  for worker, result in zip(workers, results)])
+                # Wall lag is the model step alone: read the clock before the synchronous trace work.
+                modelled = time.monotonic()
                 tracer.tick(tick, arrivals, broker, workers, results, order, stats)
                 if pace:
-                    self.lag = max(self.lag, time.monotonic() - target - c.TICK)
+                    self.lag = max(self.lag, modelled - target - c.TICK)
                 if c.TRIGGER <= tick < c.INPUT_END:
                     rate_applied += len(events)
                 working.update(map(int, jobs))
