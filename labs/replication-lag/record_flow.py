@@ -12,6 +12,7 @@ from datetime import date
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import socket
 import subprocess
@@ -27,6 +28,7 @@ RECORDING = LAB / "flow" / "flow.json"
 PRESETS = ("any", "window", "write-lsn")
 MAX_REQUESTS = 24
 ATTEMPTS = 3
+MAX_LOAD = 8            # one-minute load average above which timing-sensitive runs are not recorded
 OPS = {">=": lambda a, b: a >= b, "<=": lambda a, b: a <= b, ">": lambda a, b: a > b,
        "<": lambda a, b: a < b, "==": lambda a, b: a == b}
 
@@ -35,6 +37,45 @@ def request(url, path, data=None):
     body = json.dumps(data).encode() if data is not None else None
     with urlopen(Request(url + path, body, {"Content-Type": "application/json"}), timeout=15) as reply:
         return json.load(reply)
+
+
+def listener_pids(port):
+    """Processes that listen on the port, or None when neither lsof nor ss is available."""
+    for command in (["lsof", "-nP", f"-iTCP:{port}", "-sTCP:LISTEN", "-t"],
+                    ["ss", "-ltnpH", f"sport = :{port}"]):
+        try:
+            out = subprocess.run(command, capture_output=True, text=True, timeout=10).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        return {int(n) for n in (out.split() if command[0] == "lsof" else re.findall(r"pid=(\d+)", out))}
+    return None
+
+
+def family(root):
+    """The process and all its descendants."""
+    out = subprocess.run(["ps", "-A", "-o", "pid=,ppid="], capture_output=True, text=True).stdout
+    children = {}
+    for line in out.splitlines():
+        pid, parent = (int(x) for x in line.split())
+        children.setdefault(parent, []).append(pid)
+    found, queue = {root}, [root]
+    while queue:
+        for child in children.get(queue.pop(), []):
+            if child not in found:
+                found.add(child)
+                queue.append(child)
+    return found
+
+
+def confirm_owner(process, port):
+    """Whatever answers on the port must be the lab that was just launched, not another panel."""
+    owners = listener_pids(port)
+    if owners is None:
+        print(f"Cannot tell which process answers on port {port} (no lsof or ss); "
+              "the port was free when the lab started.", flush=True)
+    elif not owners & family(process.pid):
+        raise SystemExit(f"Port {port} is answered by process {', '.join(map(str, sorted(owners))) or 'unknown'}, "
+                         "not by the lab that was launched. Nothing was recorded.")
 
 
 @contextmanager
@@ -65,6 +106,7 @@ def panel_url(existing):
                 except (URLError, ConnectionError):
                     time.sleep(0.2)
                 else:
+                    confirm_owner(process, port)
                     break
             else:
                 raise TimeoutError(f"Panel did not start at {url}")
@@ -89,12 +131,16 @@ def load_report(label):
 
 
 def wait_for_load(label, patience):
+    """Wait for a quiet machine. Fail, before anything runs, when it does not calm down in time.
+
+    It exits with SystemExit, not RuntimeError, so the attempt loop does not retry it.
+    """
     deadline = time.monotonic() + patience
-    while load_report(label) > 8:
+    while load_report(label) > MAX_LOAD:
         if time.monotonic() >= deadline:
-            print("The load did not fall to 8 or below; recording anyway.", flush=True)
-            return
-        print("Waiting for the one-minute load to fall to 8 or below.", flush=True)
+            raise SystemExit(f"The one-minute load stayed above {MAX_LOAD} for {patience} s. "
+                             "Nothing was recorded; try again on a quieter machine or raise --patience.")
+        print(f"Waiting for the one-minute load to fall to {MAX_LOAD} or below.", flush=True)
         time.sleep(15)
 
 
@@ -224,6 +270,7 @@ def main():
                         help="Seconds to wait for the one-minute load to fall to 8 (default 600)")
     args = parser.parse_args()
     data = None
+    wait_for_load("start", args.patience)
     with panel_url(args.panel) as url:
         for attempt in range(1, ATTEMPTS + 1):
             try:

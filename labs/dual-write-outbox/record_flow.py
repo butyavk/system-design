@@ -15,6 +15,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import signal
 import socket
 import subprocess
@@ -32,6 +33,7 @@ from lab import flow  # noqa: E402
 
 FIRST_PORT = 18192
 ATTEMPTS = 3
+MAX_LOAD = 8                # one-minute load average above which timing-sensitive runs are not recorded
 
 
 def call(base, path, body=None, timeout=60):
@@ -41,16 +43,69 @@ def call(base, path, body=None, timeout=60):
         return json.load(response)
 
 
+def listening(port):
+    with socket.socket() as probe:
+        probe.settimeout(0.5)
+        return probe.connect_ex(("127.0.0.1", port)) == 0
+
+
 def free_port():
-    port = int(os.environ.get("PANEL_PORT") or 0)
-    if port:
+    chosen = os.environ.get("PANEL_PORT")
+    if chosen:
+        if not chosen.isdigit() or not 1 <= int(chosen) <= 65535:
+            sys.exit("PANEL_PORT must be an integer from 1 to 65535.")
+        port = int(chosen)
+        if listening(port):
+            sys.exit("Port {0} is already in use. Pick a free PANEL_PORT, or pass --panel URL to use "
+                     "the panel that runs there.".format(port))
         return port
     port = FIRST_PORT
-    while True:
-        with socket.socket() as probe:
-            if probe.connect_ex(("127.0.0.1", port)) != 0:
-                return port
+    while listening(port):
         port += 1
+    return port
+
+
+def listener_pids(port):
+    """Processes that listen on the port, or None when neither lsof nor ss is available."""
+    for command in (["lsof", "-nP", "-iTCP:{0}".format(port), "-sTCP:LISTEN", "-t"],
+                    ["ss", "-ltnpH", "sport = :{0}".format(port)]):
+        try:
+            out = subprocess.run(command, capture_output=True, text=True, timeout=10).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        return {int(n) for n in (out.split() if command[0] == "lsof" else re.findall(r"pid=(\d+)", out))}
+    return None
+
+
+def family(root):
+    """The process and all its descendants."""
+    out = subprocess.run(["ps", "-A", "-o", "pid=,ppid="], capture_output=True, text=True).stdout
+    children = {}
+    for line in out.splitlines():
+        pid, parent = (int(x) for x in line.split())
+        children.setdefault(parent, []).append(pid)
+    found, queue = {root}, [root]
+    while queue:
+        for child in children.get(queue.pop(), []):
+            if child not in found:
+                found.add(child)
+                queue.append(child)
+    return found
+
+
+def wait_for_load(patience):
+    """Wait for a quiet machine. Fail, before anything runs, when it does not calm down in time."""
+    deadline = time.monotonic() + patience
+    while True:
+        load = os.getloadavg()[0]
+        print("Load (1 min): {0:.2f}".format(load), flush=True)
+        if load <= MAX_LOAD:
+            return
+        if time.monotonic() >= deadline:
+            sys.exit("The one-minute load stayed above {0} for {1} s. Nothing was recorded; try again on a "
+                     "quieter machine or raise --patience.".format(MAX_LOAD, patience))
+        print("Waiting for the one-minute load to fall to {0} or below.".format(MAX_LOAD), flush=True)
+        time.sleep(15)
 
 
 def start_lab(port):
@@ -67,9 +122,19 @@ def start_lab(port):
                      + log.read())
         try:
             call(base, "/api/state", timeout=2)
-            return proc, base, log
         except (URLError, OSError):
             time.sleep(.3)
+            continue
+        # Something answered. Make sure it is the lab that was just launched, not another panel.
+        owners = listener_pids(port)
+        if owners is None:
+            print("Cannot tell which process answers on port {0} (no lsof or ss); the port was free "
+                  "when the lab started.".format(port), flush=True)
+        elif not owners & family(proc.pid):
+            stop_lab(proc, log)
+            sys.exit("Port {0} is answered by process {1}, not by the lab that was launched. "
+                     "Nothing was recorded.".format(port, ", ".join(map(str, sorted(owners))) or "unknown"))
+        return proc, base, log
     stop_lab(proc, log)
     sys.exit("The lab did not answer within 3 minutes.")
 
@@ -86,15 +151,27 @@ def stop_lab(proc, log):
 
 
 def run_preset(base, preset):
-    """Run one preset to the end. Returns the panel's last reconciliation."""
-    call(base, "/api/run", dict(preset=preset))
+    """Run one preset to the end. Returns the panel's reconciliation history.
+
+    The reconciliation ends the experiment; the services' notes are fetched a moment later. A run whose
+    notes are missing or cut short has no flow, so it fails here and is never recorded.
+    """
+    epoch = call(base, "/api/run", dict(preset=preset))["epoch"]
     deadline = time.monotonic() + 60
     while time.monotonic() < deadline:
         state = call(base, "/api/state")
-        if state["state"] == "done":
-            return state["history"]
+        if state.get("epoch") != epoch:
+            sys.exit("{0}: another experiment replaced this run".format(preset))
         if state["state"] == "error":
             sys.exit("{0}: {1}".format(preset, state["error"]))
+        if state["state"] == "done":
+            if state["trace"] == "pending":
+                time.sleep(.1)
+                continue
+            if state["trace"] != "ready":
+                sys.exit("{0}: the services' notes were not collected ({1}); the run has no flow".format(
+                    preset, state["trace_error"] or state["trace"]))
+            return state["history"]
         time.sleep(.1)
     sys.exit("{0}: did not finish in a minute".format(preset))
 
@@ -121,6 +198,9 @@ def problems(preset, totals, end, history):
             found.append("the outbox backlog stayed under {0}".format(flow.BACKLOG_WARN))
         if totals["lost"]:
             found.append("{0} events lost with an outbox".format(totals["lost"]))
+        if totals["relay_replays"] != totals["relay_crashes"]:
+            found.append("{0} relay crashes, but the relay published the same event again after {1}".format(
+                totals["relay_crashes"], totals["relay_replays"]))
         if preset == "outbox" and totals["extra"] != totals["duplicates"]:
             found.append("not every repeated delivery made an extra shipment")
         if preset == "dedup" and (totals["extra"] or totals["skipped"] != totals["duplicates"]):
@@ -133,8 +213,8 @@ def record(base, preset):
         history = run_preset(base, preset)
         built = call(base, "/api/flow?run=" + preset)
         run = next((r for r in built["runs"] if r["id"] == preset and r["source"] == "panel"), None)
-        if run is None:
-            sys.exit("The panel returned no run {0}: {1}".format(preset, [r["id"] for r in built["runs"]]))
+        if run is None or run.get("live"):
+            sys.exit("The panel returned no finished run {0}: {1}".format(preset, [r["id"] for r in built["runs"]]))
         found = problems(preset, run["totals"], history[-1], history)
         if not found:
             return run
@@ -146,14 +226,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--panel", help="URL of a running panel; otherwise the lab is started and stopped here")
     parser.add_argument("--no-sync", action="store_true", help="do not copy the recording to public/lab-flow")
+    parser.add_argument("--patience", type=int, default=600,
+                        help="seconds to wait for the one-minute load to fall to {0} (default 600)".format(MAX_LOAD))
     args = parser.parse_args()
 
     cpus = os.cpu_count() or 1
     print("Load at start (1/5/15 min): {0}, CPUs: {1}".format([round(v, 2) for v in os.getloadavg()], cpus),
           flush=True)
-    if os.getloadavg()[0] > cpus:
-        print("WARNING: the machine is busy. Timing-dependent numbers such as the backlog peak will be noisy; "
-              "wait for a quieter moment if you can.", flush=True)
+    wait_for_load(args.patience)
     proc = log = None
     if args.panel:
         base = args.panel.rstrip("/")
@@ -165,6 +245,7 @@ def main():
     try:
         runs = []
         for preset in flow.FLOW_PRESETS:
+            wait_for_load(args.patience)
             runs.append(record(base, preset))
             peak_load = max(peak_load, os.getloadavg()[0])
             print("  {0}: recorded".format(preset), flush=True)

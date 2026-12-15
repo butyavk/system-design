@@ -58,4 +58,7 @@ recorded runs with the same id.
 The services note each step of each order, and the recorder checks the notes against the
 panel's own reconciliation. It repeats a run whose fault schedule did not play out. This lab
 runs on the real clock, so the peak outbox backlog can differ by one or two rows between
-recordings. Record on a quiet machine; the script warns when the load exceeds the CPU count.
+recordings. Record on a quiet machine: the script waits until the one-minute load is 8 or lower and
+stops without recording if that does not happen within `--patience` seconds (600 by default). With
+`PANEL_PORT` set it refuses a port that is already in use, and it checks that the process answering
+on the port is the lab it launched.

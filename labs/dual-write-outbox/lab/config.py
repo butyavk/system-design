@@ -46,3 +46,14 @@ def settings(preset, overrides):
 
 def every(number, frequency):
     return frequency > 0 and number % frequency == 0
+
+
+# "Order crash every N" counts from this order. The db-first and outbox presets use the same N, and
+# with no offset the orders that crash after their commit in one are the orders that roll back in the
+# other. Counting from order 1 leaves them different orders, so an order that is lost in one run is
+# saved in the other. The number of crashes among orders 9-44 stays the same.
+ORDER_CRASH_FROM = 1
+
+
+def crashes(number, frequency):
+    return every(number - ORDER_CRASH_FROM, frequency)

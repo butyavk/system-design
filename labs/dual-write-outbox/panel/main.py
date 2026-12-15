@@ -57,6 +57,10 @@ class Experiment:
         self.preset = preset
         self.t0 = None
         self.trace = None
+        # The flow's notes are kept apart from the experiment's own result: "off" when this run is not a
+        # walkthrough run, "pending" until its notes are fetched, then "ready" or "failed".
+        self.trace_state = "pending" if preset in flow.FLOW_PRESETS else "off"
+        self.trace_error = ""
         self.processes = {}
         self.history = []
         self.task = None
@@ -144,17 +148,33 @@ class Experiment:
                     await asyncio.sleep(TICK)
 
     async def collect(self):
-        """The step notes of every service, for the flow recording."""
+        """The step notes of every service, for the flow recording, and how many did not fit."""
         replies = await asyncio.gather(*(self.rpc(name, "trace") for name in SERVICES))
-        return {name: reply["events"] for name, reply in zip(SERVICES, replies)}
+        return ({name: reply["events"] for name, reply in zip(SERVICES, replies)},
+                sum(reply["dropped"] for reply in replies))
 
-    def flow_run(self, live):
-        if self.preset not in flow.FLOW_PRESETS or not self.trace or self.t0 is None:
+    async def keep_trace(self):
+        """Fetch the notes of a finished walkthrough run. A failure here never changes the run's result."""
+        try:
+            trace, dropped = await self.collect()
+            if dropped:
+                raise RuntimeError(f"{dropped} notes did not fit in the services' trace limit")
+        except Exception as exc:
+            self.trace_state = "failed"
+            self.trace_error = f"{type(exc).__name__}: {exc}"
+            return
+        self.trace = trace
+        self.trace_state = "ready"
+        finished[self.preset] = self
+
+    def flow_run(self, live, trace=None):
+        trace = trace or self.trace
+        if self.preset not in flow.FLOW_PRESETS or not trace or self.t0 is None:
             return None
         end = self.trigger + (self.history[-1]["t"] if self.history else 0)
         if live:
             end = time.monotonic()
-        return flow.build_run(self.trace, self.config, self.preset, self.t0, end, live=live)
+        return flow.build_run(trace, self.config, self.preset, self.t0, end, live=live)
 
     async def sample(self):
         for name, process in self.processes.items():
@@ -181,16 +201,16 @@ class Experiment:
                             self.history.append(await self.sample())
                             break
                     await asyncio.sleep(0.12)
-            self.trace = await self.collect()
+            # The reconciliation decides how the experiment ended, whatever happens to its notes.
             self.state = "done"
-            if self.preset in flow.FLOW_PRESETS:
-                finished[self.preset] = self
         except Exception as exc:
             self.state = "error"
             self.error = f"{type(exc).__name__}: {exc}"
         finally:
             traffic.cancel()
             await asyncio.gather(traffic, return_exceptions=True)
+        if self.state == "done" and self.trace_state == "pending":
+            await self.keep_trace()
 
 
 active = None
@@ -225,7 +245,8 @@ def state():
     if not active:
         return dict(state="idle", history=[], config=DEFAULTS)
     return dict(state=active.state, error=active.error, epoch=active.epoch,
-                history=active.history, config=active.config)
+                history=active.history, config=active.config,
+                trace=active.trace_state, trace_error=active.trace_error)
 
 
 @app.post("/api/run")
@@ -285,17 +306,24 @@ def flow_recording():
 @app.get("/api/flow")
 async def flow_document(run: str = None):
     """The flow of the walkthrough runs: recorded ones, replaced by those made in this panel."""
+    # `active` can be reset or replaced while the notes are fetched, so work on one experiment and
+    # look again afterwards. The partial notes are used for this answer only and are never stored.
+    experiment = active
+    partial = None
+    if (experiment and experiment.state == "running" and experiment.preset in flow.FLOW_PRESETS
+            and experiment.t0 is not None):
+        try:
+            partial, _ = await experiment.collect()
+        except Exception:       # the services are being replaced; show what finished runs have
+            pass
+    # Nothing below awaits, so the runs are read from one consistent moment.
     runs = {}
-    for preset, experiment in finished.items():
-        built = experiment.flow_run(live=False)
+    for preset, done in finished.items():
+        built = done.flow_run(live=False)
         if built:
             runs[preset] = built
-    if active and active.state == "running" and active.preset in flow.FLOW_PRESETS and active.t0 is not None:
-        try:
-            active.trace = await active.collect()
-        except Exception:       # the services are being replaced; show the last known state
-            pass
-        built = active.flow_run(live=True)
+    if partial and experiment is active and experiment.state == "running":
+        built = experiment.flow_run(live=True, trace=partial)
         if built:
-            runs[active.preset] = built
+            runs[experiment.preset] = built
     return flow.merged(list(runs.values()), only=run)
