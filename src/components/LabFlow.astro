@@ -47,18 +47,44 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
   interface Step { id: string; title: string; text: string; audio: string }
 
   class LabFlowView extends HTMLElement {
+    private chosenTab?: HTMLButtonElement;
+    private showTab?: (button: HTMLButtonElement) => void;
+
     connectedCallback() {
       if (this.dataset.initialized) return;
       this.dataset.initialized = 'true';
-      const observer = new IntersectionObserver(entries => {
-        if (!entries.some(entry => entry.isIntersecting)) return;
+      const tabs = [...this.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+      let started = false;
+      const load = () => {
+        if (started) return;
+        started = true;
         observer.disconnect();
-        void this.mount();
+        void this.mount(tabs);
+      };
+      const selectTab = (tab: HTMLButtonElement) => {
+        this.chosenTab = tab;
+        this.showTab?.(tab);
+        load();
+      };
+      for (const [index, tab] of tabs.entries()) {
+        tab.onclick = () => selectTab(tab);
+        tab.onkeydown = event => {
+          const { key } = event;
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return;
+          event.preventDefault();
+          const next = key === 'Home' ? 0 : key === 'End' ? tabs.length - 1
+            : (index + (key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length;
+          tabs[next].focus();
+          selectTab(tabs[next]);
+        };
+      }
+      const observer = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) load();
       }, { rootMargin: '900px' });
       observer.observe(this);
     }
 
-    async mount() {
+    async mount(tabs: HTMLButtonElement[]) {
       const lang = this.dataset.lang === 'ru' ? 'ru' : 'en';
       const tr = (en: string, ru: string) => lang === 'ru' ? ru : en;
       const status = this.querySelector<HTMLElement>('[data-status]')!;
@@ -76,7 +102,6 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
       status.hidden = true;
 
       const steps: Step[] = JSON.parse(this.dataset.steps || '[]');
-      const tabs = [...this.querySelectorAll<HTMLButtonElement>('[role=tab]')];
       const story = this.querySelector<HTMLElement>('[data-panel=story]')!;
       const explore = this.querySelector<HTMLElement>('[data-panel=explore]')!;
       const engineering = this.querySelector<HTMLElement>('[data-panel=engineering]')!;
@@ -85,7 +110,6 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
       const player = createFlow(playerRoot, { data, lang, mode: 'story' });
       let stepIndex = 0;
       let audio: HTMLAudioElement | undefined;
-      let activeTab = 'story';
 
       function showStep(index: number, autoplay = true) {
         audio?.pause();
@@ -134,8 +158,8 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
         });
       }
 
-      function switchTab(button: HTMLButtonElement) {
-        activeTab = button.dataset.tab!;
+      function switchTab(button: HTMLButtonElement, autoplay = true) {
+        const activeTab = button.dataset.tab!;
         player.pause();
         audio?.pause();
         for (const tab of tabs) {
@@ -147,25 +171,13 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
         engineering.hidden = activeTab !== 'engineering';
         if (activeTab !== 'story') player.leaveStory();
         playerRoot.dataset.mode = activeTab;
-        if (activeTab === 'story') showStep(stepIndex);
+        if (activeTab === 'story') showStep(stepIndex, autoplay);
         if (activeTab === 'explore') explore.append(playerRoot);
         if (activeTab === 'engineering') engineeringView(player.position().run);
       }
 
-      for (const [index, tab] of tabs.entries()) {
-        tab.onclick = () => switchTab(tab);
-        tab.onkeydown = event => {
-          const { key } = event;
-          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(key)) return;
-          event.preventDefault();
-          const next = key === 'Home' ? 0 : key === 'End' ? tabs.length - 1
-            : (index + (key === 'ArrowLeft' ? -1 : 1) + tabs.length) % tabs.length;
-          tabs[next].focus();
-          switchTab(tabs[next]);
-        };
-      }
-      if (steps.length) showStep(0, false);
-      else switchTab(tabs[1]);
+      this.showTab = switchTab;
+      switchTab(this.chosenTab ?? tabs[steps.length ? 0 : 1], false);
     }
   }
 
