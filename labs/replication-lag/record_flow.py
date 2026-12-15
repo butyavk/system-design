@@ -71,9 +71,9 @@ def confirm_owner(process, port):
     """Whatever answers on the port must be the lab that was just launched, not another panel."""
     owners = listener_pids(port)
     if owners is None:
-        print(f"Cannot tell which process answers on port {port} (no lsof or ss); "
-              "the port was free when the lab started.", flush=True)
-    elif not owners & family(process.pid):
+        raise SystemExit(f"Cannot confirm that the lab started here answers on port {port}: neither lsof nor ss "
+                         "is available. Nothing was recorded; install one of them or pass --panel URL.")
+    if not owners & family(process.pid):
         raise SystemExit(f"Port {port} is answered by process {', '.join(map(str, sorted(owners))) or 'unknown'}, "
                          "not by the lab that was launched. Nothing was recorded.")
 
@@ -172,7 +172,7 @@ def record(url, preset, patience):
             raise RuntimeError(f"{preset}: flow {name} {totals[name]} differs from the panel's {summary[key]}")
     run["source"] = "recording"
     print(f"{preset}: reads {totals['reads']}, stale {totals['stale']} (after trigger {totals['stale_after']}), "
-          f"backward {totals['backward']}, primary reads {totals['primary_reads']}, refused {totals['overloaded']}, "
+          f"backward {totals['backward']}, sent to primary {totals['primary_reads']}, refused {totals['overloaded']}, "
           f"slow {totals['slow']}, peak lag B {totals['peak_lag_b']} ms, read p99 {totals['read99']} ms, "
           f"{len(run['samples'])} samples, {len(run['requests'])} traced", flush=True)
     load_report(f"{preset} after")

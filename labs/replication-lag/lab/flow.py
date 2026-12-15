@@ -174,7 +174,9 @@ METRICS = [
     metric("stale", "Stale reads", "Устаревшие чтения", "lower"),
     metric("stale_after", "Stale reads after the trigger", "Устаревшие чтения после сбоя", "lower"),
     metric("backward", "Reads that went back to an older name", "Чтения, где имя вернулось к старому", "lower"),
-    metric("primary_reads", "Reads served by the primary", "Чтения, обслуженные основным узлом", "lower"),
+    # Every read the app sent to the primary, refused ones included: served (the primary's gauge) plus
+    # refused (`errors`, which only the primary's full read slots produce on these routes).
+    metric("primary_reads", "Reads sent to the primary", "Чтения, отправленные на основной узел", "lower"),
     metric("slow", "Slow reads", "Медленные чтения", "lower"),
     metric("errors", "Refused reads", "Отказы в чтении", "lower"),
     metric("read99", "Slowest 1% of reads, ms", "Самый медленный 1% чтений, мс", "lower"),
@@ -522,6 +524,10 @@ class FlowRun:
             if route == "window":
                 text = ["For {window_ms} ms after a save the app reads from the primary. By this point the primary had served {served} reads.",
                         "В течение {window_ms} мс после сохранения приложение читает с основного узла. К этому моменту узел обслужил {served} {served|чтение|чтения|чтений}."]
+            elif route == "write-lsn":
+                # The app checks only the replica it picked for the read, not every replica.
+                text = ["The app switched a read to the primary when the replica it checked had not applied the required write in time. By this point the primary had served {served} reads.",
+                        "Если реплика, которую проверило приложение, не успевала применить нужную запись, чтение уходило на основной узел. К этому моменту узел обслужил {served} {served|чтение|чтения|чтений}."]
             else:
                 text = ["The app switched reads to the primary when no replica had the required write. By this point the primary had served {served} reads.",
                         "Если нужной записи не было ни на одной реплике, приложение читало с основного узла. К этому моменту узел обслужил {served} {served|чтение|чтения|чтений}."]
