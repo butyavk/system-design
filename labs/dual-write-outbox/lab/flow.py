@@ -611,7 +611,7 @@ def questions(runs):
     if first and find(first, "lost-1"):
         twin = outbox and find(outbox, "lost-1")
         item = dict(
-            id="after-the-commit", run="db-first", t=max(0, when(find(first, "lost-1"), "place", 1) - 1),
+            id="after-the-commit", run="db-first", t=first["trigger"]["t"],
             prompt=["An order arrives. The service commits it and crashes before it publishes the event. "
                     "Will shipping ever hear about this order?",
                     "Приходит заказ. Сервис фиксирует его и падает до публикации события. "
@@ -628,7 +628,7 @@ def questions(runs):
         out.append(item)
     if outbox and cause_of(outbox, "broker-down"):
         out.append(dict(
-            id="broker-down", run="outbox", t=cause_of(outbox, "broker-down")["from"],
+            id="broker-down", run="outbox", t=outbox["trigger"]["t"],
             prompt=["The broker refuses publishes and orders keep arriving. Where do their events wait?",
                     "Брокер отказывает в публикации, а заказы продолжают приходить. Где ждут их события?"],
             choices=[dict(id="outbox", label=["In the outbox table, saved with each order",
@@ -640,10 +640,10 @@ def questions(runs):
                      "В outbox ждали до {backlog} строк, потеряно событий: {lost}."]))
     if outbox and find(outbox, "dup-relay"):
         item = dict(
-            id="relay-restart", run="outbox", t=when(find(outbox, "dup-relay"), "relay_crash", 0),
-            prompt=["The relay published a row, then crashed before marking it sent. What does it do after the "
+            id="relay-restart", run="outbox", t=when(find(outbox, "dup-relay"), "commit_outbox", 0),
+            prompt=["What if the relay publishes a row and crashes before marking it sent? What will it do after the "
                     "restart?",
-                    "Ретранслятор опубликовал строку и упал до отметки «отправлено». Что он сделает после "
+                    "Допустим, ретранслятор опубликует строку и упадёт до отметки «отправлено». Что он сделает после "
                     "перезапуска?"],
             choices=[dict(id="again", label=["It publishes the row again", "Опубликует строку ещё раз"]),
                      dict(id="skip", label=["It knows the row went out and skips it",

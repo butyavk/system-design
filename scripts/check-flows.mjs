@@ -14,6 +14,41 @@ const ROLES = new Set(['before', 'after', 'other']);
 const OPS = { '>=': (a, b) => a >= b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '<': (a, b) => a < b, '==': (a, b) => a === b };
 const MAX_BYTES = 600 * 1024;
 
+// A nondecreasing counter ending at the checked total can prove the result early.
+// A rate, a temporary queue or an initial zero cannot prove a final outcome.
+function revealedBy(slug, r, q) {
+  const k = q.check;
+  const samples = r.samples || [];
+  const before = samples.filter(s => s.t < q.t);
+  if (k.run !== r.id || !before.length) return;
+  if (['>', '>=', '=='].includes(k.op) && r.totals[k.metric] > 0) {
+    for (const source of ['series', ...Object.keys(samples[0].nodes || {})]) {
+      const values = samples.map(s => (source === 'series' ? s.series : s.nodes?.[source])?.[k.metric]);
+      if (values.at(-1) !== r.totals[k.metric] ||
+          !values.every((v, i) => Number.isFinite(v) && (!i || v >= values[i - 1]))) continue;
+      const i = values.findIndex(v => v > 0 && OPS[k.op](v, k.value));
+      if (i >= 0 && samples[i].t < q.t) return `${source}.${k.metric} = ${values[i]} at ${samples[i].t} ms`;
+    }
+  }
+  // These predictions are decided by a different reading or by the first
+  // incident, even when the teaching check requires several incidents.
+  const evidence = {
+    'consistent-hashing/sparse-share': s => Object.values(s.nodes || {}).some(n => n.keys >= k.value),
+    'consistent-hashing/hot-load': s => s.series?.busiest > 100,
+    'dual-write-outbox/after-the-commit': s => s.series?.lost > 0,
+    'dual-write-outbox/broker-down': s => s.nodes?.broker?.refused > 0 && s.series?.backlog > 0,
+    'dual-write-outbox/relay-restart': s => s.nodes?.relay?.republished > 0,
+    'news-feed-fan-out/replica-rebuild': s => s.nodes?.replica?.entries > 0,
+    'replication-lag/quick-reload': s => s.nodes?.clients?.stale > 0,
+    'replication-lag/back-in-time': s => s.t >= r.trigger?.t && s.nodes?.['replica-a']?.applied > s.nodes?.['replica-b']?.applied,
+    'replication-lag/replica-stuck': s => s.nodes?.app?.waiting > 0,
+    'replication-lag/fix-cost': s => s.nodes?.clients?.errors > 0,
+    'retry-storm/queue-after-stall': s => s.t >= r.trigger?.t && s.series?.queue >= k.value,
+  }[`${slug}/${q.id}`];
+  const sample = evidence && before.find(evidence);
+  if (sample) return `deciding reading at ${sample.t} ms`;
+}
+
 const files = process.argv.slice(2).length ? process.argv.slice(2) :
   readdirSync(join(root, 'labs')).map(s => join(root, 'labs', s, 'flow', 'flow.json')).filter(existsSync);
 
@@ -204,6 +239,10 @@ function check(file) {
     const k = q.check, cr = runs.get(k?.run);
     if (!k || !cr || !OPS[k.op] || !Number.isFinite(cr.totals?.[k.metric])) err(`${qw}: check must reference a run total`);
     else if (!OPS[k.op](cr.totals[k.metric], k.value)) err(`${qw}: check fails, ${k.run}.${k.metric} = ${cr.totals[k.metric]} is not ${k.op} ${k.value}`);
+    else {
+      const leak = revealedBy(d.slug, r, q);
+      if (leak) err(`${qw}: answer visible before ${q.t} ms (${leak})`);
+    }
     resolve(q.explain, [r.totals], qw);
     resolve(q.prompt, [r.totals], qw);
     if (q.then && (!runs.has(q.then.run) || !(q.then.t >= 0))) err(`${qw}: then`);
