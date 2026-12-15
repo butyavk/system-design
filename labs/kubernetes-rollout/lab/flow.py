@@ -475,10 +475,10 @@ class FlowRun:
                 add(f"drained-{name}", name, "good", events["terminate"], events["exit"],
                     ["Out of the Service before SIGTERM", "Вне Service до SIGTERM"],
                     [f"Pod {number} left the endpoints first. SIGTERM found {{{name}.at_term}} "
-                     f"{{{name}.at_term|request|requests}} in flight; the app finished them, and none failed.",
+                     f"{{{name}.at_term|request|requests}} in flight; the app finished {{{name}.at_term|it|them}}, and none failed.",
                      f"Под {number} сначала вышел из списка адресов. При SIGTERM в работе было "
-                     f"{{{name}.at_term}} {{{name}.at_term|запрос|запроса|запросов}}; приложение их доделало, "
-                     "ни один не упал."], at=after(events["exit"]))
+                     f"{{{name}.at_term}} {{{name}.at_term|запрос|запроса|запросов}}; приложение "
+                     f"{{{name}.at_term|его|их|их}} доделало, ни один не упал."], at=after(events["exit"]))
             if (pod.version == "v2" and not cold and not pod.restarts and "endpoint-add" in events
                     and "create" in events):
                 add(f"gated-{name}", name, "good", events["create"], events["endpoint-add"],

@@ -78,7 +78,7 @@ The figures come from the recording on this page. Your local run will differ sli
 
 *Predict.* Will users see errors during the update?
 
-*Watch.* Without a readiness probe, a running container counts as ready, so each new pod enters the Service while it is still warming up. Without `preStop`, old pods get SIGTERM at the same moment their removal from the endpoints starts, and the app exits at once. The rollout finished in 0.2 s, and 103 of 840 requests failed: 73 got 503 from cold pods, 17 were refused by pods that had already exited, and 13 were cut off in flight. For a while no endpoint in the Service could answer.
+*Watch.* Without a readiness probe, a running container counts as ready, so each new pod enters the Service while it is still warming up. Without `preStop`, old pods get SIGTERM at the same moment their removal from the endpoints starts, and the app exits at once. The rollout finished in 0.2 s, and 101 of 840 requests failed: 69 got 503 from cold pods, 18 were refused by pods that had already exited, and 14 were cut off in flight. For a while no endpoint in the Service could answer.
 
 <details>
 <summary>The same settings as a Deployment</summary>
@@ -178,7 +178,7 @@ The built-in `sleep` action is available by default since Kubernetes 1.30. On ol
 
 *Watch.* The settings are the same as in B, but the limit is 140 MiB. v1 fits under it. v2 keeps a larger in-memory cache and reached 142 MiB under load, so the controller killed it as OOMKilled: at once, without `preStop` or SIGTERM. The kubelet restarted the container at once after the first crash and after a growing back-off after the next ones (CrashLoopBackOff: 1 s, 2 s, 4 s here, 10 s, 20 s, 40 s in real time). Each time it warmed up, passed its readiness probe, got traffic and was killed again. The new pod crashed 4 times and restarted 3 times: the run ended while the last back-off was still running. 0 of 3 new pods became available. Because `maxUnavailable` is 0, no old pod was removed, and the three v1 pods kept serving.
 
-Only 24 of 840 requests failed, all on the new pod: 7 were in flight when it was killed, 14 were refused while the dead container was still listed in the endpoints, and 3 got 503 from the restarted container before it warmed up again.
+Only 24 of 840 requests failed, all on the new pod: 4 were in flight when it was killed, 16 were refused while the dead container was still listed in the endpoints, and 4 got 503 from the restarted container before it warmed up again.
 
 Each time the new pod became ready, the Deployment counted that as progress, so this short recording never reached `progressDeadlineSeconds`. In a cluster the back-off keeps growing up to five minutes. Once the pod stays down longer than the deadline, the Deployment reports `ProgressDeadlineExceeded`. Even then it keeps the old pods: Kubernetes does not roll back on its own.
 
@@ -248,13 +248,13 @@ When a pod is deleted, two things start in parallel:
 
 Nothing makes step 1 finish before step 2. Without `preStop`, SIGTERM comes at once. If the app then exits at once, requests already in flight are cut off, and new ones keep arriving until the proxies catch up. They then fail with connection refused. That is run A. A `preStop` sleep of a few seconds delays SIGTERM and gives the proxies time to catch up, but it does not guarantee that they have: make it longer than the propagation you see in your cluster. Handling SIGTERM by finishing the requests in flight closes the remaining gap; in run B every old pod finished its slow requests after SIGTERM. `terminationGracePeriodSeconds` covers both the `preStop` time and the drain. When it runs out, the kubelet sends SIGKILL.
 
-A container killed by its liveness probe goes through the same `preStop`, SIGTERM and grace period. A container over its memory limit does not: the kernel kills it at once.
+A container killed by its liveness probe goes through the same `preStop`, SIGTERM and grace period. A container stopped by the kernel for going over its memory limit does not: the out-of-memory killer ends the process with no `preStop` and no SIGTERM.
 
 ## Requests and limits
 
 - **Requests** are for scheduling. The scheduler places a pod only on a node that has the requested CPU and memory unreserved. When containers on a busy node compete for CPU, the CPU request sets each one's relative share of CPU time.
 - **Limits** are enforced at run time. CPU over its limit is **throttled**: the container waits and gets slower, but survives. The memory limit is enforced reactively. When the container goes over it, the kernel's out-of-memory killer usually stops a process in it, and the container is reported as OOMKilled. The kill is not guaranteed to happen the moment usage crosses the limit, and on cgroup v2 the MemoryQoS feature can slow allocations down near the limit first. In this model the kill is instant and certain, which is a simplification.
-- After a crash, the kubelet restarts the container at once. If it keeps crashing, each next start waits longer: 10 s, 20 s, 40 s and so on, up to five minutes (CrashLoopBackOff). The restart count grows only when the container actually starts again.
+- After a crash, the kubelet restarts the container at once. If it keeps crashing, each next start waits longer: 10 s, 20 s, 40 s and so on, up to five minutes (CrashLoopBackOff). After ten minutes of running without a crash the delay resets. The restart count grows only when the container actually starts again. The model caps the delay at 8 model seconds (80 s in a cluster) and never resets it; for a run this short that changes nothing.
 - Measure memory under real load before you set a limit, and recheck it when a new version changes caches, buffers or libraries. Run C shows a limit that fit the old version and not the new one.
 
 ## Interview and production angle

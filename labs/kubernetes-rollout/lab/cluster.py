@@ -194,8 +194,7 @@ class Pod:
 
     async def liveness_kill(self):
         """The kubelet stops the container like any other: preStop, SIGTERM, grace period, SIGKILL."""
-        self.killed_reason = self.last_crash = "liveness"
-        self.crashes += 1
+        self.killed_reason = "liveness"
         began = self.cluster.now()
         if self.cluster.settings["prestop"]:
             self.note("prestop", wait=c.PRESTOP_MS)
@@ -209,6 +208,9 @@ class Pod:
             self.note("sigkill", grace=c.GRACE_MS)
             self.kill(signal.SIGKILL)
             await self.process.wait()
+        # The container counts as crashed once it has actually exited.
+        self.last_crash = "liveness"
+        self.crashes += 1
         await self.restart()
 
     async def restart(self):
@@ -223,11 +225,11 @@ class Pod:
         if self.terminating or self.cluster.stopped:
             self.phase = "gone"
             return
-        # The restart count grows when the container really starts again, as in kubectl.
+        await self.start()
+        # The restart count grows only once the container process runs again, as in kubectl.
         self.restarts += 1
         self.cluster.restarts += 1
         self.note("restart", restarts=self.restarts)
-        await self.start()
 
     async def terminate(self):
         """Pod deletion: leave the endpoints, run preStop, SIGTERM, wait, SIGKILL."""
