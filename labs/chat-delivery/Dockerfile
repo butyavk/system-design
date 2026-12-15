@@ -5,6 +5,7 @@ RUN python -m venv .venv && .venv/bin/python -m pip install -q --disable-pip-ver
 COPY chat-delivery/run.sh .
 COPY run-python-panel.sh /run-python-panel.sh
 COPY chat-delivery/panel/ panel/
+COPY chat-delivery/flow/ flow/
 COPY guide/ /guide/
 ENV PANEL_HOST=0.0.0.0
 EXPOSE 8200
