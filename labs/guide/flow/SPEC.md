@@ -148,7 +148,8 @@ start of the run (`t = 0` at the start of traffic, not at the trigger).
 ### Placeholders
 
 `{key}` resolves in this order: the event's `data`, the cause's `evidence`
-sample, the run's `totals`. `{after.key}` reads the `after` run of the first `compare` pair and
+sample (series first, then a node only if exactly one node has the key), the run's `totals`.
+Numeric values use the current locale and up to two fractional digits. `{after.key}` reads the `after` run of the first `compare` pair and
 `{before.key}` reads its `before` run. An unresolved placeholder fails validation.
 
 ### Request events
@@ -178,15 +179,21 @@ sample, the run's `totals`. `{after.key}` reads the `after` run of the first `co
 - **Event log:** events of the selected request with their captions, or all
   causes when nothing is selected. Clicking a row seeks. The log is an `aria-live` region.
 - **Request picker:** sorted by `rank`, shows `label · summary`. Switching runs keeps the
-  same `pair` selected and the same `t`.
+  same `pair` selected and the same `t`. Remember the pair across runs without a twin.
 - **Before / after:** with `compare(true)` two diagrams share one clock on wide
   screens. On narrow screens it is an A/B switch. A delta row shows `before → after` for the pair's
-  metrics, coloured by `better`.
+  metrics, coloured by `better`. Label charts with the selected run and mark live totals
+  as partial. Selecting a run outside all pairs exits comparison.
 - **Questions:** playing past a question's `t` pauses and shows the choices. After the
   answer, the player reveals `explain` and, with `then`, offers to jump to the other run.
-  Answers are stored in `sessionStorage` per slug.
+  Answers are stored in `sessionStorage` per slug. While the selected run has an unanswered
+  question at or after the cursor, show only chart samples, causes and log entries through
+  the cursor. Omit request summaries (including picker text) and final comparison totals
+  until all such questions have been answered or passed. Keep Play disabled while an
+  unanswered question is open. Closing it lets playback continue.
 - **Story cues:** when the walkthrough step changes, the player applies its cue
   (`run`, `t`, `select`) and plays until `until`. Without audio the cue still runs.
+  Seeking, selecting a request or leaving Story cancels that stop.
 - Respect `prefers-reduced-motion`: no moving dots and no auto-play. Stepping still works.
 - Works from 360 px wide, in light and dark themes, in Chromium and WebKit, and with keyboard
   only.
@@ -237,7 +244,7 @@ it. `player.position()` exposes the current run, time and selection.
 5. Add `<LabFlow slug="..." />` to both language pages with a short **Trace a request**
    section.
 6. Run `node scripts/check-flows.mjs`, `node scripts/check-lab-flow.mjs <slug>`
-   (Playwright, both languages, Chromium and WebKit, 390 px and 1280 px) and the site's CI steps.
+   (Playwright, both languages, Chromium and WebKit, 360 px, 390 px and 1280 px) and the site's CI steps.
 
 ## Additions after the pilots (chat-delivery, rate-limiter, kafka-partitions)
 

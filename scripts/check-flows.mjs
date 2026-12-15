@@ -158,7 +158,11 @@ function check(file) {
       pair(c.title, `${cw}.title`);
       pair(c.text, `${cw}.text`);
       const sample = c.evidence ? samples.find(s => s.t >= (c.evidence.at ?? c.from)) : null;
-      const flat = sample ? { ...sample.series, ...Object.assign({}, ...Object.values(sample.nodes || {})), __nodes: sample.nodes } : null;
+      const readings = new Map();
+      for (const node of Object.values(sample?.nodes || {})) {
+        for (const [key, value] of Object.entries(node)) readings.set(key, readings.has(key) ? undefined : value);
+      }
+      const flat = { ...Object.fromEntries(readings), ...sample?.series, __nodes: sample?.nodes };
       resolve(c.text, [flat, r.totals], cw);
       resolve(c.title, [flat, r.totals], cw);
     }
@@ -224,8 +228,13 @@ function check(file) {
   function resolve(text, scopes, where) {
     if (!Array.isArray(text)) return;
     // A word form chosen by a number must be printed next to that number.
-    for (const s of text) for (const [, key] of s.matchAll(/\{([a-zA-Z0-9_.-]+)\|[^}]*\}/g))
+    for (const [index, s] of text.entries()) for (const [, key, forms] of s.matchAll(/\{([a-zA-Z0-9_.-]+)\|([^}]*)\}/g)) {
+      const expected = index === 0 ? 2 : 3;
+      const words = forms.split('|');
+      if (words.length !== expected || words.some(word => !word.trim()))
+        err(`${where}: ${index === 0 ? 'English' : 'Russian'} {${key}|…} needs ${expected} word forms`);
       if (!s.includes(`{${key}}`)) err(`${where}: {${key}|…} picks a word form but the text never prints {${key}}`);
+    }
     const numbers = s => (s.match(/\{[a-zA-Z0-9_.-]+\}/g) || []).sort().join();
     if (text.length === 2 && numbers(text[0]) !== numbers(text[1])) err(`${where}: English and Russian print different values (${numbers(text[0]) || 'none'} vs ${numbers(text[1]) || 'none'})`);
     for (const s of text) for (const [, key] of s.matchAll(/\{([a-zA-Z0-9_.-]+)(?:\|[^}]*)?\}/g)) {
