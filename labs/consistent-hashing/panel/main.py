@@ -1,36 +1,19 @@
 """Compare stable shard assignments over the same deterministic key sample."""
-from bisect import bisect_left
 from functools import lru_cache
-from hashlib import sha256
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Optional
 
 from fastapi import FastAPI, Query
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import flow
+from .placement import KEY_COUNT, KEYS, REQUEST_COUNT, assignments
+
 
 PANEL = Path(__file__).resolve().parent
-KEY_COUNT = 10_000
-REQUEST_COUNT = 100_000
 app = FastAPI()
 app.mount("/guide", StaticFiles(directory=PANEL.parents[1] / "guide"), name="guide")
-
-
-def position(key):
-    return int.from_bytes(sha256(key.encode()).digest()[:8], "big")
-
-
-KEYS = tuple(position(f"key:{index}") for index in range(KEY_COUNT))
-
-
-def assignments(keys, nodes, algorithm, replicas):
-    if algorithm == "modulo":
-        return [nodes[key % len(nodes)] for key in keys]
-    ring = sorted((position(f"node:{node}:{replica}"), node)
-                  for node in nodes for replica in range(replicas))
-    positions, owners = zip(*ring)
-    return [owners[bisect_left(positions, key) % len(owners)] for key in keys]
 
 
 @lru_cache(maxsize=128)
@@ -78,4 +61,14 @@ def run(algorithm: Literal["modulo", "ring"] = "modulo",
         change: Literal["add", "remove"] = "add",
         replicas: int = Query(128, ge=1, le=256),
         hot_percent: int = Query(0, ge=0, le=90)):
-    return measure(algorithm, nodes, change, replicas, REQUEST_COUNT * hot_percent // 100)
+    result = measure(algorithm, nodes, change, replicas, REQUEST_COUNT * hot_percent // 100)
+    preset = flow.preset_for(algorithm, nodes, change, replicas, hot_percent)
+    if preset:
+        flow.ran.add(preset)
+    return result
+
+
+@app.get("/api/flow")
+def flow_document(run: Optional[str] = None):
+    """The recording with the runs made in this panel since start on top, in the shared flow format."""
+    return flow.document(sorted(flow.ran), run)
