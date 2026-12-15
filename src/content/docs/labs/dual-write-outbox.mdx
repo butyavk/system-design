@@ -97,7 +97,7 @@ With a transactional outbox, SQLite saves the order and an event together. The r
 
 ### 1. Commit, then publish
 
-**Do.** Run **DB first, then publish**. Every fifth order attempt after the marker can fail just after commit, selected by event ID.
+**Do.** Run **DB first, then publish**. Starting with order #11, then every fifth order (#16, #21 and so on), the writer fails just after commit.
 
 **Predict.** When traffic stops, will shipping catch up on its own?
 

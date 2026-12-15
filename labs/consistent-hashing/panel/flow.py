@@ -50,8 +50,13 @@ ORIGIN_MS = 20                # time to read one value at the origin, after the 
 ROUTE_MS = 1                  # the router passes a lookup to its node
 REPLY_MS = 2                  # the node answers the router, the router answers the client
 LATE_MS = 10                  # a lookup that queued this long or more is late
-NODE_SERVICE = TICK / NODE_CAPACITY      # ms one lookup takes at a node
-ORIGIN_SPACING = TICK / ORIGIN_CAPACITY  # ms between two fetch starts at the origin
+# The model clock counts in whole units of 1/21 ms, so a node's service time (2/7 ms) and the gap
+# between two origin fetch starts (1/3 ms) are exact integers and no float error can reorder lookups
+# or move one across a threshold. Event times are converted to whole milliseconds by one rule, `ms`.
+UNIT = 21                                # model units per millisecond
+NODE_SERVICE = TICK * UNIT // NODE_CAPACITY      # units one lookup takes at a node (6)
+ORIGIN_SPACING = TICK * UNIT // ORIGIN_CAPACITY  # units between two fetch starts at the origin (7)
+assert NODE_SERVICE * NODE_CAPACITY == TICK * UNIT and ORIGIN_SPACING * ORIGIN_CAPACITY == TICK * UNIT
 SEED = 20261215               # the one key stream every run replays
 
 WARN, BAD = 90, 100           # percent of capacity
@@ -95,9 +100,14 @@ def pct(value, capacity):
     return round(value * 100 / capacity)
 
 
+def ms(units):
+    """A model time or span in whole milliseconds, rounded to the nearest (UNIT is odd: no ties)."""
+    return (units + UNIT // 2) // UNIT
+
+
 def window(time):
-    """The load window a model time falls in, or None when it happens after the run has ended."""
-    return int(time // TICK) if time < DURATION else None
+    """The load window a model time (in units) falls in, or None when it happens after the run has ended."""
+    return time // (TICK * UNIT) if time < DURATION * UNIT else None
 
 
 class Model:
@@ -126,31 +136,32 @@ class Model:
                     self.hot_at.add(i)
         self.keys = keys
         count = REQUEST_COUNT
+        # All times are integers in model units (UNIT per millisecond).
         self.node = [0] * count
-        self.arrive = [0.0] * count      # reaches its node
-        self.start = [0.0] * count       # the node starts looking it up
-        self.checked = [0.0] * count     # the lookup is done; a missing key is sent to the origin
-        self.sent = [0.0] * count        # the origin fetch is sent (leaders only)
-        self.begun = [0.0] * count       # the origin starts it (leaders only)
-        self.ready = [0.0] * count       # the copy exists on the node (misses only)
-        self.answer = [0.0] * count      # the node has the value and can reply
+        self.arrive = [0] * count        # reaches its node
+        self.start = [0] * count         # the node starts looking it up
+        self.checked = [0] * count       # the lookup is done; a missing key is sent to the origin
+        self.sent = [0] * count          # the origin fetch is sent (leaders only)
+        self.begun = [0] * count         # the origin starts it (leaders only)
+        self.ready = [0] * count         # the copy exists on the node (misses only)
+        self.answer = [0] * count        # the node has the value and can reply
         self.kind = ["hit"] * count      # hit | fetch (starts the origin fetch) | join (waits for one)
         self.nwait = [0] * count         # ms in the node's queue
         self.owait = [0] * count         # ms the fetch it depends on waited in the origin's queue
         self.queued = [False] * count    # queued LATE_MS or longer
-        free = [0.0] * (NODES + 1)
+        free = [0] * (NODES + 1)
         for i, key in enumerate(keys):
             node = self.after[key] if i >= TRIGGER_INDEX else self.before[key]
-            arrive = i // RATE + ROUTE_MS
-            begin = max(float(arrive), free[node])
+            arrive = (i // RATE + ROUTE_MS) * UNIT
+            begin = max(arrive, free[node])
             free[node] = begin + NODE_SERVICE
             self.node[i], self.arrive[i], self.start[i], self.checked[i] = node, arrive, begin, free[node]
         fetched = {}                     # key -> when its copy is stored on the new owner
-        origin_free = 0.0
+        origin_free = 0
         for i in sorted(range(count), key=lambda j: (self.start[j], j)):
             key = keys[i]
             late = self.start[i] - self.arrive[i]
-            self.nwait[i] = round(late)
+            self.nwait[i] = ms(late)
             self.answer[i] = self.checked[i]
             if i >= TRIGGER_INDEX and self.moved[key]:
                 stored = fetched.get(key)
@@ -159,18 +170,18 @@ class Model:
                     self.sent[i] = self.checked[i]
                     self.begun[i] = max(self.sent[i], origin_free)
                     origin_free = self.begun[i] + ORIGIN_SPACING
-                    stored = fetched[key] = self.begun[i] + ORIGIN_MS
+                    stored = fetched[key] = self.begun[i] + ORIGIN_MS * UNIT
                 elif stored > self.start[i]:
                     self.kind[i] = "join"
                 if self.kind[i] != "hit":
                     self.ready[i] = stored
                     self.answer[i] = max(self.checked[i], stored)
-                    behind = max(0.0, stored - ORIGIN_MS - self.checked[i])
-                    self.owait[i] = round(behind)
+                    behind = max(0, stored - ORIGIN_MS * UNIT - self.checked[i])
+                    self.owait[i] = ms(behind)
                     late += behind
-            self.queued[i] = late >= LATE_MS
+            self.queued[i] = late >= LATE_MS * UNIT
         self.hit = [kind == "hit" for kind in self.kind]
-        self.replied = [a + REPLY_MS for a in self.answer]     # the client has its answer
+        self.replied = [a + REPLY_MS * UNIT for a in self.answer]     # the client has its answer
 
     def late(self, i):
         return self.queued[i]
@@ -397,36 +408,35 @@ def event(t, kind, at, to=None, **data):
 
 
 def lookup_events(m, i):
-    """The events of one lookup, read from the model. Times are whole milliseconds and never go back."""
+    """The events of one lookup, each at a time the model computed, in whole milliseconds by one
+    rounding rule (`ms`). The same model time gives the same millisecond in every lookup, so two
+    lookups of one key agree on when its copy arrives, and times never go back."""
     node = node_id(m.node[i])
     number = m.node[i] + 1
     start = i // RATE
-    t = start + ROUTE_MS
-    events = [event(start, "send", "clients", "router"), event(t, "route", "router", node, node=number)]
-    if m.nwait[i]:
-        events.append(event(t, "queue", node, node=number, wait=m.nwait[i]))
-        t += m.nwait[i]
+    arrive, begin, checked = ms(m.arrive[i]), ms(m.start[i]), ms(m.checked[i])
+    events = [event(start, "send", "clients", "router"), event(arrive, "route", "router", node, node=number)]
+    wait = begin - arrive
+    if wait:
+        events.append(event(arrive, "queue", node, node=number, wait=wait))
     kind = m.kind[i]
     if kind == "hit":
-        events.append(event(t + 1, "hit", node, node=number))
-        t += 1
+        events.append(event(checked, "hit", node, node=number))
     else:
-        events.append(event(t + 1, "miss", node, node=number))
-        t += 2
+        events.append(event(checked, "miss", node, node=number))
         if kind == "fetch":
-            events.append(event(t, "fetch", node, "origin", node=number))
-            if m.owait[i]:
-                events.append(event(t, "queue-origin", "origin", wait=m.owait[i]))
-                t += m.owait[i]
-            t += ORIGIN_MS
-            events.append(event(t, "fetched", "origin", node, node=number))
+            sent, begun = ms(m.sent[i]), ms(m.begun[i])
+            events.append(event(sent, "fetch", node, "origin", node=number))
+            if begun > sent:
+                events.append(event(sent, "queue-origin", "origin", wait=begun - sent))
+            events.append(event(ms(m.ready[i]), "fetched", "origin", node, node=number))
         else:
-            events.append(event(t, "join", node, node=number))
-            t = max(t, round(m.ready[i]))
-    events.append(event(t + 1, "reply", node, "router", node=number))
+            events.append(event(checked, "join", node, node=number))
+    answer, replied = ms(m.answer[i]), ms(m.replied[i])
+    events.append(event(answer + (replied - answer) // 2, "reply", node, "router", node=number))
     late = m.late(i)
-    total = t + 2 - start
-    end = event(t + 2, "late" if late else "ok", "router", "clients", total=total)
+    total = replied - start
+    end = event(replied, "late" if late else "ok", "router", "clients", total=total)
     end["end"] = True
     events.append(end)
     return events, late, total
@@ -436,7 +446,8 @@ def summarize(m, i, total, late):
     n = m.node[i] + 1
     if m.hit[i]:
         if late:
-            return [f"Cache hit on N{n}, but it waited {m.nwait[i]} ms in line", f"Попадание в кэш N{n}, но запрос ждал в очереди {m.nwait[i]} мс"]
+            wait = ms(m.start[i]) - ms(m.arrive[i])      # the same wait the queue event shows
+            return [f"Cache hit on N{n}, but it waited {wait} ms in line", f"Попадание в кэш N{n}, но запрос ждал в очереди {wait} мс"]
         return [f"Cache hit on N{n}, {total} ms", f"Попадание в кэш N{n}, {total} мс"]
     if m.kind[i] == "join":
         return [f"Miss on N{n}: waited for a fetch already under way, {total} ms",
@@ -561,7 +572,7 @@ def build_run(preset, source):
         "hit_low": min(hit_rate[first_cold:]), "cold_ms": cold_ms,
         "misses": m.kind.count("fetch"), "joined": m.kind.count("join"),
         "origin_peak": max(origin), "busiest_peak": max(busiest),
-        "late": sum(m.queued), "unanswered": sum(1 for t in m.replied if t >= DURATION),
+        "late": sum(m.queued), "unanswered": sum(1 for t in m.replied if t >= DURATION * UNIT),
         "busiest_node": busiest_node + 1, "busiest_keys": round(share_after[busiest_node], 1),
         "busiest_traffic": round(after_lookups[busiest_node] * 100 / total_after, 1),
     }
