@@ -180,7 +180,6 @@
 .lf-gauge { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content); gap: .13rem .35rem; margin-top: .45rem; font-size: .67rem; color: var(--lf-board-muted); }
 .lf-gauge > span { overflow-wrap: anywhere; }
 .lf-gauge-value { color: var(--lf-board-ink); text-align: right; }
-.lf-node-detail { margin-top: .3rem; color: var(--lf-board-muted); font-size: .68rem; overflow-wrap: anywhere; }
 .lf-track { grid-column: 1 / -1; height: 5px; display: flex; gap: 2px; }
 .lf-track[data-style='bar'] { background: #354b64; border-radius: 4px; overflow: hidden; }
 .lf-track[data-style='bar']::before { content: ''; width: var(--fill); background: var(--lf-state, var(--lf-mint)); }
@@ -209,7 +208,7 @@
   overflow-wrap: anywhere;
 }
 .lf-replica:has(.lf-gauge) { flex: 1 1 6.5rem; }
-.lf-replica[data-selected='true'] { color: #101c2e; background: var(--lf-mint); border-color: var(--lf-mint); }
+.lf-replica[data-selected='true'] { border-color: var(--lf-mint); box-shadow: inset 0 0 0 1px var(--lf-mint); }
 .lf-links, .lf-overlay {
   position: absolute;
   inset: 0;
@@ -357,6 +356,9 @@
 @container diagram (max-width: 475px) {
   .lf-grid { grid-template-columns: repeat(min(var(--columns), 2), minmax(0, 1fr)); gap: 1.4rem 1.25rem; }
   .lf-node { grid-column: var(--phone-col); grid-row: var(--phone-row); }
+}
+@container diagram (max-width: 350px) {
+  .lf-node-heading .lf-icon { display: none; }
 }
 @container flow (max-width: 500px) {
   .lf-lower { grid-template-columns: minmax(0, 1fr); }

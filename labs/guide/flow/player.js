@@ -217,10 +217,7 @@ function diagram(topology, tr, tx, number) {
         (replica || item).append(line);
         return { gauge, readout, track, slots };
       });
-      const detail = element('div', 'lf-node-detail');
-      detail.hidden = true;
-      (replica || item).append(detail);
-      nodes.set(n.id, { item, replica, gauges, detail, name: replica ? tx(n.label) : name });
+      nodes.set(n.id, { item, replica, gauges, name: replica ? tx(n.label) : name });
     }
     item.dataset.node = key;
     item.style.setProperty('--col', main.col + 1);
@@ -393,7 +390,7 @@ function diagram(topology, tr, tx, number) {
           || states.find(state => readings.includes(state)) || 'idle';
         item.dataset.selected = String(nodes.get(activeEvent?.at)?.item === item);
       }
-      for (const [id, { replica, gauges, detail }] of nodes) {
+      for (const [id, { item, replica, gauges }] of nodes) {
         const state = reading?.nodes?.[id];
         const active = activeEvent?.at === id;
         if (replica) {
@@ -402,15 +399,12 @@ function diagram(topology, tr, tx, number) {
         }
         const extra = Object.entries(state || {}).filter(([key]) =>
           key !== 'state' && !gauges.some(({ gauge }) => gauge.key === key));
-        detail.hidden = !extra.length;
         const description = extra.map(([key, value]) => {
           const label = key === 'owner' ? tr('Owner', 'Владелец') : key.replaceAll('_', ' ');
           return `${label}: ${nodes.get(value)?.name ?? (typeof value === 'number' ? number(value) : value)}`;
         }).join(' · ');
-        if (detail.textContent !== description) {
-          detail.textContent = description;
-          detail.title = description;
-        }
+        const target = replica || item;
+        if (target.title !== description) target.title = description;
         for (const { gauge, readout, track, slots } of gauges) {
           const value = state?.[gauge.key];
           readout.textContent = value == null ? '—' : number(value) + (gauge.max ? `/${number(gauge.max)}` : '');
