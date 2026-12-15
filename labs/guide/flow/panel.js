@@ -46,7 +46,8 @@ export function mountPanelFlow(root, {
   let step = walkthrough ? document.documentElement.dataset.guideStep : undefined;
 
   const onStep = event => {
-    if (event.detail.slug !== (recording?.slug || previousLive?.slug)) return;
+    const slug = recording?.slug || previousLive?.slug;
+    if (slug && event.detail.slug !== slug) return;
     step = event.detail.step;
     player?.applyCue(step);
   };

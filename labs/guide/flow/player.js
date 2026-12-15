@@ -171,12 +171,13 @@ function diagram(topology, tr, tx, number) {
   }
   // Keep two adjacent columns with multiple nodes aligned in the folded grid.
   const columns = Math.max(...columnCounts.keys()) + 1;
-  const alignMiddle = columns === 4 && columnCounts.get(0) === 1 && columnCounts.get(3) === 1
-    && columnCounts.get(1) > 1 && columnCounts.get(2) > 1;
-  const shift = alignMiddle ? 1 : 0;
+  const pairMiddle = (columns === 3 || columns === 4 && columnCounts.get(3) === 1)
+    && columnCounts.get(0) === 1 && columnCounts.get(1) > 1 && columnCounts.get(2) > 1;
+  const shift = pairMiddle ? 1 : 0;
   const foldedRows = new Set();
   for (const [key, members] of groups) {
-    const main = members.find(n => n.id === key) || members[0];
+    const groupNode = members.find(n => n.id === key);
+    const main = groupNode || members[0];
     const item = element('div', 'lf-node');
     const heading = element('div', 'lf-node-heading');
     const icon = element('span', 'lf-icon', symbols[main.kind]);
@@ -187,8 +188,8 @@ function diagram(topology, tr, tx, number) {
     item.append(heading);
     if (members.length > 1) item.append(replicas);
     for (const n of members) {
-      const replica = members.length > 1 && (n !== main || !members.some(m => m.id === key))
-        ? element('span', 'lf-replica', tx(n.label))
+      const replica = members.length > 1 && n !== groupNode
+        ? element('div', 'lf-replica', tx(n.label))
         : null;
       if (replica) {
         replica.dataset.replica = n.id;
@@ -221,15 +222,16 @@ function diagram(topology, tr, tx, number) {
       (replica || item).append(detail);
       nodes.set(n.id, { item, replica, gauges, detail, name: replica ? tx(n.label) : name });
     }
-    item.dataset.node = main.id;
+    item.dataset.node = key;
     item.style.setProperty('--col', main.col + 1);
     item.style.setProperty('--row', main.row + 1);
+    const leading = pairMiddle && main.col === 0;
+    const trailing = pairMiddle && main.col === 3;
     const foldedCol = main.col + shift;
-    const row = shift && main.col === 0 ? 0 : shift && main.col === columns - 1
-      ? Math.max(...topology.nodes.map(n => n.row)) + 2
+    const row = leading ? 0 : trailing ? Math.max(...topology.nodes.map(n => n.row)) + 2
       : main.row * (columns > 2 && !shift ? 2 : 1) + Math.floor(foldedCol / 2);
     foldedRows.add(row);
-    boxes.push({ item, row, col: foldedCol % 2 + 1, fullWidth: shift && (main.col === 0 || main.col === columns - 1) });
+    boxes.push({ item, members, row, col: foldedCol % 2 + 1, fullWidth: leading || trailing });
     grid.append(item);
   }
   const rows = [...foldedRows].sort((a, b) => a - b);
@@ -357,13 +359,20 @@ function diagram(topology, tr, tx, number) {
     token.setAttribute('visibility', 'visible');
     token.dataset.at = activeEvent.at;
   }
-  const observer = new ResizeObserver(draw);
+  let resizeFrame;
+  const observer = new ResizeObserver(() => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(draw);
+  });
   observer.observe(scene);
   observer.observe(grid);
 
   return {
     board,
-    destroy() { observer.disconnect(); },
+    destroy() {
+      observer.disconnect();
+      cancelAnimationFrame(resizeFrame);
+    },
     render(data, run, selected, eventIndex, t, staticToken) {
       board.dataset.run = run.id;
       title.textContent = tx(run.label);
@@ -377,13 +386,16 @@ function diagram(topology, tr, tx, number) {
       currentTime = t;
       reduced = staticToken;
       const reading = sampleAt(run.samples, t);
-      for (const [id, { item, replica, gauges, detail }] of nodes) {
+      const states = ['bad', 'warn', 'ok'];
+      for (const { item, members } of boxes) {
+        const readings = members.map(n => reading?.nodes?.[n.id]?.state);
+        item.dataset.state = reading?.nodes?.[item.dataset.node]?.state
+          || states.find(state => readings.includes(state)) || 'idle';
+        item.dataset.selected = String(nodes.get(activeEvent?.at)?.item === item);
+      }
+      for (const [id, { replica, gauges, detail }] of nodes) {
         const state = reading?.nodes?.[id];
         const active = activeEvent?.at === id;
-        if (item.dataset.node === id) {
-          item.dataset.state = state?.state || 'idle';
-          item.dataset.selected = String(active || (nodes.get(activeEvent?.at)?.item === item));
-        }
         if (replica) {
           replica.dataset.state = state?.state || 'idle';
           replica.dataset.selected = String(active || activeEvent?.via === id);
@@ -414,7 +426,6 @@ function diagram(topology, tr, tx, number) {
         count.textContent = edge ? `↑${number(edge.out || 0)}  ↓${number(edge.back || 0)}` : '—';
         count.setAttribute('aria-label', edge ? `${tr('Sent', 'Отправлено')} ${edge.out || 0}, ${tr('Returned', 'Вернулось')} ${edge.back || 0}` : '—');
       }
-      const states = ['bad', 'warn', 'ok'];
       for (const { line, arrow, readings } of wires.values()) {
         line.dataset.state = arrow.dataset.state = states.find(state => readings.some(r => r.state === state)) || 'idle';
         const volume = readings.reduce((sum, r) => sum + (r.out || 0) + (r.back || 0), 0);
@@ -636,7 +647,11 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     markers.style.setProperty('--question-top', `${causeHeight}px`);
     markers.style.minHeight = `${causeHeight + questionLanes.length * 22}px`;
   }
-  const markerObserver = new ResizeObserver(renderMarkers);
+  let markerFrame;
+  const markerObserver = new ResizeObserver(() => {
+    cancelAnimationFrame(markerFrame);
+    markerFrame = requestAnimationFrame(renderMarkers);
+  });
   markerObserver.observe(markers);
 
   let logKey;
@@ -1034,6 +1049,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
       pause();
       diagrams.forEach(d => d.destroy());
       markerObserver.disconnect();
+      cancelAnimationFrame(markerFrame);
       root.removeEventListener('keydown', keyboard);
       widescreen.removeEventListener('change', render);
       motion.removeEventListener('change', onMotion);

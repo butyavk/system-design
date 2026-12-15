@@ -7,7 +7,8 @@ link.href = `./trace?lang=${lang}`;
 link.textContent = ru ? 'Путь запроса' : 'Trace';
 
 const details = document.createElement('details');
-details.style.marginBlockEnd = '12px';
+details.style.width = 'min(100% - 24px, 1080px)';
+details.style.margin = '0 auto 12px';
 const summary = document.createElement('summary');
 summary.style.cursor = 'pointer';
 summary.textContent = ru ? 'Путь запроса для этого шага' : 'Trace for this step';
