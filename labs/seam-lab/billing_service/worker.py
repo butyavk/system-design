@@ -5,11 +5,11 @@ import time
 
 import httpx
 
-from lab import db, trace
+from lab import db, ports, trace
 from billing import storage
 
 logger = logging.getLogger(__name__)
-URL = os.environ.get("PROVIDER_URL", "http://127.0.0.1:8003") + "/payout"
+URL = os.environ.get("PROVIDER_URL", ports.url("PROVIDER", 8003)) + "/payout"
 
 
 def claim():

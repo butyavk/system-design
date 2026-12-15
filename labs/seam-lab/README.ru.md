@@ -27,3 +27,11 @@ docker compose up --build # или Docker; затем откройте http://lo
 .venv/bin/python -u check_users.py
 .venv/bin/python -u check_billing.py
 ```
+
+## Запись списаний
+
+Из корня репозитория запустите `PANEL_PORT=18090 python3 labs/seam-lab/record_flow.py`,
+чтобы записать оба сравнения и обновить копию для сайта. Для запущенной панели
+передайте `--panel URL`. Запись использует свободные порты выше порта панели,
+если не заданы `MONOLITH_PORT`, `USER_SERVICE_PORT`, `BILLING_SERVICE_PORT`,
+`PROVIDER_PORT` или `INGRESS_PORT`.

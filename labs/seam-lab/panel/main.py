@@ -1,6 +1,7 @@
 # Control panel: the page, flags and a summary of the last 10 seconds.
 from pathlib import Path
 import time
+from typing import Literal
 
 from contextlib import asynccontextmanager
 
@@ -11,7 +12,7 @@ from pydantic import BaseModel
 
 from lab import db
 from lab.billing_db import CLEANUP, PERCENT_FLAGS
-from panel import traffic, billing_state, billing_traffic
+from panel import traffic, billing_state, billing_traffic, charge_flow
 
 WINDOW = 10
 PAGE = Path(__file__).with_name("index.html")
@@ -72,8 +73,13 @@ def set_flag(f: FlagIn) -> dict:
 
 
 @app.post("/api/billing/burst")
-def billing_burst() -> dict:
-    return billing_traffic.burst()
+def billing_burst(route: Literal["shop", "ingress", "service"] = "shop") -> dict:
+    return billing_traffic.burst(route)
+
+
+@app.get("/api/flow")
+def flow(run: str | None = None) -> dict:
+    return charge_flow.panel_document(run)
 
 
 @app.post("/api/reset")

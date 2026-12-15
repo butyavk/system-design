@@ -5,9 +5,9 @@ import zlib
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
-from lab import db, trace
-from panel import traffic
-from billing import storage
+from lab import charge_trace, db, trace
+from panel import charge_flow, traffic
+from billing import core, storage
 
 _pool = ThreadPoolExecutor(12)
 
@@ -44,21 +44,46 @@ def schedule(tick):
         traffic.submit(_pool, call, "app", traffic.INGRESS, f"/billing/{user_id}/payout", 180, key + "-payout")
 
 
-def burst():
+def burst(route="shop"):
     with traffic.tracked():
-        return _burst()
+        return _burst(route)
 
 
-def _burst():
+def _burst(route):
     user_id = "burst-" + uuid4().hex[:8]
     key = uuid4().hex
-    if topup(user_id, 1000, key) != "ok":
+    if route == "service":
+        # Seed the same balance even when the service being probed is unavailable.
+        core.credit(user_id, charge_flow.OPENING_BALANCE, key)
+    elif topup(user_id, charge_flow.OPENING_BALANCE, key) != "ok":
         return {"error": "burst_topup_failed"}
-    path = f"/shop/{user_id}/pay"
-    with ThreadPoolExecutor(8) as pool:
-        jobs = [pool.submit(call, "shop", traffic.MONOLITH, path, 700, f"{key}-{i}") for i in range(8)]
-        results = [job.result() for job in jobs]
-    with db.transaction() as c:
-        balance = storage.balance(c, user_id)
+    unsafe = bool(db.flag("billing_bug_select"))
+    if route == "service":
+        preset = charge_flow.UNAVAILABLE if db.flag("billing_down") else charge_flow.RESTORED
+        source, base, path = "app", traffic.INGRESS, f"/billing/{user_id}/debit"
+    else:
+        preset = charge_flow.RACE if unsafe else charge_flow.ATOMIC
+        source, base, path = "shop", traffic.INGRESS if route == "ingress" else traffic.MONOLITH, f"/shop/{user_id}/pay"
+
+    def charge(index):
+        charge_key = recording.key(index) if recording else f"{key}-{index}"
+        direct = route == "shop"
+        charge_trace.emit(charge_key, "charge-direct" if direct else "charge-send")
+        if route == "service":
+            result = traffic._call("billing:" + source, base + path, {"amount": charge_flow.CHARGE_AMOUNT},
+                                   {"X-Via": "charge", "Idempotency-Key": charge_key})
+        else:
+            result = call(source, base, path, charge_flow.CHARGE_AMOUNT, charge_key)
+        status = {"ok": "accepted", "business": "refused"}.get(result, "failed")
+        charge_trace.emit(charge_key, f"charge-direct-{status}" if direct else f"charge-{status}")
+        return result
+
+    with charge_flow.capture(preset, route) as recording:
+        with ThreadPoolExecutor(charge_flow.COUNT) as pool:
+            results = list(pool.map(charge, range(charge_flow.COUNT)))
+        with db.transaction() as c:
+            balance = storage.balance(c, user_id)
+        if recording:
+            recording.completed = True
     return {"user": user_id, "ok": results.count("ok"), "business": results.count("business"),
             "balance": balance}
