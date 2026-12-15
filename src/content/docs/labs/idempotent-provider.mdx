@@ -14,7 +14,7 @@ The shop asks for a courier. The order service calls a delivery provider and hea
 
 ## Trace a request
 
-Play **A**, then **B**, then **C**. Each run sends 12 orders. The provider holds back 4 first replies for 1000 ms. The service gives up after 500 ms and waits 250 ms before retrying. The same orders hit the delay in every run.
+Play **A**, then **B**, then **C**. Each run sends 12 orders. For 4 orders the first reply arrives late. One dispatch takes 900 ms. For the others the provider holds the reply for 1000 ms after dispatch. The service gives up after 500 ms and waits 250 ms before retrying. The same orders hit the delay in every run.
 
 <div id="quick">
   <LabFlow slug="idempotent-provider" />
@@ -22,7 +22,7 @@ Play **A**, then **B**, then **C**. Each run sends 12 orders. The provider holds
 
 ## What to watch
 
-In **Explore**, select an order with a timeout. Step from the dispatch to the retry and look at the IDs in the event log. The shop sees a confirmation. The provider’s ledger tells you how many couriers actually left. A duplicate is every dispatch after the first for the same order.
+In **Explore**, select the first order in the list. Check whether the retry arrives before the first dispatch finishes and compare the dispatch IDs. The shop sees a confirmation. The provider’s ledger tells you how many couriers actually left. A duplicate is every dispatch after the first for the same order.
 
 - **A** sends the same body again without a key.
 - **B** sends `Idempotency-Key: <order id>` on every attempt.
@@ -44,7 +44,7 @@ The request could have been lost on the way out. Or the provider could have disp
 
 **At the shop.** Save the operation key with the order before the first call. A worker recovering after a crash reads the same key. Here each order needs a single dispatch, so its ID works. If a replacement delivery is intentional, create a separate delivery operation with its own key.
 
-**At the provider.** Check the contract for the scope of the key, such as the merchant account and endpoint. Within that scope, atomically reserve the key and bind it to the request body. A concurrent retry waits for the owner to finish in this lab. The provider then returns the original dispatch ID. Reusing the key with a different body is an error.
+**At the provider.** Check the contract for the scope of the key, such as the merchant account and endpoint. Within that scope, atomically reserve the key and bind it to the request body. In this lab a concurrent retry with the same key waits up to 400 ms for the first call to finish. The provider returns the original dispatch ID if it is ready, or HTTP 409 if the call is still in progress. Reusing the key with a different body is an error.
 
 In production, the provider needs a durable link between the dispatch and its saved result. A crash between sending a courier and recording the key would reopen the gap. Check the retention period (TTL) against your retry window, including delayed jobs. Once the record expires, look up the dispatch by merchant reference or reconcile it with the provider before retrying.
 

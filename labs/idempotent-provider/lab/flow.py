@@ -14,7 +14,7 @@ ROLES = dict(zip(PRESET_IDS, ("before", "after", "other")))
 NAMES = {
     "orders": ["Orders", "Заказы"],
     "couriers": ["Couriers dispatched", "Отправлено курьеров"],
-    "duplicates": ["Duplicate dispatches", "Лишние вызовы"],
+    "duplicates": ["Duplicate dispatches", "Лишние выезды"],
     "timeouts": ["Timeouts", "Таймауты"],
     "retries": ["Retries", "Повторы"],
 }
@@ -52,6 +52,8 @@ VOCAB = {
                          "Сервис повторяет вызов с Idempotency-Key: {key}.", tone="warn"),
     "extra": caption("The provider sends another courier, #{dispatch}, for the same order.",
                      "На тот же заказ выезжает ещё один курьер №{dispatch}.", tone="bad"),
+    "wait": caption("The first dispatch is still in progress. The retry waits for its result.",
+                    "Первый вызов ещё выполняется. Повтор с тем же ключом ждёт результата.", tone="warn"),
     "replay": caption("The provider finds the original dispatch #{dispatch} by key.",
                       "По ключу провайдер находит исходный вызов №{dispatch}.", tone="good"),
     "reply": caption("The service receives dispatch #{dispatch}.", "Сервис получает номер вызова {dispatch}."),
@@ -71,22 +73,22 @@ QUESTIONS = [
     question("plain", [f"How many couriers will the provider send for {c.ORDERS} orders without a key?",
                        f"Сколько курьеров выедет на {c.ORDERS} заказов без ключа?"],
              ["As many as orders", "Столько же, сколько заказов"], ["More than orders", "Больше, чем заказов"],
-             "second", ["The provider treated each retry as a new dispatch and sent {couriers} couriers.",
-                        "Провайдер принял каждый повтор за новый вызов и отправил {couriers} курьеров."],
+             "second", ["The provider treated each retry as a new dispatch and sent {couriers} {couriers|courier|couriers}.",
+                        "Провайдер принял каждый повтор за новый вызов и отправил {couriers} {couriers|курьера|курьеров|курьеров}."],
              "couriers", ">", c.ORDERS),
     question("order", ["What happens when the retry carries the original order ID as its key?",
                        "Что произойдёт, если повторить вызов с тем же ID заказа в ключе?"],
              ["The provider returns the original dispatch", "Провайдер вернёт прежний вызов"],
              ["Another courier leaves", "Провайдер отправит ещё одного курьера"], "first",
-             ["The provider reused the saved result on {retries} retries, leaving {duplicates} duplicate dispatches.",
-              "При каждом из {retries} повторов провайдер вернул сохранённый результат. Лишних вызовов — {duplicates}."],
+             ["The provider returned the original result on {retries} {retries|retry|retries}. Duplicate dispatches: {duplicates}.",
+              "Провайдер вернул исходный результат {retries} {retries|раз|раза|раз}. Лишних выездов — {duplicates}."],
              "duplicates", "==", 0),
     question("attempt", ["Will a new key on each retry prevent duplicates?",
                          "Спасёт ли новый ключ при каждом повторе от дублей?"],
              ["Yes, each key is unique", "Да, каждый ключ уникален"],
              ["No, the provider sees a new operation", "Нет, провайдер увидит новую операцию"], "second",
-             ["Each fresh key missed the saved result, causing {duplicates} extra dispatches.",
-              "Под новым ключом нет прежнего результата. Лишних вызовов — {duplicates}."],
+             ["Each fresh key missed the saved result, causing {duplicates} extra {duplicates|dispatch|dispatches}.",
+              "Под новым ключом нет прежнего результата. Лишних выездов — {duplicates}."],
              "duplicates", ">", 0),
 ]
 
@@ -112,7 +114,7 @@ def sample(t, count):
     })
 
 
-def causes(first, duration):
+def causes(name, first, duration):
     items = []
     timeout = first.get("timeout")
     outcome = first.get("extra") or first.get("replay")
@@ -128,6 +130,8 @@ def causes(first, duration):
                       "title": ["Same dispatch", "Прежний вызов"] if replay else ["Extra courier", "Лишний курьер"],
                       "text": ["The key matches, so the provider returns the saved result.",
                                "Ключ совпал, и провайдер вернул сохранённый результат."] if replay else
+                              ["No key, so the provider treats the retry as a new dispatch.",
+                               "Ключа нет, и провайдер принимает повтор за новый вызов."] if name == "plain" else
                               ["No matching key. The provider sends another courier for the same order.",
                                "Совпадения по ключу нет. Провайдер отправляет ещё одного курьера на тот же заказ."]})
     return items
@@ -162,14 +166,16 @@ def build_run(name, start, stop, events, live):
     for order, path in traces.items():
         types = {e["type"] for e in path}
         summary = (["Extra courier", "Лишний курьер"] if "extra" in types else
+                   ["Waited for dispatch", "Дождались выезда"] if "wait" in types and "replay" in types else
                    ["Saved dispatch", "Прежний вызов"] if "replay" in types else
                    ["Confirmed", "Подтверждено"] if "ok" in types else ["Pending", "В работе"])
         requests.append(dict(id=str(order), pair=str(order), label=[f"Order {order}", f"Заказ {order}"],
                              outcome="duplicate" if "extra" in types else "ok", summary=summary,
-                             rank=order if order in c.LATE else order + c.ORDERS, events=path))
+                             rank=0 if order == c.SLOW_ORDER else order if order in c.LATE else order + c.ORDERS,
+                             events=path))
     run = dict(id=name, label=LABELS[name], role=ROLES[name], config=dict(c.CONFIG, key=name),
                source="panel", duration=duration, samples=samples, requests=requests, totals=readings(count),
-               causes=causes(first, duration))
+               causes=causes(name, first, duration))
     if "timeout" in first:
         run["trigger"] = dict(t=first["timeout"], label=["First timeout", "Первый таймаут"])
     if live:

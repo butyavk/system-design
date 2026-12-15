@@ -246,7 +246,7 @@
     "labels": [
       ["Orders", "Заказы"],
       ["Couriers dispatched", "Отправлено курьеров"],
-      ["Duplicate dispatches", "Лишние вызовы"],
+      ["Duplicate dispatches", "Лишние выезды"],
       ["Timeouts", "Таймауты"],
       ["Retries", "Повторы"]
     ],

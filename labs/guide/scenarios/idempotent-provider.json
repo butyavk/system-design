@@ -8,8 +8,8 @@
     },
     {
       "id": "order", "preset": "order", "run": "[data-name=order] button",
-      "en": {"title": "B · Idempotency key per order", "text": "The service saves the order ID before contacting the provider and uses it as the key on every attempt. Watch the provider’s ledger after a retry."},
-      "ru": {"title": "B · Ключ идемпотентности на заказ", "text": "Сервис сохраняет ID заказа до обращения к провайдеру и использует его как ключ при каждой попытке. Посмотрите, что появится в журнале провайдера после повтора."}
+      "en": {"title": "B · Idempotency key per order", "text": "The service uses the order ID as the key on every attempt. Watch the provider’s ledger after a retry."},
+      "ru": {"title": "B · Ключ идемпотентности на заказ", "text": "Сервис использует ID заказа как ключ при каждой попытке. Посмотрите, что появится в журнале провайдера после повтора."}
     },
     {
       "id": "attempt", "preset": "attempt", "run": "[data-name=attempt] button",

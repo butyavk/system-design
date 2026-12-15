@@ -121,6 +121,15 @@ def verify(data):
         for request in run["requests"]:
             path = request["events"]
             ids = [e["data"]["dispatch"] for e in path if e["type"] in ("dispatch", "reply")]
+            kinds = [e["type"] for e in path]
+            slow = int(request["id"]) == c.SLOW_ORDER
+            retry = "retry" if run["id"] == "plain" else "retry-key"
+            if kinds.count("wait") != int(slow and run["id"] == "order"):
+                raise RuntimeError(f"Unexpected wait for order {request['id']}: {kinds}")
+            if slow:
+                expected_path = [retry, "wait", "dispatch", "replay"] if not duplicates else [retry, "dispatch", "extra"]
+                if kinds[kinds.index(retry):kinds.index("reply")] != expected_path:
+                    raise RuntimeError(f"Unexpected slow dispatch sequence: {kinds}")
             lost = int(request["id"]) in c.LATE
             if len(ids) != 2 or (ids[0] != ids[1]) != (lost and duplicates > 0):
                 raise RuntimeError(f"Unexpected dispatch IDs: {ids}")

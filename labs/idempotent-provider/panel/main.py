@@ -1,6 +1,7 @@
 """Local panel and independent telemetry observer."""
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import errno
 import json
 import mimetypes
 import os
@@ -43,7 +44,7 @@ def experiment(port, name):
                     worker.result()
                 events = log.copy()
                 ledger = http(port, "/ledger")
-                events.extend((stamp, order, kind, "provider", None, dict(dispatch=dispatch))
+                events.extend((stamp, order, kind, "provider", None, {} if dispatch is None else dict(dispatch=dispatch))
                               for stamp, order, kind, dispatch in ledger)
                 run = build_run(name, start, time.monotonic_ns(), events, live=not done)
                 with lock:
@@ -112,11 +113,21 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     host = os.environ.get("PANEL_HOST", "127.0.0.1")
     port = int(os.environ.get("PANEL_PORT", "8202"))
-    with ThreadingHTTPServer((host, port), Handler) as panel:
+    try:
+        panel = ThreadingHTTPServer((host, port), Handler)
+    except OSError as exc:
+        if exc.errno != errno.EADDRINUSE:
+            raise
+        sys.exit(f"Port {port} is already in use on {host}. Try PANEL_PORT=18202 ./run.sh. "
+                 f"/ Порт {port} на {host} занят. Попробуйте PANEL_PORT=18202 ./run.sh.")
+    with panel:
         with subprocess.Popen([sys.executable, "-m", "lab.provider"], stdout=subprocess.PIPE, text=True) as provider:
             try:
                 signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-                panel.provider = int(provider.stdout.readline())
+                address = provider.stdout.readline().strip()
+                if not address.isdecimal():
+                    sys.exit("Provider failed to start. / Провайдер не запустился.")
+                panel.provider = int(address)
                 url = f"http://127.0.0.1:{panel.server_port}"
                 print(f"Control panel: {url}", flush=True)
                 if os.environ.get("NO_OPEN") != "1":
