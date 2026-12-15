@@ -6,6 +6,7 @@ RUN python -m venv .venv && .venv/bin/python -m pip install -q --disable-pip-ver
 COPY dual-write-outbox/run.sh dual-write-outbox/check_outbox.py ./
 COPY dual-write-outbox/lab/ lab/
 COPY dual-write-outbox/panel/ panel/
+COPY dual-write-outbox/flow/ flow/
 COPY guide/ /guide/
 ENV NO_OPEN=1 PANEL_HOST=0.0.0.0
 EXPOSE 8192

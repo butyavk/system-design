@@ -46,3 +46,16 @@ docker compose exec lab .venv/bin/python check_outbox.py --preset dedup # in Doc
 
 The script asserts all preset outcomes, invalid switch rejection, rejection of a second
 Run while active, and epoch isolation after reset. Use `--preset` for an individual preset.
+
+## Re-record the trace
+
+`python3 labs/dual-write-outbox/record_flow.py` starts the lab, runs the three walkthrough
+presets (`db-first`, `outbox`, `dedup`) one after another, and writes `flow/flow.json` and its
+copy in `public/lab-flow/`. Pass `--panel http://127.0.0.1:8192` to use a panel that is
+already running. `GET /api/flow` returns the same format. Runs made in the panel replace
+recorded runs with the same id.
+
+The services note each step of each order, and the recorder checks the notes against the
+panel's own reconciliation. It repeats a run whose fault schedule did not play out. This lab
+runs on the real clock, so the peak outbox backlog can differ by one or two rows between
+recordings. Record on a quiet machine; the script warns when the load exceeds the CPU count.

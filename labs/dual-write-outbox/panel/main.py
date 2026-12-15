@@ -13,6 +13,7 @@ from fastapi import Body, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from lab import flow
 from lab.config import AFTER, CHOICES, DEFAULTS, LEAD, PRESETS, RANGES, SERVICES, TICK, settings
 from lab.wire import Disconnected, call
 
@@ -49,10 +50,13 @@ def reconcile(orders, broker, relay, shipping):
 
 
 class Experiment:
-    def __init__(self, config):
+    def __init__(self, config, preset=None):
         # Keep socket paths below the Unix limit even in a deep worktree.
         self.directory = Path(tempfile.mkdtemp(prefix="outbox-", dir="/tmp"))
         self.config = config
+        self.preset = preset
+        self.t0 = None
+        self.trace = None
         self.processes = {}
         self.history = []
         self.task = None
@@ -87,6 +91,7 @@ class Experiment:
                         raise RuntimeError(f"{name} did not confirm startup") from None
                     await asyncio.sleep(0.04)
         self.trigger = time.monotonic() + LEAD
+        self.t0 = self.trigger - LEAD       # traffic starts here; the flow recording counts from it
         for name in SERVICES:
             if await self.rpc(name, "arm", trigger=self.trigger) != {"ok": True}:
                 raise RuntimeError(f"{name} did not confirm the trigger")
@@ -138,6 +143,19 @@ class Experiment:
                     group.create_task(self.write(number, number, 1, True))
                     await asyncio.sleep(TICK)
 
+    async def collect(self):
+        """The step notes of every service, for the flow recording."""
+        replies = await asyncio.gather(*(self.rpc(name, "trace") for name in SERVICES))
+        return {name: reply["events"] for name, reply in zip(SERVICES, replies)}
+
+    def flow_run(self, live):
+        if self.preset not in flow.FLOW_PRESETS or not self.trace or self.t0 is None:
+            return None
+        end = self.trigger + (self.history[-1]["t"] if self.history else 0)
+        if live:
+            end = time.monotonic()
+        return flow.build_run(self.trace, self.config, self.preset, self.t0, end, live=live)
+
     async def sample(self):
         for name, process in self.processes.items():
             if process.returncode is not None:
@@ -163,7 +181,10 @@ class Experiment:
                             self.history.append(await self.sample())
                             break
                     await asyncio.sleep(0.12)
+            self.trace = await self.collect()
             self.state = "done"
+            if self.preset in flow.FLOW_PRESETS:
+                finished[self.preset] = self
         except Exception as exc:
             self.state = "error"
             self.error = f"{type(exc).__name__}: {exc}"
@@ -173,6 +194,7 @@ class Experiment:
 
 
 active = None
+finished = {}       # walkthrough runs that completed in this panel, by preset
 transition = asyncio.Lock()
 
 
@@ -220,7 +242,9 @@ async def run(request: dict = Body(...)):
         try:
             if active:
                 await active.close()
-            active = Experiment(selected)
+            # A run with edited switches is not a walkthrough run, so it never reaches the flow.
+            custom = bool(request.get("overrides"))
+            active = Experiment(selected, None if custom else request.get("preset"))
             await active.start()
         except Exception as exc:
             if active:
@@ -245,3 +269,22 @@ async def reset():
                 raise HTTPException(503, str(exc)) from exc
             active = None
     return {"state": "idle"}
+
+
+@app.get("/api/flow")
+async def flow_document(run: str = None):
+    """The flow of the walkthrough runs: recorded ones, replaced by those made in this panel."""
+    runs = {}
+    for preset, experiment in finished.items():
+        built = experiment.flow_run(live=False)
+        if built:
+            runs[preset] = built
+    if active and active.state == "running" and active.preset in flow.FLOW_PRESETS and active.t0 is not None:
+        try:
+            active.trace = await active.collect()
+        except Exception:       # the services are being replaced; show the last known state
+            pass
+        built = active.flow_run(live=True)
+        if built:
+            runs[active.preset] = built
+    return flow.merged(list(runs.values()), only=run)
