@@ -2,6 +2,7 @@
 
 import asyncio
 from contextlib import asynccontextmanager, suppress
+import json
 import math
 from pathlib import Path
 import shutil
@@ -12,9 +13,10 @@ import traceback
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from lab import flow
 from lab.config import APPS, CAPACITY, LEAD, PRESETS, STORES, settings
 from lab.services import UNAVAILABLE
 from lab.wire import call
@@ -45,6 +47,8 @@ class Experiment:
         self.crash_example = None
         self.stale_example = None
         self.head = 0
+        self.flow = flow.FlowRun(self, preset)
+        self.flow_active = True
 
     async def rpc(self, service, op, **data):
         return await call(self.directory, service, op, **data)
@@ -64,6 +68,7 @@ class Experiment:
                     except UNAVAILABLE:
                         await asyncio.sleep(0.02)
         self.trigger = time.monotonic() + LEAD
+        self.flow.start = self.trigger - LEAD
         for replica in self.replicas:
             await self.rpc(replica, "configure", config=self.config, trigger=self.trigger)
         self.task = asyncio.create_task(self.run())
@@ -88,15 +93,19 @@ class Experiment:
         service = APPS[(user + data.pop("request_index", 0)) % len(APPS)]
         start = time.monotonic()
         phase = "before" if start < self.trigger else "after"
+        self.flow.ingress[0] += 1
         reply = await self.rpc(service, op, user=user, turn=turn, leader=self.leader,
                                replicas=self.replicas, config=self.config, **data)
+        self.flow.ingress[1] += 1
         return reply, phase, (time.monotonic() - start) * 1000
 
     async def session(self, user, offset, phase, burst=False):
         await asyncio.sleep(offset)
         name = f"Alex {user}"
-        reply, _, latency = await self.request("write", user, name=name)
+        sent_at = time.monotonic()
+        reply, _, latency = await self.request("write", user, name=name, **self.flow.options(user))
         saved_at = time.monotonic()
+        self.flow.record_write(user, name, reply, sent_at, saved_at)
         written = reply.get("lsn", 0)
         self.writes.append(dict(user=user, name=name, lsn=written, phase=phase, ms=latency,
                                 error=reply.get("error")))
@@ -106,9 +115,10 @@ class Experiment:
         for index, age in enumerate((0, .22, .54, .87, 1.25, 1.75, 2.35)):
             await asyncio.sleep(max(0, saved_at + age - time.monotonic()))
             # Alternate preferred replica on each reload, even when requests interleave.
+            sent_at = time.monotonic()
             reply, phase, latency = await self.request(
                 "read", user, request_index=index + 1, preferred=user + index, written=written,
-                saved_at=saved_at if written else 0, seen=seen)
+                saved_at=saved_at if written else 0, seen=seen, **self.flow.options(user, index))
             now = time.monotonic()
             error = reply.get("error")
             version = reply.get("version", 0)
@@ -119,6 +129,7 @@ class Experiment:
                           primary=reply["primary"], fallback=reply["fallback"],
                           outside=now - latency / 1000 - saved_at >= self.config["window_ms"] / 1000)
             self.reads.append(sample)
+            self.flow.record_read(user, index, reply, sent_at, now, sample)
             if ryw and phase == "after" and (self.stale_example is None or monotonic):
                 self.stale_example = dict(user=user, saved=name, shown=reply["name"], store=reply["store"],
                                           written=written, applied=reply["lsn"], monotonic=monotonic)
@@ -230,15 +241,23 @@ class Experiment:
             values[f"behind{index}"] = max(0, head - position)
         self.history.append(values)
 
+    async def flow_loop(self):
+        while self.flow_active:
+            await self.flow.tick()
+            await asyncio.sleep(.08)
+
     async def run(self):
         try:
             self.state = "running"
             async with asyncio.TaskGroup() as group:
                 traffic = group.create_task(self.traffic())
+                group.create_task(self.flow_loop())
                 while not traffic.done() or time.monotonic() < self.trigger + 4.2:
                     await self.sample()
                     await asyncio.sleep(.15)
+                self.flow_active = False
             await self.sample()
+            await self.flow.finish()
             self.state = "complete"
         except asyncio.CancelledError:
             pass
@@ -260,9 +279,36 @@ class Experiment:
                     crash_example=self.crash_example, leader=self.leader)
 
 
+RECORDING = Path(__file__).resolve().parents[1] / "flow" / "flow.json"
 current = None
 epoch = uuid4().hex
 lock = asyncio.Lock()
+flow_runs = {}
+
+
+def recorded_runs():
+    try:
+        runs = json.loads(RECORDING.read_text(encoding="utf-8"))["runs"]
+    except (FileNotFoundError, KeyError, ValueError):
+        return {}
+    return {run["id"]: dict(run, source="recording") for run in runs}
+
+
+recordings = recorded_runs()
+
+
+def flow_document(only=None):
+    # Runs made in this panel since start replace recorded runs with the same id.
+    runs = dict(recordings)
+    active = None
+    for run_id, flow_run in flow_runs.items():
+        run = flow_run.render()
+        if current and current.flow is flow_run and current.state in ("starting", "running"):
+            run = dict(run, live=True, now=max(0, flow_run.ms(time.monotonic())) if flow_run.start else 0)
+            run["duration"] = max(run["duration"], run["now"])
+            active = run_id
+        runs[run_id] = run
+    return flow.document(list(runs.values()), source="panel", active=active, only=only)
 
 
 @asynccontextmanager
@@ -279,6 +325,11 @@ app.mount("/guide", StaticFiles(directory=Path(__file__).resolve().parents[2] / 
 @app.get("/")
 async def index():
     return FileResponse(Path(__file__).with_name("index.html"))
+
+
+@app.get("/api/flow")
+async def lab_flow(run: str | None = None):
+    return JSONResponse(flow_document(run))
 
 
 @app.get("/api/state")
@@ -315,12 +366,17 @@ async def control(body: dict):
         try:
             if current:
                 await current.close()
+                if current.state != "complete" and flow_runs.get(current.flow.run["id"]) is current.flow:
+                    del flow_runs[current.flow.run["id"]]
                 current = None
             if action == "run":
                 current = Experiment(config, preset)
+                flow_runs[current.flow.run["id"]] = current.flow
                 await current.start()
         except Exception as exc:
             if current:
+                if flow_runs.get(current.flow.run["id"]) is current.flow:
+                    del flow_runs[current.flow.run["id"]]
                 current.state = "failed"
                 current.error = repr(exc)
             raise HTTPException(500, f"Could not replace experiment: {exc}") from exc

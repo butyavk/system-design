@@ -6,6 +6,7 @@ RUN python -m venv .venv && .venv/bin/python -m pip install -q --disable-pip-ver
 COPY replication-lag/run.sh replication-lag/check_replication.py ./
 COPY replication-lag/lab/ lab/
 COPY replication-lag/panel/ panel/
+COPY replication-lag/flow/ flow/
 COPY guide/ /guide/
 ENV NO_OPEN=1 PANEL_HOST=0.0.0.0
 EXPOSE 8193
