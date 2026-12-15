@@ -10,9 +10,9 @@ from contextlib import contextmanager
 
 import httpx
 
-from lab import db
+from lab import db, ports
 
-INGRESS, MONOLITH = "http://127.0.0.1:8080", "http://127.0.0.1:8000"
+INGRESS, MONOLITH = ports.url("INGRESS", 8080), ports.url("MONOLITH", 8000)
 RATE = 8                      # requests per second for each source
 _n = itertools.count()
 _pool = ThreadPoolExecutor(32)

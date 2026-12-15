@@ -2,7 +2,7 @@
 import time
 from contextlib import closing
 
-from lab import db, keys
+from lab import charge_trace, db, keys
 from billing import storage
 from billing.errors import BillingError
 
@@ -15,10 +15,15 @@ def execute(operation, user_id, amount, key):
 
     # Lab only: release the lock between the read and the debit.
     stale = None
-    if operation == "debit" and db.flag("billing_bug_select"):
+    charge = operation == "debit"
+    separate_check = charge and db.flag("billing_bug_select")
+    if charge:
+        charge_trace.emit(key, "ledger-call" if separate_check else "ledger-atomic", charge_amount=amount)
+    if separate_check:
         with closing(db.conn()) as c:
             stale = storage.balance(c, user_id)
             epoch = c.execute("SELECT epoch FROM billing_meta").fetchone()[0]
+        charge_trace.emit(key, "balance-read", read_balance=stale)
         time.sleep(0.5)
 
     with db.transaction() as c:
@@ -36,6 +41,9 @@ def execute(operation, user_id, amount, key):
                       (key, operation, user_id, amount, error))
             if not error:
                 storage.record(c, operation, key)
+    if charge:
+        event = "ledger-reused" if previous else "ledger-refused" if error else "ledger-booked"
+        charge_trace.emit(key, event)
     if error:
         raise BillingError(error)
     return key if operation == "payout" else None

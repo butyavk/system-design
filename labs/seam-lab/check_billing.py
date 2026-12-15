@@ -6,11 +6,12 @@ from uuid import uuid4
 
 import httpx
 
+from lab import ports
 from lab.billing_db import CLEANUP, PERCENT_FLAGS
 
 PANEL = os.environ.get("PANEL_URL", "http://127.0.0.1:8090")
-INGRESS = "http://127.0.0.1:8080"
-MONOLITH = "http://127.0.0.1:8000"
+INGRESS = ports.url("INGRESS", 8080)
+MONOLITH = ports.url("MONOLITH", 8000)
 client = httpx.Client(timeout=6)
 TOPUP, FACADE, WEIGHT = PERCENT_FLAGS
 

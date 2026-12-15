@@ -56,3 +56,11 @@ With the lab running:
 
 Each script drives the panel API, asserts the counters and resets the lab at the end.
 In Docker: `docker compose exec lab .venv/bin/python -u check_billing.py`.
+
+## Record the charge flow
+
+From the repository root, run `PANEL_PORT=18090 python3 labs/seam-lab/record_flow.py` to
+record both charge comparisons and sync the public copy. Use `--panel URL` to record
+from a running panel. The recording uses free ports above the panel port unless
+`MONOLITH_PORT`, `USER_SERVICE_PORT`, `BILLING_SERVICE_PORT`, `PROVIDER_PORT` or
+`INGRESS_PORT` is set.

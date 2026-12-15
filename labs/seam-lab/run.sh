@@ -32,25 +32,33 @@ if [ -z "$PY" ]; then
     exit 1
 fi
 
-if ! PANEL_PORT=$("$PY" - "${PANEL_PORT:-8090}" <<'PYEOF'
+export MONOLITH_PORT=${MONOLITH_PORT:-8000} USER_SERVICE_PORT=${USER_SERVICE_PORT:-8001}
+export BILLING_SERVICE_PORT=${BILLING_SERVICE_PORT:-8002} PROVIDER_PORT=${PROVIDER_PORT:-8003}
+export INGRESS_PORT=${INGRESS_PORT:-8080} PANEL_PORT=${PANEL_PORT:-8090}
+if ! PORTS=$("$PY" - "$MONOLITH_PORT" "$USER_SERVICE_PORT" "$BILLING_SERVICE_PORT" "$PROVIDER_PORT" "$INGRESS_PORT" "$PANEL_PORT" <<'PYEOF'
 import sys
 
-value = sys.argv[1]
-if not value.isascii() or not value.isdecimal():
+values = sys.argv[1:]
+if not all(v.isascii() and v.isdecimal() and 1 <= int(v) <= 65535 for v in values):
     sys.exit(1)
-port = int(value)
-if not 1 <= port <= 65535 or port in {8000, 8001, 8002, 8003, 8080}:
+ports = list(map(int, values))
+if len(set(ports)) != len(ports):
     sys.exit(1)
-print(port)
+print(" ".join(map(str, ports)))
 PYEOF
 ); then
-    echo "Choose a panel port from 1 to 65535 other than the internal ports (8000–8003 and 8080)." >&2
+    echo "Choose six distinct ports between 1 and 65535." >&2
     exit 1
 fi
+read -r MONOLITH_PORT USER_SERVICE_PORT BILLING_SERVICE_PORT PROVIDER_PORT INGRESS_PORT PANEL_PORT <<< "$PORTS"
 panel_url="http://localhost:$PANEL_PORT"
 
-# The lock prevents a second start from changing a running lab's venv or database.
-LOCK=.lab.lock
+# Each directory owns its lock, Python environment and database.
+run_dir=${LAB_RUN_DIR:-"$PWD"}
+mkdir -p "$run_dir"
+run_dir=$(cd "$run_dir" && pwd)
+LOCK="$run_dir/.lab.lock"
+venv="$run_dir/.venv"
 take_lock() { mkdir "$LOCK" 2>/dev/null && echo $$ > "$LOCK/pid"; }
 if ! take_lock; then
     owner=""
@@ -80,12 +88,11 @@ trap 'exit 143' TERM
 
 # A venv made by another Python, or by an unusable one, is rebuilt.
 base() { "$1" -c 'import os, sys; print(os.path.realpath(getattr(sys, "_base_executable", sys.executable)))' 2>/dev/null; }
-if [ -d .venv ] && { ! usable .venv/bin/python || [ "$(base .venv/bin/python)" != "$(base "$PY")" ]; }; then
-    rm -rf .venv
+if [ -d "$venv" ] && { ! usable "$venv/bin/python" || [ "$(base "$venv/bin/python")" != "$(base "$PY")" ]; }; then
+    rm -rf "$venv"
 fi
-[ -d .venv ] || "$PY" -m venv .venv
-.venv/bin/pip install -q --disable-pip-version-check -r requirements.txt
-PORTS="8000 8001 8002 8003 8080 $PANEL_PORT"
+[ -d "$venv" ] || "$PY" -m venv "$venv"
+"$venv/bin/pip" install -q --disable-pip-version-check -r requirements.txt
 # Prints the ports that already accept connections (wait=N: first wait up to N seconds for all of them).
 ports_up() {
     "$PY" - "$@" $PORTS <<'PYEOF'
@@ -106,24 +113,24 @@ PYEOF
 }
 busy=$(ports_up 0)
 if [ -n "$busy" ]; then
-    echo "Ports already in use: $busy. Set PANEL_PORT if the panel port is busy. If an internal port is busy, use Docker (docker compose up --build --wait)." >&2
+    echo "Ports already in use: $busy. Choose different ports using the process port variables." >&2
     exit 1
 fi
-export LAB_DB="$PWD/lab.db"
-rm -f lab.db lab.db-wal lab.db-shm
-.venv/bin/python -c "from lab import db; db.init()"
-UV=".venv/bin/uvicorn --log-level warning"
-PROCESS=user-service $UV user_service.main:app --port 8001 &
+export LAB_DB="$run_dir/lab.db"
+rm -f "$LAB_DB" "$LAB_DB-wal" "$LAB_DB-shm"
+"$venv/bin/python" -c "from lab import db; db.init()"
+UV=("$venv/bin/uvicorn" --log-level warning)
+PROCESS=user-service "${UV[@]}" user_service.main:app --port "$USER_SERVICE_PORT" &
 pids+=("$!")
-PROCESS=billing-service $UV billing_service.main:app --port 8002 &
+PROCESS=billing-service "${UV[@]}" billing_service.main:app --port "$BILLING_SERVICE_PORT" &
 pids+=("$!")
-PROCESS=provider $UV provider.main:app --port 8003 &
+PROCESS=provider "${UV[@]}" provider.main:app --port "$PROVIDER_PORT" &
 pids+=("$!")
-PROCESS=monolith USERS_SERVICE_URL=http://127.0.0.1:8001 USERS_API_URL=http://127.0.0.1:8080 BILLING_SERVICE_URL=http://127.0.0.1:8002 BILLING_API_URL=http://127.0.0.1:8080 $UV monolith.main:app --port 8000 &
+PROCESS=monolith USERS_SERVICE_URL="http://127.0.0.1:$USER_SERVICE_PORT" USERS_API_URL="http://127.0.0.1:$INGRESS_PORT" BILLING_SERVICE_URL="http://127.0.0.1:$BILLING_SERVICE_PORT" BILLING_API_URL="http://127.0.0.1:$INGRESS_PORT" "${UV[@]}" monolith.main:app --port "$MONOLITH_PORT" &
 pids+=("$!")
-$UV ingress.main:app --port 8080 &
+"${UV[@]}" ingress.main:app --port "$INGRESS_PORT" &
 pids+=("$!")
-PROCESS=verifier $UV panel.main:app --host "${PANEL_HOST:-127.0.0.1}" --port "$PANEL_PORT" &
+PROCESS=verifier "${UV[@]}" panel.main:app --host "${PANEL_HOST:-127.0.0.1}" --port "$PANEL_PORT" &
 pids+=("$!")
 # Ready means every port answers and every one of our six processes is still alive.
 ready=$( [ "$(ports_up 20)" = "$PORTS" ] && echo yes || echo no )
@@ -134,6 +141,6 @@ if [ "$ready" != yes ]; then
 fi
 echo "Control panel: $panel_url"
 if [ -z "${NO_OPEN:-}" ]; then
-    .venv/bin/python -m webbrowser -t "$panel_url" >/dev/null 2>&1 || true
+    "$venv/bin/python" -m webbrowser -t "$panel_url" >/dev/null 2>&1 || true
 fi
 wait
