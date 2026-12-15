@@ -111,6 +111,8 @@ function wireRoute(a, b, boxes, xs, ys, taken = []) {
   };
   let best;
   let shortest = Infinity;
+  let fallback;
+  let fallbackLength = Infinity;
   function consider(points, penalty = 0) {
     const route = points.filter((point, i) => !i || point[0] !== points[i - 1][0] || point[1] !== points[i - 1][1]);
     let length = (route.length - 2) * 12 + penalty;
@@ -119,7 +121,12 @@ function wireRoute(a, b, boxes, xs, ys, taken = []) {
       if (!clear(from, to)) return;
       length += Math.abs(from[0] - to[0]) + Math.abs(from[1] - to[1]);
     }
-    if (length >= shortest || route.length < 2) return;
+    if (route.length < 2) return;
+    if (length < fallbackLength) {
+      fallbackLength = length;
+      fallback = route;
+    }
+    if (length >= shortest) return;
     const segments = routeSegments(route, a, b);
     if (segments.some(segment => taken.some(other => overlaps(segment, other)))) return;
     shortest = length;
@@ -161,7 +168,7 @@ function wireRoute(a, b, boxes, xs, ys, taken = []) {
       for (const x of columns) consider([start, [a.x, startY], [x, startY], [x, endY], [b.x, endY], end]);
     }
   }
-  return best;
+  return best || fallback;
 }
 
 function routeSegments(route, a, b) {
@@ -174,10 +181,13 @@ function routeSegments(route, a, b) {
   });
 }
 
+// Two segments on one line read as one wire when they overlap or nearly
+// touch. Only the short stubs at a port both wires use may meet there.
 function overlaps(a, b) {
   if (a.axis !== b.axis || Math.abs(a.line - b.line) >= 4) return false;
-  const stub = a.port && a.port === b.port ? 8 : 0;
-  return Math.min(a.high, b.high) - Math.max(a.low, b.low) > stub;
+  const shared = Math.min(a.high, b.high) - Math.max(a.low, b.low);
+  if (a.port && a.port === b.port) return shared > 8;
+  return shared > -8;
 }
 
 function gutters(boxes, start, end) {
@@ -512,6 +522,8 @@ function sameTopology(a, b) {
   return keys.length === Object.keys(b).length && keys.every(key => sameTopology(a[key], b[key]));
 }
 
+let noteIds = 0;
+
 export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   if (!document.querySelector(`link[href="${stylesheet}"]`)) {
     const link = element('link');
@@ -572,7 +584,11 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   const sides = [button('', 'before'), button('', 'after')];
   sideSwitch.append(...sides);
   const summary = element('p', 'lf-request-summary');
-  toolbar.append(runField, requestField, liveButton, compareButton, sideSwitch, summary);
+  // Touch screens never show a title, so say why Compare is unavailable.
+  const compareNote = element('span', 'lf-compare-note');
+  compareNote.id = `lf-compare-note-${++noteIds}`;
+  compareButton.setAttribute('aria-describedby', compareNote.id);
+  toolbar.append(runField, requestField, liveButton, compareButton, compareNote, sideSwitch, summary);
   const boards = element('div', 'lf-boards');
   let diagrams;
   let topology;
@@ -861,8 +877,9 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     });
     compareButton.hidden = !candidate;
     compareButton.disabled = Boolean(blocked);
-    compareButton.title = blocked ? tr('Answer the questions in both runs to compare them.',
+    compareNote.textContent = blocked ? tr('Answer the questions in both runs to compare them.',
       'Ответьте на вопросы в обоих опытах, чтобы сравнить их.') : '';
+    compareNote.hidden = !candidate || !blocked;
     compareButton.setAttribute('aria-pressed', String(comparison));
     liveButton.hidden = !isLive(run);
     liveButton.setAttribute('aria-pressed', String(follow));
@@ -958,9 +975,18 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   }
   function step(direction) {
     if (!request) return;
-    let index = eventIndex(request, t);
-    if (direction < 0 && index >= 0 && t > request.events[index].t) index++;
+    const now = Math.round(t);
+    // Step through the same frozen view the board shows, and stop at an
+    // unanswered question instead of stepping past it.
+    const ahead = relevantQuestions().filter(q => !answers[q.id] && q.t >= now).sort((a, b) => a.t - b.t)[0];
+    let index = eventIndex(request, ahead ? Math.min(now, ahead.t - 1) : now);
+    if (direction < 0 && index >= 0 && now > request.events[index].t) index++;
     const target = request.events[index + direction];
+    if (direction > 0 && ahead && (!target || target.t >= ahead.t)) {
+      seekTo(ahead.t);
+      openQuestion(ahead, true);
+      return;
+    }
     if (target) seekTo(target.t, index + direction);
   }
 

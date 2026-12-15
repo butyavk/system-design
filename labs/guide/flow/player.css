@@ -94,6 +94,7 @@
 .lf-request { flex: 3 1 17rem; }
 .lf-field select { width: 100%; min-width: 0; text-overflow: ellipsis; }
 .lf-request-summary { flex-basis: 100%; color: var(--lf-muted); overflow-wrap: anywhere; }
+.lf-compare-note { align-self: center; color: var(--lf-muted); font-size: .85em; }
 .lf-sides { display: flex; gap: .4rem; width: 100%; }
 .lf-sides button { flex: 1; }
 .lf-boards { display: grid; gap: .65rem; min-width: 0; }

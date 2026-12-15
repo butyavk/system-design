@@ -63,19 +63,28 @@ async function checkWires(flow) {
         }
         if (d.includes('q')) continue; // Curved loop within a group.
         const points = d.slice(2).split(' L ').map(point => point.split(',').map(Number));
+        const origin = board.querySelector('.lf-scene').getBoundingClientRect();
+        // The card a route starts or ends at, in the path's coordinates.
+        const cardAt = ([x, y]) => cards.findIndex(r => x >= r.left - origin.left - 6 && x <= r.right - origin.left + 6
+          && y >= r.top - origin.top - 6 && y <= r.bottom - origin.top + 6);
         for (let i = 1; i < points.length; i++) {
           const a = points[i - 1], b = points[i];
           const vertical = a[0] === b[0];
           const line = vertical ? a[0] : a[1];
           const [lo, hi] = (vertical ? [a[1], b[1]] : [a[0], b[0]]).sort((u, v) => u - v);
+          const port = i === 1 ? cardAt(a) : i === points.length - 1 ? cardAt(b) : -1;
           for (const other of segments) {
-            if (other.id === id || vertical !== other.vertical || Math.abs(line - other.line) > .01) continue;
-            // Only the short exit from a shared port may coincide. A first
-            // or last segment that spans multiple rows is not a stub.
+            if (other.id === id || vertical !== other.vertical || Math.abs(line - other.line) >= 3) continue;
+            // Segments on one line read as one wire when they overlap or nearly
+            // touch. Only the short stubs at a port both wires use may meet.
             const shared = Math.min(hi, other.hi) - Math.max(lo, other.lo);
-            if (shared > 8) throw Error(id + ' overlaps ' + other.id + ' for ' + shared + 'px');
+            if (port >= 0 && port === other.port) {
+              if (shared > 8) throw Error(id + ' overlaps ' + other.id + ' for ' + shared + 'px');
+            } else if (shared > -8) {
+              throw Error(id + (shared > 0 ? ' overlaps ' : ' continues into ') + other.id + ' at ' + line);
+            }
           }
-          segments.push({ id, vertical, line, lo, hi });
+          segments.push({ id, vertical, line, lo, hi, port });
         }
       }
     }
