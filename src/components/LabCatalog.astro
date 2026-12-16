@@ -12,6 +12,11 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const prefix = ru ? 'ru/labs/' : 'labs/';
 const labs = (await getCollection('docs', ({ id }) => id.startsWith(prefix) && id !== prefix + 'index'))
   .sort((a, b) => (a.data.sidebar?.order ?? 0) - (b.data.sidebar?.order ?? 0));
+function question(slug: string) {
+  const intro = intros[slug as keyof typeof intros];
+  if (!intro) throw new Error(`LabCatalog: no entry for ${slug} in src/data/lab-intros.ts`);
+  return intro.question[ru ? 1 : 0];
+}
 ---
 <ul class="catalog not-content">
   {labs.map(({ id, data }) => {
@@ -40,7 +45,7 @@ const labs = (await getCollection('docs', ({ id }) => id.startsWith(prefix) && i
               <path d="M3 10h13m-6-6 6 6-6 6" />
             </svg>
           </a>
-          <p>{intros[slug].question[ru ? 1 : 0]}</p>
+          <p>{question(slug)}</p>
         </div>
       </li>
     );
@@ -179,7 +184,8 @@ const labs = (await getCollection('docs', ({ id }) => id.startsWith(prefix) && i
     });
     observer.observe(video.parentElement!);
     button.addEventListener('click', () => {
-      hovered = true;
+      // Only a pointer resting on the card should block the hover preview.
+      hovered = card.matches(':hover');
       cancelHover();
       if (stopCurrent === stop) stop();
       else start();

@@ -1,4 +1,4 @@
-# Ticket sales: overselling seats
+# Ticket sales for a concert
 
 [Русский](README.ru.md)
 

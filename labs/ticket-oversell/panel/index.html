@@ -38,7 +38,7 @@ th:first-child{text-align:left}
 const lang=document.documentElement.lang;
 const tr=(en,ru)=>lang==='ru'?ru:en;
 const el=selector=>document.querySelector(selector);
-const title=tr('Ticket sales: overselling seats','Продажа билетов: продали больше мест');
+const title=tr('Ticket sales for a concert','Продажа билетов на концерт');
 document.title=el('h1').textContent=title;
 el('#intro').textContent=tr('60 buyers, 20 seats, 4 app instances. Each run starts with an empty database. Expand Trace to follow a buyer.',
 '60 покупателей, 20 мест, 4 экземпляра приложения. Каждый запуск начинается с пустой базы. Раскройте путь запроса, чтобы проследить за покупателем.');
