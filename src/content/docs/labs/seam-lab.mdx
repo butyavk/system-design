@@ -192,7 +192,7 @@ Amounts are integer cents. A payout first moves money from the available balance
 
 ## How this maps to the designs
 
-- [Payouts in the design sandbox](/practice/sandbox/): the failure "two payouts spend the same balance" is billing experiment 5, and "the provider times out" is experiment 3, with numbers. "The user taps Withdraw twice" is checked by `check_billing.py`: it sends the same payout twice with one key and gets one payout. "The ledger and the statement differ" is not modelled here; experiment 5 shows the opposite case, a reconciliation that matches while the money is gone.
+- [Payouts in the design sandbox](/practice/sandbox/): the failure "two payouts spend the same balance" is billing experiment 5, and "the provider times out" is experiment 3, with numbers. "The user requests the same payout twice" is checked by `check_billing.py`: it sends the same payout twice with one key and gets one payout. "The ledger and the statement differ" is not modelled here; experiment 5 shows the opposite case, a reconciliation that matches while the money is gone.
 - [Strangler fig migration](/architecture/monolith-and-microservices/): the users part is that pattern with a seam, flags, weights and an ordered cleanup.
 - [Idempotency keys and retries](/reliability/resilience-patterns/): why the retried request in users experiment 4 and the resent payout in billing experiment 2 do not double the effect.
 

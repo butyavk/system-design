@@ -1126,6 +1126,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
       if (existing) control.setAttribute('aria-pressed', String(existing === choice.id));
       control.onclick = () => {
         answers[entry.id] = choice.id;
+        emit('answer', entry);
         try { sessionStorage.setItem(storageKey, JSON.stringify(answers)); } catch { /* storage can be blocked */ }
         renderQuestion();
         render();
@@ -1334,6 +1335,11 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   render();
 
   return {
+    hasPendingQuestions(stepId) {
+      const cue = data.story?.find(entry => entry.step === stepId);
+      return Boolean(cue && (data.questions || []).some(q => q.run === cue.run &&
+        q.t >= cue.t && q.t <= (cue.until ?? Infinity) && !answers[q.id]));
+    },
     pauseNarration() { if (narration) pause(); },
     leaveStory() { clearNarration(); cueEnd = cueStep = undefined; },
     seek: seekTo, play, pause, select, setRun: switchRun, compare, applyCue, setData, position,

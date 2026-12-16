@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Pass the base URL of the built site, including /system-design/.
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { chromium, webkit } from 'playwright';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -70,15 +71,27 @@ try {
       for (let i = 0; i < steps; i++) {
         assert.equal(await lab.locator('.choice').inputValue(), String(i));
         const video = replay.locator('video');
+        const { hasAudio, video: path } = await replay.evaluate((el, i) => JSON.parse(el.dataset.steps)[i], i);
+        const filePath = 'public/' + path.slice(base.pathname.length);
+        const streams = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'a',
+          '-show_entries', 'stream=index', '-of', 'csv=p=0', filePath], { encoding: 'utf8' });
+        assert.equal(hasAudio, Boolean(streams.trim()), filePath);
+        const listen = replay.locator('.listen');
+        assert.equal(await listen.isVisible(), hasAudio);
+        const label = hasAudio ? ['Play with sound', 'Смотреть со звуком'] : ['Play without sound', 'Смотреть без звука'];
+        assert.equal(await replay.locator('.play').textContent(), label[Number(locale === 'ru')]);
         await replay.locator('.play').press('Enter');
-        await page.waitForFunction(() => {
+        await page.waitForFunction(hasAudio => {
           const v = document.querySelector('#narration');
-          return v.videoWidth > 0 && !v.paused && !v.muted && v.currentTime > 0;
-        });
-        await replay.locator('.listen').press('Enter');
-        assert(await video.evaluate(el => el.muted));
-        await replay.locator('.listen').press('Enter');
-        assert(await video.evaluate(el => !el.muted));
+          return v.videoWidth > 0 && !v.paused && v.muted === !hasAudio && v.currentTime > 0;
+        }, hasAudio);
+        assert.equal(await listen.isVisible(), hasAudio);
+        if (hasAudio) {
+          await listen.press('Enter');
+          assert(await video.evaluate(el => el.muted));
+          await listen.press('Enter');
+          assert(await video.evaluate(el => !el.muted));
+        }
         await replay.locator('.play').press('Enter');
         assert(await video.evaluate(el => el.paused));
         await replay.locator('input').press('Home');
@@ -114,7 +127,8 @@ try {
     await mobile.waitForFunction(() => document.querySelector('#narration').currentTime > 0);
     await player.locator('input').press('End');
     await player.locator('.next').waitFor();
-    assert(await player.locator('video').evaluate(el => el.paused && !el.muted));
+    const hasAudio = await player.evaluate(el => JSON.parse(el.dataset.steps)[0].hasAudio);
+    assert(await player.locator('video').evaluate((el, audible) => el.paused && el.muted === !audible, hasAudio));
     const box = await player.locator('table').boundingBox();
     assert(box.y >= 0 && box.y + box.height <= phone.viewport.height, file);
     await offlinePlayer.goto(url);

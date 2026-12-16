@@ -21,7 +21,7 @@
     {
       "id": "lsn",
       "beats": [
-        { "id": "fix", "t": 2800, "revealedBy": "replica-stuck", "en": "Remember the write's log position. Give the replica up to 400 milliseconds to catch up, then read from the primary.", "ru": "Запомним позицию записи в журнале. Ждём реплику до четырёхсот миллисекунд. Не догнала — читаем с основного узла." },
+        { "id": "fix", "t": 2800, "revealedBy": "replica-stuck", "en": "Remember the write’s log position. Give the replica up to 400 milliseconds to catch up. If it’s still behind, read from the primary.", "ru": "Запомним позицию записи в журнале. Ждём реплику до четырёхсот миллисекунд. Не догнала — читаем с основного узла." },
         { "id": "result", "t": 6734, "revealedBy": "fix-cost", "en": "Stale reads drop from 156 to zero. The cost: 84 reads went to the primary, and it rejected 15 of them.", "ru": "Устаревших чтений ноль вместо ста пятидесяти шести. Цена: восемьдесят четыре чтения ушли на основной узел, пятнадцать из них он отклонил." },
         { "id": "cost", "t": 6734, "revealedBy": "fix-cost", "en": "120 reads took at least 200 milliseconds. The worse the lag, the more load on the primary.", "ru": "Сто двадцать чтений заняли не меньше двухсот миллисекунд. Чем сильнее отставание, тем больше нагрузка на основной узел." },
         { "id": "question", "t": 6753, "revealedBy": "fix-cost", "en": "Which log position would you pass to keep another user's update that you have already seen?", "ru": "Какую позицию журнала передать, чтобы не потерять уже увиденное чужое обновление?" }

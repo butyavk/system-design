@@ -148,11 +148,14 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
         copy.after(audio);
       }
 
-      // A prediction can switch runs without selecting a different story step.
-      player.on('run', () => {
-        if (!copy.hidden || story.hidden) return;
-        copy.hidden = false;
-        showRecording(steps[stepIndex]);
+      function stepLabel(step: Step, index: number) {
+        return player.hasPendingQuestions(step.id) ? tr(`Step ${index + 1}`, `Шаг ${index + 1}`) : step.title;
+      }
+
+      player.on('answer', () => {
+        story.querySelectorAll<HTMLButtonElement>('[data-story-step]').forEach((button, i) => {
+          button.textContent = stepLabel(steps[i], i);
+        });
       });
 
       function showStep(index: number, autoplay = true) {
@@ -166,7 +169,7 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
         for (const [i, choice] of steps.entries()) {
           const control = document.createElement('button');
           control.type = 'button';
-          control.textContent = choice.title;
+          control.textContent = stepLabel(choice, i);
           control.dataset.storyStep = choice.id;
           control.setAttribute('aria-pressed', String(i === index));
           control.onclick = () => {
@@ -178,19 +181,16 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
         story.replaceChildren(nav);
         // Decide per language. Never mix a partial set of clips with captions.
         const complete = step?.beats?.length && step.beats.every(beat => beat.audio);
-        const beats = complete ? step.beats : step?.audio ? undefined
+        const beats = complete ? step.beats
           : step?.beats?.map(beat => ({ ...beat, audio: '' }));
         if (step) {
-          copy.hidden = false;
-          copy.textContent = step.text;
+          copy.hidden = Boolean(beats?.length);
+          copy.textContent = copy.hidden ? '' : step.text;
           story.append(copy);
           if (!beats?.length) showRecording(step);
         }
         story.append(playerRoot);
-        if (step) {
-          player.applyCue(step.id, { autoplay, beats });
-          copy.hidden = Boolean(beats?.length);
-        }
+        if (step) player.applyCue(step.id, { autoplay, beats });
       }
 
       function engineeringView(id: string) {

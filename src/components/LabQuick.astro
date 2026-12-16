@@ -36,7 +36,9 @@ const steps = scenarios[`../../labs/guide/scenarios/${slug}.json`].steps.map(ste
       ? tr('In both recordings the database reached its limit of four active queries. Your live run may peak lower.',
         'В обеих записях база дошла до предела в четыре одновременных запроса. В вашем запуске пик может быть ниже.')
       : '';
-  return { ...step[lang], video, events, note, frames: frames.map(row => row.map(format)) };
+  const recording = recordings[slug];
+  const hasAudio = !('silentFrames' in recording && Object.hasOwn(recording.silentFrames, step.id));
+  return { ...step[lang], video, hasAudio, events, note, frames: frames.map(row => row.map(format)) };
 });
 const intro = intros[slug];
 const alternative = intro.alternative ?? 1;
@@ -113,7 +115,7 @@ const local = ru ? (['rate-limiter', 'replication-lag', 'ticket-oversell', 'idem
 <script>
   class LabReplay extends HTMLElement {
     connectedCallback() {
-      const steps: { title: string; text: string; video: string; note: string; events?: string[]; frames: string[][] }[] = JSON.parse(this.dataset.steps!);
+      const steps: { title: string; text: string; video: string; hasAudio: boolean; note: string; events?: string[]; frames: string[][] }[] = JSON.parse(this.dataset.steps!);
       const tr = (en: string, ru: string) => this.dataset.ru === 'yes' ? ru : en;
       const find = <T extends HTMLElement = HTMLElement>(selector: string) => this.querySelector<T>(selector)!;
       const mode = find<HTMLButtonElement>('.mode');
@@ -154,8 +156,10 @@ const local = ru ? (['rate-limiter', 'replication-lag', 'ticket-oversell', 'idem
         find('.note').textContent = steps[index].note;
         find('.event').hidden = !event;
         find('.event').textContent = event || '';
+        listen.hidden = !steps[index].hasAudio;
         play.textContent = failed ? tr('Retry', 'Повторить')
           : playing ? tr('Pause', 'Пауза')
+          : frame < 0 && !steps[index].hasAudio ? tr('Play without sound', 'Смотреть без звука')
           : frame < 0 ? tr('Play with sound', 'Смотреть со звуком')
           : done ? tr('Replay', 'Повторить') : tr('Resume', 'Продолжить');
         listen.textContent = frame < 0 ? tr('Without sound', 'Без звука')
@@ -276,7 +280,7 @@ const local = ru ? (['rate-limiter', 'replication-lag', 'ticket-oversell', 'idem
       video.onerror = playbackFailed;
       function start(muted: boolean) {
         const first = frame < 0;
-        video.muted = muted;
+        video.muted = !steps[index].hasAudio || muted;
         video.hidden = false;
         problem.hidden = true;
         // A failed media resource stays in the error state until explicitly reloaded.

@@ -92,11 +92,11 @@ async function check(browser, lang, width, clips, interrupted) {
     });
     // Override only this page's localized inputs before mount. The component
     // still chooses the mode, including when only some clips are available.
-    let legacy = true;
+    let mode = 'partial';
     let atStart = false;
     let interrupt = false;
     await page.route('**/lab-flow/rate-limiter.json', async route => {
-      await shell.evaluate((el, { lines, clips, legacy, atStart, interrupt }) => {
+      await shell.evaluate((el, { lines, clips, mode, atStart, interrupt }) => {
         const [fixed, sliding] = JSON.parse(el.dataset.steps);
         const beats = lines.map((text, i) => ({ text, t: [1932, 2000, 2600][i], audio: clips[i] }));
         beats[1].revealedBy = 'cross-boundary';
@@ -107,12 +107,13 @@ async function check(browser, lang, width, clips, interrupted) {
         }
         const partial = beats.map((beat, i) => ({ ...beat, audio: i === 1 ? '' : beat.audio }));
         fixed.audio = clips[2];
-        fixed.beats = legacy ? partial : beats;
+        fixed.beats = mode === 'partial' ? partial : mode === 'none'
+          ? beats.map(beat => ({ ...beat, audio: '' })) : mode === 'legacy' ? undefined : beats;
         sliding.audio = '';
-        sliding.beats = legacy ? undefined : partial;
+        sliding.beats = mode === 'full' ? partial : undefined;
         if (sliding.beats) sliding.beats[0].t = 1934;
         el.dataset.steps = JSON.stringify([fixed, sliding]);
-      }, { lines, clips, legacy, atStart, interrupt });
+      }, { lines, clips, mode, atStart, interrupt });
       if (atStart) {
         const response = await route.fetch();
         const json = await response.json();
@@ -128,7 +129,24 @@ async function check(browser, lang, width, clips, interrupted) {
     };
     await load();
     const texts = await shell.evaluate(el => JSON.parse(el.dataset.steps).map(step => step.text));
-    // (b) Keep the step recording if even one clip is missing.
+    const labels = story.locator('[data-story-step]');
+    const titles = await shell.evaluate(el => JSON.parse(el.dataset.steps).map(step => step.title));
+    const neutral = ru ? ['Шаг 1', 'Шаг 2'] : ['Step 1', 'Step 2'];
+    for (const set of ['partial', 'none']) {
+      mode = set;
+      if (set === 'none') await load();
+      assert.deepEqual(await labels.allTextContents(), neutral);
+      assert.ok(await copy.isHidden());
+      assert.equal(await oldAudio.count(), 0);
+      assert.equal(await subtitle.textContent(), lines[0]);
+      await action('sound').click();
+      await waitForClock(2000);
+      assert.equal(await playing(), 0);
+      assert.deepEqual(await page.evaluate(() => window.calls.filter(call => call === 'play')), []);
+    }
+    // Only steps without beats may show a standalone recording.
+    mode = 'legacy';
+    await load();
     assert.ok(await copy.isVisible());
     assert.equal(await copy.textContent(), texts[0]);
     assert.ok(await oldAudio.isVisible());
@@ -145,7 +163,7 @@ async function check(browser, lang, width, clips, interrupted) {
     assert.ok(await action('sound').isHidden());
 
     // (a) A complete set of clips wins over the old recording.
-    legacy = false;
+    mode = 'full';
     await load();
     assert.ok(await copy.isHidden());
     assert.equal(await oldAudio.count(), 0);
@@ -174,7 +192,9 @@ async function check(browser, lang, width, clips, interrupted) {
     assert.equal(await clock(), 2000);
     assert.equal(await subtitle.textContent(), lines[0]);
     assert.ok(await action('sound').isDisabled());
+    assert.deepEqual(await labels.allTextContents(), neutral);
     await flow.locator('[data-choice=yes]').click();
+    assert.deepEqual(await labels.allTextContents(), [titles[0], neutral[1]]);
     await subtitle.filter({ hasText: lines[1] }).waitFor();
     await hear();
     await waitForClock(2600);
@@ -212,8 +232,9 @@ async function check(browser, lang, width, clips, interrupted) {
     await waitForClock(2600);
     await action('then').click();
     assert.equal(await flow.getAttribute('data-run'), 'fixed');
-    assert.ok(await copy.isVisible());
-    assert.equal(await copy.textContent(), texts[1]);
+    assert.ok(await copy.isHidden());
+    assert.equal(await oldAudio.count(), 0);
+    assert.deepEqual(await labels.allTextContents(), titles);
     await shell.locator('[data-story-step=fixed]').click();
     await action('sound').click();
     await hear();
@@ -279,9 +300,8 @@ async function check(browser, lang, width, clips, interrupted) {
     if (spoken) await hear();
     assert.equal(await playing(), Number(spoken));
     await action('then').click();
-    assert.ok(await copy.isVisible());
-    assert.ok(await oldAudio.isVisible());
-    assert.ok(await oldAudio.evaluate((el, src) => el.controls && el.src === src, clips[2]));
+    assert.ok(await copy.isHidden());
+    assert.equal(await oldAudio.count(), 0);
 
     if (!ru && width === 390) {
       atStart = false;

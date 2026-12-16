@@ -173,9 +173,12 @@ belong to the `fixed` step in the rate limiter.
   any marked results. Playback finishes those introductions before asking.
 - Only the fields above are allowed. The validator rejects placeholder copy.
 - For each language, use synchronized audio if every beat has a recording.
-  Otherwise prefer the original text and independent `<step>.mp3` controls.
-  With no step recording, use captions for all beats or the original text
-  if there are no beats. Pass localized `{ t, text, audio, revealedBy? }` entries to `applyCue`.
+  If any clip is missing, use captions for every beat with empty audio URLs.
+  Only steps without beats may show the original text and independent
+  `<step>.mp3` controls, including after a prediction switches runs.
+  Pass localized `{ t, text, audio, revealedBy? }` entries to `applyCue`.
+- Label steps “Step N” / “Шаг N” until all questions in their cue have answers.
+  Show the original title immediately for a step with no questions.
 
 The run plays at 1× and waits at each next beat and at the cue end until the
 current line finishes. Without sound or with a missing clip, allow 14 characters

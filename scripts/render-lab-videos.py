@@ -116,13 +116,19 @@ def render(job):
     source = Path(f"labs/guide/audio/{slug}/{lang}/{step}.mp3")
     out = Path(f"public/lab-video/{slug}/{lang}/{step}.mp4")
     out.parent.mkdir(exist_ok=True, parents=True)
-    seconds = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries",
-        "format=duration", "-of", "csv=p=0", str(source)]))
-    frames = math.ceil(seconds*FPS)
+    silent = DATA[slug].get("silentFrames", {}).get(step)
+    if silent is not None:
+        frames = silent[lang]
+        audio = ["-an"]
+    else:
+        seconds = float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries",
+            "format=duration", "-of", "csv=p=0", str(source)]))
+        frames = math.ceil(seconds*FPS)
+        audio = ["-i", str(source), "-c:a", "aac", "-b:a", "96k"]
     args = ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
-            "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", str(source),
+            "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", *audio,
             "-c:v", "libx264", "-threads", "2", "-preset", "veryfast", "-crf", "21",
-            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart", str(out)]
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out)]
     with subprocess.Popen(args, stdin=subprocess.PIPE) as proc:
         for frame in range(frames):
             t = frame/frames

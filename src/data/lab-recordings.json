@@ -531,6 +531,7 @@
     }
   },
   "seam-lab": {
+    "silentFrames": { "wallet": { "en": 196, "ru": 214 } },
     "labels": [
       ["Approved out of 8", "Одобрено из 8"],
       ["Refused", "Отказов"],
