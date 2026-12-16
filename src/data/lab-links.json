@@ -86,8 +86,8 @@
   "ticket-oversell": {
     "design": "booking",
     "step": "rdbms",
-    "ru": "Продажа билетов: продали больше мест",
-    "en": "Ticket sales: overselling seats"
+    "ru": "Продажа билетов на концерт",
+    "en": "Ticket sales for a concert"
   },
   "video-premiere-cdn": {
     "design": "video",

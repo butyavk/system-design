@@ -92,7 +92,7 @@
 
 ## labs
 
-- [Лаба: выносим users и billing из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/)
+- [Лаба: выносим пользователей и биллинг из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/)
 - [Лаба: шторм повторов](https://butyavk.github.io/system-design/ru/labs/retry-storm/)
 - [Лаба: лавина запросов к БД](https://butyavk.github.io/system-design/ru/labs/cache-stampede/)
 - [Лаба: двойная запись и transactional outbox](https://butyavk.github.io/system-design/ru/labs/dual-write-outbox/)
@@ -104,7 +104,7 @@
 - [Лаба: потоки событий, партиции и группы потребителей](https://butyavk.github.io/system-design/ru/labs/kafka-partitions/)
 - [Лабораторная: шардирование и консистентное хеширование](https://butyavk.github.io/system-design/ru/labs/consistent-hashing/)
 - [Лабораторная: повторы и доставка сообщений после переподключения](https://butyavk.github.io/system-design/ru/labs/chat-delivery/)
-- [Продажа билетов: продали больше мест](https://butyavk.github.io/system-design/ru/labs/ticket-oversell/)
+- [Продажа билетов на концерт](https://butyavk.github.io/system-design/ru/labs/ticket-oversell/)
 - [Внешний провайдер: повторы и ключ идемпотентности](https://butyavk.github.io/system-design/ru/labs/idempotent-provider/)
 - [Лаба: Kubernetes, выкатка под нагрузкой](https://butyavk.github.io/system-design/ru/labs/kubernetes-rollout/)
 - [Лабораторная: балансировка нагрузки и автомасштабирование](https://butyavk.github.io/system-design/ru/labs/load-balancing/)
