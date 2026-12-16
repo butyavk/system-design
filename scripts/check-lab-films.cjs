@@ -32,71 +32,80 @@ const base = process.argv[2],
         const url = root + 'labs/chat-delivery/#quick';
         try {
           await page.goto(url);
-          await page.waitForFunction(
-            () => customElements.get('lab-film') != null,
-          );
-          await checkWidth('lab');
-          const video = find('lab-film video:visible'),
-            panel = find('lab-film [data-version]:visible');
-          const play = async () => {
-            await video.evaluate((v) => v.play());
-            await page.waitForFunction(() =>
-              Array.from(document.querySelectorAll('lab-film video')).some(
-                (v) =>
-                  !v.paused &&
-                  v.currentTime > 0.25 &&
-                  v.textTracks[0].cues?.length,
-              ),
+          if (lang === 'en') {
+            assert.equal(await find('lab-film').count(), 0);
+            await find('#quick lab-replay .play').waitFor();
+            await checkWidth('lab');
+            await find('#quick a[href="#run-it"]').click();
+            assert(page.url().endsWith('#run-it'));
+            await find('#run-it').waitFor();
+          } else {
+            await page.waitForFunction(
+              () => customElements.get('lab-film') != null,
             );
+            await checkWidth('lab');
+            const video = find('lab-film video:visible'),
+              panel = find('lab-film [data-version]:visible');
+            const play = async () => {
+              await video.evaluate((v) => v.play());
+              await page.waitForFunction(() =>
+                Array.from(document.querySelectorAll('lab-film video')).some(
+                  (v) =>
+                    !v.paused &&
+                    v.currentTime > 0.25 &&
+                    v.textTracks[0].cues?.length,
+                ),
+              );
+              assert(
+                (await video.evaluate((v) => v.currentSrc)).endsWith(
+                  w === 320 ? 'phone.mp4' : 'wide.mp4',
+                ),
+              );
+            };
+            const cc = panel.locator('.captions');
+            const sound = panel.locator('.sound');
+            assert.equal(await cc.getAttribute('aria-checked'), 'false');
+            assert.equal(await video.evaluate(v => v.textTracks[0].mode), 'disabled');
+            await cc.click();
+            await play();
+            await sound.click();
+            assert(await video.evaluate(v => v.muted));
+            await panel.locator('select').nth(1).selectOption('1.5');
+            await panel.locator('select').first().selectOption({ index: 1 });
+            await page.waitForFunction(
+              () =>
+                document.querySelector('lab-film [data-version=short] video')
+                  .currentTime > 5,
+            );
+            await find('lab-film [data-cut=full]').click();
             assert(
-              (await video.evaluate((v) => v.currentSrc)).endsWith(
-                w === 320 ? 'phone.mp4' : 'wide.mp4',
+              await find('lab-film [data-version=short] video').evaluate(
+                (v) => v.paused,
               ),
             );
-          };
-          const cc = panel.locator('.captions');
-          const sound = panel.locator('.sound');
-          assert.equal(await cc.getAttribute('aria-checked'), 'false');
-          assert.equal(await video.evaluate(v => v.textTracks[0].mode), 'disabled');
-          await cc.click();
-          await play();
-          await sound.click();
-          assert(await video.evaluate(v => v.muted));
-          await panel.locator('select').nth(1).selectOption('1.5');
-          await panel.locator('select').first().selectOption({ index: 1 });
-          await page.waitForFunction(
-            () =>
-              document.querySelector('lab-film [data-version=short] video')
-                .currentTime > 5,
-          );
-          await find('lab-film [data-cut=full]').click();
-          assert(
-            await find('lab-film [data-version=short] video').evaluate(
-              (v) => v.paused,
-            ),
-          );
-          assert.equal(await video.evaluate((v) => v.playbackRate), 1.5);
-          await panel.locator('.sound[aria-checked=false]').waitFor();
-          await panel.locator('.captions[aria-checked=true]').waitFor();
-          await sound.click();
-          await play();
-          await panel.locator('select').first().selectOption({ index: 2 });
-          await video.evaluate((v) => (v.currentTime += 3));
-          await page.waitForTimeout(350);
-          if (log)
-            await video.screenshot({ path: log + '/nav-' + lang + w + '.png' });
-          await find('lab-film a[href="#experiment"]').click();
-          assert(page.url().endsWith('#experiment'));
-          await find('lab-replay .play').click();
-          await page.waitForFunction(
-            () =>
-              !document.querySelector('#narration').paused &&
-              document.querySelector('#narration').currentTime > 0.3,
-          );
-          assert(await video.evaluate((v) => v.paused));
-          await play();
-          assert(await find('#narration').evaluate((v) => v.paused));
-          console.log('PASS playback', lang, w);
+            assert.equal(await video.evaluate((v) => v.playbackRate), 1.5);
+            await panel.locator('.sound[aria-checked=false]').waitFor();
+            await panel.locator('.captions[aria-checked=true]').waitFor();
+            await sound.click();
+            await play();
+            await panel.locator('select').first().selectOption({ index: 2 });
+            await video.evaluate((v) => (v.currentTime += 3));
+            await page.waitForTimeout(350);
+            if (log)
+              await video.screenshot({ path: log + '/nav-' + lang + w + '.png' });
+            await find('lab-film a[href="#experiment"]').click();
+            assert(page.url().endsWith('#experiment'));
+            await find('lab-replay .play').click();
+            await page.waitForFunction(
+              () =>
+                !document.querySelector('#narration').paused &&
+                document.querySelector('#narration').currentTime > 0.3,
+            );
+            assert(await video.evaluate((v) => v.paused));
+            await play();
+            assert(await find('#narration').evaluate((v) => v.paused));
+            console.log('PASS playback', lang, w);
+          }
         } catch (e) {
           failures.push(['playback', lang, w, e.message]);
           console.log(failures.at(-1));
@@ -140,7 +149,7 @@ const base = process.argv[2],
               assert.equal(page.url(), url);
             }
             await page.waitForLoadState('load');
-            await find('lab-film [data-version=short] film-options').waitFor();
+            await find(lang === 'ru' ? 'lab-film [data-version=short] film-options' : '#quick lab-replay .play').waitFor();
             await checkWidth('return from ' + type);
             console.log('PASS', type, lang, w);
           } catch (e) {

@@ -1,4 +1,4 @@
-"""Build timed bilingual narration offline. Run at repo root, pass a private work directory."""
+"""Build timed Russian narration offline. Run at repo root, pass a private work directory."""
 
 import json
 import re
@@ -6,7 +6,6 @@ import sys
 import wave
 from pathlib import Path
 from piper_tts import PiperVoice, SynthesisConfig
-from concurrent.futures import ProcessPoolExecutor
 
 work = Path(sys.argv[1])
 data = Path("scripts/lab-films")
@@ -191,5 +190,4 @@ def record(lang):
 
 
 if __name__ == "__main__":
-    with ProcessPoolExecutor(2) as pool:
-        list(pool.map(record, ["ru", "en"]))
+    record("ru")

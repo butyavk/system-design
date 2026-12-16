@@ -26,6 +26,15 @@ try {
       await page.goto(new URL(prefix + slug + '/', base).href, {waitUntil: 'domcontentloaded'});
       const lab = page.locator('.quick');
       const replay = lab.locator('lab-replay');
+      if (locale === 'en') {
+        assert.equal(await page.locator('lab-film, [src*="/lab-films/"]').count(), 0, slug);
+        assert.equal(await page.locator('#quick').count(), 1, slug);
+        if (!recordings[slug]?.flowOnly) {
+          assert.equal(await lab.getAttribute('id'), 'quick', slug);
+          assert.equal(await replay.locator('a[href="#run-it"]').count(), 1, slug);
+          assert.equal(await page.locator('#run-it').count(), 1, slug);
+        }
+      }
       if (recordings[slug]?.flowOnly) {
         const flow = JSON.parse(readFileSync(`labs/${slug}/flow/flow.json`, 'utf8'));
         assert.equal(await replay.count(), 0);

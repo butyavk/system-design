@@ -236,7 +236,7 @@ async function render(page, slug, lang, output) {
     const localize = text => text.split('|')[lang === 'ru' ? 1 : 0];
     const images = await page.evaluate(draw, {
       paths: story.icons.map(name => icons[name]),
-      labels: story.nodes?.map(localize) ?? film.nodes,
+      labels: story.nodes?.map(localize) ?? film?.nodes ?? scenes[slug].nodes.map(localize),
       beats: story.beats.map(localize), effect: story.effect, fps, seconds,
     });
     const buffers = images.map(frame => Buffer.from(frame, 'base64'));

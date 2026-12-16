@@ -20,16 +20,15 @@ for (const line of fs
   .filter((_, i) => i % 7 === 0 && _)) {
   const [slug, design, step, ru, en] = line.split("|");
   links[slug] = { design, step, ru, en };
-  for (const lang of ["ru", "en"]) {
-    const id = slug + "/" + lang;
-    manifest[id] = JSON.parse(
-      fs.readFileSync(path.join(work, id, "ready.json")),
-    );
-    for (const cut of ["short", "full"])
-      for (const mobile of [true, false])
-        if (process.argv.length === 3 || process.argv.slice(3).includes(slug))
-          jobs.push({ slug, lang, id, cut, mobile });
-  }
+  const lang = "ru";
+  const id = slug + "/" + lang;
+  manifest[id] = JSON.parse(
+    fs.readFileSync(path.join(work, id, "ready.json")),
+  );
+  for (const cut of ["short", "full"])
+    for (const mobile of [true, false])
+      if (process.argv.length === 3 || process.argv.slice(3).includes(slug))
+        jobs.push({ slug, lang, id, cut, mobile });
 }
 for (const [name, data] of Object.entries({
   "lab-films": manifest,

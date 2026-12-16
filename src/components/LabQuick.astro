@@ -10,7 +10,7 @@ interface Copy { title: string; text: string }
 interface Scenario { steps: { id: string; en: Copy; ru: Copy }[] }
 const { slug, lang = 'en', afterFilm = false } = Astro.props;
 const flowOnly = 'flowOnly' in recordings[slug];
-const hasFilm = !flowOnly && slug !== 'cache-stampede';
+const hasFilm = lang === 'ru' && !flowOnly && slug !== 'cache-stampede';
 const route = import.meta.env.BASE_URL.replace(/\/?$/, '/') + (lang === 'ru' ? 'ru/' : '');
 const ru = lang === 'ru';
 const tr = (en: string, ruText: string) => ru ? ruText : en;
@@ -70,7 +70,7 @@ const local = ru ? (['rate-limiter', 'replication-lag', 'ticket-oversell', 'idem
     </p>
     <div class="paths">
       <button type="button" class="mode" aria-expanded="false" aria-controls="summary">{tr('Compare now', 'Сразу сравнить')}</button>
-      <a href={local}>{tr('Run locally', 'Запустить локально')}</a>
+      <a href={local}>{tr('How to run the lab', 'Запустить локально')}</a>
     </div>
     <details class="steps">
       <summary></summary>

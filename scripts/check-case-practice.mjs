@@ -77,13 +77,18 @@ try {
       for (const slug of labs) {
         await page.goto(new URL(lang + 'labs/' + slug + '/#quick', base).href);
         await page.evaluate(() => document.fonts.ready);
-        if (!lang && slug === 'cache-stampede') continue; // English replay only.
         if (recordings[slug]?.flowOnly) {
           const flow = page.locator('lab-flow-view');
           await flow.scrollIntoViewIfNeeded();
           await flow.locator('.lab-flow').waitFor();
           assert(await flow.evaluate(el => el.scrollWidth <= el.clientWidth + 2), slug);
           assert.equal(await page.locator('#quick video').count(), 0);
+          continue;
+        }
+        if (!lang) {
+          await page.locator('#quick lab-replay .play').waitFor();
+          assert.equal(await page.locator('lab-film').count(), 0, slug);
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), slug);
           continue;
         }
         const movie = page.locator('#quick video:visible').first();
