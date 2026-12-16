@@ -1,8 +1,9 @@
 // Pass the built site's base, including /system-design/. Use BROWSER=webkit for Safari's engine.
 import assert from 'node:assert/strict';
 import { chromium, webkit } from 'playwright';
-import { labs } from './pages.json' with { type: 'json' };
+import pages from './pages.json' with { type: 'json' };
 
+const { labs } = pages;
 const base = new URL(process.argv[2]);
 const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
 const browser = await engine.launch();
@@ -48,8 +49,8 @@ try {
         await card.locator('video.playing').waitFor({ state: 'detached' });
       }
       assert.equal(new Set(requests).size, labs.length);
-      await page.reload();
       await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.reload();
       requests.length = 0;
       assert.equal(await cards.locator('button:visible').count(), 0);
       await cards.first().hover();
