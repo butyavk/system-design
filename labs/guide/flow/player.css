@@ -256,6 +256,24 @@
 .lab-flow [data-tone='good'] { --lf-reading: var(--lf-good); }
 .lab-flow [data-tone='warn'] { --lf-reading: var(--lf-warn); }
 .lab-flow [data-tone='bad'] { --lf-reading: var(--lf-bad); }
+.lf-narration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem;
+}
+.lf-subtitle {
+  flex-basis: 100%;
+  padding: .65rem .8rem;
+  background: var(--lf-paper);
+  border-inline-start: 3px solid var(--lf-focus);
+  border-radius: 4px;
+  font-size: 1rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.lf-subtitle:empty { display: none; }
+.lf-beat { margin-inline-start: auto; color: var(--lf-muted); font-size: .8rem; }
 .lf-timeline { display: grid; gap: .45rem; min-width: 0; }
 .lf-controls { align-items: center; }
 .lf-controls [data-action='play'] { min-width: 4.35rem; background: var(--lf-focus); color: var(--lf-paper); border-color: transparent; font-weight: 700; }

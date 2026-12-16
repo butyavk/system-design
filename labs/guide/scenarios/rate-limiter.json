@@ -3,6 +3,11 @@
   "steps": [
     {
       "id": "fixed",
+      "beats": [
+        { "id": "intro", "t": 1932, "en": "Fixed window · Sample introduction", "ru": "Фиксированное окно · Пример вступления" },
+        { "id": "result", "t": 2000, "revealedBy": "cross-boundary", "en": "Fixed window · Sample result", "ru": "Фиксированное окно · Пример результата" },
+        { "id": "end", "t": 2600, "en": "Fixed window · Sample conclusion", "ru": "Фиксированное окно · Пример вывода" }
+      ],
       "preset": "fixed",
       "run": "[data-preset=\"fixed\"]",
       "en": {
@@ -16,6 +21,11 @@
     },
     {
       "id": "sliding",
+      "beats": [
+        { "id": "intro", "t": 1934, "en": "Sliding window · Sample introduction", "ru": "Скользящее окно · Пример вступления" },
+        { "id": "result", "t": 2000, "revealedBy": "keep-counting", "en": "Sliding window · Sample result", "ru": "Скользящее окно · Пример результата" },
+        { "id": "end", "t": 2600, "en": "Sliding window · Sample conclusion", "ru": "Скользящее окно · Пример вывода" }
+      ],
       "preset": "sliding",
       "run": "[data-preset=\"sliding\"]",
       "en": {

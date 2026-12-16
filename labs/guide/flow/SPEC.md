@@ -145,6 +145,48 @@ start of the run (`t = 0` at the start of traffic, not at the trigger).
 }
 ```
 
+### Narrated story steps
+
+A step in `labs/guide/scenarios/<slug>.json` may add a nonempty `beats` array.
+Keep its existing localized titles and text. For example, the following lines
+belong to the `fixed` step in the rate limiter.
+
+```json
+{
+  "beats": [
+    { "id": "intro", "t": 1932, "en": "Sample introduction", "ru": "Пример вступления" },
+    { "id": "result", "t": 2000, "revealedBy": "cross-boundary", "en": "Sample result", "ru": "Пример результата" }
+  ]
+}
+```
+
+- `t` is an integer in milliseconds from the **run** start. Use nondecreasing
+  times from the story cue's `t` through `until` (or the run's end), inclusive.
+  Ties play in array order. Supply both `en` and `ru` as plain caption strings.
+- Use unique IDs within the step (letters A–Z, a–z, digits, underscores and
+  hyphens). An optional recording lives at
+  `labs/guide/audio/<slug>/<lang>/<step>-<id>.mp3`.
+- Mark a line that gives away a prediction with `revealedBy` set to its
+  question ID. The validator checks that the question belongs to the same
+  run and occurs within the cue at or before the line. It cannot infer
+  spoilers from prose. Playback gates **all** lines at a pending question.
+- On the static site pass localized `{ t, text, audio }` entries as `beats`
+  to `applyCue`. With no beats the step keeps its original text, independent
+  audio controls and playback rules.
+
+The run plays at 1× and waits at each next beat and at the cue end until the
+current line finishes. Without sound or with a missing clip, allow 14 characters
+per second with a minimum of 2.5 seconds. A step change defaults to captions.
+Sound requires a button press. Pause preserves the current line's position.
+Seeking pauses and restarts the line at the destination on resume. Seeking past
+an unanswered prediction stops at that question. A prediction interrupts both
+clocks and answering resumes interrupted playback. Closing it without answering
+does not unlock the result. Leaving the run or Story stops narration.
+
+Test with `node scripts/check-lab-voice.mjs http://localhost:19800/system-design/`
+against a built preview. This uses Playwright and ffmpeg to generate temporary
+tones and supplies them only to the test pages.
+
 ### Placeholders
 
 `{key}` resolves in this order: the event's `data`, the cause's `evidence`
@@ -201,7 +243,7 @@ Numeric values use the current locale, up to two fractional digits and
   runs regardless of which side is selected.
 - **Story cues:** when the walkthrough step changes, the player applies its cue
   (`run`, `t`, `select`) and plays until `until`. Without audio the cue still runs.
-  Seeking, selecting a request or leaving Story cancels that stop.
+  For steps without beats, seeking, selecting a request or leaving Story cancels that stop.
 - Respect `prefers-reduced-motion`: no moving dots and no auto-play. Stepping still works.
 - Works from 360 px wide, in light and dark themes, in Chromium and WebKit, and with keyboard
   only.

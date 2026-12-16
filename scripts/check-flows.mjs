@@ -255,8 +255,30 @@ function check(file) {
   if (slug) {
     const scenario = join(root, 'labs/guide/scenarios', slug + '.json');
     if (existsSync(scenario)) {
-      const steps = JSON.parse(readFileSync(scenario)).steps.map(s => s.id);
-      for (const id of steps) if (!(d.story || []).some(s => s.step === id)) err(`story cue missing for walkthrough step ${id}`);
+      for (const { id, beats } of JSON.parse(readFileSync(scenario)).steps) {
+        const cue = d.story?.find(s => s.step === id);
+        if (!cue) { err(`story cue missing for walkthrough step ${id}`); continue; }
+        if (beats === undefined) continue;
+        if (!Array.isArray(beats) || !beats.length) { err(`story ${id}: beats must be a nonempty array`); continue; }
+        const end = Math.min(cue.until ?? Infinity, runs.get(cue.run)?.duration ?? 0);
+        const ids = new Set();
+        let previous = cue.t;
+        for (const [i, beat] of beats.entries()) {
+          const where = `story ${id} beat ${i + 1}`;
+          if (!beat || typeof beat.id !== 'string' || !/^[a-z0-9_-]+$/i.test(beat.id) || ids.has(beat.id))
+            err(`${where}: needs a unique file name segment`);
+          if (!beat) continue;
+          ids.add(beat.id);
+          if (!Number.isInteger(beat.t) || beat.t < previous || beat.t > end)
+            err(`${where}: time ${beat.t} out of order or outside cue ${cue.t}–${end}`);
+          previous = beat.t;
+          pair([beat.en, beat.ru], where);
+          if (beat.revealedBy !== undefined) {
+            const q = qs.find(q => q.id === beat.revealedBy && q.run === cue.run);
+            if (!q || q.t < cue.t || beat.t < q.t) err(`${where}: result needs an earlier or simultaneous question in this cue (${beat.revealedBy})`);
+          }
+        }
+      }
     }
     const copy = join(root, 'public/lab-flow', slug + '.json');
     if (!existsSync(copy)) err(`missing ${copy}; run node scripts/sync-flows.mjs`);

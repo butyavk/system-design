@@ -1,7 +1,8 @@
 ---
 interface Props { slug: string }
 interface Copy { title: string; text: string }
-interface Scenario { steps: { id: string; en: Copy; ru: Copy }[] }
+interface Beat { id: string; t: number; en: string; ru: string }
+interface Scenario { steps: { id: string; en: Copy; ru: Copy; beats?: Beat[] }[] }
 
 const { slug } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
@@ -12,7 +13,12 @@ const tracks = import.meta.glob<string>('../../labs/guide/audio/*/*/*.mp3', { ea
 const steps = (scenarios[`../../labs/guide/scenarios/${slug}.json`]?.steps ?? []).map(step => ({
   id: step.id,
   ...step[lang],
-  audio: tracks[`../../labs/guide/audio/${slug}/${lang}/${step.id}.mp3`] || '',
+  audio: step.beats ? '' : tracks[`../../labs/guide/audio/${slug}/${lang}/${step.id}.mp3`] || '',
+  beats: step.beats?.map(beat => ({
+    t: beat.t,
+    text: beat[lang],
+    audio: tracks[`../../labs/guide/audio/${slug}/${lang}/${step.id}-${beat.id}.mp3`] || '',
+  })),
 }));
 const local = lang === 'en' ? '#run-it'
   : ['rate-limiter', 'replication-lag', 'ticket-oversell', 'idempotent-provider'].includes(slug) ? '#как-запустить' : '#запуск';
@@ -44,13 +50,26 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
   import { createFlow, flowCaption, flowText } from '../../labs/guide/flow/player.js';
   import type { FlowData, FlowRun } from '../data/flow-types';
 
-  interface Step { id: string; title: string; text: string; audio: string }
+  interface Step {
+    id: string; title: string; text: string; audio: string;
+    beats?: { t: number; text: string; audio: string }[];
+  }
 
   class LabFlowView extends HTMLElement {
     private chosenTab?: HTMLButtonElement;
     private showTab?: (button: HTMLButtonElement) => void;
+    private stopPlayback?: () => void;
+    private onVisibility = () => {
+      if (document.hidden) this.stopPlayback?.();
+    };
+
+    disconnectedCallback() {
+      document.removeEventListener('visibilitychange', this.onVisibility);
+      this.stopPlayback?.();
+    }
 
     connectedCallback() {
+      document.addEventListener('visibilitychange', this.onVisibility);
       if (this.dataset.initialized) return;
       this.dataset.initialized = 'true';
       const tabs = [...this.querySelectorAll<HTMLButtonElement>('[role=tab]')];
@@ -110,6 +129,10 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
       const player = createFlow(playerRoot, { data, lang, mode: 'story' });
       let stepIndex = 0;
       let audio: HTMLAudioElement | undefined;
+      this.stopPlayback = () => {
+        player.pause();
+        audio?.pause();
+      };
 
       function showStep(index: number, autoplay = true) {
         audio?.pause();
@@ -132,7 +155,7 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
           nav.append(control);
         }
         story.replaceChildren(nav);
-        if (step) {
+        if (step && !step.beats) {
           const copy = document.createElement('p');
           copy.textContent = step.text;
           story.append(copy);
@@ -146,7 +169,7 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
           }
         }
         story.append(playerRoot);
-        if (step) player.applyCue(step.id, { autoplay });
+        if (step) player.applyCue(step.id, { autoplay, beats: step.beats });
       }
 
       function engineeringView(id: string) {

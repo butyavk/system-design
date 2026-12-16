@@ -524,6 +524,68 @@ function sameTopology(a, b) {
 
 let noteIds = 0;
 
+// One media element per cue. Keep the audio clock independent of the run clock:
+// reaching the next boundary may stop the run while the current line finishes.
+function narrate(beats, caption, counter, tr) {
+  const audio = new Audio();
+  let index = -1;
+  let sound = false;
+  let spoken = false;
+  let remaining = 0;
+  let attempt = 0;
+  const finished = () => spoken ? audio.ended : remaining <= 0;
+  const textOnly = () => {
+    if (!spoken) return;
+    pause();
+    spoken = false;
+    counter.textContent += tr(' · Captions only', ' · Только текст');
+  };
+  audio.onerror = () => { if (audio.error) textOnly(); };
+  function pause() {
+    attempt++;
+    audio.pause();
+  }
+  function show(i) {
+    pause();
+    index = i;
+    const beat = beats[i];
+    caption.textContent = beat?.text ?? '';
+    counter.textContent = beat ? `${i + 1} / ${beats.length}` : '';
+    remaining = beat ? Math.max(2500, Array.from(beat.text).length * 1000 / 14) : 0;
+    spoken = Boolean(sound && beat?.audio);
+    if (spoken) audio.src = beat.audio;
+    else if (sound && beat) counter.textContent += tr(' · Captions only', ' · Только текст');
+  }
+  function play() {
+    if (!spoken || finished()) return;
+    const current = ++attempt;
+    audio.play().catch(() => {
+      // Seeking or pausing also rejects pending play() calls.
+      if (current === attempt) textOnly();
+    });
+  }
+  return {
+    play, pause, finished,
+    seek(time, end) {
+      if (time > end) { show(beats.length); return; }
+      const exact = beats.findIndex(beat => beat.t === time);
+      show(exact < 0 ? beats.findLastIndex(beat => beat.t < time) : exact);
+    },
+    setSound(on) {
+      if (sound === on) return;
+      sound = on;
+      show(index);
+    },
+    boundary() { return beats[index + 1]?.t ?? Infinity; },
+    elapse(ms) { if (!spoken) remaining -= ms; },
+    advance(time) {
+      if (!finished() || !beats[index + 1] || beats[index + 1].t > time) return;
+      show(index + 1);
+      play();
+    },
+  };
+}
+
 export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   if (!document.querySelector(`link[href="${stylesheet}"]`)) {
     const link = element('link');
@@ -558,6 +620,9 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   let lastFrame;
   let cueEnd;
   let cueStep;
+  let narration;
+  let narratedCue;
+  let resumeAfterAnswer = false;
   let follow = false;
   let soughtPair;
 
@@ -600,6 +665,15 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     boards.replaceChildren(diagrams[0].board);
   }
   renderTopology();
+  const narrationBar = element('div', 'lf-narration');
+  narrationBar.hidden = true;
+  const subtitle = element('p', 'lf-subtitle');
+  subtitle.setAttribute('aria-live', 'polite');
+  subtitle.setAttribute('aria-atomic', 'true');
+  const counter = element('span', 'lf-beat');
+  const sound = button(tr('Play with sound', 'Смотреть со звуком'), 'sound');
+  const silent = button(tr('Without sound', 'Без звука'), 'silent');
+  narrationBar.append(subtitle, sound, silent, counter);
   const timeline = element('section', 'lf-timeline');
   const controls = element('div', 'lf-controls');
   const playButton = button(tr('Play', 'Пуск'), 'play');
@@ -635,7 +709,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   const logList = element('ol');
   log.append(logTitle, announcement, logList);
   lower.append(chartList, log);
-  root.replaceChildren(toolbar, boards, timeline, quiz, deltas, lower);
+  root.replaceChildren(toolbar, boards, narrationBar, timeline, quiz, deltas, lower);
 
   const metrics = data.metrics.filter(m => m.chart);
   const charts = metrics.map(metric => {
@@ -712,7 +786,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
       }
       marker.onclick = () => {
         seekTo(entry.t);
-        if (entry.question) openQuestion(entry.question, true);
+        if (entry.question) openQuestion(question ?? entry.question, true);
       };
       if (entry.to === undefined) return [marker];
       const window = element('span', 'lf-window');
@@ -884,6 +958,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     liveButton.hidden = !isLive(run);
     liveButton.setAttribute('aria-pressed', String(follow));
     playButton.disabled = Boolean(question && !answers[question.id]);
+    if (narration) sound.disabled = silent.disabled = playButton.disabled;
     playButton.textContent = playing ? tr('Pause', 'Пауза') : tr('Play', 'Пуск');
     playButton.setAttribute('aria-label', playButton.textContent);
     range.max = String(duration());
@@ -928,6 +1003,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
 
   function pause() {
     if (!playing) return;
+    narration?.pause();
     playing = false;
     t = Math.round(t);
     cancelAnimationFrame(frame);
@@ -937,11 +1013,25 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   }
   function seekTo(value, index) {
     pause();
+    resumeAfterAnswer = false;
     cueEnd = undefined;
     follow = false;
     question = undefined;
     exactEvent = index;
     t = Math.max(0, Math.min(duration(), Math.round(value)));
+    if (narration) {
+      // A seek may reach a prediction, but cannot skip it and read the answer.
+      const pending = relevantQuestions().filter(q => !answers[q.id] && q.t >= narratedCue.t && q.t <= t)
+        .sort((a, b) => a.t - b.t)[0];
+      if (pending) {
+        t = pending.t;
+        exactEvent = undefined;
+      }
+      const end = narratedCue.until ?? run.duration;
+      cueEnd = t <= end ? end : duration();
+      narration.seek(t - (pending ? 1 : 0), end);
+      if (pending) openQuestion(pending, false);
+    }
     render();
     emit('seek', position());
   }
@@ -950,6 +1040,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     if (!chosen || chosen === run) return;
     const resume = restart && playing;
     pause();
+    clearNarration();
     const pair = request?.pair ?? soughtPair;
     soughtPair = pair;
     run = chosen;
@@ -964,7 +1055,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     if (resume) play();
   }
   function select(id, jump = true) {
-    cueEnd = undefined;
+    if (!narration) cueEnd = undefined;
     follow = false;
     request = run.requests.find(r => r.id === id);
     soughtPair = request?.pair;
@@ -991,6 +1082,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   }
 
   function openQuestion(entry, focus) {
+    resumeAfterAnswer = Boolean(narration && playing);
     pause();
     follow = false;
     question = entry;
@@ -1016,11 +1108,16 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
         renderQuestion();
         render();
         quiz.querySelector('.lf-explanation').focus();
+        if (resumeAfterAnswer) {
+          resumeAfterAnswer = false;
+          play(true);
+        }
       };
       choices.append(control);
     }
     const close = button(tr('Close question', 'Закрыть вопрос'), 'close-question');
     close.onclick = () => {
+      resumeAfterAnswer = false;
       dismissed = entry.id;
       question = undefined;
       render();
@@ -1049,10 +1146,12 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   function tick(now) {
     if (!playing) return;
     const end = Math.min(cueEnd ?? duration(), duration());
-    const target = Math.min(end, t + (lastFrame === undefined ? 0 : now - lastFrame) * rate);
+    const elapsed = lastFrame === undefined ? 0 : now - lastFrame;
+    narration?.elapse(elapsed);
+    const target = Math.min(end, t + elapsed * (narration ? 1 : rate), narration?.boundary() ?? Infinity);
     lastFrame = now;
     const crossed = relevantQuestions().filter(q =>
-      !answers[q.id] && (q.id !== dismissed || q.t > t) && q.t >= t && q.t <= target)
+      !answers[q.id] && (narration || q.id !== dismissed || q.t > t) && q.t >= t && q.t <= target)
       .sort((a, b) => a.t - b.t)[0];
     if (crossed) {
       t = crossed.t;
@@ -1061,22 +1160,30 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
       emit('seek', position());
       return;
     }
-    if (target > t) exactEvent = undefined;
-    t = target;
-    render();
-    emit('seek', position());
-    if (t >= end) {
+    narration?.advance(target);
+    if (!narration || target > t) {
+      if (target > t) exactEvent = undefined;
+      t = target;
+      render();
+      emit('seek', position());
+    }
+    if (t >= end && (!narration || narration.finished())) {
       cueEnd = undefined;
       pause();
     } else frame = requestAnimationFrame(tick);
   }
-  function play() {
+  function play(keepExplanation = false) {
     if (playing) return;
     if (question && !answers[question.id]) return;
-    question = undefined;
+    if (!keepExplanation) question = undefined;
     follow = false;
-    if (t >= duration()) t = 0;
-    if (cueEnd !== undefined && t >= cueEnd) cueEnd = undefined;
+    if (narration) {
+      if (cueEnd === undefined) seekTo(narratedCue.t);
+      narration.play();
+    } else {
+      if (t >= duration()) t = 0;
+      if (cueEnd !== undefined && t >= cueEnd) cueEnd = undefined;
+    }
     playing = true;
     render();
     emit('play', position());
@@ -1087,15 +1194,42 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     t = Math.min(t, duration());
     render();
   }
-  function applyCue(stepId, { autoplay = true } = {}) {
+  function clearNarration() {
+    if (!narration) return;
+    narration.pause();
+    narration = narratedCue = undefined;
+    resumeAfterAnswer = false;
+    narrationBar.hidden = true;
+    speed.hidden = false;
+    subtitle.textContent = '';
+  }
+  function startNarration(on) {
+    pause();
+    narration.setSound(on);
+    sound.setAttribute('aria-pressed', String(on));
+    silent.setAttribute('aria-pressed', String(!on));
+    play();
+  }
+  sound.onclick = () => startNarration(true);
+  silent.onclick = () => startNarration(false);
+  function applyCue(stepId, { autoplay = true, beats = undefined } = {}) {
     const cue = data.story?.find(entry => entry.step === stepId && findRun(entry.run));
     if (!cue) return false;
     pause();
+    clearNarration();
     cueStep = stepId;
     switchRun(cue.run, false);
     select(cue.select, false);
+    if (beats?.length) {
+      narratedCue = cue;
+      narration = narrate(beats, subtitle, counter, tr);
+      narrationBar.hidden = false;
+      speed.hidden = true;
+      sound.setAttribute('aria-pressed', 'false');
+      silent.setAttribute('aria-pressed', 'true');
+    }
     seekTo(cue.t);
-    cueEnd = cue.until;
+    cueEnd = cue.until ?? (narration ? run.duration : undefined);
     if (autoplay && !motion.matches && cue.until > cue.t) play();
     emit('cue', position());
     return true;
@@ -1169,7 +1303,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   render();
 
   return {
-    leaveStory() { cueEnd = cueStep = undefined; },
+    leaveStory() { clearNarration(); cueEnd = cueStep = undefined; },
     seek: seekTo, play, pause, select, setRun: switchRun, compare, applyCue, setData, position,
     on(name, fn) {
       if (!listeners.has(name)) listeners.set(name, new Set());
@@ -1178,6 +1312,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     },
     destroy() {
       pause();
+      clearNarration();
       diagrams.forEach(d => d.destroy());
       markerObserver.disconnect();
       cancelAnimationFrame(markerFrame);

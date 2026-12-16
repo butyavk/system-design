@@ -32,12 +32,12 @@ const chooseRun = (flow, id) => control(flow, 'run').selectOption(id);
 const clock = flow => flow.getAttribute('data-time');
 const snap = (locator, name) => locator.screenshot({ path: join(values.out, `${slug}-${name}.png`), animations: 'disabled' });
 
-async function scrub(flow, t) {
+async function scrub(flow, t, expected = t) {
   await flow.locator('.lf-range').evaluate((range, value) => {
     range.value = String(value);
     range.dispatchEvent(new Event('input', { bubbles: true }));
   }, t);
-  assert.equal(await clock(flow), String(t));
+  assert.equal(await clock(flow), String(expected));
 }
 
 async function checkWires(flow) {
@@ -322,7 +322,13 @@ async function siteCase(browser, lang, width, reduced, keyShots) {
       if (keyShots && lang === 'en' && width === 1280) {
         const run = data.runs.find(run => run.id === data.story.at(-1).run);
         const cause = run.causes.find(c => c.tone === 'good') || run.causes[0];
-        if (cause) await scrub(flow, Math.round((cause.from + cause.to) / 2));
+        if (cause) {
+          const target = Math.round((cause.from + cause.to) / 2);
+          // Narrated steps also gate manual seeks at unanswered predictions.
+          const stops = await action(flow, 'sound').isVisible()
+            ? data.questions.filter(q => q.run === run.id && q.t >= data.story.at(-1).t).map(q => q.t) : [];
+          await scrub(flow, target, Math.min(target, ...stops));
+        }
         await snap(story, 'story-step');
       }
     }
