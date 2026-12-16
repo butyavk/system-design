@@ -161,6 +161,8 @@ async function check(browser, lang, width, clips) {
     await flow.locator('[data-choice=no]').click();
     await subtitle.filter({ hasText: lines[1] }).waitFor();
     assert.equal(await playing(), 0);
+    // The diagram can still resize above the button until the next boundary.
+    await waitForClock(2600);
     await action('then').click();
     assert.equal(await flow.getAttribute('data-run'), 'fixed');
     assert.ok(await copy.isVisible());
