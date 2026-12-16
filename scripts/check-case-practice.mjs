@@ -85,18 +85,12 @@ try {
           assert.equal(await page.locator('#quick video').count(), 0);
           continue;
         }
-        if (!lang) {
-          await page.locator('#quick lab-replay .play').waitFor();
-          assert.equal(await page.locator('lab-film').count(), 0, slug);
-          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), slug);
-          continue;
-        }
-        const movie = page.locator('#quick video:visible').first();
-        const box = await movie.boundingBox();
-        assert(box.y > 0 && box.y + box.height <= height, [lang, width, slug, box.y + box.height].join(' '));
+        const anchor = lang && slug === 'cache-stampede' ? '#experiment' : '#quick';
+        await page.locator(anchor + ' lab-replay .play').waitFor();
+        assert.equal(await page.locator('lab-film').count(), 0, slug);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), slug);
       }
-      console.log('PASS', width, lang || 'en', '7 exercises, first slots and film bounds');
+      console.log('PASS', width, lang || 'en', '7 exercises, first slots and lab replays');
     }
     if (folder && width === 390) {
       for (const id of Object.keys(scenarios)) {

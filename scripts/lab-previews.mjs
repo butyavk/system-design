@@ -5,15 +5,12 @@ import { join } from 'node:path';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
 import pages from './pages.json' with { type: 'json' };
-import films from '../src/data/lab-films.json' with { type: 'json' };
 import scenes from './lab-scenes.json' with { type: 'json' };
 
-const redrawn = process.argv.includes('--redrawn');
 const seconds = 6;
 const fps = 12;
 
 // Each miniature sets up the first experiment. Keep results for the lab itself.
-// Reuse the film's node names where possible. Shorten only the miniature labels.
 const stories = {
   'seam-lab': {
     icons: ['clients', 'read', 'orders'],
@@ -222,39 +219,26 @@ async function draw({ paths, labels, beats, effect, fps, seconds }) {
 }
 
 async function render(page, slug, lang, output) {
-  const film = films[slug + '/' + lang];
   const story = stories[slug];
-  let input, frames, poster;
-  if (redrawn && film) {
-    const [intro, next] = film.short.sections;
-    if (intro.kind !== 'intro' || !next || next.at - intro.at < seconds + 0.25)
-      throw Error('Need six seconds of setup before the comparison: ' + output);
-    input = ['-ss', String(intro.at + 0.25), '-i', `public/lab-films/${slug}/${lang}/short-wide.mp4`];
-    poster = execFileSync('ffmpeg', ['-loglevel', 'error', ...input, '-frames:v', '1',
-      '-vf', 'scale=640:360', '-f', 'image2pipe', '-vcodec', 'png', '-']);
-  } else {
-    const localize = text => text.split('|')[lang === 'ru' ? 1 : 0];
-    const images = await page.evaluate(draw, {
-      paths: story.icons.map(name => icons[name]),
-      labels: story.nodes?.map(localize) ?? film?.nodes ?? scenes[slug].nodes.map(localize),
-      beats: story.beats.map(localize), effect: story.effect, fps, seconds,
-    });
-    const buffers = images.map(frame => Buffer.from(frame, 'base64'));
-    poster = buffers[0];
-    frames = Buffer.concat(buffers);
-    input = ['-f', 'image2pipe', '-framerate', String(fps), '-i', '-'];
-  }
-  await sharp(poster).webp({ quality: 90 }).toFile(output + '.webp');
+  const localize = text => text.split('|')[lang === 'ru' ? 1 : 0];
+  const images = await page.evaluate(draw, {
+    paths: story.icons.map(name => icons[name]),
+    labels: story.nodes?.map(localize) ?? scenes[slug].nodes.map(localize),
+    beats: story.beats.map(localize), effect: story.effect, fps, seconds,
+  });
+  const buffers = images.map(frame => Buffer.from(frame, 'base64'));
+  const input = ['-f', 'image2pipe', '-framerate', String(fps), '-i', '-'];
+  await sharp(buffers[0]).webp({ quality: 90 }).toFile(output + '.webp');
   execFileSync('ffmpeg', ['-loglevel', 'error', '-y', ...input, '-an', '-t', String(seconds),
     '-vf', 'scale=640:360', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-threads', '2',
     '-crf', '19', '-maxrate', '420k', '-bufsize', '420k', '-movflags', '+faststart', output + '.mp4'],
-    { input: frames });
+    { input: Buffer.concat(buffers) });
   const bytes = statSync(output + '.mp4').size;
   if (bytes > 400000) throw Error(`${output} exceeds 400 kB`);
   console.log(output, bytes);
 }
 
-const selected = process.argv.slice(2).filter(arg => arg !== '--redrawn');
+const selected = process.argv.slice(2);
 for (const slug of selected) if (!pages.labs.includes(slug)) throw Error('Unknown lab: ' + slug);
 const browser = await chromium.launch();
 try {
