@@ -4,7 +4,7 @@
     {
       "id": "gap",
       "beats": [
-        { "id": "setup", "t": 1751, "en": "The service saves an order, then publishes an event for shipping. If it crashes in between, nothing remembers what it still owes.", "ru": "Сервис сохраняет заказ, потом публикует событие для доставки. Если он упадёт между шагами, никто не помнит, что осталось отправить." }
+        { "id": "setup", "t": 1751, "revealedBy": "after-the-commit", "en": "The service saves an order, then sends an event to shipping. If it crashes in between, there's no record that the event still needs to go out.", "ru": "Сервис сохраняет заказ, потом отправляет событие в доставку. Если он упадёт между этими шагами, нигде не останется записи, что событие ещё надо отправить." }
       ],
       "preset": "db-first",
       "run": "[data-preset=\"db-first\"]",
@@ -20,9 +20,9 @@
     {
       "id": "replay",
       "beats": [
-        { "id": "fix", "t": 1506, "en": "Save the order and its event in one transaction. A separate relay publishes events from the outbox table.", "ru": "Запишем заказ и событие одной транзакцией, а ретранслятор опубликует событие из таблицы исходящих." },
-        { "id": "result", "t": 2258, "revealedBy": "relay-restart", "en": "In the first run seven orders never got an event. Now none are lost. But the relay crashed after publishing and sent the event again.", "ru": "В первом опыте без события остались семь заказов, теперь потерь нет. Но ретранслятор падал после публикации и отправлял событие снова." },
-        { "id": "cost", "t": 2372, "revealedBy": "second-delivery", "en": "Shipping got twelve repeated deliveries and acted on each: twelve extra shipments.", "ru": "Доставка получила двенадцать повторов и выполнила каждый: двенадцать лишних отправлений." }
+        { "id": "fix", "t": 1506, "revealedBy": "broker-down", "en": "Save the order and its event in one transaction. The relay publishes the event from the outbox.", "ru": "Заказ и событие запишем одной транзакцией. Событие из таблицы исходящих опубликует ретранслятор." },
+        { "id": "result", "t": 2258, "revealedBy": "relay-restart", "en": "In the first run shipping never heard about seven orders. Now no events are lost. But if the relay crashes after publishing, it sends the event again.", "ru": "В первом опыте доставка не узнала о семи заказах. Теперь события не теряются. Но если ретранслятор упадёт после публикации, он отправит событие снова." },
+        { "id": "cost", "t": 2372, "revealedBy": "second-delivery", "en": "Here is the first extra shipment. Over the whole run, shipping processes twelve duplicate events and creates twelve extra shipments.", "ru": "Вот первое лишнее отправление. За весь опыт доставка обработает двенадцать дублей событий и создаст двенадцать лишних отправлений." }
       ],
       "preset": "outbox",
       "run": "[data-preset=\"outbox\"]",
@@ -38,9 +38,9 @@
     {
       "id": "dedup",
       "beats": [
-        { "id": "fix", "t": 1509, "en": "Now shipping stores the event ID in the same transaction as the shipment.", "ru": "Теперь доставка записывает номер события в той же транзакции, что и отправление." },
-        { "id": "result", "t": 2324, "revealedBy": "remembered-id", "en": "There are still twelve repeats, but all are skipped. No extra shipments.", "ru": "Повторов по-прежнему двенадцать, но все пропущены. Лишних отправлений нет." },
-        { "id": "question", "t": 3737, "revealedBy": "remembered-id", "en": "How would you pass the same operation ID to an external shipping service the transaction cannot cover?", "ru": "Как передать тот же номер операции внешней службе доставки, которую транзакция не охватит?" }
+        { "id": "fix", "t": 1509, "en": "Now shipping saves the event ID and the shipment in one transaction.", "ru": "Теперь доставка сохраняет номер события и отправление в одной транзакции." },
+        { "id": "result", "t": 2324, "revealedBy": "remembered-id", "en": "A duplicate no longer creates a shipment. Over the whole run, shipping ignores all twelve duplicates, with no extra shipments.", "ru": "Теперь дубль не создаёт отправление. За весь опыт доставка отбросит все двенадцать дублей, лишних отправлений не будет." },
+        { "id": "question", "t": 3737, "revealedBy": "remembered-id", "en": "The outside shipping service isn't part of our transaction. How can we send it the same operation ID?", "ru": "Внешняя служба доставки в нашей транзакции не участвует. Как передать ей тот же номер операции?" }
       ],
       "preset": "dedup",
       "run": "[data-preset=\"dedup\"]",

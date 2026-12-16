@@ -4,8 +4,8 @@
     {
       "id": "hot",
       "beats": [
-        { "id": "setup", "t": 5500, "en": "Orders from one store share a key and go to one partition. Store number three is about to start a sale.", "ru": "Заказы одного магазина имеют общий ключ и идут в одну партицию. Сейчас магазин номер три начнёт распродажу." },
-        { "id": "result", "t": 7350, "revealedBy": "bystander", "en": "Partition lag reached 123 orders. Three consumers sit idle: a partition has only one owner.", "ru": "Отставание партиции дошло до ста двадцати трёх заказов. Три потребителя простаивают: у партиции один владелец." }
+        { "id": "setup", "t": 5500, "en": "Store three is starting a sale. Its orders share one key and go to one partition.", "ru": "Магазин номер три начинает распродажу. У всех его заказов один ключ, и они идут в одну партицию." },
+        { "id": "result", "t": 15600, "revealedBy": "bystander", "en": "Over the whole run the partition fell 123 orders behind. Only one consumer in the group reads it; the other three are busy less than half the time.", "ru": "За весь опыт партиция отстала на сто двадцать три заказа. Её читает один потребитель группы, а три других заняты меньше половины времени." }
       ],
       "preset": "hot",
       "run": "#preset-hot button",
@@ -21,8 +21,8 @@
     {
       "id": "salt",
       "beats": [
-        { "id": "fix", "t": 5500, "en": "Add one of four suffixes to the store key. Orders spread across four partitions.", "ru": "Добавим к ключу магазина один из четырёх суффиксов. Заказы разойдутся по четырём партициям." },
-        { "id": "result", "t": 6400, "revealedBy": "order-kept", "en": "Peak lag fell from 123 to four. But fifty-nine orders reached the dashboard out of order.", "ru": "Пик отставания упал со ста двадцати трёх до четырёх. Но пятьдесят девять заказов попали на витрину не по порядку." }
+        { "id": "fix", "t": 5500, "en": "Four suffixes on the store key spread its orders across four partitions.", "ru": "Добавим к ключу магазина один из четырёх суффиксов. Заказы пойдут в четыре партиции." },
+        { "id": "result", "t": 6400, "revealedBy": "order-kept", "en": "Here is the first order to reach the view out of sequence. There will be fifty-nine over the whole run. Peak lag is four orders instead of 123.", "ru": "Вот первый заказ, который попал в витрину не по порядку. За весь опыт таких будет пятьдесят девять. Пик отставания — четыре заказа вместо ста двадцати трёх." }
       ],
       "preset": "salt",
       "run": "#preset-salt button",
@@ -38,9 +38,9 @@
     {
       "id": "replay",
       "beats": [
-        { "id": "setup", "t": 5000, "en": "Now a consumer crashes mid-batch, before committing its offset. The receiver keeps the IDs of orders it has processed.", "ru": "Теперь потребитель падает посреди пачки, до фиксации смещения. Приёмник хранит номера уже обработанных заказов." },
-        { "id": "result", "t": 7750, "revealedBy": "dedupe", "en": "The new owner read three orders again, but no extra notifications went out.", "ru": "Новый владелец прочитал три заказа снова, но лишних уведомлений нет." },
-        { "id": "question", "t": 9500, "revealedBy": "dedupe", "en": "Do you need order for the whole store or just one order? Pick the key to match.", "ru": "Порядок нужен всему магазину или одному заказу? Выберите ключ под это требование." }
+        { "id": "setup", "t": 5000, "en": "A consumer is about to crash mid-batch, before it commits the offset. The sink keeps the IDs of processed orders.", "ru": "Сейчас потребитель упадёт посреди пачки, до коммита смещения. Приёмник помнит номера обработанных заказов." },
+        { "id": "result", "t": 9500, "revealedBy": "dedupe", "en": "The sink recognized three orders it had already processed and skipped them. No extra notifications went out.", "ru": "Приёмник узнал три уже обработанных заказа и пропустил их. Лишних уведомлений нет." },
+        { "id": "question", "t": 9500, "revealedBy": "dedupe", "en": "Which events must stay in sequence: all of the store's, or each order's? That decides the key.", "ru": "Какие события должны идти по порядку — по всему магазину или по каждому заказу? От этого зависит выбор ключа." }
       ],
       "preset": "idempotent",
       "run": "#preset-idempotent button",

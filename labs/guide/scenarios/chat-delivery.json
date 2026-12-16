@@ -4,8 +4,8 @@
     {
       "id": "duplicate",
       "beats": [
-        { "id": "setup", "t": 0, "en": "You send a friend an address. The server saves it, but the acknowledgement is lost on the way back. The phone sends it again.", "ru": "Вы отправили другу адрес. Сервер сохранил сообщение, но подтверждение по дороге потерялось. Телефон повторяет отправку." },
-        { "id": "result", "t": 1800, "revealedBy": "lost-ack", "en": "The server takes the retry for a new message. The log has two rows, and your friend sees a duplicate.", "ru": "Сервер принял повтор за новое сообщение. В журнале две записи, у друга дубль." }
+        { "id": "setup", "t": 0, "en": "You text a friend an address. What will the phone do if the server saves it but the acknowledgement gets lost?", "ru": "Вы отправляете другу адрес. Что сделает телефон, если сервер сохранит сообщение, а подтверждение потеряется?" },
+        { "id": "result", "t": 1800, "revealedBy": "lost-ack", "en": "The server treats the retry as a new message. The log has two entries, and your friend sees the address twice.", "ru": "Сервер принял повтор за новое сообщение. В журнале две записи, у друга дубль." }
       ],
       "preset": "duplicate",
       "variant": "duplicate",
@@ -22,7 +22,7 @@
     {
       "id": "dedup",
       "beats": [
-        { "id": "result", "t": 1500, "revealedBy": "unique-key", "en": "Now the message ID is a unique key. The retry finds the existing row: two attempts, one row.", "ru": "Теперь номер сообщения — уникальный ключ. Повтор нашёл готовую запись: попыток две, запись одна." }
+        { "id": "result", "t": 1500, "revealedBy": "unique-key", "en": "The retry key is the ID the phone gave the message before sending. The server finds the same entry. Two attempts, one entry.", "ru": "Ключ повтора — идентификатор, который телефон дал сообщению до отправки. Сервер находит ту же запись. Две попытки, одна запись." }
       ],
       "preset": "dedup",
       "variant": "dedup",
@@ -39,8 +39,8 @@
     {
       "id": "live-only",
       "beats": [
-        { "id": "limit", "t": 0, "en": "What if your friend is offline? While they are away, the server stores two more messages.", "ru": "А если друг без связи? Пока его нет, сервер сохраняет ещё две записи." },
-        { "id": "result", "t": 3900, "revealedBy": "live-gap", "en": "After reconnecting only new notifications arrive. Two messages are still missing on the phone.", "ru": "После подключения пришли только новые уведомления. Двух записей на телефоне так и нет." }
+        { "id": "limit", "t": 0, "en": "What if your friend goes offline after the first message and you send two more?", "ru": "Что будет, если после первого сообщения друг потеряет связь, а вы отправите ещё два?" },
+        { "id": "result", "t": 5600, "revealedBy": "live-gap", "en": "After reconnecting, the phone got the new message, but the two it missed never arrived.", "ru": "После подключения телефон получил новое сообщение, а два пропущенных так и не пришли." }
       ],
       "preset": "live-only",
       "variant": "live-only",
@@ -57,7 +57,7 @@
     {
       "id": "catch-up",
       "beats": [
-        { "id": "fix", "t": 0, "en": "Now on reconnect the phone asks for everything after its last gap-free number.", "ru": "Теперь после подключения телефон просит всё после последнего номера без пропусков." },
+        { "id": "fix", "t": 0, "en": "Now the phone remembers the last entry number it got without a gap. How can it use that number on reconnect?", "ru": "Теперь телефон помнит номер последней записи, полученной без пропусков. Как использовать его при подключении?" },
         { "id": "result", "t": 5100, "revealedBy": "history-gap", "en": "The phone reads three messages in order, with no gaps. What if message three arrives before message two?", "ru": "Телефон по порядку дочитал три записи, пропусков нет. Что будет, если третье сообщение придёт раньше второго?" }
       ],
       "preset": "catch-up",

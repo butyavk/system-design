@@ -328,12 +328,16 @@ def questions(picks):
     ]
 
 
-def story(picks):
+def story(picks, asked=()):
+    # Story skips predictions before the step starts, so start at the run's first question.
+    def start(run):
+        return min([TRIGGER - 200] + [q["t"] for q in asked if q["run"] == run])
+
     return [
-        {"step": "modulo", "run": "modulo", "t": TRIGGER - 200, "until": TRIGGER + 2400, "select": str(picks["wasted"][0])},
-        {"step": "sparse", "run": "sparse", "t": TRIGGER - 200, "until": TRIGGER + 1500, "select": str(picks["crowded"])},
-        {"step": "ring", "run": "ring", "t": TRIGGER - 200, "until": TRIGGER + 2400, "select": str(picks["wasted"][0])},
-        {"step": "hot", "run": "hot", "t": TRIGGER - 200, "until": TRIGGER + 1500, "select": str(picks["key0"])},
+        {"step": "modulo", "run": "modulo", "t": start("modulo"), "until": TRIGGER + 2400, "select": str(picks["wasted"][0])},
+        {"step": "sparse", "run": "sparse", "t": start("sparse"), "until": TRIGGER + 1500, "select": str(picks["crowded"])},
+        {"step": "ring", "run": "ring", "t": start("ring"), "until": TRIGGER + 2400, "select": str(picks["wasted"][0])},
+        {"step": "hot", "run": "hot", "t": start("hot"), "until": TRIGGER + 1500, "select": str(picks["key0"])},
     ]
 
 
@@ -770,6 +774,6 @@ def document(live, only=None):
         "source": "panel",
         "topology": topology(), "vocab": VOCAB, "metrics": METRICS,
         "runs": [r for r in runs if only in (None, r["id"])],
-        "compare": COMPARE, "questions": questions(p), "story": story(p),
+        "compare": COMPARE, "questions": questions(p), "story": story(p, questions(p)),
     }
     return doc

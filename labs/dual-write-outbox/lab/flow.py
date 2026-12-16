@@ -694,7 +694,7 @@ def questions(runs):
     return out
 
 
-def story(runs):
+def story(runs, asked=()):
     by = {r["id"]: r for r in runs}
     cues = []
 
@@ -703,6 +703,8 @@ def story(runs):
         if not request:
             return
         begin = max(0, request["events"][0]["t"] - 300)
+        # Story skips predictions before the step starts, so start at the run's first question.
+        begin = min([begin] + [q["t"] for q in asked if q["run"] == run])
         stop = min(by[run]["duration"], request["events"][-1]["t"] + 900)
         cues.append(dict(step=step, run=run, t=begin, select=request["id"], until=max(stop, begin + 1)))
 
@@ -722,7 +724,7 @@ def document(runs, source="panel", recorded=None):
     compare = [x for x in COMPARE if x["before"] in wanted and x["after"] in wanted]
     return dict(schema=1, slug=SLUG, recorded=recorded or date.today().isoformat(), source=source,
                 topology=topology(), vocab=vocab(), metrics=metrics(), runs=runs, compare=compare,
-                questions=questions(runs), story=story(runs))
+                questions=(asked := questions(runs)), story=story(runs, asked))
 
 
 def merged(panel_runs, only=None):

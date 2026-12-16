@@ -4,9 +4,9 @@
     {
       "id": "plain", "preset": "plain", "run": "[data-name=plain] button",
       "beats": [
-        { "id": "setup", "t": 0, "en": "Twelve orders need couriers. The courier service replies slowly, and the order service retries after a timeout.", "ru": "Двенадцать заказов ждут курьеров. Служба доставки отвечает медленно, и сервис заказов повторяет вызов после тайм-аута." },
-        { "id": "cause", "t": 609, "revealedBy": "predict-plain", "en": "A timeout does not mean nothing happened. The first request already booked a courier, and the service took the retry for a new order.", "ru": "Тайм-аут не значит, что вызова не было. Первый запрос уже назначил курьера, а повтор служба приняла за новый заказ." },
-        { "id": "result", "t": 961, "revealedBy": "predict-plain", "en": "Sixteen couriers set out for twelve orders.", "ru": "На двенадцать заказов выехали шестнадцать курьеров." }
+        { "id": "setup", "t": 0, "en": "Twelve orders will arrive during the run. If the courier service replies late, the order service retries after a timeout.", "ru": "За опыт поступят двенадцать заказов. Если служба доставки ответит поздно, сервис заказов повторит вызов после тайм-аута." },
+        { "id": "cause", "t": 609, "revealedBy": "predict-plain", "en": "The reply was late, but the first order already has a courier. The order service doesn't know that.", "ru": "Ответ не пришёл вовремя, но курьера по первому заказу уже назначили. Сервис заказов этого не знает." },
+        { "id": "result", "t": 6975, "revealedBy": "predict-plain", "en": "Sixteen couriers set out for twelve orders.", "ru": "На двенадцать заказов выехали шестнадцать курьеров." }
       ],
       "en": {"title": "A · Retry without a key", "text": "The shop needs a courier. The order service gets no reply in time and sends the same order again. Follow the dispatch IDs."},
       "ru": {"title": "A · Повтор без ключа", "text": "Магазину нужен курьер. Сервис заказов не дождался ответа и отправил тот же заказ снова. Проследите за номерами вызовов."}
@@ -14,8 +14,8 @@
     {
       "id": "order", "preset": "order", "run": "[data-name=order] button",
       "beats": [
-        { "id": "fix", "t": 0, "en": "Now the order service sends the order number as an idempotency key on every attempt.", "ru": "Теперь сервис передаёт номер заказа как ключ идемпотентности при каждой попытке." },
-        { "id": "result", "t": 868, "revealedBy": "predict-order", "en": "Still four timeouts and four retries. But the service returns the stored result: exactly twelve couriers.", "ru": "Тайм-аутов и повторов по-прежнему четыре. Но служба вернула сохранённый результат, и курьеров ровно двенадцать." }
+        { "id": "fix", "t": 0, "en": "Now every attempt uses the order number as the idempotency key.", "ru": "Теперь при каждой попытке ключ идемпотентности один и тот же — номер заказа." },
+        { "id": "result", "t": 6525, "revealedBy": "predict-order", "en": "Again four timeouts and four retries. For the retries, the service returns the stored result: exactly twelve couriers.", "ru": "Снова четыре тайм-аута и четыре повтора. На повторы служба вернула сохранённый ответ. Курьеров ровно двенадцать." }
       ],
       "en": {"title": "B · Idempotency key per order", "text": "The service uses the order ID as the key on every attempt. Watch the provider’s ledger after a retry."},
       "ru": {"title": "B · Ключ идемпотентности на заказ", "text": "Сервис использует ID заказа как ключ при каждой попытке. Посмотрите, что появится в журнале провайдера после повтора."}
@@ -23,8 +23,8 @@
     {
       "id": "attempt", "preset": "attempt", "run": "[data-name=attempt] button",
       "beats": [
-        { "id": "limit", "t": 0, "en": "What if each attempt gets a new key instead of each order?", "ru": "А если давать новый ключ каждой попытке, а не заказу?" },
-        { "id": "result", "t": 972, "revealedBy": "predict-attempt", "en": "No key matches, so sixteen couriers again. A key names the operation, not the attempt. What if a retry brings the same key with a different address?", "ru": "Совпадений нет, и снова шестнадцать курьеров. Ключ описывает операцию, а не попытку. Что делать, если повтор пришёл с тем же ключом, но с другим адресом?" }
+        { "id": "limit", "t": 0, "en": "What if every attempt gets a new key?", "ru": "А если менять ключ при каждой попытке?" },
+        { "id": "result", "t": 6975, "revealedBy": "predict-attempt", "en": "The keys don't match, so we get sixteen couriers again. One order needs one key. What if a retry brings the same key with a different address?", "ru": "Ключи не совпадают, и снова шестнадцать курьеров. Для одного заказа нужен один ключ. А если при повторе ключ тот же, а адрес другой?" }
       ],
       "en": {"title": "C · Key per attempt", "text": "Keep the order body unchanged but give each HTTP call its own key. Compare the courier count with the previous run."},
       "ru": {"title": "C · Ключ на попытку", "text": "Оставьте тело заказа прежним, но дайте каждому HTTP-вызову свой ключ. Сравните число курьеров с предыдущим прогоном."}

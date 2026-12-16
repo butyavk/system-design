@@ -4,28 +4,28 @@
     {
       "id": "wallet",
       "beats": [
-        { "id": "setup", "t": 0, "en": "The account holds ten dollars. Eight purchases of seven dollars start at once. Here the balance check and the charge are one atomic operation.", "ru": "На счёте десять долларов. Восемь покупок по семь долларов стартуют одновременно. Здесь проверка остатка и списание — одна неделимая операция." },
-        { "id": "result", "t": 250, "revealedBy": "charge-refusals", "en": "One purchase goes through and three dollars remain. The other seven are refused.", "ru": "Прошла одна покупка, осталось три доллара. Остальные семь получили отказ." }
+        { "id": "setup", "t": 0, "en": "The account holds ten dollars. Eight seven-dollar purchases start at once. The balance check and the charge are one atomic step.", "ru": "На счёте десять долларов. Одновременно стартуют восемь покупок по семь долларов. Проверка остатка и списание — одна атомарная операция." },
+        { "id": "result", "t": 250, "revealedBy": "charge-refusals", "en": "One purchase goes through and three dollars remain. The other seven are declined.", "ru": "Прошла одна покупка из восьми, на счёте осталось три доллара. Остальные семь отклонены." }
       ],
       "preset": "wallet",
       "run": "#billing-burst",
       "en": {
-        "title": "Eight charges, one wallet",
-        "text": "Switch to Billing and run eight concurrent charges. The wallet holds enough for only one. Look at how many charges were accepted, how many were refused, and the final balance."
+        "title": "Eight charges, one account",
+        "text": "Switch to Billing and run eight charges at once. The account has enough money for just one. How many charges go through? How many are declined? How much is left?"
       },
       "ru": {
-        "title": "Восемь списаний с одного кошелька",
-        "text": "Перейдём к платежам и отправим восемь параллельных списаний. Денег в кошельке хватает на одно. Посмотрите, сколько списаний прошло, сколько было отклонено и каким стал остаток."
+        "title": "Восемь списаний с одного счёта",
+        "text": "Откроем биллинг и запустим восемь списаний одновременно. Денег на счёте хватает только на одно. Сколько списаний прошло? Сколько отклонено? Сколько денег осталось?"
       },
       "variant": "wallet"
     },
     {
       "id": "race",
       "beats": [
-        { "id": "cause", "t": 50, "revealedBy": "charge-approval", "en": "Now split the check from the charge. All eight requests read the same balance, and each decides there is enough.", "ru": "Теперь разделим проверку и списание. Все восемь запросов читают один и тот же остаток, и каждый решает, что денег хватит." },
-        { "id": "result", "t": 800, "revealedBy": "charge-approval", "en": "All eight purchases go through. The balance is minus forty-six dollars.", "ru": "Прошли все восемь покупок. На счёте минус сорок шесть долларов." },
-        { "id": "limit", "t": 800, "revealedBy": "charge-approval", "en": "You can split the services, but one owner must check and change the balance, with the condition inside the write itself.", "ru": "Сервисы можно разделить, но проверять и менять остаток должен один владелец, а условие должно быть частью самой записи." },
-        { "id": "question", "t": 830, "revealedBy": "charge-approval", "en": "When billing moves to another service, how do you stop the old writer so nobody is charged twice?", "ru": "Как при переносе оплаты в другой сервис остановить старого писателя, чтобы не списать деньги дважды?" }
+        { "id": "cause", "t": 50, "revealedBy": "charge-approval", "en": "Now split the check from the charge. All eight requests see the same ten dollars.", "ru": "Теперь проверяем и списываем отдельно. Все восемь запросов видят одни и те же десять долларов." },
+        { "id": "result", "t": 800, "revealedBy": "charge-approval", "en": "All eight go through. The balance is minus forty-six dollars.", "ru": "Прошли все восемь. На счёте минус сорок шесть долларов." },
+        { "id": "limit", "t": 800, "revealedBy": "charge-approval", "en": "When you split services, one service must own the balance. The check and the charge must be one atomic operation.", "ru": "При разделении сервисов за остаток должен отвечать один сервис. Проверка и списание — одна атомарная операция." },
+        { "id": "question", "t": 830, "revealedBy": "charge-approval", "en": "When you move billing to a new service, how do you stop the old one from charging a second time?", "ru": "Переносим биллинг в новый сервис. Как отключить списания в старом, чтобы не взять плату дважды?" }
       ],
       "preset": "race",
       "run": "#billing-burst",

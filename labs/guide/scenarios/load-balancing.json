@@ -4,8 +4,8 @@
     {
       "id": "round-robin",
       "beats": [
-        { "id": "setup", "t": 2000, "en": "Three backends share traffic. At two seconds a noisy neighbor makes backend two twice as slow.", "ru": "Три бэкенда делят трафик. На второй секунде шумный сосед вдвое замедлил бэкенд два." },
-        { "id": "result", "t": 8760, "revealedBy": "tail", "en": "Round robin ignores who is busy, so the slow queue grows to forty. The median is 43 milliseconds, yet one request in five times out.", "ru": "Круговой обход не смотрит, кто занят: очередь к медленному бэкенду растёт до сорока. Медиана — сорок три миллисекунды, а каждый пятый запрос обрывается по тайм-ауту." }
+        { "id": "setup", "t": 2000, "en": "Three backends share traffic. Now a noisy neighbor makes backend two twice as slow.", "ru": "Три бэкенда делят трафик. Сейчас шумный сосед вдвое замедлит второй бэкенд." },
+        { "id": "result", "t": 8760, "revealedBy": "tail", "en": "Round robin ignores load. The slow backend's queue will reach forty requests. Over the whole run, median latency is 43 milliseconds, yet about one request in five times out.", "ru": "Круговой обход не учитывает занятость: очередь к медленному бэкенду вырастет до сорока запросов. За весь опыт медиана — сорок три миллисекунды, но примерно каждый пятый запрос закончится тайм-аутом." }
       ],
       "preset": "round-robin",
       "run": "[data-preset=\"round-robin\"]",
@@ -21,8 +21,8 @@
     {
       "id": "least-outstanding",
       "beats": [
-        { "id": "fix", "t": 2000, "en": "Send each request where the fewest are unfinished.", "ru": "Отправим запрос туда, где меньше незавершённых." },
-        { "id": "result", "t": 2019, "revealedBy": "slow-share", "en": "The slow backend got 24 percent of requests. Timeouts fell from 363 to zero.", "ru": "Медленному бэкенду досталось двадцать четыре процента запросов, тайм-аутов ноль вместо трёхсот шестидесяти трёх." }
+        { "id": "fix", "t": 2000, "en": "Pick the backend with the fewest unfinished requests.", "ru": "Выберем бэкенд, где меньше всего запросов в работе." },
+        { "id": "result", "t": 20182, "revealedBy": "slow-share", "en": "The slow backend got 24 percent of requests. Timeouts fell from 363 to zero.", "ru": "Медленный бэкенд получил двадцать четыре процента запросов. Раньше было триста шестьдесят три тайм-аута, теперь ни одного." }
       ],
       "preset": "least-outstanding",
       "run": "[data-preset=\"least-outstanding\"]",
@@ -38,9 +38,9 @@
     {
       "id": "autoscale",
       "beats": [
-        { "id": "limit", "t": 4000, "en": "When everything is slow, you need capacity. Traffic grows from 90 to 160 requests per second.", "ru": "Если медленнее все, нужна новая мощность. Трафик растёт с девяноста до ста шестидесяти в секунду." },
-        { "id": "result", "t": 9265, "revealedBy": "warm-up", "en": "A backend was added a second into the spike, but it took its first request 4.3 seconds later, after warming up. Meanwhile 91 requests timed out.", "ru": "Бэкенд добавили через секунду, а запросы он принял лишь через четыре с лишним: прогревался. Тем временем оборвался девяносто один запрос." },
-        { "id": "question", "t": 17321, "revealedBy": "cooldown", "en": "The extra backend left 5.3 seconds after the spike. What would you tune: threshold, spare nodes or warm-up?", "ru": "Лишний бэкенд ушёл через пять с лишним секунд после пика. Что настроить: порог, запас или прогрев?" }
+        { "id": "limit", "t": 4000, "en": "Traffic now rises from 90 to 160 requests per second. Let's see how quickly autoscaling adds capacity.", "ru": "Теперь трафик растёт с девяноста до ста шестидесяти запросов в секунду. Посмотрим, как быстро автомасштабирование добавит мощности." },
+        { "id": "result", "t": 9265, "revealedBy": "warm-up", "en": "A second into the spike a new backend started. It took its first request 4.3 seconds later, after warming up. Meanwhile 91 requests timed out.", "ru": "Через секунду после скачка запустили новый бэкенд. Первый запрос он принял через четыре целых три десятых секунды, после прогрева. За это время девяносто один запрос ушёл в тайм-аут." },
+        { "id": "question", "t": 17321, "revealedBy": "cooldown", "en": "One of the two new backends shut down 5.3 seconds after the spike ended. What would you tune: the scaling threshold, spare capacity or warm-up?", "ru": "Через пять целых три десятых секунды после всплеска отключили один из двух новых бэкендов. Что настроить — порог масштабирования, запас мощности или прогрев?" }
       ],
       "preset": "autoscale",
       "run": "[data-preset=\"autoscale\"]",

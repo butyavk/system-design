@@ -4,8 +4,8 @@
     {
       "id": "fixed",
       "beats": [
-        { "id": "setup", "t": 1932, "en": "The limit is twelve requests per second. A bot sends one burst just before the window changes and another right after.", "ru": "Лимит — двенадцать запросов в секунду. Бот отправляет пачку перед сменой окна и ещё одну сразу после." },
-        { "id": "result", "t": 2089, "revealedBy": "cross-boundary", "en": "The counter reset at the boundary, so twenty-four requests passed in one rolling second. The server queue reached twenty.", "ru": "Счётчик сбросился на границе, и за одну скользящую секунду прошли двадцать четыре запроса. Очередь на сервере дошла до двадцати." }
+        { "id": "setup", "t": 1932, "en": "The limit is twelve requests per second. A bot sends a burst just before the window resets and another just after.", "ru": "Лимит — двенадцать запросов в секунду. Бот шлёт пачку до смены окна и ещё одну сразу после." },
+        { "id": "result", "t": 2089, "revealedBy": "cross-boundary", "en": "The counter reset at the window boundary. Twenty-four requests got through in under a second. The server queue reached twenty.", "ru": "На границе окна счётчик обнулился. Меньше чем за секунду прошли двадцать четыре запроса. Очередь у сервера дошла до двадцати." }
       ],
       "preset": "fixed",
       "run": "[data-preset=\"fixed\"]",
@@ -21,9 +21,9 @@
     {
       "id": "sliding",
       "beats": [
-        { "id": "fix", "t": 1934, "en": "Now each arrival looks back exactly one second. The first burst still counts.", "ru": "Теперь при каждом запросе смотрим ровно на секунду назад. Первая пачка ещё учитывается." },
-        { "id": "result", "t": 2090, "revealedBy": "keep-counting", "en": "Not one request from the second burst gets through. Any second admits at most twelve, and the peak queue is eight instead of twenty.", "ru": "Из второй пачки не прошёл ни один запрос. За любую секунду проходит не больше двенадцати, а пик очереди — восемь вместо двадцати." },
-        { "id": "cost", "t": 2600, "revealedBy": "keep-counting", "en": "Precision costs memory: we keep recent timestamps for every client.", "ru": "Цена точности — память: для каждого клиента храним время недавних запросов." },
+        { "id": "fix", "t": 1934, "en": "Now, for each request, count this client's requests admitted in the last second. What changes at the boundary?", "ru": "Теперь для каждого запроса считаем, сколько запросов этого клиента пропущено за последнюю секунду. Что изменится на границе?" },
+        { "id": "result", "t": 2090, "revealedBy": "keep-counting", "en": "None of the bot's second burst got through. At most twelve requests from this bot pass in any one second. The queue peaks at eight instead of twenty.", "ru": "Из второй пачки бота не прошёл ни один запрос. За любую секунду от этого бота проходит не больше двенадцати. Пик очереди — восемь вместо двадцати." },
+        { "id": "cost", "t": 2600, "revealedBy": "keep-counting", "en": "The cost is memory: for each client we store the times of requests admitted in the last second.", "ru": "Цена — память: для каждого клиента храним время запросов, пропущенных за последнюю секунду." },
         { "id": "question", "t": 2980, "revealedBy": "keep-counting", "en": "If one client's requests reach different gateways, where will you keep the shared count?", "ru": "Если запросы одного клиента попадут на разные шлюзы, где хранить общий счётчик?" }
       ],
       "preset": "sliding",

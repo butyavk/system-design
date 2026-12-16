@@ -192,6 +192,10 @@ def document(runs, source="panel"):
         name = run["id"]
         request = min(run["requests"], key=lambda r: r["rank"])
         timeout = run["trigger"]["t"]
+        if name == "plain":
+            # The narration explains the first timeout, so follow the order that hit it.
+            request = next((r for r in run["requests"]
+                            if any(e["type"] == "timeout" and e["t"] == timeout for e in r["events"])), request)
         story.append(dict(step=name, run=name, t=0, select=request["id"], until=run["duration"]))
         questions.append(dict(next(q for q in QUESTIONS if q["run"] == name), t=timeout))
     return dict(schema=1, slug="idempotent-provider", recorded=date.today().isoformat(), source=source,

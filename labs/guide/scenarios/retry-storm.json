@@ -4,9 +4,9 @@
     {
       "id": "storm",
       "beats": [
-        { "id": "setup", "t": 10189, "en": "The booking backend stalls for five seconds. Both the client and the gateway retry after a timeout.", "ru": "Бэкенд бронирования замер на пять секунд. Клиент и посредник повторяют запросы после тайм-аута." },
-        { "id": "cause", "t": 12214, "revealedBy": "amplification", "en": "While old work holds the server, more copies arrive: over thirteen attempts per user request on average.", "ru": "Пока сервер занят старой работой, приходят новые копии: в среднем больше тринадцати вызовов на запрос." },
-        { "id": "result", "t": 20245, "revealedBy": "queue-after-stall", "en": "The backend works again, but 400 attempts are queued and nothing succeeds. The server is busy with callers who already left.", "ru": "Бэкенд снова работает, но в очереди четыреста попыток, а успешных ответов ноль. Сервер занят теми, кто уже ушёл." }
+        { "id": "setup", "t": 10189, "en": "The booking backend stalls for five seconds. Both the client and the frontend retry after a timeout.", "ru": "Бэкенд бронирования завис на пять секунд. Клиент и фронтенд повторяют запросы после тайм-аута." },
+        { "id": "cause", "t": 12214, "revealedBy": "amplification", "en": "Right now there are two attempts per request. Retries pile up while the server is busy, and over the whole run the average will top thirteen.", "ru": "Сейчас на один запрос приходится две попытки. Пока сервер занят, повторы копятся, и за весь опыт в среднем выйдет больше тринадцати." },
+        { "id": "result", "t": 20245, "revealedBy": "queue-after-stall", "en": "The backend is running again, but 400 attempts are queued. No successful replies in the last five seconds: the server is busy with work clients no longer wait for.", "ru": "Бэкенд снова работает, но в очереди четыреста попыток. За последние пять секунд ни одного успешного ответа: сервер занят работой, которую клиенты уже не ждут." }
       ],
       "preset": "e1",
       "run": "[data-preset=\"e1\"]",
@@ -22,10 +22,10 @@
     {
       "id": "budget",
       "beats": [
-        { "id": "fix", "t": 10162, "en": "Turn off client retries and cap the gateway's retry budget.", "ru": "Уберём повторы у клиента и ограничим бюджет повторов посредника." },
-        { "id": "result", "t": 11289, "revealedBy": "bounded-attempts", "en": "The budget blocked 297 retries. Each user request makes just over one attempt.", "ru": "Бюджет остановил двести девяносто семь повторов. Вызовов на запрос — чуть больше одного." },
-        { "id": "cost", "t": 35788, "revealedBy": "recovery", "en": "After the stall 82 attempts are queued instead of 400, and the service is back to thirteen successes per second. The cost: some clients get an error sooner.", "ru": "После сбоя в очереди восемьдесят две попытки вместо четырёхсот, и сервис снова даёт тринадцать успешных ответов в секунду. Цена — часть клиентов раньше получает ошибку." },
-        { "id": "question", "t": 41288, "revealedBy": "recovery", "en": "Is a booking safe to repeat? How will you know the room is already taken?", "ru": "Безопасно ли повторять бронирование? Как узнать, что номер уже занят?" }
+        { "id": "fix", "t": 10162, "en": "Turn off client retries and cap frontend retries with a budget.", "ru": "Уберём повторы у клиента, а повторы фронтенда ограничим бюджетом." },
+        { "id": "result", "t": 11289, "revealedBy": "bounded-attempts", "en": "The budget has already blocked two retries, and it will block 297 over the whole run. On average, the backend sees just over one attempt per user request.", "ru": "Бюджет уже остановил два повтора, а за весь опыт остановит двести девяносто семь. В среднем на запрос придётся чуть больше одной попытки." },
+        { "id": "cost", "t": 35788, "revealedBy": "recovery", "en": "When the backend resumed, 82 attempts were queued instead of 400. Now the queue is empty, with about ten successful replies per second. The cost: some clients get an error sooner.", "ru": "Когда бэкенд заработал, в очереди было восемьдесят две попытки вместо четырёхсот. Теперь очередь пуста, около десяти успешных ответов в секунду. Цена — часть клиентов раньше получает ошибку." },
+        { "id": "question", "t": 41288, "revealedBy": "recovery", "en": "Is it safe to retry the booking request? How can you tell the room is already booked?", "ru": "Можно ли безопасно повторить запрос на бронь? Как узнать, что номер уже забронирован?" }
       ],
       "preset": "e4",
       "run": "[data-preset=\"e4\"]",

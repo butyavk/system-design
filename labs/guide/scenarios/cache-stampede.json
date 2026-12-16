@@ -4,9 +4,9 @@
     {
       "id": "expiry",
       "beats": [
-        { "id": "setup", "t": 10000, "en": "The cached copy of a popular product expires. Requests for it keep coming, and the database has only four workers.", "ru": "У популярного товара истекла копия в кэше. Запросы к нему идут непрерывно, а у базы всего четыре воркера." },
-        { "id": "cause", "t": 10061, "revealedBy": "same-key", "en": "While the first load runs, other app instances start the same one. The database gets forty-nine attempts for a single key.", "ru": "Пока идёт первая загрузка, другие приложения начинают такую же. Попыток загрузить один ключ — сорок девять." },
-        { "id": "result", "t": 10361, "revealedBy": "other-items", "en": "The database queue fills to twelve. Reads for other products wait behind the hot key: fifty-five errors.", "ru": "Очередь базы заполнилась до двенадцати. Запросы по другим товарам ждут за горячим ключом: пятьдесят пять ошибок." }
+        { "id": "setup", "t": 10000, "en": "A popular item's cache entry expires. Requests keep coming, and the database has just four workers.", "ru": "Запись о популярном товаре в кэше устарела. Запросы идут непрерывно, а у базы четыре воркера." },
+        { "id": "cause", "t": 10061, "revealedBy": "same-key", "en": "Other instances request the key before the first load finishes. Six attempts so far, forty-nine over the whole run.", "ru": "Пока первая загрузка идёт, ключ запрашивают снова. Уже шесть попыток, а за весь опыт — сорок девять." },
+        { "id": "result", "t": 10361, "revealedBy": "other-items", "en": "The database queue holds twelve requests. Reads for other products are rejected at once or time out. The run ends with fifty-five errors.", "ru": "В очереди к базе двенадцать запросов. Запросы по другим товарам получают отказ сразу или не укладываются в срок. За весь опыт — пятьдесят пять ошибок." }
       ],
       "preset": "naive",
       "run": "[data-name=\"naive\"] button",
@@ -22,9 +22,9 @@
     {
       "id": "lease",
       "beats": [
-        { "id": "fix", "t": 10000, "en": "A lease gives one app instance the right to refill the cache. The others wait for its copy.", "ru": "Аренда даёт право заполнить кэш одному приложению. Остальные ждут его копию." },
-        { "id": "result", "t": 10965, "revealedBy": "winner", "en": "There is one load, and forty-eight waiting reads get its copy. The queue stays empty, with no errors.", "ru": "Загрузка одна, и её копию дождались сорок восемь запросов. Очередь пуста, ошибок нет." },
-        { "id": "question", "t": 11040, "revealedBy": "winner", "en": "But readers of the hot key still wait for the load. How would you serve them the old value while the new one loads?", "ru": "Но читатели горячего ключа всё равно ждут загрузки. Как отдать им старое значение, пока загружается новое?" }
+        { "id": "fix", "t": 10000, "en": "Now apps ask the cache for a lease to refresh the key. How many loads will reach the database?", "ru": "Теперь приложения берут у кэша аренду на обновление ключа. Сколько загрузок увидит база?" },
+        { "id": "result", "t": 10965, "revealedBy": "winner", "en": "Forty-eight requests wait for one load. No queue, no errors.", "ru": "Одна загрузка. Сорок восемь запросов дождались ответа. Ни очереди, ни ошибок." },
+        { "id": "question", "t": 11040, "revealedBy": "winner", "en": "Requests still have to wait. How could you serve the old value while the new one loads?", "ru": "Пока значение загружается, запросы ждут. Как в это время отдать старое значение?" }
       ],
       "preset": "lease",
       "run": "[data-name=\"lease\"] button",

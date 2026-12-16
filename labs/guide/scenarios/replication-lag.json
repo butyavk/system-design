@@ -4,8 +4,8 @@
     {
       "id": "stale",
       "beats": [
-        { "id": "setup", "t": 2800, "en": "You change your name and reload the page. The primary confirmed the write, but reads go to any replica. Replica B is about to fall behind.", "ru": "Вы меняете имя и обновляете страницу. Основной узел подтвердил запись, а читаем с любой реплики. Сейчас реплика B начнёт отставать." },
-        { "id": "result", "t": 4025, "revealedBy": "back-in-time", "en": "Replica B cannot keep up with the log. 156 reloads showed the old name, 48 of them after showing the new one.", "ru": "Реплика B не успевает за журналом. Старое имя показали сто пятьдесят шесть перезагрузок, сорок восемь — уже после нового." }
+        { "id": "setup", "t": 0, "en": "You change your name and reload the page. Writes go to the primary and reads to a replica. Which name will you see?", "ru": "Вы меняете имя и обновляете страницу. Запись идёт на основной узел, а чтение — на одну из реплик. Какое имя появится на экране?" },
+        { "id": "result", "t": 5955, "revealedBy": "back-in-time", "en": "Replica B fell behind. Across both replicas, 156 reloads showed an old name. In 48 of them you had already seen the new one.", "ru": "Реплика B отстала. Всего обе реплики сто пятьдесят шесть раз показали старое имя. В сорока восьми случаях вы уже видели новое." }
       ],
       "preset": "any",
       "run": "[data-preset=\"any\"]",
@@ -21,10 +21,10 @@
     {
       "id": "lsn",
       "beats": [
-        { "id": "fix", "t": 2800, "en": "Remember the write position in the log. A replica answers once it reaches it. We wait up to 400 milliseconds, then read from the primary.", "ru": "Запомним позицию записи в журнале. Реплика ответит, когда дойдёт до неё. Ждём до четырёхсот миллисекунд, потом читаем с основного узла." },
-        { "id": "result", "t": 3445, "revealedBy": "fix-cost", "en": "Stale reads drop from 156 to zero. The cost: 84 reads went to the primary, and it refused 15.", "ru": "Устаревших чтений ноль вместо ста пятидесяти шести. Цена: восемьдесят четыре чтения ушли на основной узел, и он пятнадцать раз отказал." },
-        { "id": "cost", "t": 4759, "revealedBy": "fix-cost", "en": "120 reads took 200 milliseconds or more. The worse the lag, the more work lands on the primary.", "ru": "Сто двадцать чтений заняли двести миллисекунд и больше. Чем сильнее отставание, тем больше работы у основного узла." },
-        { "id": "question", "t": 6753, "revealedBy": "fix-cost", "en": "What position would you carry to see another user's update too?", "ru": "Какую позицию передать, чтобы видеть и чужое обновление?" }
+        { "id": "fix", "t": 2800, "revealedBy": "replica-stuck", "en": "Remember the write's log position. Give the replica up to 400 milliseconds to catch up, then read from the primary.", "ru": "Запомним позицию записи в журнале. Ждём реплику до четырёхсот миллисекунд. Не догнала — читаем с основного узла." },
+        { "id": "result", "t": 6734, "revealedBy": "fix-cost", "en": "Stale reads drop from 156 to zero. The cost: 84 reads went to the primary, and it rejected 15 of them.", "ru": "Устаревших чтений ноль вместо ста пятидесяти шести. Цена: восемьдесят четыре чтения ушли на основной узел, пятнадцать из них он отклонил." },
+        { "id": "cost", "t": 6734, "revealedBy": "fix-cost", "en": "120 reads took at least 200 milliseconds. The worse the lag, the more load on the primary.", "ru": "Сто двадцать чтений заняли не меньше двухсот миллисекунд. Чем сильнее отставание, тем больше нагрузка на основной узел." },
+        { "id": "question", "t": 6753, "revealedBy": "fix-cost", "en": "Which log position would you pass to keep another user's update that you have already seen?", "ru": "Какую позицию журнала передать, чтобы не потерять уже увиденное чужое обновление?" }
       ],
       "preset": "write-lsn",
       "run": "[data-preset=\"write-lsn\"]",

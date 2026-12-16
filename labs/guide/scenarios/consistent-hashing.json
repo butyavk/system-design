@@ -4,8 +4,8 @@
     {
       "id": "modulo",
       "beats": [
-        { "id": "setup", "t": 2800, "en": "A link shortener has four cache servers, picked by the remainder of a division. We add a fifth.", "ru": "У сервиса коротких ссылок четыре сервера кэша, выбор — по остатку от деления. Добавим пятый." },
-        { "id": "result", "t": 3100, "revealedBy": "modulo-origin", "en": "7,948 of 10,000 keys moved to another server. Misses loaded the origin to 242 percent of its capacity.", "ru": "Почти восемь тысяч ключей из десяти тысяч сменили сервер. Промахи нагрузили источник на двести сорок два процента ёмкости." }
+        { "id": "setup", "t": 2800, "en": "We use modulo to pick one of four cache nodes. Let's add a fifth.", "ru": "Из четырёх узлов кэша выбираем один по остатку от деления. Добавим пятый." },
+        { "id": "result", "t": 3100, "revealedBy": "modulo-origin", "en": "Nearly eight thousand of ten thousand keys moved. Cache misses pushed the origin to 242 percent of its capacity.", "ru": "Из десяти тысяч ключей почти восемь тысяч сменили узел. Из-за промахов нагрузка на источник достигла двухсот сорока двух процентов его мощности." }
       ],
       "preset": "modulo",
       "run": "[data-preset=\"modulo\"]",
@@ -21,7 +21,7 @@
     {
       "id": "sparse",
       "beats": [
-        { "id": "setup", "t": 2800, "en": "Now each server has one marker on a ring. A new node takes keys only from its neighbor. Look at the largest share.", "ru": "Теперь у каждого сервера одна отметка на кольце. Новый узел забирает ключи только у соседа. Посмотрите на долю самого крупного." }
+        { "id": "setup", "t": 0, "en": "Each node has one token, a point on the ring. Compare the nodes' shares of the keys.", "ru": "У каждого узла один токен — точка на кольце. Сравните доли ключей у разных узлов." }
       ],
       "preset": "sparse",
       "run": "[data-preset=\"sparse\"]",
@@ -37,8 +37,8 @@
     {
       "id": "ring",
       "beats": [
-        { "id": "fix", "t": 2800, "en": "Give each server 128 markers.", "ru": "Дадим каждому серверу сто двадцать восемь отметок." },
-        { "id": "result", "t": 3000, "revealedBy": "ring-old-to-old", "en": "Only 1,936 keys moved, all to the new node. The largest share is 22.4 percent.", "ru": "Переехали тысяча девятьсот тридцать шесть ключей, все на новый узел. Самая большая доля — чуть больше двадцати двух процентов." }
+        { "id": "fix", "t": 2800, "en": "Now each node gets 128 tokens.", "ru": "Теперь у каждого узла сто двадцать восемь токенов." },
+        { "id": "result", "t": 3000, "revealedBy": "ring-old-to-old", "en": "Only 1,936 keys moved, all to the new node. The largest share is 22.4 percent.", "ru": "Переехали только тысяча девятьсот тридцать шесть ключей, все на новый узел. Самая большая доля — двадцать две целых четыре десятых процента." }
       ],
       "preset": "ring",
       "run": "[data-preset=\"ring\"]",
@@ -54,8 +54,8 @@
     {
       "id": "hot",
       "beats": [
-        { "id": "limit", "t": 2800, "en": "Forty percent of requests go to one link. All of them reach one owner.", "ru": "Сорок процентов запросов идут за одной ссылкой. Все они приходят к одному владельцу." },
-        { "id": "question", "t": 4500, "en": "Compare its share of keys with its share of requests. How would you spread reads of such a link and still serve fresh results?", "ru": "Сравните его долю ключей и долю запросов. Как распределить чтения такой ссылки без устаревших ответов?" }
+        { "id": "limit", "t": 2800, "revealedBy": "hot-load", "en": "Forty percent of requests go to one link, and all of them land on one node.", "ru": "Сорок процентов запросов идут за одной ссылкой, и все они попадают на один узел." },
+        { "id": "question", "t": 4500, "revealedBy": "hot-load", "en": "Compare node N3's share of keys with its load against capacity. How could several nodes serve the popular link and keep answers fresh?", "ru": "Сравните долю ключей узла N3 с его загрузкой относительно мощности. Как разделить чтения популярной ссылки между узлами и не отдавать устаревшие ответы?" }
       ],
       "preset": "hot",
       "run": "[data-preset=\"hot\"]",

@@ -697,7 +697,9 @@ def document(runs, *, source, recorded=None, active=None, only=None):
             continue
         spike = next((c for c in run["causes"] if c["id"] == "lag-spike"), None)
         trigger = run["trigger"]["t"]
-        cue = dict(step=step, run=run_id, t=max(0, trigger - 200), until=spike["to"] if spike else run["duration"])
+        # Story skips predictions before the step starts, so start at the run's first question.
+        begin = min([max(0, trigger - 200)] + [q["t"] for q in QUESTIONS if q["run"] == run_id])
+        cue = dict(step=step, run=run_id, t=begin, until=spike["to"] if spike else run["duration"])
         victim = next((r["id"] for r in run["requests"] if r["id"] == "u26-r1"), None)
         if victim:
             cue["select"] = victim
