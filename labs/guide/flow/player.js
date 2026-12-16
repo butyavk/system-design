@@ -524,15 +524,15 @@ function sameTopology(a, b) {
 
 let noteIds = 0;
 
-// One media element per cue. Keep the audio clock independent of the run clock:
+// Keep the audio clock independent of the run clock:
 // reaching the next boundary may stop the run while the current line finishes.
-function narrate(beats, caption, counter, tr) {
-  const audio = new Audio();
+function narrate(beats, caption, counter, tr, audio) {
   let index = -1;
   let sound = false;
   let spoken = false;
   let remaining = 0;
   let attempt = 0;
+  let startup;
   const finished = () => spoken ? audio.ended : remaining <= 0;
   const textOnly = () => {
     if (!spoken) return;
@@ -540,9 +540,10 @@ function narrate(beats, caption, counter, tr) {
     spoken = false;
     counter.textContent += tr(' · Captions only', ' · Только текст');
   };
-  audio.onerror = () => { if (audio.error) textOnly(); };
   function pause() {
     attempt++;
+    clearTimeout(startup);
+    audio.onerror = audio.onplaying = null;
     audio.pause();
   }
   function show(i) {
@@ -559,6 +560,11 @@ function narrate(beats, caption, counter, tr) {
   function play() {
     if (!spoken || finished()) return;
     const current = ++attempt;
+    // 'playing' requires metadata too. Bound the whole wait, including a
+    // response that sends the header but never delivers playable audio.
+    startup = setTimeout(textOnly, 4000);
+    audio.onplaying = () => clearTimeout(startup);
+    audio.onerror = () => { if (audio.error) textOnly(); };
     audio.play().catch(() => {
       // Seeking or pausing also rejects pending play() calls.
       if (current === attempt) textOnly();
@@ -575,6 +581,8 @@ function narrate(beats, caption, counter, tr) {
       if (sound === on) return;
       sound = on;
       show(index);
+      // The cue can start before the first line. Prime its source for iOS.
+      if (on && index < 0 && beats[0].audio) audio.src = beats[0].audio;
     },
     boundary() { return beats[index + 1]?.t ?? Infinity; },
     elapse(ms) { if (!spoken) remaining -= ms; },
@@ -622,6 +630,8 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   let cueStep;
   let narration;
   let narratedCue;
+  let voice;
+  let unlocked = false;
   let resumeAfterAnswer = false;
   let follow = false;
   let soughtPair;
@@ -1148,19 +1158,21 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     const end = Math.min(cueEnd ?? duration(), duration());
     const elapsed = lastFrame === undefined ? 0 : now - lastFrame;
     narration?.elapse(elapsed);
-    const target = Math.min(end, t + elapsed * (narration ? 1 : rate), narration?.boundary() ?? Infinity);
+    const next = Math.min(end, t + elapsed * (narration ? 1 : rate), narration?.boundary() ?? Infinity);
     lastFrame = now;
     const crossed = relevantQuestions().filter(q =>
-      !answers[q.id] && (narration || q.id !== dismissed || q.t > t) && q.t >= t && q.t <= target)
+      !answers[q.id] && (narration || q.id !== dismissed || q.t > t) && q.t >= t && q.t <= next)
       .sort((a, b) => a.t - b.t)[0];
-    if (crossed) {
+    // Stop the run at the prediction, but let the current line finish first.
+    const target = crossed?.t ?? next;
+    if (crossed && (!narration || narration.finished())) {
       t = crossed.t;
       exactEvent = undefined;
       openQuestion(crossed, root.contains(document.activeElement));
       emit('seek', position());
       return;
     }
-    narration?.advance(target);
+    if (!crossed) narration?.advance(target);
     if (!narration || target > t) {
       if (target > t) exactEvent = undefined;
       t = target;
@@ -1206,6 +1218,12 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   function startNarration(on) {
     pause();
     narration.setSound(on);
+    // iOS authorizes the element in the click handler. Keep it across cues.
+    if (on && !unlocked && voice.hasAttribute('src')) {
+      unlocked = true;
+      voice.play().catch(() => {}); // pause() can reject this first play.
+      voice.pause();
+    }
     sound.setAttribute('aria-pressed', String(on));
     silent.setAttribute('aria-pressed', String(!on));
     play();
@@ -1222,7 +1240,8 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     select(cue.select, false);
     if (beats?.length) {
       narratedCue = cue;
-      narration = narrate(beats, subtitle, counter, tr);
+      voice ??= new Audio();
+      narration = narrate(beats, subtitle, counter, tr, voice);
       narrationBar.hidden = false;
       speed.hidden = true;
       sound.setAttribute('aria-pressed', 'false');

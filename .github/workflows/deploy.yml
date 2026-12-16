@@ -51,11 +51,15 @@ jobs:
       - name: Check internal links and anchors
         run: npm run check:links
 
-      - name: Check lab catalog cards (lazy previews, no JS, reduced motion)
+      - name: Check lab catalog cards and synchronized narration
         run: |
-          npx astro preview --host 127.0.0.1 --port 4329 &
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get install -y ffmpeg; fi
+          ./node_modules/.bin/astro preview --host 127.0.0.1 --port 4329 &
+          preview_pid=$!
+          trap 'kill "$preview_pid"' EXIT
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:4329/system-design/labs/ >/dev/null && break; sleep 1; done
           node scripts/check-lab-catalog.mjs http://127.0.0.1:4329/system-design/
+          BROWSER=chromium node scripts/check-lab-voice.mjs http://127.0.0.1:4329/system-design/
 
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'

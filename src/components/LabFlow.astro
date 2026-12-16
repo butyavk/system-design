@@ -13,7 +13,7 @@ const tracks = import.meta.glob<string>('../../labs/guide/audio/*/*/*.mp3', { ea
 const steps = (scenarios[`../../labs/guide/scenarios/${slug}.json`]?.steps ?? []).map(step => ({
   id: step.id,
   ...step[lang],
-  audio: step.beats ? '' : tracks[`../../labs/guide/audio/${slug}/${lang}/${step.id}.mp3`] || '',
+  audio: tracks[`../../labs/guide/audio/${slug}/${lang}/${step.id}.mp3`] || '',
   beats: step.beats?.map(beat => ({
     t: beat.t,
     text: beat[lang],
@@ -127,6 +127,9 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
       const playerRoot = document.createElement('div');
       playerRoot.setAttribute('aria-label', tr('Run timeline and diagram', 'Шкала времени и схема опыта'));
       const player = createFlow(playerRoot, { data, lang, mode: 'story' });
+      const copy = document.createElement('p');
+      // A prediction can switch runs without selecting a different story step.
+      player.on('run', () => { copy.hidden = false; });
       let stepIndex = 0;
       let audio: HTMLAudioElement | undefined;
       this.stopPlayback = () => {
@@ -155,11 +158,14 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
           nav.append(control);
         }
         story.replaceChildren(nav);
-        if (step && !step.beats) {
-          const copy = document.createElement('p');
+        // Decide per language. Never mix a partial set of clips with captions.
+        const complete = step?.beats?.length && step.beats.every(beat => beat.audio);
+        const beats = complete ? step.beats : step?.audio ? undefined
+          : step?.beats?.map(beat => ({ ...beat, audio: '' }));
+        if (step) {
           copy.textContent = step.text;
           story.append(copy);
-          if (step.audio) {
+          if (!beats?.length && step.audio) {
             audio = document.createElement('audio');
             audio.controls = true;
             audio.preload = 'metadata';
@@ -169,7 +175,10 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
           }
         }
         story.append(playerRoot);
-        if (step) player.applyCue(step.id, { autoplay, beats: step.beats });
+        if (step) {
+          player.applyCue(step.id, { autoplay, beats });
+          copy.hidden = Boolean(beats?.length);
+        }
       }
 
       function engineeringView(id: string) {

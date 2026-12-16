@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Usage: node scripts/check-lab-voice.mjs http://localhost:19800/system-design/
-// Requires ffmpeg. The browser receives synthetic MP3s only during this test.
+// BROWSER=chromium or BROWSER=webkit selects one engine. Requires ffmpeg. The browser receives synthetic MP3s only during this test.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -25,6 +25,10 @@ async function check(browser, lang, width, clips) {
   const shell = page.locator('lab-flow-view');
   const flow = shell.locator('.lab-flow');
   const action = name => flow.locator(`[data-action="${name}"]`);
+  const story = shell.locator('[data-panel=story]');
+  const copy = story.locator(':scope > p');
+  const oldAudio = story.locator('audio');
+  const question = flow.locator('.lf-question');
   const subtitle = flow.locator('.lf-subtitle');
   const seek = time => flow.locator('.lf-range').evaluate((el, time) => {
     el.value = time;
@@ -38,32 +42,66 @@ async function check(browser, lang, width, clips) {
   try {
     await page.addInitScript(() => {
       window.tracks = [];
-      window.overlap = false;
+      window.calls = [];
       const NativeAudio = Audio;
       window.Audio = function () {
         const track = new NativeAudio();
         window.tracks.push(track);
-        track.addEventListener('play', () => {
-          if (window.tracks.filter(a => !a.paused).length > 1) window.overlap = true;
-        });
+        const play = track.play.bind(track);
+        const pause = track.pause.bind(track);
+        track.play = () => {
+          window.calls.push('play');
+          return window.stall ? new Promise(() => {}) : play();
+        };
+        track.pause = () => {
+          window.calls.push('pause');
+          pause();
+        };
         return track;
       };
     });
-    // The component reads data-steps after fetching the recording. Substitute
-    // short deterministic lines here so copy edits never affect the timing test.
+    // Override only this page's localized inputs before mount. The component
+    // still chooses the mode, including when only some clips are available.
+    let legacy = true;
     await page.route('**/lab-flow/rate-limiter.json', async route => {
-      await shell.evaluate((el, { lines, clips }) => {
-        const steps = JSON.parse(el.dataset.steps);
-        if (!steps[0].beats?.length || steps[0].audio) throw Error('expected a narrated step');
-        steps[0].beats = lines.map((text, i) => ({ text, t: [1932, 2000, 2600][i], audio: clips[i] }));
-        steps[1].beats = lines.map((text, i) => ({ text, t: [1934, 2000, 2600][i], audio: '' }));
-        el.dataset.steps = JSON.stringify(steps);
-      }, { lines, clips });
+      await shell.evaluate((el, { lines, clips, legacy }) => {
+        const [fixed, sliding] = JSON.parse(el.dataset.steps);
+        const beats = lines.map((text, i) => ({ text, t: [1932, 2000, 2600][i], audio: clips[i] }));
+        const partial = beats.map((beat, i) => ({ ...beat, audio: i === 1 ? '' : beat.audio }));
+        fixed.audio = clips[2];
+        fixed.beats = legacy ? partial : beats;
+        sliding.audio = '';
+        sliding.beats = legacy ? undefined : partial;
+        if (sliding.beats) sliding.beats[0].t = 1934;
+        el.dataset.steps = JSON.stringify([fixed, sliding]);
+      }, { lines, clips, legacy });
       await route.continue();
     });
-    await page.goto(new URL((ru ? 'ru/' : '') + 'labs/rate-limiter/', base).href);
-    await shell.scrollIntoViewIfNeeded();
-    await flow.waitFor();
+    const load = async () => {
+      await page.goto(new URL((ru ? 'ru/' : '') + 'labs/rate-limiter/', base).href);
+      await shell.scrollIntoViewIfNeeded();
+      await flow.waitFor();
+    };
+    await load();
+    const texts = await shell.evaluate(el => JSON.parse(el.dataset.steps).map(step => step.text));
+    // (b) Keep the step recording if even one clip is missing.
+    assert.ok(await copy.isVisible());
+    assert.equal(await copy.textContent(), texts[0]);
+    assert.ok(await oldAudio.isVisible());
+    assert.ok(await oldAudio.evaluate((el, src) => el.controls && el.src === src, clips[2]));
+    assert.ok(await subtitle.isHidden());
+    // (d) No clips, no recording, no beats.
+    await shell.locator('[data-story-step=sliding]').click();
+    assert.equal(await copy.textContent(), texts[1]);
+    assert.ok(await copy.isVisible());
+    assert.equal(await oldAudio.count(), 0);
+    assert.ok(await action('sound').isHidden());
+
+    // (a) A complete set of clips wins over the old recording.
+    legacy = false;
+    await load();
+    assert.ok(await copy.isHidden());
+    assert.equal(await oldAudio.count(), 0);
     assert.equal(await subtitle.getAttribute('aria-live'), 'polite');
     assert.equal(await subtitle.textContent(), lines[0]);
     assert.equal(await flow.getAttribute('data-playing'), 'false');
@@ -73,21 +111,25 @@ async function check(browser, lang, width, clips) {
     assert.equal(await subtitle.textContent(), lines[0]);
     await seek(1932);
     await flow.getByRole('button', { name: ru ? 'Смотреть со звуком' : 'Play with sound' }).press('Enter');
-    await flow.locator('.lf-question').waitFor();
-    assert.equal(await playing(), 0);
-    assert.equal(await clock(), 2000);
-    assert.equal(await subtitle.textContent(), lines[0]);
-    assert.ok(await action('sound').isDisabled());
-    await flow.locator('[data-choice=yes]').click();
     await hear();
+    await waitForClock(2000);
+    assert.deepEqual(await page.evaluate(() => window.calls.slice(-3)), ['play', 'pause', 'play']);
+    assert.ok(await question.isHidden(), 'finish the introduction before asking');
     assert.equal(await subtitle.textContent(), lines[0]);
-    assert.equal(await clock(), 2000);
     await action('play').click();
     assert.equal(await playing(), 0);
     const paused = await page.evaluate(() => window.tracks[0].currentTime);
     await action('play').click();
     await page.waitForFunction(old => window.tracks[0].currentTime > old + 0.1, paused);
+    await question.waitFor();
+    assert.equal(await playing(), 0);
+    assert.ok(await page.evaluate(() => window.tracks[0].ended));
+    assert.equal(await clock(), 2000);
+    assert.equal(await subtitle.textContent(), lines[0]);
+    assert.ok(await action('sound').isDisabled());
+    await flow.locator('[data-choice=yes]').click();
     await subtitle.filter({ hasText: lines[1] }).waitFor();
+    await hear();
     await waitForClock(2600);
     assert.equal(await playing(), 1);
     assert.equal(await subtitle.textContent(), lines[1]);
@@ -104,15 +146,25 @@ async function check(browser, lang, width, clips) {
     assert.equal(await playing(), 0);
     await action('play').click();
     await hear();
+    // (c) No step recording and an incomplete set: captions throughout.
     await shell.locator('[data-story-step=sliding]').click();
     assert.equal(await playing(), 0);
+    assert.ok(await page.evaluate(() => window.tracks[0].onerror === null));
     assert.equal(await flow.getAttribute('data-playing'), 'false');
-    await action('sound').click();
-    await flow.locator('[data-choice=no]').click();
     const start = Date.now();
-    await subtitle.filter({ hasText: lines[1] }).waitFor();
-    assert.ok(Date.now() - start >= 2200, 'missing file should allow time to read');
+    await action('sound').click();
+    await waitForClock(2000);
+    assert.ok(await question.isHidden());
     assert.equal(await playing(), 0);
+    await question.waitFor();
+    assert.ok(Date.now() - start >= 2200, 'allow time to read before asking');
+    await flow.locator('[data-choice=no]').click();
+    await subtitle.filter({ hasText: lines[1] }).waitFor();
+    assert.equal(await playing(), 0);
+    await action('then').click();
+    assert.equal(await flow.getAttribute('data-run'), 'fixed');
+    assert.ok(await copy.isVisible());
+    assert.equal(await copy.textContent(), texts[1]);
     await shell.locator('[data-story-step=fixed]').click();
     await action('sound').click();
     await hear();
@@ -128,10 +180,32 @@ async function check(browser, lang, width, clips) {
     await shell.locator('[data-tab=story]').click();
     await action('sound').click();
     await hear();
+    assert.equal(await page.evaluate(() => window.tracks.length), 1, 'reuse the unlocked element');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await shell.locator('[data-story-step=sliding]').click();
+    assert.equal(await flow.getAttribute('data-playing'), 'true');
+    await waitForClock(2000);
+    assert.equal(await subtitle.textContent(), lines[0]);
+    assert.equal(await playing(), 0);
+    if (width === 390 && !ru) {
+      await shell.locator('[data-story-step=fixed]').click();
+      await page.evaluate(() => { window.stall = true; });
+      const stalled = Date.now();
+      await action('sound').click();
+      await flow.locator('.lf-beat').filter({ hasText: 'Captions only' }).waitFor();
+      assert.ok(Date.now() - stalled >= 3800);
+      await page.evaluate(() => { window.stall = false; });
+      await subtitle.filter({ hasText: lines[1] }).waitFor();
+      assert.ok(Date.now() - stalled >= 6200, 'fallback gives the full reading time');
+      await hear();
+    } else {
+      await shell.locator('[data-story-step=fixed]').click();
+      await action('sound').click();
+      await hear();
+    }
     // A language change replaces the entire localized component.
     await shell.evaluate(el => el.remove());
     assert.equal(await playing(), 0);
-    assert.equal(await page.evaluate(() => window.overlap), false);
     assert.deepEqual(errors, []);
     console.log(`PASS voice ${browser.browserType().name()} ${lang} ${width}px`);
   } finally {
@@ -141,7 +215,9 @@ async function check(browser, lang, width, clips) {
 
 try {
   const clips = [await tone(330, 1.5), await tone(440, 3), await tone(550, 1.8)];
-  for (const engine of [chromium, webkit]) {
+  const engines = [chromium, webkit].filter(engine => !process.env.BROWSER || engine.name() === process.env.BROWSER);
+  assert.ok(engines.length, 'Expected BROWSER=chromium or webkit');
+  for (const engine of engines) {
     const browser = await engine.launch();
     try {
       for (const lang of ['en', 'ru']) {

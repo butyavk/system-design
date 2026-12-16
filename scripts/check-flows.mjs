@@ -13,6 +13,8 @@ const STATES = new Set(['ok', 'warn', 'bad', 'idle']);
 const ROLES = new Set(['before', 'after', 'other']);
 const OPS = { '>=': (a, b) => a >= b, '<=': (a, b) => a <= b, '>': (a, b) => a > b, '<': (a, b) => a < b, '==': (a, b) => a === b };
 const MAX_BYTES = 600 * 1024;
+const BEAT_KEYS = new Set(['id', 't', 'en', 'ru', 'revealedBy']);
+const PLACEHOLDER = /(?<![\p{L}\p{N}])(?:sample|пример|todo|lorem)(?![\p{L}\p{N}])/iu;
 
 // A nondecreasing counter ending at the checked total can prove the result early.
 // A rate, a temporary queue or an initial zero cannot prove a final outcome.
@@ -268,11 +270,17 @@ function check(file) {
           if (!beat || typeof beat.id !== 'string' || !/^[a-z0-9_-]+$/i.test(beat.id) || ids.has(beat.id))
             err(`${where}: needs a unique file name segment`);
           if (!beat) continue;
+          for (const key of Object.keys(beat)) {
+            if (!BEAT_KEYS.has(key)) err(`${where}: unknown key ${key}`);
+          }
           ids.add(beat.id);
           if (!Number.isInteger(beat.t) || beat.t < previous || beat.t > end)
             err(`${where}: time ${beat.t} out of order or outside cue ${cue.t}–${end}`);
           previous = beat.t;
           pair([beat.en, beat.ru], where);
+          for (const lang of ['en', 'ru']) {
+            if (PLACEHOLDER.test(beat[lang])) err(`${where}: placeholder in ${lang}`);
+          }
           if (beat.revealedBy !== undefined) {
             const q = qs.find(q => q.id === beat.revealedBy && q.run === cue.run);
             if (!q || q.t < cue.t || beat.t < q.t) err(`${where}: result needs an earlier or simultaneous question in this cue (${beat.revealedBy})`);
