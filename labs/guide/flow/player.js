@@ -532,18 +532,26 @@ function narrate(beats, caption, counter, tr, audio) {
   let spoken = false;
   let remaining = 0;
   let attempt = 0;
-  let startup;
+  let timeout;
+  function clearWait() {
+    clearTimeout(timeout);
+    timeout = undefined;
+  }
+  function waitForAudio() {
+    timeout ??= setTimeout(textOnly, 4000);
+  }
   const finished = () => spoken ? audio.ended : remaining <= 0;
   const textOnly = () => {
     if (!spoken) return;
+    remaining -= audio.currentTime * 1000;
     pause();
     spoken = false;
     counter.textContent += tr(' · Captions only', ' · Только текст');
   };
   function pause() {
     attempt++;
-    clearTimeout(startup);
-    audio.onerror = audio.onplaying = null;
+    clearWait();
+    audio.onerror = audio.onplaying = audio.onwaiting = audio.onstalled = audio.onended = null;
     audio.pause();
   }
   function show(i) {
@@ -560,10 +568,10 @@ function narrate(beats, caption, counter, tr, audio) {
   function play() {
     if (!spoken || finished()) return;
     const current = ++attempt;
-    // 'playing' requires metadata too. Bound the whole wait, including a
-    // response that sends the header but never delivers playable audio.
-    startup = setTimeout(textOnly, 4000);
-    audio.onplaying = () => clearTimeout(startup);
+    // Bound both startup and later interruptions, even with repeated stalls.
+    waitForAudio();
+    audio.onwaiting = audio.onstalled = waitForAudio;
+    audio.onplaying = audio.onended = clearWait;
     audio.onerror = () => { if (audio.error) textOnly(); };
     audio.play().catch(() => {
       // Seeking or pausing also rejects pending play() calls.
@@ -572,10 +580,11 @@ function narrate(beats, caption, counter, tr, audio) {
   }
   return {
     play, pause, finished,
-    seek(time, end) {
+    seek(time, end, pending) {
       if (time > end) { show(beats.length); return; }
       const exact = beats.findIndex(beat => beat.t === time);
-      show(exact < 0 ? beats.findLastIndex(beat => beat.t < time) : exact);
+      show(exact < 0 || (pending && beats[exact].revealedBy)
+        ? beats.findLastIndex(beat => beat.t < time) : exact);
     },
     setSound(on) {
       if (sound === on) return;
@@ -586,8 +595,9 @@ function narrate(beats, caption, counter, tr, audio) {
     },
     boundary() { return beats[index + 1]?.t ?? Infinity; },
     elapse(ms) { if (!spoken) remaining -= ms; },
-    advance(time) {
-      if (!finished() || !beats[index + 1] || beats[index + 1].t > time) return;
+    advance(time, pending) {
+      const next = beats[index + 1];
+      if (!finished() || !next || next.t > time || (pending && next.revealedBy)) return;
       show(index + 1);
       play();
     },
@@ -1039,8 +1049,10 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
       }
       const end = narratedCue.until ?? run.duration;
       cueEnd = t <= end ? end : duration();
-      narration.seek(t - (pending ? 1 : 0), end);
-      if (pending) openQuestion(pending, false);
+      narration.seek(t, end, pending);
+      // At cue start, tick must finish the introduction and open the quiz
+      // from a playing state so the answer can resume the story.
+      if (pending && value > narratedCue.t) openQuestion(pending, false);
     }
     render();
     emit('seek', position());
@@ -1165,6 +1177,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
       .sort((a, b) => a.t - b.t)[0];
     // Stop the run at the prediction, but let the current line finish first.
     const target = crossed?.t ?? next;
+    narration?.advance(target, crossed);
     if (crossed && (!narration || narration.finished())) {
       t = crossed.t;
       exactEvent = undefined;
@@ -1172,7 +1185,6 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
       emit('seek', position());
       return;
     }
-    if (!crossed) narration?.advance(target);
     if (!narration || target > t) {
       if (target > t) exactEvent = undefined;
       t = target;
@@ -1322,6 +1334,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
   render();
 
   return {
+    pauseNarration() { if (narration) pause(); },
     leaveStory() { clearNarration(); cueEnd = cueStep = undefined; },
     seek: seekTo, play, pause, select, setRun: switchRun, compare, applyCue, setData, position,
     on(name, fn) {

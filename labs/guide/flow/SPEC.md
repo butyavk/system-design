@@ -169,18 +169,20 @@ belong to the `fixed` step in the rate limiter.
 - Mark a line that gives away a prediction with `revealedBy` set to its
   question ID. The validator checks that the question belongs to the same
   run and occurs within the cue at or before the line. It cannot infer
-  spoilers from prose. Playback gates **all** lines at a pending question.
+  spoilers from prose. At the question time, put introductory lines before
+  any marked results. Playback finishes those introductions before asking.
 - Only the fields above are allowed. The validator rejects placeholder copy.
 - For each language, use synchronized audio if every beat has a recording.
   Otherwise prefer the original text and independent `<step>.mp3` controls.
   With no step recording, use captions for all beats or the original text
-  if there are no beats. Pass localized `{ t, text, audio }` entries to `applyCue`.
+  if there are no beats. Pass localized `{ t, text, audio, revealedBy? }` entries to `applyCue`.
 
 The run plays at 1× and waits at each next beat and at the cue end until the
 current line finishes. Without sound or with a missing clip, allow 14 characters
 per second with a minimum of 2.5 seconds. A step change defaults to captions.
 Sound requires a button press. If playback fails or takes over four seconds
-to start, use the caption timer. Pause preserves the current line's position.
+to start or resume after a stall, use the remaining caption time. Pause preserves
+the current line's position. Hiding the page pauses synchronized playback only.
 Seeking pauses and restarts the line at the destination on resume. Seeking past
 an unanswered prediction stops at that question. During playback the run waits
 at the prediction time for the current line to finish before showing the choices.

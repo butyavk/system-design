@@ -1,7 +1,7 @@
 ---
 interface Props { slug: string }
 interface Copy { title: string; text: string }
-interface Beat { id: string; t: number; en: string; ru: string }
+interface Beat { id: string; t: number; en: string; ru: string; revealedBy?: string }
 interface Scenario { steps: { id: string; en: Copy; ru: Copy; beats?: Beat[] }[] }
 
 const { slug } = Astro.props;
@@ -16,6 +16,7 @@ const steps = (scenarios[`../../labs/guide/scenarios/${slug}.json`]?.steps ?? []
   audio: tracks[`../../labs/guide/audio/${slug}/${lang}/${step.id}.mp3`] || '',
   beats: step.beats?.map(beat => ({
     t: beat.t,
+    revealedBy: beat.revealedBy,
     text: beat[lang],
     audio: tracks[`../../labs/guide/audio/${slug}/${lang}/${step.id}-${beat.id}.mp3`] || '',
   })),
@@ -52,15 +53,16 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
 
   interface Step {
     id: string; title: string; text: string; audio: string;
-    beats?: { t: number; text: string; audio: string }[];
+    beats?: { t: number; text: string; audio: string; revealedBy?: string }[];
   }
 
   class LabFlowView extends HTMLElement {
     private chosenTab?: HTMLButtonElement;
     private showTab?: (button: HTMLButtonElement) => void;
     private stopPlayback?: () => void;
+    private pauseNarration?: () => void;
     private onVisibility = () => {
-      if (document.hidden) this.stopPlayback?.();
+      if (document.hidden) this.pauseNarration?.();
     };
 
     disconnectedCallback() {
@@ -128,14 +130,30 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
       playerRoot.setAttribute('aria-label', tr('Run timeline and diagram', 'Шкала времени и схема опыта'));
       const player = createFlow(playerRoot, { data, lang, mode: 'story' });
       const copy = document.createElement('p');
-      // A prediction can switch runs without selecting a different story step.
-      player.on('run', () => { copy.hidden = false; });
       let stepIndex = 0;
       let audio: HTMLAudioElement | undefined;
+      this.pauseNarration = player.pauseNarration;
       this.stopPlayback = () => {
         player.pause();
         audio?.pause();
       };
+
+      function showRecording(step: Step) {
+        if (!step.audio || audio) return;
+        audio = document.createElement('audio');
+        audio.controls = true;
+        audio.preload = 'metadata';
+        audio.src = step.audio;
+        audio.setAttribute('aria-label', tr('Step narration', 'Озвучка шага'));
+        copy.after(audio);
+      }
+
+      // A prediction can switch runs without selecting a different story step.
+      player.on('run', () => {
+        if (!copy.hidden || story.hidden) return;
+        copy.hidden = false;
+        showRecording(steps[stepIndex]);
+      });
 
       function showStep(index: number, autoplay = true) {
         audio?.pause();
@@ -163,16 +181,10 @@ const tabLabels = [text('Story', 'История'), text('Explore', 'Иссле�
         const beats = complete ? step.beats : step?.audio ? undefined
           : step?.beats?.map(beat => ({ ...beat, audio: '' }));
         if (step) {
+          copy.hidden = false;
           copy.textContent = step.text;
           story.append(copy);
-          if (!beats?.length && step.audio) {
-            audio = document.createElement('audio');
-            audio.controls = true;
-            audio.preload = 'metadata';
-            audio.src = step.audio;
-            audio.setAttribute('aria-label', tr('Step narration', 'Озвучка шага'));
-            story.append(audio);
-          }
+          if (!beats?.length) showRecording(step);
         }
         story.append(playerRoot);
         if (step) {
