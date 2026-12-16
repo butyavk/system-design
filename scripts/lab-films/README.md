@@ -4,6 +4,12 @@ The site serves committed MP4, JPEG and WebVTT files. The ordinary Astro build n
 
 Each seven-line block of cases.txt starts with the lab slug, sandbox design, study step and localized titles. Six bilingual lines cover the incident, cause, intervention, result, cost and follow-up. Full cuts insert the experiments in labs/guide/scenarios order. The renderer uses scripts/lab-scenes.json and src/data/lab-recordings.json. Dots illustrate the request path. Sample values are recorded observations, retimed for narration. They do not indicate real-time playback. Caption times follow synthesized sentences, with proportional breaks within a sentence.
 
+## Catalog previews
+
+Run `node scripts/lab-previews.mjs` from the repository root with Playwright Chromium and FFmpeg (libx264). The script creates six-second silent clips and WebP posters in `public/lab-previews/` for both languages. Pass lab slugs to update a subset. The current Seam Lab film has outdated labels, so both languages use its recorded flow.
+
+After replacing the short films and updating their chapter times, run `node scripts/lab-previews.mjs --redrawn`. This takes posters directly from the replacement films, including Seam Lab. Labs without bilingual cuts still use the recorded flow player. Check the built site with `node scripts/check-lab-catalog.mjs http://localhost:19600/system-design/` and repeat with `BROWSER=webkit`.
+
 ## Published Russian films
 
 The Russian films use Darian (ElevenLabs v3). The final transcripts and

@@ -1,18 +1,179 @@
 ---
 import { getCollection } from 'astro:content';
+import { intros } from '../data/lab-intros';
 
 interface Props {
   lang?: 'en' | 'ru';
 }
 
 const { lang = 'en' } = Astro.props;
+const ru = lang === 'ru';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
-const prefix = lang === 'ru' ? 'ru/labs/' : 'labs/';
+const prefix = ru ? 'ru/labs/' : 'labs/';
 const labs = (await getCollection('docs', ({ id }) => id.startsWith(prefix) && id !== prefix + 'index'))
   .sort((a, b) => (a.data.sidebar?.order ?? 0) - (b.data.sidebar?.order ?? 0));
 ---
-<ul>
-  {labs.map(({ id, data }) => (
-    <li><a href={`${base}${id}/`}>{data.sidebar?.label ?? data.title}</a> — {data.description}</li>
-  ))}
+<ul class="catalog not-content">
+  {labs.map(({ id, data }) => {
+    const slug = id.slice(prefix.length) as keyof typeof intros;
+    const title = data.sidebar?.label ?? data.title;
+    const preview = `${base}lab-previews/${slug}/${lang}`;
+    return (
+      <li>
+        <div class="preview">
+          <img src={`${preview}.webp`} alt="" width="640" height="360" loading="lazy" />
+          <video data-src={`${preview}.mp4`} preload="none" muted playsinline aria-hidden="true"></video>
+          <button type="button" hidden aria-pressed="false" aria-label={ru ? `Превью «${title}»` : `Preview ${title}`}>
+            <span>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                <path class="play" d="M4 2l10 6-10 6z" />
+                <path class="stop" d="M3 3h10v10H3z" />
+              </svg>
+              0:06
+            </span>
+          </button>
+        </div>
+        <div class="description">
+          <a href={`${base}${id}/`}>
+            {title}
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="M3 10h13m-6-6 6 6-6 6" />
+            </svg>
+          </a>
+          <p>{intros[slug].question[ru ? 1 : 0]}</p>
+        </div>
+      </li>
+    );
+  })}
 </ul>
+
+<style>
+  .catalog {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    gap: 1.25rem;
+    margin: 1.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    position: relative;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: .8rem;
+    background: var(--sl-color-black);
+  }
+  li:is(:hover, :focus-within) { border-color: var(--sl-color-accent); }
+  .preview {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: calc(.8rem - 1px) calc(.8rem - 1px) 0 0;
+    background: #0a1c30;
+  }
+  img, video { display: block; width: 100%; height: 100%; }
+  video { position: absolute; inset: 0; opacity: 0; }
+  video.playing { opacity: 1; }
+  button {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 1;
+    padding: .6rem;
+    border: 0;
+    background: transparent;
+    color: white;
+    cursor: pointer;
+  }
+  button span {
+    display: flex;
+    align-items: center;
+    gap: .22rem;
+    width: max-content;
+    margin: auto 0 0 auto;
+    padding: .22rem .45rem;
+    border: 1px solid #ffffff42;
+    border-radius: 2rem;
+    background: #051325de;
+    font: 550 .75rem/1.25 var(--sl-font);
+  }
+  button[aria-pressed="false"] .stop, button[aria-pressed="true"] .play { display: none; }
+  @media (hover: none), (pointer: coarse) {
+    button:not([hidden]) { display: flex; inset: 0; width: 100%; }
+  }
+  .description { padding: 1rem 1.05rem 1.15rem; }
+  a {
+    display: flex;
+    justify-content: space-between;
+    gap: .55rem;
+    color: var(--sl-color-white);
+    text-decoration: none;
+    font-size: 1.125rem;
+    font-weight: 650;
+    line-height: 1.28;
+    letter-spacing: -.015em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  a::after { content: ''; position: absolute; inset: 0; border-radius: .8rem; }
+  a svg { flex: none; margin-top: .12rem; color: var(--sl-color-accent); }
+  a:focus-visible { outline: none; }
+  a:focus-visible::after, button:focus-visible span {
+    outline: 3px solid var(--sl-color-accent);
+    outline-offset: 3px;
+  }
+  button:focus-visible span { outline-color: #72ffe0; }
+  p { margin: .45rem 0 0; color: var(--sl-color-gray-2); font-size: .95rem; line-height: 1.45; }
+</style>
+
+<script>
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let stopCurrent: (() => void) | undefined;
+  const observer = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting && entry.target.matches('[aria-pressed="true"]')) stopCurrent?.();
+    }
+  });
+
+  for (const card of document.querySelectorAll<HTMLElement>('.catalog li')) {
+    const button = card.querySelector('button')!;
+    const video = card.querySelector('video')!;
+    let timer: number | undefined;
+    function stop() {
+      clearTimeout(timer);
+      if (stopCurrent !== stop) return;
+      stopCurrent = undefined;
+      button.setAttribute('aria-pressed', 'false');
+      video.classList.remove('playing');
+      video.pause();
+    }
+    function start() {
+      stopCurrent?.();
+      stopCurrent = stop;
+      button.setAttribute('aria-pressed', 'true');
+      if (!video.src) video.src = video.dataset.src!;
+      video.muted = true;
+      video.currentTime = 0;
+      video.play().catch(stop);
+    }
+    button.hidden = reduced.matches;
+    reduced.addEventListener('change', () => {
+      stop();
+      button.hidden = reduced.matches;
+    });
+    observer.observe(button);
+    button.addEventListener('click', () => {
+      clearTimeout(timer);
+      if (stopCurrent === stop) stop();
+      else start();
+    });
+    card.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse' && !reduced.matches) timer = window.setTimeout(start, 150);
+    });
+    card.addEventListener('pointerleave', event => {
+      if (event.pointerType === 'mouse') stop();
+    });
+    video.addEventListener('playing', () => video.classList.toggle('playing', stopCurrent === stop));
+    video.addEventListener('ended', stop);
+    video.addEventListener('error', stop);
+  }
+</script>
