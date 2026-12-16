@@ -3,16 +3,29 @@
   "steps": [
     {
       "id": "read", "preset": "read", "run": "button[data-name=read]",
+      "beats": [
+        { "id": "setup", "t": 0, "en": "Twenty seats, sixty buyers at once. Each app reads the sales counter, then writes the new value.", "ru": "На концерт двадцать мест, покупателей шестьдесят. Приложение читает счётчик продаж, потом записывает новое значение." },
+        { "id": "cause", "t": 154, "revealedBy": "predict-read", "en": "Several apps read the same number, and each decided a seat was free. Their writes overwrote each other.", "ru": "Несколько приложений прочитали одно число и решили, что место свободно. Записи затёрли друг друга." },
+        { "id": "result", "t": 685, "revealedBy": "predict-read", "en": "All sixty buyers got tickets, yet the counter shows fifteen.", "ru": "Билеты получили все шестьдесят, а счётчик показывает пятнадцать." }
+      ],
       "en": {"title": "Read then write", "text": "Follow a buyer from the first wave. Compare tickets issued with the counter that gates sales."},
       "ru": {"title": "Чтение перед записью", "text": "Проследите за покупателем из первой волны. Сравните число выданных билетов со счётчиком, от которого зависит продажа."}
     },
     {
       "id": "atomic", "preset": "atomic", "run": "button[data-name=atomic]",
+      "beats": [
+        { "id": "fix", "t": 0, "en": "Check and increment the counter in one conditional update: sell only if fewer than twenty are sold.", "ru": "Проверим и увеличим счётчик одним условным обновлением: продать, только если продано меньше двадцати." },
+        { "id": "result", "t": 696, "revealedBy": "predict-atomic", "en": "Exactly twenty tickets are sold. The other forty buyers are refused.", "ru": "Продано ровно двадцать билетов, остальным сорока покупателям — отказ." }
+      ],
       "en": {"title": "Conditional update", "text": "Watch the writers take turns. Check which buyer gets a refusal when the counter reaches capacity."},
       "ru": {"title": "Условное обновление", "text": "Проследите за очередностью записей. Посмотрите, кто получит отказ, когда счётчик достигнет лимита."}
     },
     {
       "id": "hold", "preset": "hold", "run": "button[data-name=hold]",
+      "beats": [
+        { "id": "limit", "t": 0, "en": "But a buyer can take a seat and never pay. Now each seat is held for a limited time.", "ru": "Но покупатель может занять место и не оплатить. Тогда место держит бронь на ограниченный срок." },
+        { "id": "result", "t": 2231, "revealedBy": "predict-hold", "en": "Five unpaid holds expired and other buyers took those seats: thirty-five refusals instead of forty. How long should a hold last, and what does a buyer see if it expires mid-payment?", "ru": "Пять неоплаченных броней истекли, и места купили другие: отказов тридцать пять вместо сорока. Какой срок брони выбрать? Что увидит покупатель, если бронь истечёт при оплате?" }
+      ],
       "en": {"title": "Hold with TTL", "text": "Follow a buyer who leaves without paying. Watch the holds and then select a buyer who tried again."},
       "ru": {"title": "Бронь с TTL", "text": "Проследите за покупателем, который ушёл без оплаты. Посмотрите на брони и выберите покупателя, который повторил попытку."}
     }

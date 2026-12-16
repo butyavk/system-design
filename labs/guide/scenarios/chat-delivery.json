@@ -3,6 +3,10 @@
   "steps": [
     {
       "id": "duplicate",
+      "beats": [
+        { "id": "setup", "t": 0, "en": "You send a friend an address. The server saves it, but the acknowledgement is lost on the way back. The phone sends it again.", "ru": "Вы отправили другу адрес. Сервер сохранил сообщение, но подтверждение по дороге потерялось. Телефон повторяет отправку." },
+        { "id": "result", "t": 1800, "revealedBy": "lost-ack", "en": "The server takes the retry for a new message. The log has two rows, and your friend sees a duplicate.", "ru": "Сервер принял повтор за новое сообщение. В журнале две записи, у друга дубль." }
+      ],
       "preset": "duplicate",
       "variant": "duplicate",
       "run": "[data-preset=\"duplicate\"]",
@@ -17,6 +21,9 @@
     },
     {
       "id": "dedup",
+      "beats": [
+        { "id": "result", "t": 1500, "revealedBy": "unique-key", "en": "Now the message ID is a unique key. The retry finds the existing row: two attempts, one row.", "ru": "Теперь номер сообщения — уникальный ключ. Повтор нашёл готовую запись: попыток две, запись одна." }
+      ],
       "preset": "dedup",
       "variant": "dedup",
       "run": "[data-preset=\"dedup\"]",
@@ -31,6 +38,10 @@
     },
     {
       "id": "live-only",
+      "beats": [
+        { "id": "limit", "t": 0, "en": "What if your friend is offline? While they are away, the server stores two more messages.", "ru": "А если друг без связи? Пока его нет, сервер сохраняет ещё две записи." },
+        { "id": "result", "t": 3900, "revealedBy": "live-gap", "en": "After reconnecting only new notifications arrive. Two messages are still missing on the phone.", "ru": "После подключения пришли только новые уведомления. Двух записей на телефоне так и нет." }
+      ],
       "preset": "live-only",
       "variant": "live-only",
       "run": "[data-preset=\"live-only\"]",
@@ -45,6 +56,10 @@
     },
     {
       "id": "catch-up",
+      "beats": [
+        { "id": "fix", "t": 0, "en": "Now on reconnect the phone asks for everything after its last gap-free number.", "ru": "Теперь после подключения телефон просит всё после последнего номера без пропусков." },
+        { "id": "result", "t": 5100, "revealedBy": "history-gap", "en": "The phone reads three messages in order, with no gaps. What if message three arrives before message two?", "ru": "Телефон по порядку дочитал три записи, пропусков нет. Что будет, если третье сообщение придёт раньше второго?" }
+      ],
       "preset": "catch-up",
       "variant": "catch-up",
       "run": "[data-preset=\"catch-up\"]",

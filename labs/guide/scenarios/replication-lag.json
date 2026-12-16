@@ -3,6 +3,10 @@
   "steps": [
     {
       "id": "stale",
+      "beats": [
+        { "id": "setup", "t": 2800, "en": "You change your name and reload the page. The primary confirmed the write, but reads go to any replica. Replica B is about to fall behind.", "ru": "Вы меняете имя и обновляете страницу. Основной узел подтвердил запись, а читаем с любой реплики. Сейчас реплика B начнёт отставать." },
+        { "id": "result", "t": 4025, "revealedBy": "back-in-time", "en": "Replica B cannot keep up with the log. 156 reloads showed the old name, 48 of them after showing the new one.", "ru": "Реплика B не успевает за журналом. Старое имя показали сто пятьдесят шесть перезагрузок, сорок восемь — уже после нового." }
+      ],
       "preset": "any",
       "run": "[data-preset=\"any\"]",
       "en": {
@@ -16,6 +20,12 @@
     },
     {
       "id": "lsn",
+      "beats": [
+        { "id": "fix", "t": 2800, "en": "Remember the write position in the log. A replica answers once it reaches it. We wait up to 400 milliseconds, then read from the primary.", "ru": "Запомним позицию записи в журнале. Реплика ответит, когда дойдёт до неё. Ждём до четырёхсот миллисекунд, потом читаем с основного узла." },
+        { "id": "result", "t": 3445, "revealedBy": "fix-cost", "en": "Stale reads drop from 156 to zero. The cost: 84 reads went to the primary, and it refused 15.", "ru": "Устаревших чтений ноль вместо ста пятидесяти шести. Цена: восемьдесят четыре чтения ушли на основной узел, и он пятнадцать раз отказал." },
+        { "id": "cost", "t": 4759, "revealedBy": "fix-cost", "en": "120 reads took 200 milliseconds or more. The worse the lag, the more work lands on the primary.", "ru": "Сто двадцать чтений заняли двести миллисекунд и больше. Чем сильнее отставание, тем больше работы у основного узла." },
+        { "id": "question", "t": 6753, "revealedBy": "fix-cost", "en": "What position would you carry to see another user's update too?", "ru": "Какую позицию передать, чтобы видеть и чужое обновление?" }
+      ],
       "preset": "write-lsn",
       "run": "[data-preset=\"write-lsn\"]",
       "en": {

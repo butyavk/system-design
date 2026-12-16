@@ -3,6 +3,10 @@
   "steps": [
     {
       "id": "cold",
+      "beats": [
+        { "id": "setup", "t": 4000, "en": "The premiere starts. Sixty viewers press play at once. Edge caches are empty, and the origin serves only four transfers at a time.", "ru": "Началась премьера. Шестьдесят зрителей одновременно нажимают «Смотреть». Кэши узлов пусты, а источник отдаёт только четыре загрузки сразу." },
+        { "id": "result", "t": 4600, "revealedBy": "cold-queue", "en": "Every miss starts its own fetch of the same segment. The origin queue hit forty and it refused 305 requests. The unluckiest viewers waited over 21 seconds for the first frame.", "ru": "Каждый промах запускает свою загрузку того же сегмента. Очередь источника дошла до сорока, он отклонил триста пять запросов. Худшие зрители ждали первого кадра больше двадцати одной секунды." }
+      ],
       "preset": "cold",
       "run": "[data-preset=\"cold\"]",
       "en": {
@@ -16,6 +20,12 @@
     },
     {
       "id": "collapse",
+      "beats": [
+        { "id": "fix", "t": 4000, "en": "Combine the waiting. The first request on an edge fetches the segment, and the rest wait for its result.", "ru": "Объединим ожидание. Первый запрос на узле загружает сегмент, остальные ждут его результат." },
+        { "id": "result", "t": 4300, "revealedBy": "edge-collapse", "en": "The origin queue is zero instead of forty, with no errors. The first frame arrives within 2.3 seconds.", "ru": "Очередь источника — ноль вместо сорока, ошибок нет. Первый кадр приходит за две и три десятых секунды." },
+        { "id": "limit", "t": 4300, "revealedBy": "edge-collapse", "en": "But combining works within one edge. The origin still got three requests for the first segment, one from each edge.", "ru": "Но объединение работает внутри одного узла. За первым сегментом к источнику пришли три запроса, по одному от каждого узла." },
+        { "id": "question", "t": 7700, "revealedBy": "edge-collapse", "en": "What would you preload onto the edges before the premiere?", "ru": "Что стоит заранее положить на узлы перед премьерой?" }
+      ],
       "preset": "collapse",
       "run": "[data-preset=\"collapse\"]",
       "en": {

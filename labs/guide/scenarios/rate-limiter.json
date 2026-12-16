@@ -3,6 +3,10 @@
   "steps": [
     {
       "id": "fixed",
+      "beats": [
+        { "id": "setup", "t": 1932, "en": "The limit is twelve requests per second. A bot sends one burst just before the window changes and another right after.", "ru": "Лимит — двенадцать запросов в секунду. Бот отправляет пачку перед сменой окна и ещё одну сразу после." },
+        { "id": "result", "t": 2089, "revealedBy": "cross-boundary", "en": "The counter reset at the boundary, so twenty-four requests passed in one rolling second. The server queue reached twenty.", "ru": "Счётчик сбросился на границе, и за одну скользящую секунду прошли двадцать четыре запроса. Очередь на сервере дошла до двадцати." }
+      ],
       "preset": "fixed",
       "run": "[data-preset=\"fixed\"]",
       "en": {
@@ -16,6 +20,12 @@
     },
     {
       "id": "sliding",
+      "beats": [
+        { "id": "fix", "t": 1934, "en": "Now each arrival looks back exactly one second. The first burst still counts.", "ru": "Теперь при каждом запросе смотрим ровно на секунду назад. Первая пачка ещё учитывается." },
+        { "id": "result", "t": 2090, "revealedBy": "keep-counting", "en": "Not one request from the second burst gets through. Any second admits at most twelve, and the peak queue is eight instead of twenty.", "ru": "Из второй пачки не прошёл ни один запрос. За любую секунду проходит не больше двенадцати, а пик очереди — восемь вместо двадцати." },
+        { "id": "cost", "t": 2600, "revealedBy": "keep-counting", "en": "Precision costs memory: we keep recent timestamps for every client.", "ru": "Цена точности — память: для каждого клиента храним время недавних запросов." },
+        { "id": "question", "t": 2980, "revealedBy": "keep-counting", "en": "If one client's requests reach different gateways, where will you keep the shared count?", "ru": "Если запросы одного клиента попадут на разные шлюзы, где хранить общий счётчик?" }
+      ],
       "preset": "sliding",
       "run": "[data-preset=\"sliding\"]",
       "en": {

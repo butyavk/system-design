@@ -3,6 +3,10 @@
   "steps": [
     {
       "id": "unbounded",
+      "beats": [
+        { "id": "setup", "t": 82, "en": "Each uploaded video needs a thumbnail. Jobs arrive faster than three workers can handle them, and the queue accepts everything.", "ru": "После загрузки видео нужна обложка. Задания на миниатюры приходят быстрее, чем их успевают делать три обработчика. Очередь принимает всё." },
+        { "id": "result", "t": 3454, "revealedBy": "users-leave", "en": "Before the burst ended, 86 jobs piled up. This job waited almost two and a half seconds, while users wait only one.", "ru": "Перед спадом в очереди накопилось восемьдесят шесть заданий. Это задание ждало почти две с половиной секунды, а ждать готовы одну." }
+      ],
       "preset": "unbounded",
       "run": "[data-preset=\"unbounded\"]",
       "en": {
@@ -16,6 +20,12 @@
     },
     {
       "id": "bounded",
+      "beats": [
+        { "id": "fix", "t": 82, "en": "Bound what we accept. When there is no room, the sender learns at once that the job was not admitted.", "ru": "Ограничим приём. Когда места нет, отправитель сразу узнаёт, что задание не принято." },
+        { "id": "result", "t": 493, "revealedBy": "admission-cost", "en": "The queue holds at most seven jobs. Ninety-nine percent of accepted jobs finish within 440 milliseconds instead of 3.6 seconds.", "ru": "В очереди не больше семи заданий. Девяносто девять процентов принятых завершаются за четыреста сорок миллисекунд, а не за три и шесть десятых секунды." },
+        { "id": "cost", "t": 493, "revealedBy": "admission-cost", "en": "The cost: 80 of 210 jobs were refused. The sender needs a plan: slow down and try again later.", "ru": "Цена — восемьдесят отказов из двухсот десяти. Отправителю нужен план: снизить темп и повторить позже." },
+        { "id": "question", "t": 10114, "revealedBy": "admission-cost", "en": "Which jobs can you drop and which should wait? And will all the refused jobs come back at once?", "ru": "Какие задания можно отбросить, а какие стоит отложить? И не вернутся ли все отклонённые разом?" }
+      ],
       "preset": "bounded",
       "run": "[data-preset=\"bounded\"]",
       "en": {

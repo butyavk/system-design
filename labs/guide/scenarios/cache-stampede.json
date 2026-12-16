@@ -3,6 +3,11 @@
   "steps": [
     {
       "id": "expiry",
+      "beats": [
+        { "id": "setup", "t": 10000, "en": "The cached copy of a popular product expires. Requests for it keep coming, and the database has only four workers.", "ru": "У популярного товара истекла копия в кэше. Запросы к нему идут непрерывно, а у базы всего четыре воркера." },
+        { "id": "cause", "t": 10061, "revealedBy": "same-key", "en": "While the first load runs, other app instances start the same one. The database gets forty-nine attempts for a single key.", "ru": "Пока идёт первая загрузка, другие приложения начинают такую же. Попыток загрузить один ключ — сорок девять." },
+        { "id": "result", "t": 10361, "revealedBy": "other-items", "en": "The database queue fills to twelve. Reads for other products wait behind the hot key: fifty-five errors.", "ru": "Очередь базы заполнилась до двенадцати. Запросы по другим товарам ждут за горячим ключом: пятьдесят пять ошибок." }
+      ],
       "preset": "naive",
       "run": "[data-name=\"naive\"] button",
       "en": {
@@ -16,6 +21,11 @@
     },
     {
       "id": "lease",
+      "beats": [
+        { "id": "fix", "t": 10000, "en": "A lease gives one app instance the right to refill the cache. The others wait for its copy.", "ru": "Аренда даёт право заполнить кэш одному приложению. Остальные ждут его копию." },
+        { "id": "result", "t": 10965, "revealedBy": "winner", "en": "There is one load, and forty-eight waiting reads get its copy. The queue stays empty, with no errors.", "ru": "Загрузка одна, и её копию дождались сорок восемь запросов. Очередь пуста, ошибок нет." },
+        { "id": "question", "t": 11040, "revealedBy": "winner", "en": "But readers of the hot key still wait for the load. How would you serve them the old value while the new one loads?", "ru": "Но читатели горячего ключа всё равно ждут загрузки. Как отдать им старое значение, пока загружается новое?" }
+      ],
       "preset": "lease",
       "run": "[data-name=\"lease\"] button",
       "en": {

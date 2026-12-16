@@ -3,16 +3,29 @@
   "steps": [
     {
       "id": "no-probes", "preset": "no-probes", "run": "[data-name=no-probes] button",
+      "beats": [
+        { "id": "setup", "t": 0, "en": "Three pods serve steady load. At two seconds a new version starts rolling out.", "ru": "Три пода под ровной нагрузкой. На второй секунде начинается выкатка новой версии." },
+        { "id": "result", "t": 2435, "revealedBy": "errors-no-probes", "en": "A new pod gets traffic before it warms up, and an old pod stops at once. Out of 840 requests, 101 failed.", "ru": "Новый под получает трафик, не прогревшись, а старый останавливается сразу. Из восьмисот сорока запросов сто один завершился ошибкой." }
+      ],
       "en": {"title": "A · No probes, instant exit", "text": "Three v1 pods serve steady traffic, and the update to v2 starts at 2 s. A new pod enters the Service as soon as it starts. An old pod exits as soon as it gets SIGTERM. Watch the endpoints that can answer."},
       "ru": {"title": "A · Без проверок, мгновенный выход", "text": "Три пода v1 обслуживают ровный поток запросов, на 2-й секунде начинается обновление до v2. Новый под входит в Service сразу после запуска. Старый под завершается, как только получает SIGTERM. Следите за адресами, которые могут ответить."}
     },
     {
       "id": "graceful", "preset": "graceful", "run": "[data-name=graceful] button",
+      "beats": [
+        { "id": "fix", "t": 0, "en": "Add a readiness check, a pause before shutdown, and graceful termination.", "ru": "Добавим проверку готовности, паузу перед остановкой и плавное завершение." },
+        { "id": "result", "t": 4716, "revealedBy": "errors-graceful", "en": "A new pod gets traffic only once warm, and an old pod leaves the load balancer first and finishes its requests. Zero errors.", "ru": "Новый под получает трафик после прогрева, а старый сначала уходит из балансировки и дорабатывает запросы. Ошибок ноль." },
+        { "id": "cost", "t": 10106, "revealedBy": "slower-graceful", "en": "The cost is time: the rollout took eight seconds instead of two tenths of one.", "ru": "Цена — время: выкатка заняла восемь секунд вместо двух десятых." }
+      ],
       "en": {"title": "B · Readiness, preStop and a graceful drain", "text": "The same update. A new pod joins the Service only after its readiness probe passes. An old pod leaves the endpoints, waits in preStop, then finishes its requests. Compare failed requests and rollout time with A."},
       "ru": {"title": "B · Readiness, preStop и плавное завершение", "text": "То же обновление. Новый под входит в Service, только когда пройдёт readiness-проверку. Старый под выходит из списка адресов, ждёт в preStop и дорабатывает свои запросы. Сравните неудачные запросы и время выкатки с опытом A."}
     },
     {
       "id": "low-limit", "preset": "low-limit", "run": "[data-name=low-limit] button",
+      "beats": [
+        { "id": "limit", "t": 0, "en": "Same settings, but the memory limit is too low for the new version under load.", "ru": "Те же настройки, но новой версии под нагрузкой не хватает лимита памяти." },
+        { "id": "result", "t": 13532, "revealedBy": "oom-finish", "en": "The new pod was killed four times for using too much memory, and the rollout never finished. 24 requests failed. Which signals would stop it before users notice?", "ru": "Новый под четыре раза убили за превышение памяти, и выкатка не завершилась. Двадцать четыре запроса потеряны. Какие сигналы остановили бы её раньше пользователей?" }
+      ],
       "en": {"title": "C · Memory limit too low", "text": "The settings of B, but the memory limit is 140 MiB. Follow the memory of the new pod under load and the count of available v2 pods."},
       "ru": {"title": "C · Слишком низкий лимит памяти", "text": "Настройки опыта B, но лимит памяти — 140 МиБ. Следите за памятью нового пода под нагрузкой и за числом доступных подов v2."}
     }

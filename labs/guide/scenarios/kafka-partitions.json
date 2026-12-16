@@ -3,6 +3,10 @@
   "steps": [
     {
       "id": "hot",
+      "beats": [
+        { "id": "setup", "t": 5500, "en": "Orders from one store share a key and go to one partition. Store number three is about to start a sale.", "ru": "Заказы одного магазина имеют общий ключ и идут в одну партицию. Сейчас магазин номер три начнёт распродажу." },
+        { "id": "result", "t": 7350, "revealedBy": "bystander", "en": "Partition lag reached 123 orders. Three consumers sit idle: a partition has only one owner.", "ru": "Отставание партиции дошло до ста двадцати трёх заказов. Три потребителя простаивают: у партиции один владелец." }
+      ],
       "preset": "hot",
       "run": "#preset-hot button",
       "en": {
@@ -16,6 +20,10 @@
     },
     {
       "id": "salt",
+      "beats": [
+        { "id": "fix", "t": 5500, "en": "Add one of four suffixes to the store key. Orders spread across four partitions.", "ru": "Добавим к ключу магазина один из четырёх суффиксов. Заказы разойдутся по четырём партициям." },
+        { "id": "result", "t": 6400, "revealedBy": "order-kept", "en": "Peak lag fell from 123 to four. But fifty-nine orders reached the dashboard out of order.", "ru": "Пик отставания упал со ста двадцати трёх до четырёх. Но пятьдесят девять заказов попали на витрину не по порядку." }
+      ],
       "preset": "salt",
       "run": "#preset-salt button",
       "en": {
@@ -29,6 +37,11 @@
     },
     {
       "id": "replay",
+      "beats": [
+        { "id": "setup", "t": 5000, "en": "Now a consumer crashes mid-batch, before committing its offset. The receiver keeps the IDs of orders it has processed.", "ru": "Теперь потребитель падает посреди пачки, до фиксации смещения. Приёмник хранит номера уже обработанных заказов." },
+        { "id": "result", "t": 7750, "revealedBy": "dedupe", "en": "The new owner read three orders again, but no extra notifications went out.", "ru": "Новый владелец прочитал три заказа снова, но лишних уведомлений нет." },
+        { "id": "question", "t": 9500, "revealedBy": "dedupe", "en": "Do you need order for the whole store or just one order? Pick the key to match.", "ru": "Порядок нужен всему магазину или одному заказу? Выберите ключ под это требование." }
+      ],
       "preset": "idempotent",
       "run": "#preset-idempotent button",
       "en": {

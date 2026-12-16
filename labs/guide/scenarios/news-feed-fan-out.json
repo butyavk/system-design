@@ -3,6 +3,10 @@
   "steps": [
     {
       "id": "write",
+      "beats": [
+        { "id": "setup", "t": 2008, "en": "A celebrity posts, and right after that your friend does. Every post is copied into followers' feeds ahead of time.", "ru": "Знаменитость публикует пост, а сразу за ней ваш друг. Каждый пост заранее раскладывается по лентам подписчиков." },
+        { "id": "result", "t": 3046, "revealedBy": "friend-waits", "en": "The celebrity post added 2,400 copies to the queue. Your friend's post waited behind them and arrived after 5.6 seconds.", "ru": "Пост знаменитости добавил в очередь две тысячи четыреста копий. Пост друга ждал за ними и дошёл через пять и шесть десятых секунды." }
+      ],
       "preset": "write",
       "run": "[data-preset=\"write\"]",
       "en": {
@@ -16,6 +20,12 @@
     },
     {
       "id": "hybrid",
+      "beats": [
+        { "id": "fix", "t": 2013, "en": "Keep delivering ordinary posts right away. Merge posts from popular authors when a reader opens the feed.", "ru": "Обычные посты по-прежнему рассылаем сразу. Посты популярных авторов добавим, когда читатель откроет ленту." },
+        { "id": "result", "t": 2105, "revealedBy": "friend-clears", "en": "Peak queue fell from 2,495 operations to 96. Your friend's post arrived in 218 milliseconds.", "ru": "Пик очереди упал с двух тысяч четырёхсот девяноста пяти до девяноста шести. Пост друга дошёл за двести восемнадцать миллисекунд." },
+        { "id": "cost", "t": 2105, "revealedBy": "popular-open", "en": "We pay at read time: for followers of many popular authors, the slowest feed opens grew from 5 to 153 milliseconds.", "ru": "Платим при чтении: у подписчиков многих популярных авторов самые медленные открытия ленты выросли с пяти до ста пятидесяти трёх миллисекунд." },
+        { "id": "question", "t": 3133, "revealedBy": "popular-open", "en": "Where would you set the popularity threshold if many followers rarely open the feed?", "ru": "Как выбрать порог популярности, если многие подписчики давно не открывают ленту?" }
+      ],
       "preset": "hybrid",
       "run": "[data-preset=\"hybrid\"]",
       "en": {

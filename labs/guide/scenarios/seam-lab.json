@@ -3,6 +3,10 @@
   "steps": [
     {
       "id": "wallet",
+      "beats": [
+        { "id": "setup", "t": 0, "en": "The account holds ten dollars. Eight purchases of seven dollars start at once. Here the balance check and the charge are one atomic operation.", "ru": "На счёте десять долларов. Восемь покупок по семь долларов стартуют одновременно. Здесь проверка остатка и списание — одна неделимая операция." },
+        { "id": "result", "t": 250, "revealedBy": "charge-refusals", "en": "One purchase goes through and three dollars remain. The other seven are refused.", "ru": "Прошла одна покупка, осталось три доллара. Остальные семь получили отказ." }
+      ],
       "preset": "wallet",
       "run": "#billing-burst",
       "en": {
@@ -17,6 +21,12 @@
     },
     {
       "id": "race",
+      "beats": [
+        { "id": "cause", "t": 50, "revealedBy": "charge-approval", "en": "Now split the check from the charge. All eight requests read the same balance, and each decides there is enough.", "ru": "Теперь разделим проверку и списание. Все восемь запросов читают один и тот же остаток, и каждый решает, что денег хватит." },
+        { "id": "result", "t": 800, "revealedBy": "charge-approval", "en": "All eight purchases go through. The balance is minus forty-six dollars.", "ru": "Прошли все восемь покупок. На счёте минус сорок шесть долларов." },
+        { "id": "limit", "t": 800, "revealedBy": "charge-approval", "en": "You can split the services, but one owner must check and change the balance, with the condition inside the write itself.", "ru": "Сервисы можно разделить, но проверять и менять остаток должен один владелец, а условие должно быть частью самой записи." },
+        { "id": "question", "t": 830, "revealedBy": "charge-approval", "en": "When billing moves to another service, how do you stop the old writer so nobody is charged twice?", "ru": "Как при переносе оплаты в другой сервис остановить старого писателя, чтобы не списать деньги дважды?" }
+      ],
       "preset": "race",
       "run": "#billing-burst",
       "en": {

@@ -3,6 +3,11 @@
   "steps": [
     {
       "id": "storm",
+      "beats": [
+        { "id": "setup", "t": 10189, "en": "The booking backend stalls for five seconds. Both the client and the gateway retry after a timeout.", "ru": "Бэкенд бронирования замер на пять секунд. Клиент и посредник повторяют запросы после тайм-аута." },
+        { "id": "cause", "t": 12214, "revealedBy": "amplification", "en": "While old work holds the server, more copies arrive: over thirteen attempts per user request on average.", "ru": "Пока сервер занят старой работой, приходят новые копии: в среднем больше тринадцати вызовов на запрос." },
+        { "id": "result", "t": 20245, "revealedBy": "queue-after-stall", "en": "The backend works again, but 400 attempts are queued and nothing succeeds. The server is busy with callers who already left.", "ru": "Бэкенд снова работает, но в очереди четыреста попыток, а успешных ответов ноль. Сервер занят теми, кто уже ушёл." }
+      ],
       "preset": "e1",
       "run": "[data-preset=\"e1\"]",
       "en": {
@@ -16,6 +21,12 @@
     },
     {
       "id": "budget",
+      "beats": [
+        { "id": "fix", "t": 10162, "en": "Turn off client retries and cap the gateway's retry budget.", "ru": "Уберём повторы у клиента и ограничим бюджет повторов посредника." },
+        { "id": "result", "t": 11289, "revealedBy": "bounded-attempts", "en": "The budget blocked 297 retries. Each user request makes just over one attempt.", "ru": "Бюджет остановил двести девяносто семь повторов. Вызовов на запрос — чуть больше одного." },
+        { "id": "cost", "t": 35788, "revealedBy": "recovery", "en": "After the stall 82 attempts are queued instead of 400, and the service is back to thirteen successes per second. The cost: some clients get an error sooner.", "ru": "После сбоя в очереди восемьдесят две попытки вместо четырёхсот, и сервис снова даёт тринадцать успешных ответов в секунду. Цена — часть клиентов раньше получает ошибку." },
+        { "id": "question", "t": 41288, "revealedBy": "recovery", "en": "Is a booking safe to repeat? How will you know the room is already taken?", "ru": "Безопасно ли повторять бронирование? Как узнать, что номер уже занят?" }
+      ],
       "preset": "e4",
       "run": "[data-preset=\"e4\"]",
       "en": {

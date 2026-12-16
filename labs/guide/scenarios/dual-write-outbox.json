@@ -3,6 +3,9 @@
   "steps": [
     {
       "id": "gap",
+      "beats": [
+        { "id": "setup", "t": 1751, "en": "The service saves an order, then publishes an event for shipping. If it crashes in between, nothing remembers what it still owes.", "ru": "Сервис сохраняет заказ, потом публикует событие для доставки. Если он упадёт между шагами, никто не помнит, что осталось отправить." }
+      ],
       "preset": "db-first",
       "run": "[data-preset=\"db-first\"]",
       "en": {
@@ -16,6 +19,11 @@
     },
     {
       "id": "replay",
+      "beats": [
+        { "id": "fix", "t": 1506, "en": "Save the order and its event in one transaction. A separate relay publishes events from the outbox table.", "ru": "Запишем заказ и событие одной транзакцией, а ретранслятор опубликует событие из таблицы исходящих." },
+        { "id": "result", "t": 2258, "revealedBy": "relay-restart", "en": "In the first run seven orders never got an event. Now none are lost. But the relay crashed after publishing and sent the event again.", "ru": "В первом опыте без события остались семь заказов, теперь потерь нет. Но ретранслятор падал после публикации и отправлял событие снова." },
+        { "id": "cost", "t": 2372, "revealedBy": "second-delivery", "en": "Shipping got twelve repeated deliveries and acted on each: twelve extra shipments.", "ru": "Доставка получила двенадцать повторов и выполнила каждый: двенадцать лишних отправлений." }
+      ],
       "preset": "outbox",
       "run": "[data-preset=\"outbox\"]",
       "en": {
@@ -29,6 +37,11 @@
     },
     {
       "id": "dedup",
+      "beats": [
+        { "id": "fix", "t": 1509, "en": "Now shipping stores the event ID in the same transaction as the shipment.", "ru": "Теперь доставка записывает номер события в той же транзакции, что и отправление." },
+        { "id": "result", "t": 2324, "revealedBy": "remembered-id", "en": "There are still twelve repeats, but all are skipped. No extra shipments.", "ru": "Повторов по-прежнему двенадцать, но все пропущены. Лишних отправлений нет." },
+        { "id": "question", "t": 3737, "revealedBy": "remembered-id", "en": "How would you pass the same operation ID to an external shipping service the transaction cannot cover?", "ru": "Как передать тот же номер операции внешней службе доставки, которую транзакция не охватит?" }
+      ],
       "preset": "dedup",
       "run": "[data-preset=\"dedup\"]",
       "en": {
