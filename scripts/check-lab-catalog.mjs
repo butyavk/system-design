@@ -80,7 +80,9 @@ try {
         await playing.waitFor();
         await page.keyboard.press('Escape');
         await playing.waitFor({ state: 'detached' });
-        await page.keyboard.press('Tab');
+        // macOS WebKit uses Option-Tab to include links in keyboard navigation.
+        const tab = engine === webkit && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
+        await page.keyboard.press(tab);
         assert(await first.locator('a').evaluate(a => a.matches(':focus-visible')
           && getComputedStyle(a, '::after').outlineStyle !== 'none'));
       }
