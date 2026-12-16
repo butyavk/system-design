@@ -4,19 +4,44 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, webkit } from 'playwright';
 
 const base = new URL(process.argv[2]);
 const temp = await mkdtemp(join(tmpdir(), 'lab-voice-'));
-async function tone(hz, seconds) {
+async function tone(hz, seconds, bitrate = '64k') {
   const file = join(temp, hz + '.mp3');
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'lavfi', '-i', `sine=frequency=${hz}:duration=${seconds}`, file]);
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-f', 'lavfi', '-i', `sine=frequency=${hz}:duration=${seconds}`, '-b:a', bitrate, file]);
   return 'data:audio/mpeg;base64,' + (await readFile(file)).toString('base64');
 }
 
-async function check(browser, lang, width, clips) {
+// Answer the metadata probe, then stop delivering bytes partway through
+// playback. Keep the connection open so neither error nor ended rescues it.
+async function interruptedClip() {
+  const data = Buffer.from((await tone(660, 4, '320k')).split(',')[1], 'base64');
+  const server = createServer((req, res) => {
+    const range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
+    const start = range ? Number(range[1]) : 0;
+    const end = Math.min(Number(range?.[2] || data.length - 1), data.length - 1);
+    res.writeHead(range ? 206 : 200, {
+      'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes',
+      'Content-Length': end - start + 1,
+      ...(range && { 'Content-Range': `bytes ${start}-${end}/${data.length}` }),
+    });
+    const cutoff = Math.floor(data.length / 2);
+    if (end < cutoff) res.end(data.subarray(start, end + 1));
+    else res.write(data.subarray(start, cutoff));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  return {
+    url: `http://127.0.0.1:${server.address().port}/interrupted.mp3`,
+    close() { server.close(); server.closeAllConnections(); },
+  };
+}
+
+async function check(browser, lang, width, clips, interrupted) {
   const page = await browser.newPage({ viewport: { width, height: 850 }, reducedMotion: 'reduce', locale: lang });
   const errors = [];
   page.setDefaultTimeout(8000);
@@ -38,6 +63,11 @@ async function check(browser, lang, width, clips) {
   const clock = async () => Number(await flow.getAttribute('data-time'));
   const waitForClock = ms => shell.locator(`.lab-flow[data-time="${ms}"]`).waitFor();
   const hear = () => page.waitForFunction(() => window.tracks.some(a => !a.paused && a.currentTime > 0.05));
+  const hide = () => page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    delete document.hidden;
+  });
   const lines = ru ? ['Вступление', 'Результат', 'Вывод'] : ['Introduction', 'Result', 'Conclusion'];
   try {
     await page.addInitScript(() => {
@@ -63,10 +93,18 @@ async function check(browser, lang, width, clips) {
     // Override only this page's localized inputs before mount. The component
     // still chooses the mode, including when only some clips are available.
     let legacy = true;
+    let atStart = false;
+    let interrupt = false;
     await page.route('**/lab-flow/rate-limiter.json', async route => {
-      await shell.evaluate((el, { lines, clips, legacy }) => {
+      await shell.evaluate((el, { lines, clips, legacy, atStart, interrupt }) => {
         const [fixed, sliding] = JSON.parse(el.dataset.steps);
         const beats = lines.map((text, i) => ({ text, t: [1932, 2000, 2600][i], audio: clips[i] }));
+        beats[1].revealedBy = 'cross-boundary';
+        if (interrupt) beats[0].audio = interrupt;
+        if (atStart) {
+          beats[1].t = beats[0].t;
+          beats.splice(1, 0, { ...beats[0], text: lines[0] + ' 2' });
+        }
         const partial = beats.map((beat, i) => ({ ...beat, audio: i === 1 ? '' : beat.audio }));
         fixed.audio = clips[2];
         fixed.beats = legacy ? partial : beats;
@@ -74,7 +112,13 @@ async function check(browser, lang, width, clips) {
         sliding.beats = legacy ? undefined : partial;
         if (sliding.beats) sliding.beats[0].t = 1934;
         el.dataset.steps = JSON.stringify([fixed, sliding]);
-      }, { lines, clips, legacy });
+      }, { lines, clips, legacy, atStart, interrupt });
+      if (atStart) {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.questions.find(q => q.run === 'fixed').t = 1932;
+        return route.fulfill({ response, json });
+      }
       await route.continue();
     });
     const load = async () => {
@@ -89,6 +133,9 @@ async function check(browser, lang, width, clips) {
     assert.equal(await copy.textContent(), texts[0]);
     assert.ok(await oldAudio.isVisible());
     assert.ok(await oldAudio.evaluate((el, src) => el.controls && el.src === src, clips[2]));
+    await oldAudio.evaluate(el => el.play());
+    await hide();
+    assert.ok(await oldAudio.evaluate(el => !el.paused), 'step recording continues in the background');
     assert.ok(await subtitle.isHidden());
     // (d) No clips, no recording, no beats.
     await shell.locator('[data-story-step=sliding]').click();
@@ -116,7 +163,7 @@ async function check(browser, lang, width, clips) {
     assert.deepEqual(await page.evaluate(() => window.calls.slice(-3)), ['play', 'pause', 'play']);
     assert.ok(await question.isHidden(), 'finish the introduction before asking');
     assert.equal(await subtitle.textContent(), lines[0]);
-    await action('play').click();
+    await hide();
     assert.equal(await playing(), 0);
     const paused = await page.evaluate(() => window.tracks[0].currentTime);
     await action('play').click();
@@ -209,13 +256,71 @@ async function check(browser, lang, width, clips) {
     await shell.evaluate(el => el.remove());
     assert.equal(await playing(), 0);
     assert.deepEqual(errors, []);
+
+    // Two introductions and the prediction share the first timestamp.
+    atStart = true;
+    await page.evaluate(() => sessionStorage.clear());
+    await load();
+    const spoken = width === 390;
+    assert.ok(await question.isHidden());
+    await action(spoken ? 'sound' : 'silent').click();
+    if (spoken) await hear();
+    assert.equal(await subtitle.textContent(), lines[0]);
+    assert.ok(await question.isHidden());
+    await subtitle.filter({ hasText: lines[0] + ' 2' }).waitFor();
+    assert.ok(await question.isHidden());
+    await question.waitFor();
+    assert.equal(await clock(), 1932);
+    assert.equal(await subtitle.textContent(), lines[0] + ' 2');
+    assert.equal(await playing(), 0);
+    await flow.locator('[data-choice=yes]').click();
+    await subtitle.filter({ hasText: lines[1] }).waitFor();
+    await waitForClock(2600);
+    if (spoken) await hear();
+    assert.equal(await playing(), Number(spoken));
+    await action('then').click();
+    assert.ok(await copy.isVisible());
+    assert.ok(await oldAudio.isVisible());
+    assert.ok(await oldAudio.evaluate((el, src) => el.controls && el.src === src, clips[2]));
+
+    if (!ru && width === 390) {
+      atStart = false;
+      interrupt = interrupted.url;
+      await load();
+      await page.unrouteAll();
+      await page.evaluate(() => {
+        const audio = window.tracks[0];
+        audio.addEventListener('playing', () => {
+          const record = () => { window.interruption ??= performance.now(); };
+          audio.addEventListener('waiting', record);
+          audio.addEventListener('stalled', record);
+        }, { once: true });
+      });
+      await action('sound').click();
+      await flow.locator('.lf-beat').filter({ hasText: 'Captions only' }).waitFor({ timeout: 12000 });
+      const fallback = Date.now();
+      const { heard, waited } = await page.evaluate(() => ({
+        heard: window.tracks[0].currentTime,
+        waited: performance.now() - window.interruption,
+      }));
+      assert.ok(waited >= 3800 && waited < 5000, `waited ${waited}ms after playback stalled`);
+      // WebKit can fire playing and stalled without advancing the media clock.
+      if (browser.browserType() === 'chromium') assert.ok(heard > 0.5 && heard < 2.5, `interrupted after ${heard}s`);
+      assert.equal(await subtitle.textContent(), lines[0]);
+      await subtitle.filter({ hasText: lines[1] }).waitFor();
+      assert.ok(Math.abs(Date.now() - fallback - (2500 - heard * 1000)) < 600, 'only unread time remains');
+      await hear();
+    }
+    assert.deepEqual(errors, []);
     console.log(`PASS voice ${browser.browserType().name()} ${lang} ${width}px`);
   } finally {
     await page.close();
   }
 }
 
+let interrupted;
 try {
+  interrupted = await interruptedClip();
   const clips = [await tone(330, 1.5), await tone(440, 3), await tone(550, 1.8)];
   const engines = [chromium, webkit].filter(engine => !process.env.BROWSER || engine.name() === process.env.BROWSER);
   assert.ok(engines.length, 'Expected BROWSER=chromium or webkit');
@@ -223,12 +328,13 @@ try {
     const browser = await engine.launch();
     try {
       for (const lang of ['en', 'ru']) {
-        for (const width of [390, 1280]) await check(browser, lang, width, clips);
+        for (const width of [390, 1280]) await check(browser, lang, width, clips, interrupted);
       }
     } finally {
       await browser.close();
     }
   }
 } finally {
+  interrupted?.close();
   await rm(temp, { recursive: true, force: true });
 }
