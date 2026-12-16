@@ -23,7 +23,7 @@ const labs = (await getCollection('docs', ({ id }) => id.startsWith(prefix) && i
         <div class="preview">
           <img src={`${preview}.webp`} alt="" width="640" height="360" loading="lazy" />
           <video data-src={`${preview}.mp4`} preload="none" muted playsinline aria-hidden="true"></video>
-          <button type="button" hidden aria-pressed="false" aria-label={ru ? `Превью «${title}»` : `Preview ${title}`}>
+          <button type="button" hidden aria-pressed="false" aria-label={ru ? `Превью «${title}», 6 секунд` : `Preview ${title}, 6 seconds`}>
             <span>
               <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                 <path class="play" d="M4 2l10 6-10 6z" />
@@ -122,55 +122,86 @@ const labs = (await getCollection('docs', ({ id }) => id.startsWith(prefix) && i
     outline-offset: 3px;
   }
   button:focus-visible span { outline-color: #72ffe0; }
+  button, a { scroll-margin-block: 8rem 1rem; }
   p { margin: .45rem 0 0; color: var(--sl-color-gray-2); font-size: .95rem; line-height: 1.45; }
 </style>
 
 <script>
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let stopCurrent: (() => void) | undefined;
+  let timer: number | undefined;
+  function cancelHover() {
+    clearTimeout(timer);
+    timer = undefined;
+  }
+  function reset() {
+    cancelHover();
+    stopCurrent?.();
+  }
+  document.addEventListener('visibilitychange', reset);
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') reset();
+  });
+  reduced.addEventListener('change', reset);
   const observer = new IntersectionObserver(entries => {
     for (const entry of entries) {
-      if (!entry.isIntersecting && entry.target.matches('[aria-pressed="true"]')) stopCurrent?.();
+      if (!entry.isIntersecting && entry.target.querySelector('[aria-pressed="true"]')) stopCurrent?.();
     }
   });
 
   for (const card of document.querySelectorAll<HTMLElement>('.catalog li')) {
     const button = card.querySelector('button')!;
     const video = card.querySelector('video')!;
-    let timer: number | undefined;
+    let attempt = 0;
+    let hovered = false;
     function stop() {
-      clearTimeout(timer);
       if (stopCurrent !== stop) return;
+      attempt++;
       stopCurrent = undefined;
       button.setAttribute('aria-pressed', 'false');
       video.classList.remove('playing');
       video.pause();
     }
     function start() {
-      stopCurrent?.();
+      reset();
+      if (reduced.matches || document.hidden) return;
+      const id = ++attempt;
       stopCurrent = stop;
       button.setAttribute('aria-pressed', 'true');
       if (!video.src) video.src = video.dataset.src!;
       video.muted = true;
       video.currentTime = 0;
-      video.play().catch(stop);
+      video.play().catch(() => { if (id === attempt) stop(); });
     }
     button.hidden = reduced.matches;
     reduced.addEventListener('change', () => {
-      stop();
       button.hidden = reduced.matches;
     });
-    observer.observe(button);
+    observer.observe(video.parentElement!);
     button.addEventListener('click', () => {
-      clearTimeout(timer);
+      hovered = true;
+      cancelHover();
       if (stopCurrent === stop) stop();
       else start();
     });
-    card.addEventListener('pointerenter', event => {
-      if (event.pointerType === 'mouse' && !reduced.matches) timer = window.setTimeout(start, 150);
+    // Scrolling past a stationary pointer must not fetch every clip.
+    card.addEventListener('pointermove', event => {
+      if (event.pointerType === 'mouse' && !reduced.matches && timer === undefined && !hovered) {
+        const top = window.scrollY;
+        timer = window.setTimeout(() => {
+          timer = undefined;
+          if (window.scrollY !== top) return;
+          hovered = true;
+          start();
+        }, 150);
+      }
     });
     card.addEventListener('pointerleave', event => {
-      if (event.pointerType === 'mouse') stop();
+      if (event.pointerType === 'mouse') {
+        hovered = false;
+        cancelHover();
+        stop();
+      }
     });
     video.addEventListener('playing', () => video.classList.toggle('playing', stopCurrent === stop));
     video.addEventListener('ended', stop);

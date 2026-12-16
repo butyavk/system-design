@@ -1,66 +1,106 @@
-// Run from the repository root with Playwright Chromium and ffmpeg (libx264).
-// This uses the same createFlow, recordings and clock as the lab pages.
-// No dev server or previously built site is needed.
+// From the repo root, with Playwright Chromium and FFmpeg (libx264).
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 import sharp from 'sharp';
 import pages from './pages.json' with { type: 'json' };
 import films from '../src/data/lab-films.json' with { type: 'json' };
+import scenes from './lab-scenes.json' with { type: 'json' };
 
-// With the next set of films, take the actual artwork from the new cut.
 const redrawn = process.argv.includes('--redrawn');
 const seconds = 6;
 const fps = 12;
-const viewport = { width: 640, height: 360 };
 
-
-// Three nodes in the short films, in the order supplied by lab-films.json.
-const diagrams = {
-  'retry-storm': ['clients', 'retry', 'service'],
-  'dual-write-outbox': ['orders', 'stream', 'box'],
-  'replication-lag': ['clients', 'database', 'read'],
-  'queues-back-pressure': ['orders', 'queue', 'worker'],
-  'news-feed-fan-out': ['read', 'gateway', 'stream'],
-  'rate-limiter': ['bot', 'speed', 'service'],
-  'video-premiere-cdn': ['clients', 'globe', 'service'],
-  'kafka-partitions': ['orders', 'queue', 'worker'],
-  'consistent-hashing': ['key', 'hash', 'service'],
-  'chat-delivery': ['chat', 'database', 'device'],
-};
-
-// For traces, keep the interesting part of the first recorded run in view.
-// The published Seam cut still has obsolete labels baked into its frames.
-const windows = {
-  'seam-lab': [0, 830],
-  'cache-stampede': [9400, 13200],
-  'load-balancing': [3400, 9400],
-  'kubernetes-rollout': [600, 6200],
-};
-// Shorten headings only in the miniature. The player still supplies all values and states.
-const captions = {
+// Each miniature sets up the first experiment. Keep results for the lab itself.
+// Reuse the film's node names where possible. Shorten only the miniature labels.
+const stories = {
   'seam-lab': {
-    charges: [['Charges', 'Запросы'], ['Waiting', 'Ждут']],
-    'charge-ingress': [['Router', 'Роутер'], ['Waiting', 'Ждут']],
-    billing: [['Billing', 'Биллинг'], ['Approved', 'Одобрено']],
-    'account-ledger': [['Account', 'Счёт'], ['Cents', 'Центов']],
+    icons: ['clients', 'read', 'orders'],
+    effect: 'burst',
+    nodes: ['Buyers|Клиенты', 'Check|Проверка', 'Account|Счёт'],
+    beats: ['Eight purchases at once|Восемь покупок сразу', 'One shared account|Один счёт на всех'],
   },
-  'kubernetes-rollout': {
-    service: [['Service', 'Сервис'], ['Endpoints', 'Адресов']],
-    controller: [['Controller', 'Контроллер'], ['New pods', 'Новые поды']],
+  'retry-storm': {
+    icons: ['clients', 'retry', 'service'],
+    beats: [scenes['retry-storm'].storm[2], 'Clients retry|Клиенты пробуют снова'],
+    effect: 'burst',
   },
-  'load-balancing': {
-    clients: [['Load', 'Нагрузка']],
-    balancer: [['Balancer', 'Балансир'], ['In flight', 'В работе']],
-    autoscaler: [['Autoscaler', 'Масштаб'], ['Warming', 'Прогрев']],
+  'cache-stampede': {
+    icons: ['clients', 'cache', 'database'],
+    nodes: ['Clients|Клиенты', 'Cache|Кэш', 'Database|База'],
+    beats: [scenes['cache-stampede'].expiry[2], 'Requests arrive at once|Запросы идут разом'],
+    effect: 'burst',
+  },
+  'dual-write-outbox': {
+    icons: ['orders', 'stream', 'box'],
+    beats: [scenes['dual-write-outbox'].gap[2], 'The service stops|Сервис остановился'],
+    effect: 'gap',
+  },
+  'replication-lag': {
+    icons: ['clients', 'database', 'read'],
+    beats: [scenes['replication-lag'].stale[2], 'Read the name again|Снова читаем имя'],
+  },
+  'queues-back-pressure': {
+    icons: ['orders', 'queue', 'worker'],
+    beats: [scenes['queues-back-pressure'].unbounded[2], 'Three workers|Три воркера'],
+    effect: 'queue',
+  },
+  'news-feed-fan-out': {
+    icons: ['orders', 'gateway', 'stream'],
+    beats: [scenes['news-feed-fan-out'].write[2], 'A friend posts next|Следом пишет друг'],
+    effect: 'queue',
+  },
+  'rate-limiter': {
+    icons: ['bot', 'speed', 'service'],
+    beats: ['12 requests in a row|12 запросов подряд', 'A new second begins|Начало новой секунды'],
+    effect: 'burst',
+  },
+  'video-premiere-cdn': {
+    icons: ['clients', 'globe', 'service'],
+    beats: [scenes['video-premiere-cdn'].cold[2], 'The cache is empty|Кэш пока пуст'],
+    effect: 'burst',
+  },
+  'kafka-partitions': {
+    icons: ['orders', 'stream', 'worker'],
+    beats: ['One busy store|Заказы одного магазина', 'One key for every order|У всех заказов один ключ'],
+    effect: 'queue',
+  },
+  'consistent-hashing': {
+    icons: ['key', 'hash', 'service'],
+    beats: ['Four cache nodes|Четыре узла кэша', scenes['consistent-hashing'].modulo[2]],
+  },
+  'chat-delivery': {
+    icons: ['chat', 'database', 'device'],
+    nodes: ['Sender|Автор', 'Log|Журнал', 'Phone|Телефон'],
+    beats: [scenes['chat-delivery'].duplicate[2], 'No reply. Send again?|Ответа нет. Повторить?'],
+    effect: 'retry',
+  },
+  'ticket-oversell': {
+    icons: ['clients', 'ticket', 'database'],
+    nodes: ['Buyers|Зрители', 'Tickets|Билеты', 'Counter|Счётчик'],
+    beats: ['20 seats at the concert|На концерте 20 мест', '60 buyers at once|Сразу 60 покупателей'],
+    effect: 'burst',
   },
   'idempotent-provider': {
-    provider: [['Delivery', 'Доставка'], ['Couriers', 'Курьеров']],
-    service: [['Orders', 'Заказы']],
+    icons: ['orders', 'retry', 'provider'],
+    nodes: ['Order|Заказ', 'Retry|Повтор', 'Courier|Курьер'],
+    beats: ['Call a courier|Вызываем курьера', 'No reply. Call again?|Ответа нет. Вызвать ещё?'],
+    effect: 'retry',
+  },
+  'kubernetes-rollout': {
+    icons: ['clients', 'gateway', 'worker'],
+    nodes: ['Clients|Клиенты', 'Service|Сервис', 'Pods|Поды'],
+    beats: ['Three pods serve traffic|Работают три пода', 'Replace one pod|Заменяем один под'],
+  },
+  'load-balancing': {
+    icons: ['clients', 'gateway', 'service'],
+    nodes: ['Traffic|Трафик', 'Balancer|Балансир', 'Servers|Серверы'],
+    beats: ['Three servers share traffic|Запросы идут на три сервера', 'One server slows down|Один сервер замедляется'],
+    effect: 'queue',
   },
 };
+
 const icons = {
   clients: 'M16 20v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 10a3.5 3.5 0 1 1 .01 0M16 4a3.5 3.5 0 0 1 0 6.5M18 14q4 1 4 6',
   retry: 'M3 3v6h6M21 21v-6h-6M3 9a9 9 0 0 1 17-1M21 15a9 9 0 0 1-17 1',
@@ -82,139 +122,149 @@ const icons = {
   device: 'M6 2h12v20H6zM11 18h2',
   cache: 'M14 2L4 14h7l-1 8 10-12h-7z',
   provider: 'M2 17V5h12v12M14 9h5l3 4v4H2M9 19a2 2 0 1 1-4 0a2 2 0 1 1 4 0M20 19a2 2 0 1 1-4 0a2 2 0 1 1 4 0',
+  ticket: 'M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zM15 5v3m0 3v2m0 3v3',
 };
-icons.ledger = icons.orders;
 
-const css = `
-  body { margin: 0; color: #f0f7ff; font: 600 23px/1.18 system-ui; }
-  main, .lf-scene {
-    display: grid; align-content: center; height: 360px; box-sizing: border-box;
-    background: radial-gradient(#46638466 1.2px, transparent 1.6px) 0 0 / 22px 22px,
-                radial-gradient(ellipse at 50% 40%, #183658, #09192d 80%);
-  }
-  svg.icon { width: 52px; height: 52px; color: #7debd7; flex: none; }
-  main { grid-template-columns: 1fr 1fr 1fr; padding: 0 14px; }
-  article { position: relative; text-align: center; }
-  article:not(:first-child)::before {
-    content: ''; position: absolute; left: -50px; top: 56px; width: 100px; height: 4px;
-    background: #517594;
-  }
-  article:not(:first-child)::after {
-    content: ''; position: absolute; left: -6px; top: 52px; width: 12px; height: 12px;
-    border-radius: 50%; background: #ffcb71; box-shadow: 0 0 16px #ffb647;
-  }
-  article svg.icon {
-    position: relative; display: block; padding: 29px; margin: 0 auto 18px; z-index: 1;
-    background: #132e48; border: 2px solid #40718a; border-radius: 26px;
-  }
-  article:nth-child(2) svg.icon { color: #ffcf80; background: #363443; border-color: #e4ac58; }
-  .lab-flow { border: 0; padding: 0; display: block; }
-  .lab-flow > :not(.lf-boards), .lf-board-head, .lf-calls, .lf-edge-detail,
-  .lf-replicas, .lf-gauge ~ .lf-gauge, .lf-pin { display: none; }
-  .lf-board { border: 0; border-radius: 0; }
-  .lf-scene { padding: 0 22px 16px; }
-  .lf-grid { gap: 34px; align-items: stretch; }
-  .lf-node { border-width: 2px; border-radius: 18px; padding: 12px 8px; }
-  .lf-node-heading { flex-direction: column; text-align: center; }
-  .lf-node-heading strong { font-size: 20px; }
-  .lf-gauge { font-size: 16px; }
-  .lf-node-heading svg.icon { width: 42px; height: 42px; }
-  .compact .lf-node-heading { flex-direction: row; justify-content: center; }
-  .compact svg.icon { width: 30px; height: 30px; }
-  .lf-wire { stroke-width: 3px; }
-  .lf-token[cx="4"][cy="4"] { display: none; }
-  .lab-flow:not(.compact) .lf-gauge:not(.lf-gauge ~ .lf-gauge) { display: flex; flex-direction: column; align-items: center; }
-  .lab-flow:not(.compact) .lf-gauge-value { font: 600 22px/1.2 system-ui; color: #ffce76; }
-  .lab-flow:not(.compact) .lf-track { width: 100%; }
-  .lab-flow:not(.compact) .lf-node-heading strong { font-size: 18px; }
-  .compact .lf-node-heading strong { font-size: 17px; }
-`;
+// Render on a deterministic clock. The poster is the exact first frame.
+async function draw({ paths, labels, beats, effect, fps, seconds }) {
+  await document.fonts.load('650 30px Onest', 'Aa Яя');
+  const canvas = document.createElement('canvas');
+  canvas.width = 640;
+  canvas.height = 360;
+  const ctx = canvas.getContext('2d');
+  ctx.lineCap = ctx.lineJoin = 'round';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
 
-async function draw(page, data, lang, film, slug) {
-  await page.goto('https://preview.test/');
-  await page.evaluate(async ({ data, lang, icons, labels, kinds }) => {
-    function icon(kind) {
-      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('class', 'icon');
-      svg.setAttribute('viewBox', '0 0 24 24');
-      svg.innerHTML = `<path d="${icons[kind]}" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>`;
-      return svg;
+  function box(x, y, w, h, r, fill, stroke) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    if (stroke) {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
     }
-    if (!data) {
-      const row = document.createElement('main');
-      labels.forEach((label, i) => {
-        const node = document.createElement('article');
-        node.append(icon(kinds[i]), label);
-        row.append(node);
-      });
-      document.body.append(row);
-      return;
+  }
+  function label(text, x, y, size, width) {
+    ctx.font = '650 ' + size + 'px Onest';
+    if (ctx.measureText(text).width > width) throw Error('Preview text too wide: ' + text);
+    ctx.fillStyle = '#f4f9ff';
+    ctx.fillText(text, x, y);
+  }
+  const bg = ctx.createLinearGradient(0, 0, 640, 360);
+  bg.addColorStop(0, '#102c43');
+  bg.addColorStop(1, '#071526');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 640, 360);
+  ctx.fillStyle = '#284558';
+  for (let y = 10; y < 360; y += 20)
+    for (let x = 10; x < 640; x += 20) ctx.fillRect(x, y, 1.6, 1.6);
+  const background = ctx.getImageData(0, 0, 640, 360);
+  const mint = '#60e9d4', gold = '#ffcd76', blue = '#85bbff';
+  // Follow the request, then show a retry, a blocked send or a growing queue.
+  const path = {
+    retry: [0, 1, 0, 1],
+    gap: [0, 1, 1, 1],
+    queue: [0, 1, 2, 1],
+    burst: [0, 1, 0, 2],
+  }[effect] ?? [0, 1, 2, 2];
+  const frames = [];
+  for (let i = 0; i < seconds * fps; i++) {
+    const t = i / fps;
+    const second = t >= seconds / 2;
+    ctx.putImageData(background, 0, 0);
+    label(beats[+second], 320, 62, 34, 604);
+    for (let j = 0; j < 3; j++) {
+      const x = 108 + j * 212;
+      const active = j === path[Math.floor(4 * t / seconds)];
+      const color = active ? gold : j === 1 ? mint : blue;
+      box(x - 85, 112, 170, 156, 18, active ? '#293241' : '#122d47', active ? gold : '#36617c');
+      ctx.save();
+      ctx.translate(x, 171);
+      const scale = active ? 2.65 + 0.18 * Math.sin(t * Math.PI * 2 / 1.5) : 2.25;
+      ctx.scale(scale, scale);
+      ctx.translate(-12, -12);
+      ctx.lineWidth = 1.65;
+      ctx.strokeStyle = color;
+      ctx.stroke(new Path2D(paths[j]));
+      ctx.restore();
+      label(labels[j], x, 232, 28, 162);
     }
-    const { createFlow } = await import('/player.js');
-    const root = document.createElement('div');
-    document.body.append(root);
-    window.player = createFlow(root, { data, lang });
-    for (const { id, kind, row, group } of data.topology.nodes) {
-      root.querySelector(`[data-node="${id}"] .lf-icon`)?.replaceWith(icon(kind));
-      if (row > 0 && !group) root.classList.add('compact');
+    for (let edge = 0; edge < 2; edge++) {
+      const x = 193 + edge * 212;
+      const blocked = second && edge === 1 && effect === 'gap';
+      box(x, 188, 42, 4, 2, '#7093ac');
+      if (blocked) {
+        box(x + 18, 175, 6, 30, 3, '#ff9183');
+        continue;
+      }
+      const congested = second && edge === 0 && effect === 'queue';
+      const count = congested || (second && effect === 'burst') ? 3 : 1;
+      for (let k = 0; k < count; k++) {
+        const p = (t * 0.85 + edge * 0.42 + 0.2 + k / count) % 1;
+        const pos = congested ? Math.min((t - 3) * 1.1 - k * 0.35, 1 - k * 0.35) : p;
+        if (pos < 0) continue;
+        box(x + 34 * pos - 1, 185, 10, 10, 5, edge ? gold : mint);
+      }
     }
-  }, { data, lang, icons, labels: film?.nodes, kinds: diagrams[slug] });
-  await page.addStyleTag({ content: css });
+    // Leave room at the bottom right for the native HTML preview button.
+    for (let j = 0; j < 2; j++) {
+      const x = 24 + j * 218;
+      box(x, 318, 210, 5, 2.5, '#35536c');
+      const progress = Math.min(1, Math.max(0, (i + 1) * 2 / (seconds * fps) - j));
+      if (progress) box(x, 318, 210 * progress, 5, 2.5, j ? gold : mint);
+    }
+    frames.push(canvas.toDataURL().split(',')[1]);
+  }
+  return frames;
 }
 
 async function render(page, slug, lang, output) {
   const film = films[slug + '/' + lang];
-  const trace = !film || (!redrawn && slug === 'seam-lab');
-  const data = trace ? JSON.parse(readFileSync(`public/lab-flow/${slug}.json`)) : null;
-  if (data) {
-    for (const node of data.topology.nodes) {
-      const [title, gauge] = captions[slug]?.[node.id] ?? [];
-      if (title) node.label = title;
-      if (gauge) node.gauges[0].label = gauge;
-    }
-    if (data.topology.groups?.pods) data.topology.groups.pods = ['3 pods', '3 пода'];
-  }
-  if (trace || !redrawn) await draw(page, data, lang, film, slug);
-  let input, poster;
-  if (trace) {
-    const [start, end] = windows[slug] ?? [0, data.runs[0].duration];
-    for (let frame = 0; frame < fps * seconds; frame++) {
-      const t = start + (end - start) * frame / (fps * seconds - 1);
-      await page.evaluate(time => window.player.seek(time), t);
-      const buffer = await page.screenshot({ path: join(frames, frame + '.png') });
-      if (frame === fps * 3) poster = buffer;
-    }
-    input = ['-framerate', String(fps), '-i', join(frames, '%d.png')];
+  const story = stories[slug];
+  let input, frames, poster;
+  if (redrawn && film) {
+    const [intro, next] = film.short.sections;
+    if (intro.kind !== 'intro' || !next || next.at - intro.at < seconds + 0.25)
+      throw Error('Need six seconds of setup before the comparison: ' + output);
+    input = ['-ss', String(intro.at + 0.25), '-i', `public/lab-films/${slug}/${lang}/short-wide.mp4`];
+    poster = execFileSync('ffmpeg', ['-loglevel', 'error', ...input, '-frames:v', '1',
+      '-vf', 'scale=640:360', '-f', 'image2pipe', '-vcodec', 'png', '-']);
   } else {
-    const start = film.short.sections.find(s => s.kind === 'change')?.at ?? 0;
-    input = ['-ss', String(start + 0.25), '-i', `public/lab-films/${slug}/${lang}/short-wide.mp4`];
-    poster = redrawn
-      ? execFileSync('ffmpeg', ['-loglevel', 'error', ...input, '-frames:v', '1',
-          '-vf', 'scale=640:360', '-f', 'image2pipe', '-vcodec', 'png', '-'])
-      : await page.screenshot();
+    const localize = text => text.split('|')[lang === 'ru' ? 1 : 0];
+    const images = await page.evaluate(draw, {
+      paths: story.icons.map(name => icons[name]),
+      labels: story.nodes?.map(localize) ?? film.nodes,
+      beats: story.beats.map(localize), effect: story.effect, fps, seconds,
+    });
+    const buffers = images.map(frame => Buffer.from(frame, 'base64'));
+    poster = buffers[0];
+    frames = Buffer.concat(buffers);
+    input = ['-f', 'image2pipe', '-framerate', String(fps), '-i', '-'];
   }
-  await sharp(poster).webp({ quality: 88 }).toFile(output + '.webp');
+  await sharp(poster).webp({ quality: 90 }).toFile(output + '.webp');
   execFileSync('ffmpeg', ['-loglevel', 'error', '-y', ...input, '-an', '-t', String(seconds),
     '-vf', 'scale=640:360', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-threads', '2',
-    '-crf', '20', '-maxrate', '420k', '-bufsize', '420k', '-movflags', '+faststart', output + '.mp4']);
+    '-crf', '19', '-maxrate', '420k', '-bufsize', '420k', '-movflags', '+faststart', output + '.mp4'],
+    { input: frames });
   const bytes = statSync(output + '.mp4').size;
   if (bytes > 400000) throw Error(`${output} exceeds 400 kB`);
   console.log(output, bytes);
 }
 
-const frames = mkdtempSync(join(tmpdir(), 'lab-previews-'));
-let browser;
+const selected = process.argv.slice(2).filter(arg => arg !== '--redrawn');
+for (const slug of selected) if (!pages.labs.includes(slug)) throw Error('Unknown lab: ' + slug);
+const browser = await chromium.launch();
 try {
-  browser = await chromium.launch();
-  const page = await browser.newPage({ viewport });
-  await page.route('**/*', route => {
-    const file = new URL(route.request().url()).pathname;
-    if (file === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><link rel="stylesheet" href="/player.css"><body></body>' });
-    if (file === '/player.js' || file === '/player.css') return route.fulfill({ path: 'labs/guide/flow' + file });
-    return route.abort();
-  });
-  const selected = process.argv.slice(2).filter(arg => arg !== '--redrawn');
-  for (const slug of selected) if (!pages.labs.includes(slug)) throw Error('Unknown lab: ' + slug);
+  const page = await browser.newPage();
+  // Use the site's own typeface, independent of system fonts and network access.
+  const css = readFileSync('node_modules/@fontsource-variable/onest/index.css', 'utf8')
+    .replaceAll('Onest Variable', 'Onest')
+    .replaceAll(/url\(\.\/files\/([^)]+)\)/g, (_, file) =>
+      'url(data:font/woff2;base64,' + readFileSync('node_modules/@fontsource-variable/onest/files/' + file).toString('base64') + ')');
+  await page.addStyleTag({ content: css });
   for (const slug of pages.labs) {
     if (selected.length && !selected.includes(slug)) continue;
     const folder = join('public/lab-previews', slug);
@@ -222,6 +272,5 @@ try {
     for (const lang of ['en', 'ru']) await render(page, slug, lang, join(folder, lang));
   }
 } finally {
-  await browser?.close();
-  rmSync(frames, { recursive: true, force: true });
+  await browser.close();
 }

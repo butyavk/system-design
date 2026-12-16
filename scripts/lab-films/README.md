@@ -6,9 +6,9 @@ Each seven-line block of cases.txt starts with the lab slug, sandbox design, stu
 
 ## Catalog previews
 
-Run `node scripts/lab-previews.mjs` from the repository root with Playwright Chromium and FFmpeg (libx264). The script creates six-second silent clips and WebP posters in `public/lab-previews/` for both languages. Pass lab slugs to update a subset. The current Seam Lab film has outdated labels, so both languages use its recorded flow.
+Run `node scripts/lab-previews.mjs` from the repository root with Playwright Chromium and FFmpeg (libx264). The script creates six-second silent clips and WebP posters in `public/lab-previews/` for both languages. Pass lab slugs to update a subset. The default cut uses two three-second beats per lab. The poster is its opening frame. Short labels come from the bilingual film data and the preview script. The renderer uses the site's Onest font and a fixed clock.
 
-After replacing the short films and updating their chapter times, run `node scripts/lab-previews.mjs --redrawn`. This takes posters directly from the replacement films, including Seam Lab. Labs without bilingual cuts still use the recorded flow player. Check the built site with `node scripts/check-lab-catalog.mjs http://localhost:19600/system-design/` and repeat with `BROWSER=webkit`.
+After replacing the short films and updating their chapter times, run `node scripts/lab-previews.mjs --redrawn`. This takes the first six seconds starting 250 ms into the intro of each replacement film, including Seam Lab. Keep the opening free of answers, small tables and fades. Labs without a matching film retain the illustrated preview. Check the built site with `node scripts/check-lab-catalog.mjs http://localhost:19600/system-design/` and repeat with `BROWSER=webkit`.
 
 ## Published Russian films
 
