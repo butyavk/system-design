@@ -38,6 +38,10 @@ export default defineConfig({
         'System Design Map by Ivan Rykov. A system design interview course with interactive labs, based on The System Design Primer and updated for 2026.',
       logo: { src: './src/assets/logo.svg', replacesTitle: false },
       favicon: '/favicon.svg',
+      // Ownership checks for Google Search Console and Yandex Webmaster (URL-prefix property).
+      head: [
+        { tag: 'meta', attrs: { name: 'google-site-verification', content: 'eZkLrz6q01DJaDshGky546Y7Dge-JoiiKkeQNl-NIlM' } },
+      ],
       routeMiddleware: './src/route-data.ts',
       defaultLocale: 'root',
       locales: {
