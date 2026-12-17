@@ -41,6 +41,7 @@ export default defineConfig({
       // Ownership checks for Google Search Console and Yandex Webmaster (URL-prefix property).
       head: [
         { tag: 'meta', attrs: { name: 'google-site-verification', content: 'eZkLrz6q01DJaDshGky546Y7Dge-JoiiKkeQNl-NIlM' } },
+        { tag: 'meta', attrs: { name: 'yandex-verification', content: 'e6d0bbb5f6860c31' } },
       ],
       routeMiddleware: './src/route-data.ts',
       defaultLocale: 'root',
