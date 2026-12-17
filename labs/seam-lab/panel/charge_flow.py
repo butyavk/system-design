@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from lab import charge_trace
 
-ATOMIC = "wallet"  # Existing walkthrough preset ID.
+ATOMIC = "atomic"  # Existing walkthrough preset ID.
 RACE = "race"
 UNAVAILABLE = "billing-unavailable"
 RESTORED = "billing-restored"

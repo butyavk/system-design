@@ -2,12 +2,12 @@
   "target": "#billing-burst-result",
   "steps": [
     {
-      "id": "wallet",
+      "id": "atomic",
       "beats": [
         { "id": "setup", "t": 0, "en": "The account holds ten dollars. Eight seven-dollar purchases start at once. The balance check and the charge are one atomic step.", "ru": "На счёте десять долларов. Одновременно стартуют восемь покупок по семь долларов. Проверка остатка и списание — одна атомарная операция." },
         { "id": "result", "t": 250, "revealedBy": "charge-refusals", "en": "One purchase goes through and three dollars remain. The other seven are declined.", "ru": "Прошла одна покупка из восьми, на счёте осталось три доллара. Остальные семь отклонены." }
       ],
-      "preset": "wallet",
+      "preset": "atomic",
       "run": "#billing-burst",
       "en": {
         "title": "Eight charges, one account",
@@ -17,7 +17,7 @@
         "title": "Восемь списаний с одного счёта",
         "text": "Откроем биллинг и запустим восемь списаний одновременно. Денег на счёте хватает только на одно. Сколько списаний прошло? Сколько отклонено? Сколько денег осталось?"
       },
-      "variant": "wallet"
+      "variant": "atomic"
     },
     {
       "id": "race",

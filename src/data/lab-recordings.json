@@ -531,14 +531,14 @@
     }
   },
   "seam-lab": {
-    "silentFrames": { "wallet": { "en": 196, "ru": 214 } },
+    "silentFrames": { "atomic": { "en": 196, "ru": 214 } },
     "labels": [
       ["Approved out of 8", "Одобрено из 8"],
       ["Refused", "Отказов"],
       ["Account balance", "Остаток на счёте"]
     ],
     "runs": {
-      "wallet": [
+      "atomic": [
         ["1", "7", "$3.00"]
       ],
       "race": [
