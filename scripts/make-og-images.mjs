@@ -1,7 +1,7 @@
 // Renders the link-preview images (Open Graph) shown when a page is shared in a messenger or
 // a social network: public/og/og-en.jpg and public/og/og-ru.jpg, 1200×630.
 // The background is the skill-map picture from the README (.github/readme/skill-map-*-dark.png);
-// re-take those first if the map changed. Update the numbers below when topics are added.
+// re-take those first if the map changed. Update the numbers below when topics or labs are added.
 //
 // Run: npm run og-images   (needs a Chromium for Playwright, as check:diagrams does)
 import { mkdirSync, writeFileSync, rmSync, mkdtempSync } from 'node:fs';
@@ -17,13 +17,15 @@ const TEXT = {
   en: {
     title: 'System Design Map',
     sub: 'From the basics to the interview',
-    facts: '58 topics, 14 solved problems<br>and a skill map',
+    facts: '58 topics, 14 solved problems<br>and 16 interactive labs',
+    by: 'by Ivan Rykov',
     legendTop: 1379, // y of the rule above the legend in the README picture, to crop the legend off
   },
   ru: {
     title: 'Карта системного дизайна',
     sub: 'От основ до собеседования',
-    facts: '58 тем, 14 разобранных задач<br>и карта навыков',
+    facts: '58 тем, 14 разобранных задач<br>и 16 интерактивных лаб',
+    by: 'Иван Рыков',
     legendTop: 1443,
   },
 };
@@ -46,9 +48,11 @@ body { position: relative; font-family: Onest, sans-serif; color: #e6eded; }
               linear-gradient(0deg, rgb(17 25 29 / 0.85) 0, rgb(17 25 29 / 0) 80px); }
 .text { position: absolute; left: 64px; top: 60px; bottom: 60px; width: 560px; display: flex; flex-direction: column; }
 .logo { width: 64px; height: 64px; }
-h1 { margin-top: 36px; font-size: 80px; line-height: 1; font-weight: 700; letter-spacing: -0.02em; color: #fff; }
+h1 { margin-top: 32px; font-size: 80px; line-height: 1; font-weight: 700; letter-spacing: -0.02em; color: #fff; }
 .sub { margin-top: 22px; font-size: 36px; line-height: 1.22; font-weight: 500; color: #3cc4b6; }
-.facts { margin-top: auto; font-size: 30px; line-height: 1.3; color: #c2cdcf; }
+.facts { margin-top: auto; padding-top: 20px; font-size: 30px; line-height: 1.3; color: #c2cdcf; }
+html[lang=ru] h1 { font-size: 66px; }
+.by { margin-top: 14px; font-size: 26px; line-height: 1.2; font-weight: 600; color: #3cc4b6; }
 `;
 
 const page = (lang) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>${css}</style></head><body>
@@ -59,6 +63,7 @@ const page = (lang) => `<!doctype html><html lang="${lang}"><head><meta charset=
   <h1>${TEXT[lang].title}</h1>
   <div class="sub">${TEXT[lang].sub}</div>
   <div class="facts">${TEXT[lang].facts}</div>
+  <div class="by">${TEXT[lang].by}</div>
 </div></body></html>`;
 
 const out = join(root, 'public/og');

@@ -2,9 +2,9 @@
 
 **English** · [Русский](README.ru.md)
 
-Donne Martin's [The System Design Primer](https://github.com/donnemartin/system-design-primer),
-rewritten and updated for 2026 as a site for system design interviews: 12 interactive labs,
-a skill map, study plans, calculators and flashcards in English and Russian. Explore
+A site for system design interviews by [Ivan Rykov](https://www.linkedin.com/in/rykovia/):
+16 interactive labs, a skill map, study plans, calculators and flashcards in English and Russian.
+It grew out of Donne Martin's [The System Design Primer](https://github.com/donnemartin/system-design-primer), rewritten and updated for 2026. Explore
 recorded experiments in the browser or run the labs locally to change settings. The table below shows what changed.
 
 ### [Open the site](https://butyavk.github.io/system-design/) · [Skill map](https://butyavk.github.io/system-design/start/skill-map/) · [Study plan](https://butyavk.github.io/system-design/start/study-plan/) · [What's new](CHANGELOG.md)
