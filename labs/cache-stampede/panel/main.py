@@ -31,7 +31,13 @@ flow = None
 
 @app.get("/", response_class=HTMLResponse)
 async def index():
-    return PAGE.read_text()
+    page = PAGE.read_text()
+    if c.overrides:
+        # Narration and the guided diagram describe the four-app baseline.
+        # Keep the manual controls and measured charts for custom deployments.
+        page = page.replace('<script type="module" src="/guide/walkthrough.js" data-lab="cache-stampede"></script>',
+                            '<p class="hint">' + " · ".join(f"{k}={v}" for k, v in c.overrides.items()) + '</p>')
+    return page
 
 
 async def confirmed(service, message, field, expected):
@@ -110,7 +116,7 @@ async def start(body: dict):
             ready = False
             raise
         run = dict(name=name, trigger=trigger, cfg=cfg, at=at, error=None, max_lag=0)
-        flow = FlowRun(run, epoch) if name in FLOW_PRESETS else None
+        flow = FlowRun(run, epoch, series) if name in FLOW_PRESETS else None
         task = asyncio.create_task(experiment(run, epoch, flow))
         return {"ok": True}
 
@@ -157,9 +163,9 @@ async def generate(current, generation, group, capture):
         current["max_lag"] = max(current["max_lag"], sent - when)
         key = rng.choices(keys, cum_weights=cumulative)[0]
         target = c.APPS[index % len(c.APPS)]
-        # One new long-tail key every 20 reads, rotating the destination app.
+        # One new long-tail key every 20 reads, preserving the original four-app stream.
         batch, offset = divmod(index, c.COLD_READ_EVERY)
-        if offset == batch % len(c.APPS):
+        if offset == batch % 4:
             key = c.KEYS + index
         series.start(math.floor(sent - at), key == 0)
         replica = index % len(c.APPS) + 1
@@ -210,7 +216,8 @@ async def stats():
                 raise HTTPException(502, "Database stats unavailable")
         view = dict(run, elapsed=time.monotonic() - run["at"], active=not task.done()) if run else None
         return dict(run=view, users=series.rows(), coldReads=series.cold_reads, db=db.get("rows", {}), hot=db.get("hot", {}),
-                    defaults=c.DEFAULTS, capacity=c.CAPACITY)
+                    defaults=c.DEFAULTS, capacity=c.CAPACITY, queue_limit=c.QUEUE,
+                    hot_p99=series.hot_p99())
 
 
 async def collect_paths(current, generation, capture):

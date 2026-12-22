@@ -437,7 +437,8 @@ function diagram(topology, tr, tx, number) {
     render(data, run, selected, eventIndex, t, staticToken, causes) {
       board.dataset.run = run.id;
       title.textContent = tx(run.label);
-      source.textContent = run.source === 'panel'
+      source.textContent = run.source === 'model' ? tr('Model', 'Модель')
+        : run.source === 'panel'
         ? (isLive(run) ? tr('Live', 'В эфире') : tr('Panel run', 'Запуск в панели'))
         : tr('Recording', 'Запись');
       source.dataset.active = String(Boolean(isLive(run)));

@@ -1,0 +1,304 @@
+---
+import recording from '../../labs/cache-stampede/flow/flow.json';
+import { deadline, defaults, modes } from '../stampede/flow';
+
+interface Props { lang: 'en' | 'ru' }
+const { lang } = Astro.props;
+const ru = lang === 'ru';
+const tr = (en: string, russian: string) => ru ? russian : en;
+const ms = tr('ms', 'мс');
+const sliders = [
+  ['rate', tr('Load', 'Нагрузка'), 50, 1000, tr('req/s', 'запр/с')],
+  ['db', tr('Hot-key DB time', 'Чтение горячего ключа'), 100, 3000, ms],
+  ['servers', tr('App servers', 'Серверы приложений'), 1, 32, tr('servers', 'серверов')],
+  ['workers', tr('DB workers', 'Воркеры БД'), 1, 16, tr('workers', 'воркеров')],
+] as const;
+// Only the shared vocabulary, layout and baseline totals travel with the form.
+// LabFlow still loads the full recording lazily.
+const { topology, vocab, metrics, runs } = recording;
+const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals, samples}) =>
+  ({id, label, totals: {...samples.at(-1)!.series, ...totals}})) };
+---
+<stampede-simulator id="simulator" class="not-content" lang={lang} data-base={JSON.stringify(metadata)} hidden>
+  <div class="controls">
+    <div class="headline">
+      <span>{tr('Model, not a measurement', 'Модель, не замер')}</span>
+      <a href="#quick">{tr('Recordings ↓', 'Записи ↓')}</a>
+    </div>
+    <h2>{tr('What happens when the hot key expires?', 'Что случится, когда горячий ключ устареет?')}</h2>
+    <form>
+      <fieldset>
+        <legend>{tr('Cache strategy', 'Стратегия кэширования')}</legend>
+        <div class="modes">
+          {Object.entries(modes).map(([id, name]) => (
+            <label><input type="radio" name="mode" value={id} checked={id === defaults.mode} />
+              <span>{name[ru ? 1 : 0]}</span></label>
+          ))}
+        </div>
+        <p class="policy" data-policy></p>
+      </fieldset>
+      <div class="sliders">
+        {sliders.map(([key, label, min, max, unit]) => (
+          <div class="setting">
+            <label for={`sim-${key}`}>{label}</label>
+            <output for={`sim-${key}`} aria-live="off">{defaults[key]}</output>
+            <div class="scale">
+              <input id={`sim-${key}`} type="range" name={key} min={min} max={max} value={defaults[key]}
+                data-unit={unit} aria-describedby={key === 'db' ? 'sim-limit' : undefined} />
+              {key === 'db' && <small id="sim-limit" style={`--pos:${100 * (deadline - min) / (max - min)}%`}>
+                {tr('Deadline', 'Лимит')} {deadline} {ms}
+              </small>}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div class="actions">
+        <button type="submit">{tr('Run', 'Запустить')}</button>
+        <button type="reset">{tr('Reset', 'Сбросить')}</button>
+        <a data-link>{tr('Link to this setup', 'Ссылка на опыт')}</a>
+      </div>
+    </form>
+    <details class="hints">
+      <summary>{tr('What to try', 'Что попробовать')}</summary>
+      <ul>
+        <li>{tr('Make the lease holder miss its deadline', 'Подберите задержку, при которой аренда не спасает')}</li>
+        <li>{tr('Find how many servers it takes to break single-flight', 'При скольких серверах single-flight перестанет справляться?')}</li>
+        <li>{tr('Compare hot-key p99 with a lease and with stale responses', 'Сравните p99 с арендой и с выдачей старой копии')}</li>
+      </ul>
+      <p>{tr('Traffic lasts 18 s. The hot copy expires at 10 s. Each group of 20 reads includes one new key. The queue holds 12 reads. The model budgets 0.4 ms per local call.',
+        'Нагрузка длится 18 с. На 10-й секунде копия устаревает. Из каждых 20 запросов один идёт за новым ключом. В очереди 12 мест. Модель отводит 0,4 мс на локальный вызов.')}</p>
+    </details>
+  </div>
+  <div role="status" aria-live="polite" aria-atomic="true" class="sr"></div>
+  <div data-results hidden>
+    <div class="result">
+      <h3 data-heading></h3>
+      <dl>
+        {[
+          ['attempts', tr('Hot-key attempts', 'Попытки по ключу')],
+          ['hot_errors', tr('Hot-key errors', 'Ошибки по ключу')],
+          ['errors', tr('Other-item errors', 'Ошибки по другим')],
+          ['hot_p99', tr('Hot-key p99', 'p99 по ключу')],
+          ['stale', tr('Stale responses', 'Старые ответы')],
+          ['reuse', tr('Lease reuses', 'Дождались копии')],
+        ].map(([key, label]) => <div><dt>{label}</dt><dd data-stat={key}></dd></div>)}
+      </dl>
+      <div class="why"><strong></strong> <span></span></div>
+      <p>{tr('p99 includes errors and covers hot reads sent from expiry onward.',
+        'p99 учитывает все запросы горячего ключа с момента истечения копии, включая ошибки.')}</p>
+      <details>
+        <summary>{tr('Compare with the recordings', 'Сравнить с записями')}</summary>
+        <p>{tr('Recordings use 300 req/s, 900 ms, 4 servers and 4 workers. Other-item errors include timeouts.',
+          'В записях 300 запр/с, 900 мс, 4 сервера и 4 воркера. Ошибки по другим товарам включают тайм-ауты.')}</p>
+        <table>
+          <thead><tr><th scope="col">{tr('Metric', 'Показатель')}</th><th scope="col">{tr('Model', 'Модель')}</th>
+            {metadata.runs.map(r => <th scope="col">{r.label[ru ? 1 : 0]}</th>)}</tr></thead>
+          <tbody>{metrics.map(m => <tr>
+            <th scope="row">{m.label[ru ? 1 : 0]}</th><td data-stat={m.key}></td>
+            {metadata.runs.map(r => <td>{r.totals[m.key as keyof typeof r.totals]}</td>)}
+          </tr>)}</tbody>
+        </table>
+      </details>
+    </div>
+    <div data-player aria-label={tr('Model request trace', 'Путь запроса в модели')}></div>
+  </div>
+</stampede-simulator>
+
+<script>
+  import { createFlow } from '../../labs/guide/flow/player.js';
+  import { defaults, modelData, modes } from '../stampede/flow.ts';
+  import type { Config, Recording, Text } from '../stampede/flow.ts';
+  import { simulate } from '../stampede/model.ts';
+
+  class StampedeSimulator extends HTMLElement {
+    player?: ReturnType<typeof createFlow>;
+
+    disconnectedCallback() { this.player?.destroy(); }
+
+    connectedCallback() {
+      const lang = this.lang === 'ru' ? 'ru' : 'en';
+      const tr = (en: string, ru: string) => lang === 'ru' ? ru : en;
+      const tx = (pair: Text) => pair[lang === 'ru' ? 1 : 0];
+      const number = new Intl.NumberFormat(lang, {useGrouping: false}).format;
+      const base: Recording = JSON.parse(this.dataset.base!);
+      const form = this.querySelector('form')!;
+      const sliders = [...form.querySelectorAll<HTMLInputElement>('input[type=range]')];
+      const mode = form.elements.namedItem('mode') as RadioNodeList;
+      const link = this.querySelector<HTMLAnchorElement>('[data-link]')!;
+      const results = this.querySelector<HTMLElement>('[data-results]')!;
+      const url = new URL(location.href);
+      const preset = url.searchParams.get('mode');
+      if (preset && Object.hasOwn(modes, preset)) mode.value = preset;
+      for (const input of sliders) {
+        const value = url.searchParams.get(input.name);
+        if (value && /^\d+$/.test(value)) input.value = value;
+      }
+
+      const policy = this.querySelector<HTMLElement>('[data-policy]')!;
+      const descriptions = {
+        naive: tr('Each miss starts a database read.', 'Каждый промах запускает чтение из базы.'),
+        single: tr('Requests for the same key share one load per server.', 'Запросы одного ключа делят одну загрузку в пределах сервера.'),
+        lease: tr('One server loads the key. Other readers wait for the shared copy.', 'Один сервер загружает ключ. Остальные запросы ждут общую копию.'),
+        swr: tr('Serve the old copy for up to 3 s while one server refreshes it.', 'Пока один сервер обновляет ключ, до 3 с можно отдавать старую копию.'),
+      };
+      function update() {
+        policy.textContent = descriptions[mode.value as Config['mode']];
+        results.hidden = true;
+        const target = new URL(location.href);
+        target.hash = 'simulator';
+        for (const input of sliders) {
+          const n = input.valueAsNumber;
+          const plural = new Intl.PluralRules(lang).select(n);
+          const suffix = (one: string, few: string, many: string) => plural === 'one' ? one : plural === 'few' ? few : many;
+          const unit = input.name === 'servers' ? tr(n === 1 ? 'server' : 'servers', suffix('сервер', 'сервера', 'серверов'))
+            : input.name === 'workers' ? tr(n === 1 ? 'worker' : 'workers', suffix('воркер', 'воркера', 'воркеров'))
+            : input.dataset.unit;
+          const value = n + ' ' + unit;
+          input.setAttribute('aria-valuetext', value);
+          input.closest('.setting')!.querySelector('output')!.value =
+            ['servers', 'workers'].includes(input.name) ? input.value : value;
+          target.searchParams.set(input.name, input.value);
+        }
+        target.searchParams.set('mode', mode.value);
+        link.href = target.href;
+      }
+
+      const run = (save: boolean) => {
+        const config = {...defaults, mode: mode.value as Config['mode']};
+        for (const slider of sliders) config[slider.name as Exclude<keyof Config, 'mode'>] = slider.valueAsNumber;
+        const result = simulate(config);
+        const data = modelData(base, result);
+        const { totals, causes } = result;
+        const ms = tr(' ms', ' мс');
+        const name = tx(result.label);
+        const heading = tr('Model', 'Модель') + ' · ' + name;
+        this.querySelector('[data-heading]')!.textContent = heading;
+        this.querySelectorAll<HTMLElement>('[data-stat]').forEach(el => {
+          const key = el.dataset.stat as keyof typeof totals;
+          el.textContent = number(totals[key]) + (key === 'hot_p99' ? ms : '');
+        });
+        const cause = causes[0];
+        const card = this.querySelector<HTMLElement>('.why')!;
+        card.dataset.tone = cause?.tone || 'good';
+        card.querySelector('strong')!.textContent = cause ? tx(cause.title) : tr('No errors', 'Без ошибок');
+        card.querySelector('span')!.textContent = cause ? tx(cause.text) : tr('All reads returned a value.', 'Все запросы получили ответ.');
+        results.hidden = false;
+        const root = this.querySelector<HTMLElement>('[data-player]')!;
+        if (this.player) this.player.setData(data);
+        else this.player = createFlow(root, {data, lang});
+        this.player.select(result.requests[0].id);
+        this.querySelector('[role=status]')!.textContent = heading + '. ' +
+          tr(`Hot-key errors: ${totals.hot_errors}. Other-item errors: ${totals.errors}.`,
+             `Ошибок по горячему ключу — ${totals.hot_errors}. По другим товарам — ${totals.errors}.`) +
+          ' p99 ' + number(totals.hot_p99) + ms;
+        if (save) history.replaceState(history.state, '', link.href);
+      };
+      form.oninput = () => { this.player?.pause(); update(); };
+      form.onsubmit = event => { event.preventDefault(); run(true); };
+      form.onreset = event => {
+        event.preventDefault();
+        this.player?.pause();
+        mode.value = defaults.mode;
+        for (const input of sliders) input.value = input.defaultValue;
+        update();
+        run(true);
+      };
+      this.hidden = false;
+      update();
+      if (Object.keys(defaults).some(key => url.searchParams.has(key))) run(false);
+    }
+  }
+  customElements.define('stampede-simulator', StampedeSimulator);
+</script>
+
+<style>
+  stampede-simulator {
+    --line: var(--sl-color-gray-5);
+    --muted: var(--sl-color-gray-2);
+    --ink: var(--sl-color-white);
+    --accent: var(--sl-color-accent);
+    --wash: var(--sl-color-accent-low);
+    --dark: var(--sl-color-accent-high);
+    container: simulator / inline-size;
+    display: block;
+    scroll-margin-top: 6rem;
+    font-size: .93rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.45;
+    margin-block: 1rem 2rem;
+  }
+  stampede-simulator[hidden], [hidden] { display: none; }
+  .controls, .result {
+    border: 1px solid var(--line);
+    border-radius: 1rem;
+    padding: clamp(.85rem, 3cqi, 1.4rem);
+    color: var(--ink);
+    background: var(--sl-color-bg);
+  }
+  .headline, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
+  .headline { justify-content: space-between; font-size: .82rem; }
+  .headline span { font-weight: 650; color: var(--dark); background: var(--wash); padding: .22rem .55rem; border-radius: .4rem; }
+  a { color: var(--dark); text-underline-offset: .2em; }
+  .controls h2, .result h3 { margin: .7rem 0 .95rem; font-size: clamp(1.2rem, 3.6cqi, 1.55rem); line-height: 1.24; letter-spacing: -.018em; }
+  .result h3 { margin-top: 0; font-size: 1.1rem; }
+  fieldset { min-width: 0; padding: 0; margin: 0; border: none; }
+  .policy { margin-top: .5rem; }
+  legend, .setting label { padding: 0; font-weight: 550; font-size: .88rem; }
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr) 1.6fr; gap: .35rem; margin-top: .38rem; }
+  .modes label { position: relative; display: flex; }
+  .modes span, button {
+    display: grid;
+    place-items: center;
+    text-align: center;
+    font: inherit;
+    font-weight: 560;
+    font-size: .88rem;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    background: var(--sl-color-bg);
+    border-radius: .6rem;
+    min-height: 44px;
+    padding: .38rem .72rem;
+    cursor: pointer;
+  }
+  .modes span { width: 100%; padding: .35rem; }
+  .modes input, .sr { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .modes input:checked + span { background: var(--wash); border-color: var(--accent); color: var(--dark); }
+  .modes input:focus-visible + span, :is(button, a, input, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .modes label:hover span, button:hover { border-color: var(--accent); }
+  .sliders { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem 1.8rem; margin-block: 1.1rem .65rem; }
+  .setting { display: grid; grid-template-columns: 1fr auto; align-content: start; align-items: end; column-gap: .45rem; }
+  output { font: 600 .86rem var(--sl-font-mono); color: var(--dark); }
+  .scale { grid-column: 1/-1; position: relative; }
+  .scale input { margin: 0; width: 100%; height: 36px; display: block; accent-color: var(--accent); cursor: pointer; }
+  small { position: relative; display: block; text-align: center; width: max-content; left: var(--pos); transform: translateX(-50%); color: var(--muted); font-size: .75rem; }
+  small::before { content: ''; position: absolute; bottom: 100%; left: 50%; height: 8px; border-left: 2px solid currentColor; }
+  button[type=submit] { color: white; background: #086d65; border-color: transparent; min-width: 7.5rem; }
+  button[type=submit]:hover { background: #095952; }
+  .actions a { font-size: .86rem; margin-left: auto; }
+  .hints { margin-top: .8rem; border-top: 1px solid var(--line); padding-top: .65rem; }
+  summary { font-size: .88rem; color: var(--dark); cursor: pointer; font-weight: 550; }
+  ul { padding-inline-start: 1.1rem; margin: .6rem 0; }
+  .result, [data-player] { margin-top: .85rem; }
+  dl { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .85rem; }
+  dt, p { margin: 0; font-size: .82rem; color: var(--muted); }
+  dd { font: 600 1.35rem var(--sl-font-mono); margin: .1rem 0 0; }
+  .why { border-inline-start: .2rem solid var(--accent); padding: .55rem .8rem; margin: .95rem 0 .5rem; background: var(--sl-color-gray-6); }
+  .why[data-tone=bad] { border-color: #dc6256; }
+  .why[data-tone=warn] { border-color: #c88525; }
+  .why strong { display: block; }
+  .result details, .result details p { margin-top: .6rem; }
+  table { font-size: .82rem; width: 100%; border-collapse: collapse; margin-top: .5rem; }
+  th, td { text-align: right; padding: .38rem .25rem; border-bottom: 1px solid var(--line); }
+  th:first-child { text-align: left; font-weight: 500; }
+  td[data-stat] { color: var(--dark); background: var(--wash); font-weight: 650; }
+  @container simulator (max-width: 36rem) {
+    .modes, dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sliders { grid-template-columns: 1fr; gap: .42rem; }
+    .actions a { margin-left: 0; }
+    .modes span { font-size: .81rem; overflow-wrap: anywhere; }
+    table { font-size: .75rem; table-layout: fixed; overflow-wrap: anywhere; }
+    th:first-child { width: 35%; }
+    dd { font-size: 1.1rem; }
+  }
+</style>

@@ -137,7 +137,8 @@ raise_fd_limit() {
 raise_fd_limit 2>/dev/null
 
 uv=(.venv/bin/python -m uvicorn --log-level warning --timeout-graceful-shutdown 2)
-for service in cache db app0 app1 app2 app3; do
+apps=$("$PY" -c 'from lab.config import APPS; print(*APPS)')
+for service in cache db $apps; do
     .venv/bin/python -m lab.services "$service" &
     pids+=("$!")
 done
@@ -150,6 +151,8 @@ import socket
 import sys
 import time
 
+from lab.config import APPS
+
 host, *pids = sys.argv[1:]
 deadline = time.monotonic() + 20
 while time.monotonic() < deadline:
@@ -160,7 +163,7 @@ while time.monotonic() < deadline:
         sys.exit(1)
 
     try:
-        for path in (f".run/{name}.sock" for name in ("cache", "db", "app0", "app1", "app2", "app3")):
+        for path in (f".run/{name}.sock" for name in ("cache", "db", *APPS)):
             with socket.socket(socket.AF_UNIX) as sock:
                 sock.settimeout(0.2)
                 sock.connect(path)

@@ -76,12 +76,16 @@ METRICS = [
     dict(key="queue", label=("DB queue depth", "Длина очереди БД"), better="lower", chart=True, max=c.QUEUE),
     dict(key="errors", label=("Other-item errors", "Ошибки по другим товарам"), better="lower", chart=True),
     dict(key="timeouts", label=("Other-item timeouts", "Тайм-ауты по другим товарам"), better="lower", chart=True),
+    dict(key="hot_p99", label=("Hot-key p99 (ms)", "p99 горячего ключа (мс)"), better="lower", chart=False),
+    dict(key="stale", label=("Stale responses", "Устаревшие ответы"), better="none", chart=False),
+    dict(key="hot_errors", label=("Hot-key errors", "Ошибки по горячему ключу"), better="lower", chart=False),
     dict(key="reuse", label=("Reads served by the shared fill", "Чтения из общей копии"), better="higher", chart=False),
 ]
 
 
 class FlowRun:
-    def __init__(self, current, generation):
+    def __init__(self, current, generation, series):
+        self.series = series
         self.current = current
         self.generation = generation
         self.started = current["at"] - c.LEAD
@@ -118,6 +122,10 @@ class FlowRun:
             self.counts["errors"] += 1
             if status == "timeout":
                 self.counts["timeouts"] += 1
+        if key == 0 and status in ERRORS:
+            self.counts["hot_errors"] += 1
+        if status == "stale":
+            self.counts["stale"] += 1
         if key == 0 and reused:
             self.counts["reuse"] += 1
 
@@ -156,6 +164,7 @@ class FlowRun:
             },
             series=dict(attempts=db["hot_attempts"], queue=queue, errors=errors,
                         timeouts=self.counts["timeouts"], reuse=self.counts["reuse"],
+                        hot_p99=self.series.hot_p99(), stale=self.counts["stale"], hot_errors=self.counts["hot_errors"],
                         rejected=rejected, hot_done=db.get("hot_done", 0)),
         ))
 
@@ -224,7 +233,8 @@ class FlowRun:
         if stats:
             peak = max(peak, max((row["queue"] for row in stats["rows"].values()), default=0))
         totals = dict(attempts=readings[-1]["series"]["attempts"] if readings else 0,
-                      queue=peak, **{k: self.counts[k] for k in ("errors", "timeouts", "reuse")})
+                      queue=peak, hot_p99=self.series.hot_p99(),
+                      **{k: self.counts[k] for k in ("errors", "timeouts", "reuse", "stale", "hot_errors")})
         if stats:
             totals["attempts"] = stats["hot"].get("attempts", 0)
         live = dict(live=True, now=readings[-1]["t"] if readings else 0) if active else {}

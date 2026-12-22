@@ -270,6 +270,7 @@ function show(stats) {
   const signature = run?.at ?? 'empty';
   if (signature !== lastRun) {
     for (const e of controls.querySelectorAll('input')) {
+      if (e.name === 'rate') e.max = Math.max(500, defaults.rate);
       const value = (run?.cfg || defaults)[e.name];
       if (e.type === 'checkbox') e.checked = value;
       else e.value = value;
@@ -338,7 +339,7 @@ function show(stats) {
     chart(tr('Failed responses/s', 'Ошибок/с'), ['errors','otherErrors','timeouts','shed'], points, 5),
     chart(tr('Stale answers · %', 'Доля устаревших ответов · %'), ['stale'], points, 10),
     chart(tr('Max. time since soft TTL · ms', 'Время после мягкого TTL · мс'), ['age'], points, 10),
-    chart(tr('Waiting DB queries', 'Запросы в очереди БД'), ['queue'], points, 12),
+    chart(tr('Waiting DB queries', 'Запросы в очереди БД'), ['queue'], points, stats.queue_limit),
   ].join('');
   if (charts !== lastCharts) {
     document.querySelector('#charts').innerHTML = charts;

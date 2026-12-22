@@ -3,6 +3,16 @@ services:
     build:
       context: ..
       dockerfile: cache-stampede/Dockerfile
+    environment:
+      - STAMPEDE_RATE
+      - STAMPEDE_APPS
+      - STAMPEDE_WORKERS
+      - STAMPEDE_HOT_QUERY
+      - STAMPEDE_QUEUE
+      - STAMPEDE_DB_TIMEOUT
+      - STAMPEDE_HOT_DB_TIMEOUT
+      - STAMPEDE_STALE_FOR
+      - STAMPEDE_LEASE_FOR
     ports:
       - "127.0.0.1:${PANEL_PORT:-8191}:8191"   # this machine only: the panel has no login
     init: true

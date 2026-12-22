@@ -59,3 +59,21 @@ Open **Trace a request** in the local panel header. Select a case that timed out
 Two recorded runs are included. Start either experiment and open the trace to follow its live measurements. The panel matches requests by their sequence in the generated traffic. The clock starts when traffic starts. The panel retains the latest run of each kind until restart.
 
 From this directory, run `PANEL_PORT=18191 python3 record_flow.py` to refresh both recordings. From the repository root, run `node scripts/sync-flows.mjs` to update the site copy.
+
+## Check the browser model
+
+The [simulator](https://butyavk.github.io/system-design/labs/cache-stampede/?rate=300&db=1300&servers=4&workers=4&mode=lease#simulator) uses a virtual clock. It reproduces the panel's seeded stream and charges 0.4 ms per local cache or DB call. The DB service time is fixed. The model omits scheduler jitter and socket contention. Near saturation, even a small delay on each query accumulates and can substantially change the number of timeouts.
+
+From the repository root, run `node --test scripts/stampede.test.mjs`. The test checks integer totals and traced outcomes exactly. It compares the curves in both directions within one sampling period plus 10 ms of scheduling drift. Only queue depth has a one-slot allowance. For the UI, run `node scripts/check-stampede.mjs http://127.0.0.1:4329/system-design/` against a built preview with Chromium and WebKit installed.
+
+For an independent measurement, start a fresh container from this directory. Use one of `naive`, `single`, `lease` or `swr`. The guided narration describes the default setup, so an override opens the manual charts.
+
+```sh
+STAMPEDE_APPS=16 docker compose up -d --build --wait
+docker compose exec lab .venv/bin/python sample_model.py single
+docker compose down
+```
+
+Variables take the `STAMPEDE_` prefix. Counts are `APPS` (1–32), `WORKERS` (1–16) and `QUEUE`. Use `RATE` for requests/s (50–1000). Times in seconds are `HOT_QUERY`, `DB_TIMEOUT`, `HOT_DB_TIMEOUT`, `STALE_FOR` (whole seconds) and `LEASE_FOR`. The same variables work with `./run.sh`.
+
+Compare `hot_p99` in milliseconds across all hot reads sent from expiry onward, including errors. The nearest-rank p99 uses the entire post-expiry population. `errors` and its subset `timeouts` cover other keys only. `hot_errors` is separate. `rejected` includes all keys. Ignore runs with generator lag of 75 ms or more and repeat them.

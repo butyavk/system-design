@@ -1,0 +1,109 @@
+// Pass the built site base (including /system-design/). SCREENSHOTS is optional.
+import assert from 'node:assert/strict';
+import { join } from 'node:path';
+import { chromium, webkit } from 'playwright';
+
+const base = new URL(process.argv[2]);
+const shots = process.env.SCREENSHOTS;
+
+async function check(browser, lang, width) {
+  const ru = lang === 'ru';
+  const page = await browser.newPage({locale: lang, viewport: {width, height: 900},
+    hasTouch: width === 360, colorScheme: width === 360 ? 'dark' : 'light', reducedMotion: 'reduce'});
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.setDefaultTimeout(8000);
+  const url = new URL((ru ? 'ru/' : '') + 'labs/cache-stampede/', base);
+  const root = page.locator('#simulator');
+  const run = root.locator('button[type=submit]');
+  const player = root.locator('[data-player]');
+  const stat = key => root.locator('dd[data-stat=' + key + ']').textContent();
+  const noOverflow = async () => {
+    assert(await root.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  };
+
+  await page.goto(url.href, {waitUntil: 'domcontentloaded'});
+  await run.waitFor();
+  assert.equal(await run.textContent(), ru ? 'Запустить' : 'Run');
+  for (const input of await root.locator('input[type=range]').all()) {
+    assert(await input.evaluate(el => el.labels[0].innerText && el.getAttribute('aria-valuetext').includes(el.value)));
+  }
+  await run.press('Enter');
+  await root.locator('.lab-flow[data-run=naive] .lf-chart').first().waitFor();
+  assert.equal(await stat('attempts'), '49');
+  assert.equal(await stat('errors'), '55');
+  assert.match(await root.locator('[role=status]').textContent(), /55/);
+  await root.locator('.result summary').click();
+  for (const row of await root.locator('.result tbody tr').all()) {
+    const [model, naive] = await row.locator('td').allTextContents();
+    assert.equal(model, naive);
+  }
+  await noOverflow();
+  await root.locator('.result summary').click();
+  const picker = player.locator('[data-control=request]');
+  assert.equal(await picker.locator('option').count(), 40);
+  await picker.selectOption('2922');
+  await player.locator('[data-action=next]').click();
+  assert.equal(await player.getAttribute('data-request'), '2922');
+  await player.locator('.lf-range').press('End');
+  assert(Number(await player.getAttribute('data-time')) >= 18000);
+  await player.locator('.lf-range').evaluate(el => {
+    el.value = '10320';
+    el.dispatchEvent(new Event('input'));
+  });
+  if (shots && browser.browserType() === chromium) {
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      document.activeElement.blur();
+    });
+    await root.screenshot({path: join(shots, lang + '-' + width + '.png'), animations: 'disabled',
+      style: 'header.header, .sl-menu-button, mobile-starlight-toc {visibility:hidden!important} .lf-log ol {max-height:none!important}'});
+  }
+
+  await root.locator('[name=servers]').press('End');
+  await root.locator('[name=workers]').press('Home');
+  await root.locator('[name=mode]:checked').press('ArrowRight');
+  await run.click();
+  await root.locator('.lab-flow[data-run=single]').waitFor();
+  assert.equal(await player.locator('.lf-replica').count(), 32);
+  await noOverflow();
+
+  url.search = '?rate=800&db=1300&servers=16&workers=4&mode=lease';
+  await page.goto(url.href, {waitUntil: 'domcontentloaded'});
+  await root.locator('.lab-flow[data-run=lease]').waitFor();
+  assert(Number(await stat('hot_errors')) > 0);
+  assert.equal(await stat('reuse'), '0');
+  assert.equal(new URL(await root.locator('[data-link]').getAttribute('href')).search, url.search);
+  for (const [key, value] of url.searchParams) {
+    assert.equal(await root.locator('[name=' + key + ']' + (key === 'mode' ? ':checked' : '')).inputValue(), value);
+  }
+  await root.locator('button[type=reset]').click();
+  await root.locator('.lab-flow[data-run=naive]').waitFor();
+  await root.locator('[name=mode][value=lease] + span').click();
+  await run.click();
+  assert.equal(await stat('reuse'), '48');
+  const lease = parseFloat(await stat('hot_p99'));
+  await root.locator('[name=mode][value=swr] + span').click();
+  await run.click();
+  assert.equal(await stat('stale'), '49');
+  assert(parseFloat(await stat('hot_p99')) < lease);
+  await noOverflow();
+  const replay = page.locator('lab-flow-view');
+  await replay.scrollIntoViewIfNeeded();
+  await replay.locator('[data-panel=story] .lab-flow').waitFor();
+  await replay.locator('[data-tab=explore]').click();
+  await replay.locator('[data-panel=explore] .lab-flow').waitFor();
+  assert.equal(await player.getAttribute('data-run'), 'swr');
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log(browser.browserType().name(), lang, width, 'OK');
+}
+
+const engines = process.env.BROWSER ? [({chromium, webkit})[process.env.BROWSER]] : [chromium, webkit];
+for (const engine of engines) {
+  const browser = await engine.launch();
+  try {
+    for (const lang of ['en', 'ru']) for (const width of [1280, 360]) await check(browser, lang, width);
+  } finally { await browser.close(); }
+}

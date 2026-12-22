@@ -1,23 +1,39 @@
 """Model parameters and the presets shared by the panel and the headless check."""
-APPS = tuple(f"app{i}" for i in range(4))
+import math
+import os
+
+
+overrides = {}
+
+
+def setting(name, default, maximum=None, minimum=0):
+    value = type(default)(os.getenv("STAMPEDE_" + name, default))
+    if not math.isfinite(value) or value <= 0 or value < minimum or (maximum and value > maximum):
+        raise ValueError(f"Invalid STAMPEDE_{name}")
+    if value != default:
+        overrides[name] = value
+    return value
+
+
+APPS = tuple(f"app{i}" for i in range(setting("APPS", 4, 32)))
 KEYS = 1000
-WORKERS = 4
+WORKERS = setting("WORKERS", 4, 16)
 QUERY = 0.100
-HOT_QUERY = 0.900
+HOT_QUERY = setting("HOT_QUERY", 0.900)
 COLD_READ_EVERY = 20
-QUEUE = 12
-DB_TIMEOUT = 0.250
-HOT_DB_TIMEOUT = 1.250
+QUEUE = setting("QUEUE", 12)
+DB_TIMEOUT = setting("DB_TIMEOUT", 0.250)
+HOT_DB_TIMEOUT = setting("HOT_DB_TIMEOUT", 1.250)
 REQUEST_TIMEOUT = 1.500
 CAPACITY = round(WORKERS / QUERY)
 LEAD = 10
 AFTER = 8
 TTL = 30
-STALE_FOR = 3
-LEASE_FOR = 1.5
-DEFAULTS = dict(rate=300, single=False, lease=False, swr=False, xfetch=False,
+STALE_FOR = setting("STALE_FOR", 3)
+LEASE_FOR = setting("LEASE_FOR", 1.5)
+DEFAULTS = dict(rate=setting("RATE", 300, 1000, 50), single=False, lease=False, swr=False, xfetch=False,
                 beta=1, jitter=0, limit=0)
-RANGES = dict(rate=(50, 500), beta=(0.1, 5), jitter=(0, 50), limit=(0, 4))
+RANGES = dict(rate=(50, max(500, DEFAULTS["rate"])), beta=(0.1, 5), jitter=(0, 50), limit=(0, 4))
 PRESETS = {
     "naive": ("hot", {}),
     "single": ("hot", dict(single=True)),

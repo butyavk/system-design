@@ -55,7 +55,7 @@ try {
         continue;
       }
       await replay.locator('.play').waitFor();
-      if (await lab.getAttribute('id') === 'experiment') await lab.scrollIntoViewIfNeeded();
+      if (slug === 'cache-stampede' || await lab.getAttribute('id') === 'experiment') await lab.scrollIntoViewIfNeeded();
       const position = await replay.locator('.play').boundingBox();
       assert(position.y + position.height <= page.viewportSize().height, slug);
       const link = lab.getByRole('link');

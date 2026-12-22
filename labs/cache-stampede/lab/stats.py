@@ -14,6 +14,7 @@ class Series:
         # synthetic item in the two runs instead of attributing every failure to it.
         self.cold_reads = {}
         self.paths = {}
+        self.hot_latencies = []
 
     def start(self, second, hot=False):
         row, _, _ = self.buckets.setdefault(second, (Counter(), [], []))
@@ -28,12 +29,17 @@ class Series:
         if from_lease:
             row["lease_reuse"] += 1
         if hot:
+            if second >= 0:
+                self.hot_latencies.append(latency * 1000)
             row["hot_" + status] += 1
             if from_lease:
                 row["phone_reuse"] += 1
         samples.append(latency * 1000)
         if status == "stale":
             ages.append(age * 1000)
+
+    def hot_p99(self):
+        return round(percentile(self.hot_latencies, .99), 2)
 
     def rows(self):
         return {

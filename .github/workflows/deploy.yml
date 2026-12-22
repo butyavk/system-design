@@ -40,9 +40,12 @@ jobs:
       - name: Check lab flow recordings (schema, numbers from runs, public copies)
         run: node scripts/check-flows.mjs
 
+      - name: Check cache simulator against the recorded lab
+        run: node --test scripts/stampede.test.mjs
+
       - name: Check diagrams (render, readable width, EN/RU parity)
         run: |
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
           npm run check:diagrams
 
       - name: Build site (also validates the skill map)
@@ -51,7 +54,7 @@ jobs:
       - name: Check internal links and anchors
         run: npm run check:links
 
-      - name: Check lab catalog cards and synchronized narration
+      - name: Check lab catalog cards, synchronized narration and cache simulator
         run: |
           if ! command -v ffmpeg >/dev/null; then
             sudo apt-get update
@@ -62,6 +65,7 @@ jobs:
           trap 'kill "$preview_pid"' EXIT
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:4329/system-design/labs/ >/dev/null && break; sleep 1; done
           node scripts/check-lab-catalog.mjs http://127.0.0.1:4329/system-design/
+          node scripts/check-stampede.mjs http://127.0.0.1:4329/system-design/
           BROWSER=chromium node scripts/check-lab-voice.mjs http://127.0.0.1:4329/system-design/
 
       - uses: actions/upload-pages-artifact@v5

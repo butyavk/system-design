@@ -141,6 +141,8 @@ class Database(Service):
             try:
                 await asyncio.sleep(c.query_time(key))
                 self.row()["done"] += 1
+                if key == 0:
+                    self.hot["done"] += 1
                 if self.observe:
                     self.flow_counts["done"] += 1
                     if key == 0:
