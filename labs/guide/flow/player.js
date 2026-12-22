@@ -606,7 +606,9 @@ function narrate(beats, caption, counter, tr, audio) {
 }
 
 export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
-  if (!document.querySelector(`link[href="${stylesheet}"]`)) {
+  // The site bundles the sheet with lab-flow-view, so the first paint has it.
+  // A local panel attaches it here.
+  if (!document.querySelector(`lab-flow-view, link[href="${stylesheet}"]`)) {
     const link = element('link');
     link.rel = 'stylesheet';
     link.href = stylesheet;

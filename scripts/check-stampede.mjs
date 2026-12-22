@@ -27,6 +27,12 @@ async function check(browser, lang, width) {
 
   await page.goto(url.href, {waitUntil: 'domcontentloaded'});
   await run.waitFor();
+  // The player must be styled on its first frame, also on a slow connection.
+  assert(await page.evaluate(async () => {
+    const sheets = [...document.head.querySelectorAll('link[rel=stylesheet]')];
+    const css = await Promise.all(sheets.map(link => fetch(link.href).then(r => r.text())));
+    return css.some(text => text.includes('.lf-toolbar'));
+  }));
   assert.equal(await run.textContent(), ru ? 'Запустить' : 'Run');
   assert(await root.locator('.hints').evaluate(el => el.open));
   const target = await root.locator('.headline a').getAttribute('href');

@@ -19,8 +19,12 @@
   --lf-orange: #ffd085;
   --lf-red: #ff9d9c;
   color: var(--lf-text);
-  font: 400 .875rem/1.45 system-ui, sans-serif;
+  /* The site's minifier moves a font shorthand below this line, resetting it. */
   font-variant-numeric: tabular-nums;
+  font-family: system-ui, sans-serif;
+  font-size: .875rem;
+  font-weight: 400;
+  line-height: 1.45;
 }
 
 @media (prefers-color-scheme: dark) {
