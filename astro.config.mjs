@@ -35,7 +35,7 @@ export default defineConfig({
         ru: 'Карта системного дизайна',
       },
       description:
-        'System Design Map by Ivan Rykov. A system design interview course with interactive labs, based on The System Design Primer and updated for 2026.',
+        'System Design Map by Ivan Rykov. A system design interview course with interactive labs, a skill map, a study plan and flashcards, updated for 2026.',
       logo: { src: './src/assets/logo.svg', replacesTitle: false },
       favicon: '/favicon.svg',
       // Ownership checks for Google Search Console and Yandex Webmaster (URL-prefix property).
