@@ -2,8 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import recording from '../labs/cache-stampede/flow/flow.json' with {type: 'json'};
 import { defaults, modelData, period, primaryCause } from '../src/stampede/flow.ts';
-import { simulate } from '../src/stampede/model.ts';
+import { nearDbLimit, simulate } from '../src/stampede/model.ts';
 import { pythonRandom } from '../src/stampede/random.ts';
+
+test('background DB load warns from 90% of worker capacity', () => {
+  assert.equal(nearDbLimit(defaults), false);
+  for (const rate of [500, 719]) assert.equal(nearDbLimit({rate, workers: 4}), false);
+  for (const rate of [720, 800]) assert.equal(nearDbLimit({rate, workers: 4}), true);
+  assert.equal(nearDbLimit({rate: 800, workers: 8}), false);
+});
 
 test('CPython integer seed, including multiple words and sign', () => {
   for (const [seed, values] of [

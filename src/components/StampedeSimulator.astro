@@ -86,6 +86,8 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
           ['reuse', tr('Lease reuses', 'Дождались копии')],
         ].map(([key, label]) => <div><dt>{label}</dt><dd data-stat={key}></dd></div>)}
       </dl>
+      <p data-saturation hidden>{tr('Near the database limit, counts are very sensitive: the Docker lab saw up to 1.6× more errors.',
+        'У предела базы счётчики очень чувствительны: в Docker-лабе ошибок было до 1,6 раза больше.')}</p>
       <div class="why"><strong></strong> <span></span></div>
       <p>{tr('Hot-key p99 covers requests sent from expiry onward. Each error counts as 1500 ms, the full request timeout.',
         'p99 учитывает запросы горячего ключа с момента истечения копии. Каждая ошибка считается за 1500 мс — весь срок ожидания ответа.')}</p>
@@ -111,7 +113,7 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
   import { createFlow } from '../../labs/guide/flow/player.js';
   import { defaults, modelData, modes, primaryCause } from '../stampede/flow.ts';
   import type { Config, Recording, Text } from '../stampede/flow.ts';
-  import { simulate } from '../stampede/model.ts';
+  import { nearDbLimit, simulate } from '../stampede/model.ts';
 
   class StampedeSimulator extends HTMLElement {
     player?: ReturnType<typeof createFlow>;
@@ -198,6 +200,7 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
         card.dataset.tone = cause?.tone || 'good';
         card.querySelector('strong')!.textContent = cause ? tx(cause.title) : tr('No errors', 'Без ошибок');
         card.querySelector('span')!.textContent = cause ? tx(cause.text) : tr('All reads returned a value.', 'Все запросы получили ответ.');
+        results.querySelector<HTMLElement>('[data-saturation]')!.hidden = !nearDbLimit(config);
         results.hidden = false;
         const root = this.querySelector<HTMLElement>('[data-player]')!;
         if (this.player) this.player.setData(data);
@@ -313,6 +316,13 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
   dl { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .85rem; }
   dt, p { margin: 0; font-size: .82rem; color: var(--muted); }
   dd { font: 600 1.35rem var(--sl-font-mono); margin: .1rem 0 0; }
+  [data-saturation] {
+    margin-top: .95rem;
+    padding: .55rem .8rem;
+    border-inline-start: .2rem solid #c88525;
+    background: color-mix(in srgb, #c88525 14%, transparent);
+    color: var(--ink);
+  }
   .why { border-inline-start: .2rem solid var(--accent); padding: .55rem .8rem; margin: .95rem 0 .5rem; background: var(--sl-color-gray-6); }
   .why[data-tone=bad] { border-color: #dc6256; }
   .why[data-tone=warn] { border-color: #c88525; }

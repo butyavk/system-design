@@ -15,6 +15,7 @@ async function check(browser, lang, width) {
   page.setDefaultTimeout(8000);
   const url = new URL((ru ? 'ru/' : '') + 'labs/cache-stampede/', base);
   const root = page.locator('#simulator');
+  const warning = root.locator('[data-saturation]');
   const run = root.locator('button[type=submit]');
   const player = root.locator('[data-player]');
   const waitForRun = mode => root.locator(`.lab-flow[data-run=${mode}]`).waitFor();
@@ -37,6 +38,8 @@ async function check(browser, lang, width) {
   }
   await run.press('Enter');
   await root.locator('.lab-flow[data-run=naive] .lf-chart').first().waitFor();
+  assert.equal(await warning.count(), 1);
+  assert(await warning.isHidden());
   assert.equal(await stat('attempts'), '49');
   assert.equal(await stat('errors'), '55');
   assert.match(await stat('hot_p99'), /^1500 /);
@@ -89,6 +92,14 @@ async function check(browser, lang, width) {
   url.search = '?rate=800&mode=lease';
   await page.goto(url.href, {waitUntil: 'domcontentloaded'});
   await waitForRun('lease');
+  assert(await warning.isVisible());
+  assert.match(await warning.textContent(), ru ? /до 1,6 раза больше/ : /up to 1\.6× more errors/);
+  await noOverflow();
+  if (shots && ru && width === 1280 && browser.browserType() === chromium) {
+    await page.evaluate(() => document.fonts.ready);
+    await root.screenshot({path: join(shots, 'ru-800-warning.png'), animations: 'disabled',
+      style: 'header.header, .sl-menu-button, mobile-starlight-toc {visibility:hidden!important}'});
+  }
   assert.equal(await page.evaluate(() => window.firstStatus), ru ? 'Считаю…' : 'Calculating…');
   assert.equal(await root.locator('.why strong').textContent(),
     ru ? 'Тайм-ауты по другим товарам' : 'Other items time out');
@@ -103,6 +114,7 @@ async function check(browser, lang, width) {
   }
   await root.locator('button[type=reset]').click();
   await root.locator('.lab-flow[data-run=naive]').waitFor();
+  assert(await warning.isHidden());
   await root.locator('[name=mode][value=lease] + span').click();
   await run.click();
   await waitForRun('lease');

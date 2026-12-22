@@ -7,6 +7,14 @@ import type { Config, Outcome, Sample, Series, Step, Text } from './flow.ts';
 // Only key 0 expires. The other misses are unique, so only key 0 can have
 // contending readers, a reusable entry, or an existing lease.
 const rpc = 0.4, end = expiry + 8000, requestTimeout = 1500;
+const missInterval = 20, backgroundReadMs = 100;
+
+// One unique miss per block, before accounting for hot-key reads.
+export function nearDbLimit({ rate, workers }: Pick<Config, 'rate' | 'workers'>) {
+  const utilization = (rate / missInterval) * backgroundReadMs / (workers * 1000);
+  return utilization >= 0.9;
+}
+
 const cumulative: number[] = [];
 for (let rank = 1; rank <= 1000; rank++) cumulative.push((cumulative.at(-1) ?? 0) + 1 / rank ** 1.1);
 
@@ -18,7 +26,7 @@ export function* traffic(rate: number) {
     if (seconds >= end / 1000) return;
     const key = rng.choice(cumulative);
     // Draw even when replacing the key. Preserve the original four-app stream.
-    yield { i, time: seconds * 1000, key: i % 20 === Math.floor(i / 20) % 4 ? 1000 + i : key };
+    yield { i, time: seconds * 1000, key: i % missInterval === Math.floor(i / missInterval) % 4 ? 1000 + i : key };
   }
 }
 
@@ -73,7 +81,7 @@ export function simulate(config: Config = defaults) {
       function work() {
         busy++;
         mark('working');
-        clock.after(hot ? db : 100, () => {
+        clock.after(hot ? db : backgroundReadMs, () => {
           busy--;
           done++;
           if (hot) counts.hot_done++;
