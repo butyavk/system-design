@@ -66,8 +66,8 @@ Ask Claude to **open the System Design Map trainer** to use the interactive plan
    fold into small dots. Select a topic and its card docks at the right of the map, with **Path
    here**: the topics left on the way and roughly how many days they take in each plan.
 3. **Mark topics as learned** at the end of each page, which also lists what to read first and
-   what the topic leads to. Progress stays in your browser: no account, nothing is sent anywhere.
-   **Download progress** under the map saves it to a file; **Load progress** brings it to another device.
+   what the topic leads to. Progress stays in your browser: no account, and your progress is
+   never sent anywhere. **Download progress** under the map saves it to a file; **Load progress** brings it to another device.
 4. **Practise out loud and on a timer** from the first week. The practice sections have
    8 system design case studies and 6 object-oriented design problems.
 

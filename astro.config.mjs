@@ -38,8 +38,16 @@ export default defineConfig({
         'System Design Map by Ivan Rykov. A system design interview course with interactive labs, a skill map, a study plan and flashcards, updated for 2026.',
       logo: { src: './src/assets/logo.svg', replacesTitle: false },
       favicon: '/favicon.svg',
-      // Ownership checks for Google Search Console and Yandex Webmaster (URL-prefix property).
       head: [
+        // Visit counter without cookies. It skips localhost, and the page doesn't depend on it.
+        { tag: 'script', attrs: {
+          'data-goatcounter': 'https://system-design-map.goatcounter.com/count',
+          async: true,
+          src: 'https://gc.zgo.at/count.v5.js',
+          crossorigin: 'anonymous',
+          integrity: 'sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ',
+        } },
+        // Ownership checks for Google Search Console and Yandex Webmaster (URL-prefix property).
         { tag: 'meta', attrs: { name: 'google-site-verification', content: 'eZkLrz6q01DJaDshGky546Y7Dge-JoiiKkeQNl-NIlM' } },
         { tag: 'meta', attrs: { name: 'yandex-verification', content: 'e6d0bbb5f6860c31' } },
       ],
