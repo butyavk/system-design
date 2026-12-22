@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import recording from '../labs/cache-stampede/flow/flow.json' with {type: 'json'};
-import { defaults, modelData, period } from '../src/stampede/flow.ts';
+import { defaults, modelData, period, primaryCause } from '../src/stampede/flow.ts';
 import { simulate } from '../src/stampede/model.ts';
 import { pythonRandom } from '../src/stampede/random.ts';
 
@@ -49,6 +49,28 @@ for (const [mode, expected] of Object.entries({
     checkCurves(run.samples, recorded.samples);
   });
 }
+
+test('fast failures count as the full request timeout in hot p99, not in traces', () => {
+  const config = {...defaults, rate: 1000, db: 300};
+  const naive = simulate(config);
+  const lease = simulate({...config, mode: 'lease'});
+  assert.equal(naive.totals.hot_errors, 86);
+  assert.equal(naive.totals.hot_p99, 1500);
+  assert.equal(naive.samples.at(-1).series.hot_p99, 1500);
+  assert(naive.requests.some(r => r.events.at(-1).type === 'db_reject' &&
+    r.events.at(-1).t - r.events[0].t < 2));
+  assert.equal(lease.totals.hot_errors, 1);
+  assert.equal(lease.totals.hot_p99, 572.8);
+});
+
+test('the summary prioritizes the largest failure count, independent of timeline order', () => {
+  const lease = simulate({...defaults, rate: 800, mode: 'lease'});
+  assert.equal(lease.totals.rejected, 3);
+  assert.equal(lease.totals.timeouts, 231);
+  assert.equal(primaryCause(lease.causes, lease.totals).id, 'timeouts');
+  const naive = simulate();
+  assert.equal(primaryCause([...naive.causes].reverse(), naive.totals).id, 'full');
+});
 
 test('fixed traffic, per-server coalescing and bounded stale window', () => {
   const run = patch => simulate({...defaults, ...patch});

@@ -74,6 +74,6 @@ docker compose exec lab .venv/bin/python sample_model.py single
 docker compose down
 ```
 
-Variables take the `STAMPEDE_` prefix. Counts are `APPS` (1–32), `WORKERS` (1–16) and `QUEUE`. Use `RATE` for requests/s (50–1000). Times in seconds are `HOT_QUERY`, `DB_TIMEOUT`, `HOT_DB_TIMEOUT`, `STALE_FOR` (whole seconds) and `LEASE_FOR`. The same variables work with `./run.sh`.
+Variables take the `STAMPEDE_` prefix. Empty or whitespace-only values such as `STAMPEDE_RATE=` use the default. Counts are `APPS` (1–32), `WORKERS` (1–16) and `QUEUE`. Use `RATE` for requests/s (50–1000). Times in seconds are `HOT_QUERY`, `DB_TIMEOUT`, `HOT_DB_TIMEOUT`, `STALE_FOR` (whole seconds) and `LEASE_FOR`. The same variables work with `./run.sh`.
 
-Compare `hot_p99` in milliseconds across all hot reads sent from expiry onward, including errors. The nearest-rank p99 uses the entire post-expiry population. `errors` and its subset `timeouts` cover other keys only. `hot_errors` is separate. `rejected` includes all keys. Ignore runs with generator lag of 75 ms or more and repeat them.
+Compare `hot_p99` in milliseconds across all hot reads sent from expiry onward, counting each failed read as 1500 ms (the request timeout). Traces and per-second latency buckets keep the actual elapsed time. The nearest-rank p99 uses the entire post-expiry population. `errors` and its subset `timeouts` cover other keys only. `hot_errors` is separate. `rejected` includes all keys. Ignore runs with generator lag of 75 ms or more and repeat them.

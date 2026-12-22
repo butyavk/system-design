@@ -17,6 +17,7 @@ async function check(browser, lang, width) {
   const root = page.locator('#simulator');
   const run = root.locator('button[type=submit]');
   const player = root.locator('[data-player]');
+  const waitForRun = mode => root.locator(`.lab-flow[data-run=${mode}]`).waitFor();
   const stat = key => root.locator('dd[data-stat=' + key + ']').textContent();
   const noOverflow = async () => {
     assert(await root.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
@@ -26,6 +27,11 @@ async function check(browser, lang, width) {
   await page.goto(url.href, {waitUntil: 'domcontentloaded'});
   await run.waitFor();
   assert.equal(await run.textContent(), ru ? 'Запустить' : 'Run');
+  assert(await root.locator('.hints').evaluate(el => el.open));
+  const target = await root.locator('.headline a').getAttribute('href');
+  assert.equal(await page.locator(target + ' lab-replay').count(), 1);
+  assert.equal(await player.getAttribute('role'), 'group');
+  assert.equal(await root.locator('#sim-workers').getAttribute('aria-describedby'), 'sim-workers-help');
   for (const input of await root.locator('input[type=range]').all()) {
     assert(await input.evaluate(el => el.labels[0].innerText && el.getAttribute('aria-valuetext').includes(el.value)));
   }
@@ -33,6 +39,7 @@ async function check(browser, lang, width) {
   await root.locator('.lab-flow[data-run=naive] .lf-chart').first().waitFor();
   assert.equal(await stat('attempts'), '49');
   assert.equal(await stat('errors'), '55');
+  assert.match(await stat('hot_p99'), /^1500 /);
   assert.match(await root.locator('[role=status]').textContent(), /55/);
   await root.locator('.result summary').click();
   for (const row of await root.locator('.result tbody tr').all()) {
@@ -69,6 +76,22 @@ async function check(browser, lang, width) {
   assert.equal(await player.locator('.lf-replica').count(), 32);
   await noOverflow();
 
+  // Observe the busy state before the first result, even on a fast browser.
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      const status = document.querySelector('#simulator [role=status]');
+      if (!status?.textContent) return;
+      window.firstStatus = status.textContent;
+      observer.disconnect();
+    });
+    observer.observe(document, {subtree: true, childList: true});
+  });
+  url.search = '?rate=800&mode=lease';
+  await page.goto(url.href, {waitUntil: 'domcontentloaded'});
+  await waitForRun('lease');
+  assert.equal(await page.evaluate(() => window.firstStatus), ru ? 'Считаю…' : 'Calculating…');
+  assert.equal(await root.locator('.why strong').textContent(),
+    ru ? 'Тайм-ауты по другим товарам' : 'Other items time out');
   url.search = '?rate=800&db=1300&servers=16&workers=4&mode=lease';
   await page.goto(url.href, {waitUntil: 'domcontentloaded'});
   await root.locator('.lab-flow[data-run=lease]').waitFor();
@@ -82,12 +105,14 @@ async function check(browser, lang, width) {
   await root.locator('.lab-flow[data-run=naive]').waitFor();
   await root.locator('[name=mode][value=lease] + span').click();
   await run.click();
+  await waitForRun('lease');
   assert.equal(await stat('reuse'), '48');
-  const lease = parseFloat(await stat('hot_p99'));
+  assert.match(await stat('hot_p99'), /^886 /);
   await root.locator('[name=mode][value=swr] + span').click();
   await run.click();
+  await waitForRun('swr');
   assert.equal(await stat('stale'), '49');
-  assert(parseFloat(await stat('hot_p99')) < lease);
+  assert.match(await stat('hot_p99'), /^0[.,]4 /);
   await noOverflow();
   const replay = page.locator('lab-flow-view');
   await replay.scrollIntoViewIfNeeded();

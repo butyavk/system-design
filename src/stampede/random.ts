@@ -1,5 +1,6 @@
-// CPython _randommodule.c: MT19937 initialized with the little-endian
-// 32-bit words of abs(seed), then two tempered words per 53-bit float.
+// The seeded MT19937 draws and the lab's key choices match CPython.
+// Math.log can shift expovariate by 1–2 ULP. The recording test checks
+// that the default runs still produce identical totals.
 export function pythonRandom(seed: number | bigint) {
   const key: number[] = [];
   let n = BigInt(seed);

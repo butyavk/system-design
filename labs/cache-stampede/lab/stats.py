@@ -2,6 +2,10 @@
 import math
 from collections import Counter
 
+from lab.config import REQUEST_TIMEOUT
+
+ERRORS = {"db_reject", "timeout", "shed", "unavailable"}
+
 
 def percentile(samples, p):
     return sorted(samples)[math.ceil(len(samples) * p) - 1] if samples else 0
@@ -30,7 +34,8 @@ class Series:
             row["lease_reuse"] += 1
         if hot:
             if second >= 0:
-                self.hot_latencies.append(latency * 1000)
+                # Penalize failed reads only in hot-key p99. Keep raw bucket timings.
+                self.hot_latencies.append((REQUEST_TIMEOUT if status in ERRORS else latency) * 1000)
             row["hot_" + status] += 1
             if from_lease:
                 row["phone_reuse"] += 1

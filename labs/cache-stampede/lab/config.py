@@ -7,7 +7,11 @@ overrides = {}
 
 
 def setting(name, default, maximum=None, minimum=0):
-    value = type(default)(os.getenv("STAMPEDE_" + name, default))
+    raw = os.getenv("STAMPEDE_" + name, "").strip()
+    try:
+        value = type(default)(raw) if raw else default
+    except ValueError:
+        raise ValueError(f"Invalid STAMPEDE_{name}") from None
     if not math.isfinite(value) or value <= 0 or value < minimum or (maximum and value > maximum):
         raise ValueError(f"Invalid STAMPEDE_{name}")
     if value != default:

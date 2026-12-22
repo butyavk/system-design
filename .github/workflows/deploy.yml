@@ -41,7 +41,9 @@ jobs:
         run: node scripts/check-flows.mjs
 
       - name: Check cache simulator against the recorded lab
-        run: node --test scripts/stampede.test.mjs
+        run: |
+          node --test scripts/stampede.test.mjs
+          python3 -m unittest discover -s labs/cache-stampede -p test_metrics.py
 
       - name: Check diagrams (render, readable width, EN/RU parity)
         run: |

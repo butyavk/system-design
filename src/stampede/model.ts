@@ -6,7 +6,7 @@ import type { Config, Outcome, Sample, Series, Step, Text } from './flow.ts';
 // All times in ms. A fixed local RPC cost approximates the lab's Unix sockets.
 // Only key 0 expires. The other misses are unique, so only key 0 can have
 // contending readers, a reusable entry, or an existing lease.
-const rpc = 0.4, end = expiry + 8000;
+const rpc = 0.4, end = expiry + 8000, requestTimeout = 1500;
 const cumulative: number[] = [];
 for (let rank = 1; rank <= 1000; rank++) cumulative.push((cumulative.at(-1) ?? 0) + 1 / rank ** 1.1);
 
@@ -138,7 +138,8 @@ export function simulate(config: Config = defaults) {
       complete = true;
       back++;
       pending[app]--;
-      if (hot && start >= expiry) latencies.push(clock.now - start);
+      // A fast rejection cannot improve p99. Keep actual times in the trace.
+      if (hot && start >= expiry) latencies.push(status === 'received' ? clock.now - start : requestTimeout);
       if (shared) counts.reuse++;
       if (status !== 'received') {
         if (hot) counts.hot_errors++;
@@ -160,7 +161,7 @@ export function simulate(config: Config = defaults) {
       if (stale) {
         counts.stale++;
         respond('received');
-      } else clock.after(1500 - rpc, () => respond('timeout'));
+      } else clock.after(requestTimeout - rpc, () => respond('timeout'));
 
       const job = local && active.get(app);
       if (job) {

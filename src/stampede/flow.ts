@@ -74,6 +74,19 @@ export type Sample = { t: number; series: Series; nodes: Record<string, Record<s
   edges: Record<string, { out: number; back: number; state: string }> };
 type Cause = { id: string; node: string; from: number; to: number; tone: string; title: Text; text: Text };
 
+// Rank failures by affected reads for the summary only. Keep the timeline
+// intact and use its context (e.g. shared fill) if there were no errors.
+export function primaryCause(causes: Cause[], totals: Series) {
+  const affected: Record<string, number> = {
+    full: totals.rejected,
+    timeouts: totals.timeouts,
+    deadline: totals.hot_errors,
+    'hot-errors': totals.hot_errors,
+  };
+  return causes.reduce<Cause | undefined>((best, cause) =>
+    !best || (affected[cause.id] ?? 0) > (affected[best.id] ?? 0) ? cause : best, undefined);
+}
+
 export function explain(samples: Sample[], late: number[], config: Config) {
   const causes: Cause[] = [];
   function window(id: string, node: string, tone: string, title: Text, text: Text,

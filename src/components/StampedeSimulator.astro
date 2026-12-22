@@ -23,7 +23,7 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
   <div class="controls">
     <div class="headline">
       <span>{tr('Model, not a measurement', 'Модель, не замер')}</span>
-      <a href="#quick">{tr('Recordings ↓', 'Записи ↓')}</a>
+      <a href={ru ? '#experiment' : '#quick'}>{tr('Recordings ↓', 'Записи ↓')}</a>
     </div>
     <h2>{tr('What happens when the hot key expires?', 'Что случится, когда горячий ключ устареет?')}</h2>
     <form>
@@ -44,10 +44,13 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
             <output for={`sim-${key}`} aria-live="off">{defaults[key]}</output>
             <div class="scale">
               <input id={`sim-${key}`} type="range" name={key} min={min} max={max} value={defaults[key]}
-                data-unit={unit} aria-describedby={key === 'db' ? 'sim-limit' : undefined} />
+                data-unit={unit} aria-describedby={key === 'db' ? 'sim-limit' : key === 'workers' ? 'sim-workers-help' : undefined} />
               {key === 'db' && <small id="sim-limit" style={`--pos:${100 * (deadline - min) / (max - min)}%`}>
                 {tr('Deadline', 'Лимит')} {deadline} {ms}
               </small>}
+              {key === 'workers' && <p id="sim-workers-help">
+                {tr('How many queries the database can run at once', 'Сколько запросов база выполняет одновременно')}
+              </p>}
             </div>
           </div>
         ))}
@@ -58,7 +61,7 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
         <a data-link>{tr('Link to this setup', 'Ссылка на опыт')}</a>
       </div>
     </form>
-    <details class="hints">
+    <details class="hints" open>
       <summary>{tr('What to try', 'Что попробовать')}</summary>
       <ul>
         <li>{tr('Make the lease holder miss its deadline', 'Подберите задержку, при которой аренда не спасает')}</li>
@@ -84,8 +87,8 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
         ].map(([key, label]) => <div><dt>{label}</dt><dd data-stat={key}></dd></div>)}
       </dl>
       <div class="why"><strong></strong> <span></span></div>
-      <p>{tr('p99 includes errors and covers hot reads sent from expiry onward.',
-        'p99 учитывает все запросы горячего ключа с момента истечения копии, включая ошибки.')}</p>
+      <p>{tr('Hot-key p99 covers requests sent from expiry onward. Each error counts as 1500 ms, the full request timeout.',
+        'p99 учитывает запросы горячего ключа с момента истечения копии. Каждая ошибка считается за 1500 мс — весь срок ожидания ответа.')}</p>
       <details>
         <summary>{tr('Compare with the recordings', 'Сравнить с записями')}</summary>
         <p>{tr('Recordings use 300 req/s, 900 ms, 4 servers and 4 workers. Other-item errors include timeouts.',
@@ -100,20 +103,25 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
         </table>
       </details>
     </div>
-    <div data-player aria-label={tr('Model request trace', 'Путь запроса в модели')}></div>
+    <div data-player role="group" aria-label={tr('Model request trace', 'Путь запроса в модели')}></div>
   </div>
 </stampede-simulator>
 
 <script>
   import { createFlow } from '../../labs/guide/flow/player.js';
-  import { defaults, modelData, modes } from '../stampede/flow.ts';
+  import { defaults, modelData, modes, primaryCause } from '../stampede/flow.ts';
   import type { Config, Recording, Text } from '../stampede/flow.ts';
   import { simulate } from '../stampede/model.ts';
 
   class StampedeSimulator extends HTMLElement {
     player?: ReturnType<typeof createFlow>;
+    frame = 0;
 
-    disconnectedCallback() { this.player?.destroy(); }
+    disconnectedCallback() {
+      cancelAnimationFrame(this.frame);
+      this.player?.destroy();
+      this.player = undefined;
+    }
 
     connectedCallback() {
       const lang = this.lang === 'ru' ? 'ru' : 'en';
@@ -126,6 +134,8 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
       const mode = form.elements.namedItem('mode') as RadioNodeList;
       const link = this.querySelector<HTMLAnchorElement>('[data-link]')!;
       const results = this.querySelector<HTMLElement>('[data-results]')!;
+      const submit = form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+      const status = this.querySelector<HTMLElement>('[role=status]')!;
       const url = new URL(location.href);
       const preset = url.searchParams.get('mode');
       if (preset && Object.hasOwn(modes, preset)) mode.value = preset;
@@ -136,12 +146,18 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
 
       const policy = this.querySelector<HTMLElement>('[data-policy]')!;
       const descriptions = {
-        naive: tr('Each miss starts a database read.', 'Каждый промах запускает чтение из базы.'),
-        single: tr('Requests for the same key share one load per server.', 'Запросы одного ключа делят одну загрузку в пределах сервера.'),
-        lease: tr('One server loads the key. Other readers wait for the shared copy.', 'Один сервер загружает ключ. Остальные запросы ждут общую копию.'),
-        swr: tr('Serve the old copy for up to 3 s while one server refreshes it.', 'Пока один сервер обновляет ключ, до 3 с можно отдавать старую копию.'),
+        naive: tr('Each cache miss starts a database read', 'Каждый промах запускает чтение из базы'),
+        single: tr('One request per server loads the key while the others wait',
+          'На сервере один запрос читает ключ из базы, остальные запросы этого ключа ждут'),
+        lease: tr('Servers compete for a lease in the cache. Only the winner loads the key',
+          'Серверы запрашивают аренду в кэше. Ключ загружает тот, кто её получил'),
+        swr: tr('Readers get the old copy for up to 3 s while one server refreshes it',
+          'Пока один сервер обновляет ключ, читатели до 3 с получают старую копию'),
       };
-      function update() {
+      const update = () => {
+        cancelAnimationFrame(this.frame);
+        submit.textContent = tr('Run', 'Запустить');
+        status.textContent = '';
         policy.textContent = descriptions[mode.value as Config['mode']];
         results.hidden = true;
         const target = new URL(location.href);
@@ -161,9 +177,9 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
         }
         target.searchParams.set('mode', mode.value);
         link.href = target.href;
-      }
+      };
 
-      const run = (save: boolean) => {
+      const calculate = (save: boolean) => {
         const config = {...defaults, mode: mode.value as Config['mode']};
         for (const slider of sliders) config[slider.name as Exclude<keyof Config, 'mode'>] = slider.valueAsNumber;
         const result = simulate(config);
@@ -177,7 +193,7 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
           const key = el.dataset.stat as keyof typeof totals;
           el.textContent = number(totals[key]) + (key === 'hot_p99' ? ms : '');
         });
-        const cause = causes[0];
+        const cause = primaryCause(causes, totals);
         const card = this.querySelector<HTMLElement>('.why')!;
         card.dataset.tone = cause?.tone || 'good';
         card.querySelector('strong')!.textContent = cause ? tx(cause.title) : tr('No errors', 'Без ошибок');
@@ -187,11 +203,25 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
         if (this.player) this.player.setData(data);
         else this.player = createFlow(root, {data, lang});
         this.player.select(result.requests[0].id);
-        this.querySelector('[role=status]')!.textContent = heading + '. ' +
+        status.textContent = heading + '. ' +
           tr(`Hot-key errors: ${totals.hot_errors}. Other-item errors: ${totals.errors}.`,
              `Ошибок по горячему ключу — ${totals.hot_errors}. По другим товарам — ${totals.errors}.`) +
           ' p99 ' + number(totals.hot_p99) + ms;
         if (save) history.replaceState(history.state, '', link.href);
+      };
+      const run = (save: boolean) => {
+        cancelAnimationFrame(this.frame);
+        submit.textContent = status.textContent = tr('Calculating…', 'Считаю…');
+        // Let the browser paint the controls and busy state before simulating.
+        this.frame = requestAnimationFrame(() => {
+          this.frame = requestAnimationFrame(() => {
+            try {
+              calculate(save);
+            } finally {
+              submit.textContent = tr('Run', 'Запустить');
+            }
+          });
+        });
       };
       form.oninput = () => { this.player?.pause(); update(); };
       form.onsubmit = event => { event.preventDefault(); run(true); };

@@ -5,9 +5,9 @@ from collections import Counter
 from datetime import date
 
 from lab import config as c, wire
+from lab.stats import ERRORS
 
 PRESETS = {"naive": ("Unprotected", "Без защиты"), "lease": ("With a lease", "С арендой")}
-ERRORS = {"db_reject", "timeout", "shed", "unavailable"}
 PERIOD = 0.075
 TRIGGER = c.LEAD * 1000
 DURATION = (c.LEAD + c.AFTER) * 1000
