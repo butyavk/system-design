@@ -13,8 +13,9 @@ SERVICE_MS, WRITE_MS, RESERVE_MS = 100, 6, 40
 
 
 class Sale:
-    def __init__(self, name, ttl=True):
+    def __init__(self, name, ttl=True, apps=APPS):
         self.name = name
+        self.apps = apps
         self.ttl = ttl and name == "hold"
         self.lock = Lock()
         self.events = {i: [] for i in range(1, BUYERS + 1)}
@@ -52,11 +53,14 @@ class Sale:
         self.event(i, "reply", "apps", to="buyers", end=True)
 
     def buy(self, db, i):
-        if self.name == "read":
+        if self.name in ("read", "recheck"):
             sold = db.execute("SELECT sold FROM concert").fetchone()[0]
             self.event(i, "read", data={"value": sold})
             # Processing outside the write transaction widens the race window.
             time.sleep(SERVICE_MS / 1000)
+            if self.name == "recheck":
+                sold = db.execute("SELECT sold FROM concert").fetchone()[0]
+                self.event(i, "read", data={"value": sold})
             if sold >= CAPACITY:
                 self.finish(i, "full")
                 return
@@ -112,7 +116,7 @@ class Sale:
             db.execute("PRAGMA busy_timeout=0")
             gate.wait()
             queue = []
-            for i in range(replica, BUYERS + 1, APPS):
+            for i in range(replica, BUYERS + 1, self.apps):
                 self.event(i, "check", "apps", to="db")
                 if self.name != "hold":
                     self.buy(db, i)
@@ -125,7 +129,7 @@ class Sale:
             gate.wait()
             time.sleep(PAY_MS / 1000)
             for (i,) in db.execute("SELECT buyer FROM holds WHERE NOT abandoned AND (buyer-1)%?=?",
-                                   (APPS, replica - 1)).fetchall():
+                                   (self.apps, replica - 1)).fetchall():
                 self.pay(db, i)
             gate.wait()
             if replica == 1:
@@ -152,7 +156,7 @@ class Sale:
             """).fetchone()
             finished = [i for i, events in self.events.items() if events[-1].get("end")]
             refused = sum(self.events[i][-2]["type"] == "full" for i in finished)
-            active = {(i-1) % APPS + 1 for i, events in self.events.items()
+            active = {(i-1) % self.apps + 1 for i, events in self.events.items()
                       if len(events) > 1 and not events[-1].get("end")}
             operations = [event for trace in self.events.values() for event in trace]
             outgoing = sum(e.get("to") == "db" for e in operations)
@@ -173,11 +177,11 @@ class Sale:
             """)
             self.start = time.monotonic()
             for i in self.events:
-                self.event(i, "send", "buyers", to="apps", via=f"app-{(i-1)%APPS+1}")
+                self.event(i, "send", "buyers", to="apps", via=f"app-{(i-1)%self.apps+1}")
             self.sample(db)
-            gate = Barrier(APPS, timeout=10)
-            with ThreadPoolExecutor(APPS) as pool:
-                jobs = [pool.submit(self.worker, Path(tmp) / "sale.db", n, gate) for n in range(1, APPS+1)]
+            gate = Barrier(self.apps, timeout=10)
+            with ThreadPoolExecutor(self.apps) as pool:
+                jobs = [pool.submit(self.worker, Path(tmp) / "sale.db", n, gate) for n in range(1, self.apps+1)]
                 while not all(job.done() for job in jobs):
                     time.sleep(.05)
                     self.sample(db)
