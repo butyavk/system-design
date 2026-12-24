@@ -30,7 +30,8 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
   protected running() {
     return this.t('Shown at a little over half speed. Watch what gets lost: the request or the reply.', 'Показываем почти вдвое медленнее. Следите, что теряется в пути: заявка или ответ.');
   }
-  protected hurrying(run: Run) { return { title: this.runName(run), text: this.running() }; }
+  protected heading(s: Setup) { return this.t(`“${this.w.short(s)}”`, `«${this.w.short(s)}»`); }
+  protected hurrying(run: Run) { return { title: this.heading(run), text: this.running() }; }
   protected question() { return this.t('How many couriers will leave now, and will every house get one?', 'Сколько курьеров выедет теперь и в каждый ли дом?'); }
   protected resultTitle(run: Run) { return this.t(`${run.couriers} couriers for ${HOMES} orders`, `${plural(run.couriers, 'курьер', 'курьера', 'курьеров')} на ${HOMES} заказов`); }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }

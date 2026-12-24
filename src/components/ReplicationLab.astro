@@ -72,7 +72,11 @@ const w = words(ru);
     replication-lab .people i.old { forced-color-adjust: none; background: CanvasText; color: Canvas; border-color: CanvasText; }
   }
   @media (max-height: 30rem) and (min-width: 42rem) {
-    replication-lab .duo .grid i { font-size: .625rem; border-width: 1px; }
+    replication-lab .duo .grid > div { grid-template-columns: minmax(0, 1fr); }
+    replication-lab .duo .grid i { font-size: .625rem; border-width: 1px; padding: 0; }
+    replication-lab .duo .grid i.slow { border: 0; background: color-mix(in srgb, var(--wait) 16%, transparent); letter-spacing: -.03em; }
+    replication-lab .duo .table { grid-template-columns: minmax(0, 1fr); }
+    replication-lab .duo .names { display: none; }
   }
   @container (max-width: 35rem) {
     replication-lab .people { margin-bottom: .5rem; font-size: .875rem; }

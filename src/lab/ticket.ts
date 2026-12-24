@@ -38,7 +38,7 @@ export function words(ru: boolean) {
     ticket: t('ticket', 'билет'),
     full: t('sold out', 'мест нет'),
     free: t('waits for the start', 'ждёт начала'),
-    asked: t('asked the database', 'спросил базу'),
+    asked: t('asked', 'спросил базу'),
     knows: (n: number) => t(`read ${n}`, `помнит ${n}`),
     prepares: (n: number) => t(`preparing, read ${n}`, `готовит, помнит ${n}`),
     working: t('prepares an order', 'готовит заказ'),

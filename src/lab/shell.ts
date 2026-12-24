@@ -53,6 +53,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   protected abstract solved(run: Run): boolean;
   protected abstract option(setting: keyof Setup & string, value: Setup): string;
   protected abstract runName(run: Setup): string;
+  /** The variant on its own, as a heading; `runName` stands inside a sentence. */
+  protected heading(run: Setup) { return this.runName(run); }
   protected abstract readonly start: Text & { button: string };
   protected abstract running(run: Run): string;
   protected abstract hurrying(run: Run): Text;
@@ -88,7 +90,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.addEventListener('click', e => {
       // A click on a label brings a second one, on its input, at the same point.
       if (!e.detail || e.target instanceof HTMLInputElement) return;
-      if (performance.now() - this.moved < 1200 && Math.hypot(e.clientX - this.pressed[0], e.clientY - this.pressed[1]) < 24) {
+      if (performance.now() - this.moved < 700 && Math.hypot(e.clientX - this.pressed[0], e.clientY - this.pressed[1]) < 24) {
         e.preventDefault();
         e.stopPropagation();
       } else this.pressed = [e.clientX, e.clientY];
@@ -301,7 +303,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     if (prev !== earlier.at(-1)) parts.push(this.t(`Compared with ${this.runName(prev)}.`, `Сравниваем с ${this.runName(prev)}.`));
     else if (this.differs(prev, run).length > 1) parts.push(this.t('You changed two settings at once.', 'Изменили сразу две настройки.'));
     for (const [name, before, now] of this.figures(prev, run)) {
-      const value = `${before === now ? this.t(`still ${now}`, `${now}, как и было`) : `${before} → ${now}`}.`.replaceAll(' ', '\u00a0');
+      const value = `${before === now ? this.t(`still ${now}`, `${now}, как и было`) : `${before} → ${now}`}.`.replaceAll(' ', '\u00a0').replace('\u00a0как', this.low ? ' как' : '\u00a0как');
       // A figure stays on one line; a long one may break inside its name, never inside the numbers.
       parts.push(`${name.length + value.length > (this.low ? 32 : 40) ? name : name.replaceAll(' ', '\u00a0')}:\u00a0${value}`);
     }
@@ -347,8 +349,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     const { button } = this.start, skip = this.t('Skip to the result', 'Сразу к итогу');
     if (this.playing) {
       // The settings are above the screen by now, so the title names what is running.
-      const now = this.find(setup), name = this.runName(now);
-      this.say(this.hurry ? this.hurrying(now) : { title: name[0].toUpperCase() + name.slice(1), text: this.running(now) }, skip);
+      const now = this.find(setup), name = this.heading(now);
+      this.say(this.hurry ? this.hurrying(now) : { title: name.replace(/\p{L}/u, c => c.toUpperCase()), text: this.running(now) }, skip);
     }
     else if (walking) {
       const { title, text } = this.steps[this.step];

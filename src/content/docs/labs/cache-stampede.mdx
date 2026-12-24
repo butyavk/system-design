@@ -28,7 +28,7 @@ In short: until the new page is ready, everyone who finds no copy asks for it ag
 
 **“One per server”** is request coalescing inside a process (single-flight). The number of requests equals the number of servers. With four servers it helps, because the database runs exactly 4 requests at once. With sixteen, 12 requests end up in line and miss the 1.25 s limit. One more look in the cache before giving up would have saved those people. There is nothing special about 16: if the page took 0.1 s to build, or the database could run 16 requests at once, this option would be enough.
 
-**“One for all servers”** is a shared lease: the flag in the cache is the right to build the page, and every server can see it. Requests inside a server are coalesced too, and each waiting server sends the cache two commands every 10 ms: is the page ready, and is the lease free. The load moves from the database to the cache, where it is cheap. The lease lasts 1.5 s, longer than a server waits for the page (1.25 s). If its holder dies, everyone who is already waiting gets an error, and the page is built by a server that comes after the lease expires.
+**“One for all servers”** is a shared lease: the flag in the cache is the right to build the page, and every server can see it. Requests inside a server are coalesced too, and each waiting server sends the cache two commands every 10 ms: is the page ready, and is the lease free. The load moves from the database to the cache, where it is cheap. The lease lasts 1.5 s, longer than a server waits for the page (1.25 s). If its holder dies, everyone who is already waiting gets an error, and once the lease expires, another server takes it and builds the page.
 
 **“One for all, the rest get the old copy”** is stale-while-revalidate. The copy has two deadlines. After the first one it may still be shown while one server builds a new page. After the second one it may not. Here they are 3 s apart. If the database does not answer in that time, people start waiting again.
 
@@ -99,13 +99,13 @@ Follow one request through the cache and database, then compare what happens wit
 
 The panel sends about 300 requests a second. The most popular key gets about 50 reads a second and takes 0.9 s to build, the others take 0.1 s. One request in 20 goes to a new key: these misses show whether other data suffers. The figures come from separate runs, and peaks are one-second values.
 
-| Experiment | Attempts for the key | Worst p99 | Peak to the database | Errors |
+| Experiment | Attempts | Errors | Worst p99 | DB peak |
 |---|---|---|---|---|
-| 1. No protection | 49 | 1.25 s | 64/s | about 100 |
-| 2. Single-flight per instance | 4 | 0.91 s | 19/s | about 18 |
-| 3. Shared lease | 1 | 0.9 s | 17/s | 0 |
-| 4. Stale-while-revalidate | 1 | 0.11 s | 17/s | 0 |
-| 5. XFetch with a lease | 1 | 0.12 s | 17/s | 0 |
+| 1. No protection | 49 | about 100 | 1.25 s | 64/s |
+| 2. Single-flight per instance | 4 | about 18 | 0.91 s | 19/s |
+| 3. Shared lease | 1 | 0 | 0.9 s | 17/s |
+| 4. Stale-while-revalidate | 1 | 0 | 0.11 s | 17/s |
+| 5. XFetch with a lease | 1 | 0 | 0.12 s | 17/s |
 
 - **No protection.** About 55 of the errors hit readers of other items. The copy was back after a second, but the database spent several more on duplicates it had accepted.
 - **Single-flight per instance.** Four loads took the whole database for almost a second, so other items still got errors.
