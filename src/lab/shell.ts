@@ -299,8 +299,11 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     const parts = [];
     if (prev !== earlier.at(-1)) parts.push(this.t(`Compared with ${this.runName(prev)}.`, `Сравниваем с ${this.runName(prev)}.`));
     else if (this.differs(prev, run).length > 1) parts.push(this.t('You changed two settings at once.', 'Изменили сразу две настройки.'));
-    for (const [name, before, now] of this.figures(prev, run))
-      parts.push(`${name}: ${before === now ? this.t(`still ${now}`, `${now}, как и было`) : `${before} → ${now}`}.`.replaceAll(' ', ' '));
+    for (const [name, before, now] of this.figures(prev, run)) {
+      const value = `${before === now ? this.t(`still ${now}`, `${now}, как и было`) : `${before} → ${now}`}.`.replaceAll(' ', '\u00a0');
+      // A figure stays on one line; a long one may break inside its name, never inside the numbers.
+      parts.push(`${name.length + value.length > 32 ? name : name.replaceAll(' ', '\u00a0')}:\u00a0${value}`);
+    }
     parts.push(this.reason(prev, run));
     return parts.join(' ');
   }

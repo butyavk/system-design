@@ -33,7 +33,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     if (run.old) return this.t(`${run.old} of ${PEOPLE} people saw the old name`, `Старое имя увидели ${run.old} из ${PEOPLE}`);
     return run.rule === 'primary' ? this.t('The name is new, but pages wait in line', 'Имя у всех новое, но страницы стоят в очереди') : this.t('Everybody saw the new name', 'Все увидели новое имя');
   }
-  protected again() { return this.t('A repeat of the same run.', 'Повтор того же опыта.'); }
+  protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
 
   protected outcome(run: Run) {
     const longest = this.seconds(run.longest);
@@ -45,7 +45,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
-    return [[this.t('Saw the old name', 'Увидели старое имя'), prev.old, run.old], [this.t('Reads from the main one', 'Чтений у главной'), prev.primary, run.primary],
+    return [[this.t('Saw the old name', 'Увидели старое имя'), prev.old, run.old], [this.t('Reads from the main database', 'Чтений с главной базы'), prev.primary, run.primary],
       [this.t('Slowest page', 'Самая долгая страница'), this.seconds(prev.longest), this.seconds(run.longest)]];
   }
 
@@ -90,7 +90,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
       : this.t('The copies need 0.3 s, and the server reads from the main database for a whole second. This works while they are less than 1 s behind.', 'Копиям нужно 0,3 с, а сервер целую секунду читает с главной. Это работает, пока они отстают меньше чем на секунду.');
     if (run.rule === 'primary') return this.t(`The name is always there: it was written to this database. But ${PAGES} reads go to one database and wait in line, and nobody reads from the two copies.`, `Новое имя здесь есть сразу: его сюда и записали. Но все ${PAGES} чтений идут в одну базу и ждут в очереди, а с двух копий никто не читает.`);
     const asked = run.people.flat().length * 2;
-    return this.t(`The server does not guess how long to wait. It asks if the copy has the save. The price: ${asked} short questions for ${PAGES} pages.`, `Сервер не гадает, сколько ждать, а спрашивает, есть ли запись на копии. Цена: ${asked} коротких вопроса на ${PAGES} страниц.`);
+    return this.t(`The server does not guess how long to wait. It asks if the copy has the save. The cost: ${asked} short questions for ${PAGES} pages.`, `Сервер не гадает, сколько ждать, а спрашивает, есть ли запись на копии. Цена: ${asked} коротких вопроса на ${PAGES} страниц.`);
   }
 
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */
@@ -107,17 +107,28 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     return missed.length ? this.t(` Not tried on such a day yet: ${missed.join(', ')}.`, ` В такой день ещё не пробовали: ${missed.join(', ')}.`) : '';
   }
 
+  /** The settings the conclusion talks about. */
+  protected suggest(run: Run) {
+    const tried = (rule: Rule, lag: Lag = 'late') => this.tried({ rule, lag });
+    if (run.lag === 'usual') {
+      if (run.rule === 'primary' && !this.tried({ rule: 'caught' })) return ['rule'];
+      if (run.rule !== 'any' && !tried(run.rule)) return ['lag'];
+      return run.rule !== 'any' && tried('caught') ? [] : this.settings;
+    }
+    return tried('caught') && tried('any') && tried('window') && tried('primary') ? [] : ['rule'];
+  }
+
   protected reply(choice: string) {
     return { right: choice === 'check', html: {
       wait: this.t('<b>Not quite.</b> It helps while the copy is less than a second behind. When it falls further behind, the comment disappears again, and everybody waits an extra second.', '<b>Не совсем.</b> Поможет, пока копия отстаёт меньше чем на секунду. Отстанет сильнее, и комментарий снова пропадёт. А лишнюю секунду ждут все.'),
       check: this.t('<b>Yes.</b> The site remembers the number of the comment and does not read from a copy that does not have it yet.', '<b>Верно.</b> Сайт помнит номер комментария и не читает с копии, до которой он ещё не дошёл.'),
       more: this.t('<b>Not quite.</b> The new copy also learns about the comment late. There will be more places to read from, and each can be behind.', '<b>Не совсем.</b> Новая копия тоже узнаёт о комментарии с опозданием. Мест для чтения станет больше, и отстать может каждое.'),
-    }[choice]! + ' ' + this.t('The sign is the same: it was written in one place and read from another, where the record has not arrived yet.', 'Признак тот же: записали в одно место, а прочитали из другого, куда запись ещё не дошла.') };
+    }[choice]! + ' ' + this.t('The pattern is always the same: it was written in one place and read from another, where the record has not arrived yet.', 'Признак везде один: записали в одно место, а прочитали из другого, куда запись ещё не дошла.') };
   }
 
   protected note(run?: Run) {
-    if (run?.rule === 'any' && run.lag === 'usual') return this.t(' A new run may give another number of people: 3 or 4 in ours.', ' В новом прогоне число людей может измениться: у нас выходило 3 или 4.');
-    return run?.rule === 'window' && run.lag === 'late' ? this.t(' A new run may give another number of people: 10 or 11 in ours.', ' В новом прогоне число людей может измениться: у нас выходило 10 или 11.') : '';
+    if (run?.rule === 'any' && run.lag === 'usual') return this.t(' The number changes a little from one recording to another: we got 3 or 4 people.', ' От записи к записи число людей немного меняется: у нас выходило 3 или 4.');
+    return run?.rule === 'window' && run.lag === 'late' ? this.t(' The number changes a little from one recording to another: we got 10 or 11 people.', ' От записи к записи число людей немного меняется: у нас выходило 10 или 11.') : '';
   }
   protected sceneLabel(run?: Run) {
     return this.t('The site, the main database and its two copies', 'Сайт, главная база и две её копии') + (run ? this.t(`. Saw the old name: ${run.old} of ${PEOPLE}, pages from the main database: ${run.primary} of ${PAGES}`, `. Увидели старое имя: ${run.old} из ${PEOPLE}, страниц с главной: ${run.primary} из ${PAGES}`) : '');

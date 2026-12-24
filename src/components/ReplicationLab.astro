@@ -20,11 +20,11 @@ const w = words(ru);
   path={{ title: t('What a server does when a person reloads the page', 'Что сервер делает, когда человек обновляет страницу'), html: path('any', ru) }}
   start={w.start}
   scene={t('The site, the main database and its two copies', 'Сайт, главная база и две её копии')}
-  caption={t(`A recording of a real run made on ${date}: separate processes stand in for the servers and databases, and we set the delay of the copies ourselves. A repeat shows the same recording.`,
-    `Запись настоящего прогона от ${date}: серверы и базы — отдельные процессы на одном компьютере, отставание копий мы задали сами. Повтор покажет ту же запись.`)}
+  caption={t(`A recording of a real run made on ${date}: separate processes stand in for the servers and databases, and we set the delay of the copies ourselves. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: серверы и базы — отдельные процессы на одном компьютере, отставание копий мы задали сами. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Old name', 'Старое имя'), long: t(`Saw the old name, of ${PEOPLE}`, `Увидели старое имя, из ${PEOPLE}`) },
-    { short: t('From the main one', 'Чтений у главной'), long: t('Reads from the main one', 'Чтений у главной') },
+    { short: t('From the main one', 'С главной'), long: t('Reads from the main database', 'Чтений с главной базы') },
     { short: t('Slowest', 'Самая долгая'), long: t('Slowest page', 'Самая долгая страница') },
   ]}
   quiz={{
@@ -56,7 +56,7 @@ const w = words(ru);
   replication-lab .names, replication-lab .grid > div { display: grid; grid-template-rows: 1.15rem repeat(3, 1.3rem); gap: 2px; align-items: center; margin: 0; }
   replication-lab .names { font-size: .8125rem; color: var(--sl-color-gray-3); }
   replication-lab .names b { font-weight: 500; }
-  replication-lab .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+  replication-lab .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
   replication-lab .grid b { font-size: .8125rem; line-height: 1; font-weight: 500; text-align: center; color: var(--sl-color-gray-3); }
   replication-lab .grid b.saved { font-weight: 700; color: var(--sl-color-white); }
   replication-lab .grid .rest { opacity: .3; }
@@ -68,6 +68,9 @@ const w = words(ru);
   replication-lab .key i { padding-inline: .2rem; }
   @media (forced-colors: active) {
     replication-lab .people i.old { forced-color-adjust: none; background: CanvasText; color: Canvas; border-color: CanvasText; }
+  }
+  @media (max-height: 30rem) and (min-width: 42rem) {
+    replication-lab .duo .grid i { font-size: .625rem; border-width: 1px; }
   }
   @container (max-width: 35rem) {
     replication-lab .people { margin-bottom: .5rem; font-size: .875rem; }

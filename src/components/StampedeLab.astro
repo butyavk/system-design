@@ -16,8 +16,8 @@ const kinds = [
 ];
 ---
 <SettingsLab tag="stampede-lab" lang={lang}
-  story={t('A store keeps a ready-made copy of a popular phone’s page in a cache, so that it does not build the page for every visitor. After 30 seconds the copy expires, and the database has to build the page again. That takes 0.9 s, and 100 people a second keep coming.',
-    'Магазин держит под рукой готовую копию страницы популярного телефона, чтобы не собирать её для каждого. Это кэш. Через 30 секунд копия устаревает, и базе надо собрать страницу заново. На это нужно 0,9 с, а люди всё идут, по 100 в секунду.')}
+  story={t('A store keeps a ready copy of a product page in a cache. After 30 seconds the copy expires, and the database builds a new one in 0.9 s. Meanwhile 100 people a second keep coming.',
+    'Магазин держит в кэше готовую копию страницы товара. Через 30 секунд копия устаревает, и база 0,9 с собирает новую. А люди всё идут, по 100 в секунду.')}
   about={t('How the store works', 'Как устроен магазин')}
   settings={[
     { name: 'who', legend: t('Who goes to the database for a new page', 'Кто идёт в базу за новой страницей'), options: (['each', 'server', 'one', 'old'] as const).map(x => [x, w.who[x]]) },
@@ -26,8 +26,8 @@ const kinds = [
   path={{ title: t('What a server does for each person', 'Что сервер делает для каждого человека'), html: path('each', ru) }}
   start={w.start}
   scene={t('Servers, the cache and the database', 'Серверы, кэш и база данных')}
-  caption={t(`A recording of a real run made on ${date}: the servers, the cache and the database are separate programs on one computer, and building the page is a 0.9 s pause. A repeat shows the same recording.`,
-    `Запись настоящего прогона от ${date}: серверы, кэш и база — отдельные программы на одном компьютере, а сборка страницы — пауза 0,9 с. Повтор покажет ту же запись.`)}
+  caption={t(`A recording of a real run made on ${date}: the servers, the cache and the database are separate programs on one computer, and building the page is a 0.9 s pause. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: серверы, кэш и база — отдельные программы на одном компьютере, а сборка страницы — пауза 0,9 с. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Requests', 'В базу'), long: t('Requests to the database', 'Запросов в базу') },
     { short: t('Errors', 'Ошибок') },
@@ -73,12 +73,14 @@ const kinds = [
   }
   @media (max-height: 30rem) and (min-width: 42rem) {
     stampede-lab .duo .crowd { margin-bottom: .4rem; font-size: .8125rem; }
+    stampede-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
   }
   @container (max-width: 35rem) {
     stampede-lab .crowd { margin-bottom: .45rem; font-size: .8125rem; }
     stampede-lab .bar { height: .75rem; margin: .2rem 0 .25rem; }
     stampede-lab .counts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .6rem; }
     stampede-lab .counts b { font-size: 1rem; }
+    stampede-lab.settings-lab .options label { flex-basis: 40%; }
   }
 </style>
 

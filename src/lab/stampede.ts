@@ -53,7 +53,7 @@ export function words(ru: boolean) {
       one: t('One for all servers', 'Один на все серверы'), old: t('One for all, the rest get the old copy', 'Один на все, остальным старая') } as Record<Who, string>,
     servers: (n: number) => t(`${n} servers`, `${n} ${plural(n, 'сервер', 'сервера', 'серверов')}`),
     start: { title: t('What happens when the copy expires?', 'Что будет, когда копия устареет?'), button: t('Let people in', 'Пустить людей'),
-      text: t('Run it, then change the settings one by one and compare.', 'Запустите, потом меняйте настройки по одной и сравнивайте.') },
+      text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
   };
 }
 
@@ -64,10 +64,10 @@ export function path(who: Who, ru: boolean, before: Who = who) {
   const save = [t('Put the page in the cache and show it', 'Положить страницу в кэш и показать'), 'set page'];
   const mark = [t('No fresh copy: leave a mark “I am on it” in the cache', 'Свежей копии нет: поставить в кэше метку «собираю»'), 'add mark'];
   const steps: Record<Who, string[][]> = {
-    each: [look, [t('No fresh copy: ask the database to build the page, 0.9 s', 'Свежей копии нет: попросить базу собрать страницу, 0,9 с'), 'SELECT …'], save],
-    server: [look, [t('No fresh copy: if this server is already getting one, wait for it', 'Свежей копии нет: если этот сервер за ней уже пошёл, подождать')], [t('If not, ask the database to build the page, 0.9 s', 'Если нет, попросить базу собрать страницу, 0,9 с'), 'SELECT …'], save],
-    one: [look, mark, [t('The mark is mine: ask the database to build the page. Not mine: wait', 'Метка моя: попросить базу собрать страницу. Чужая: подождать'), 'SELECT …'], save],
-    old: [look, [t('The copy is old: show it right away', 'Копия старая: сразу показать её')], mark, [t('The mark is mine: build the new page and put it in the cache', 'Метка моя: собрать новую страницу и положить в кэш'), 'SELECT …, set page']],
+    each: [look, [t('No fresh copy: have the database build one, 0.9 s', 'Свежей копии нет: собрать её в базе, 0,9 с'), 'SELECT …'], save],
+    server: [look, [t('No fresh copy: if this server is already getting one, wait for it', 'Свежей копии нет: если этот сервер за ней уже пошёл, подождать')], [t('If not, have the database build one, 0.9 s', 'Если нет, собрать её в базе, 0,9 с'), 'SELECT …'], save],
+    one: [look, mark, [t('The mark is mine: have the database build a copy. Not mine: wait', 'Метка моя: собрать копию в базе. Чужая: подождать'), 'SELECT …'], save],
+    old: [look, [t('The copy is old: show it right away', 'Копия старая: сразу показать её')], mark, [t('The mark is mine: build a new copy and put it in the cache', 'Метка моя: собрать новую копию и положить в кэш'), 'SELECT …, set page']],
   };
   const known = steps[before].map(x => x[0]);
   return steps[who].map(([text, code]) => `<li class="${known.includes(text) ? '' : 'new'}">${text}${code ? `<code>${code}</code>` : ''}</li>`).join('');

@@ -11,7 +11,8 @@ const problems = [], states = [];
 for (const slug of LABS.filter(s => !process.env.ONLY || s === process.env.ONLY)) for (const lang of ['', 'ru/']) for (const width of [1366, 390]) {
   const name = `${lang || 'en/'}${slug} ${width}`;
   const page = await browser.newPage({ viewport: { width, height: 740 }, reducedMotion: 'reduce' });
-  page.on('pageerror', e => problems.push(`${name}: ${e.message}`));
+  // WebKit reports the site search as failed when the check leaves the page before it has loaded.
+  page.on('pageerror', e => e.message === 'Importing a module script failed.' || problems.push(`${name}: ${e.message}`));
   // The lab ignores a second click for a moment; the check moves the clock instead of waiting.
   await page.addInitScript(() => {
     const now = performance.now.bind(performance);

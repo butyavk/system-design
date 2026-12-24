@@ -35,7 +35,7 @@ export function words(ru: boolean) {
       primary: t('Only the main one', 'Только с главной'), caught: t('A copy that has caught up', 'С копии, которая догнала') } as Record<Rule, string>,
     lags: { usual: t('0.3 s, an ordinary day', '0,3 с, обычный день'), late: t('One is 3 s behind', 'Одна отстала на 3 с') } as Record<Lag, string>,
     start: { title: t('Who will see the old name?', 'Кто увидит старое имя?'), button: t('Start', 'Запустить'),
-      text: t('Start the run, then change the settings one by one and compare.', 'Запустите опыт, потом меняйте настройки по одной и сравнивайте.') },
+      text: t('Start the run, then change the settings one by one and compare.', 'Запустите, потом меняйте настройки по одной и сравнивайте.') },
   };
 }
 

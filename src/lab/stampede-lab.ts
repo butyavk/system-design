@@ -40,7 +40,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     if (run.errors) return this.t(`${run.errors} people got an error`, `${this.people(run.errors)} ${plural(run.errors, 'получил', 'получили', 'получили')} ошибку`);
     return run.old ? this.t('No errors, and nobody waited', 'Ошибок нет, и никто не ждал') : this.t('No errors, but people had to wait', 'Ошибок нет, но пришлось подождать');
   }
-  protected again() { return this.t('A repeat of the same recording.', 'Повтор той же записи.'); }
+  protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
 
   protected outcome(run: Run) {
     if (run.who === 'each') return this.t(`${run.requests} requests came to the database for one and the same page. It can only build ${WORKERS} at a time.`,
@@ -90,9 +90,9 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     if (run.who === 'server') return run.errors ? this.t('People on one server share a request, but the servers know nothing about each other. The more servers, the more identical requests.',
       'На одном сервере люди ждут общий запрос, но серверы друг о друге не знают. Чем больше серверов, тем больше одинаковых запросов.')
       : this.t('There are 4 servers, and the database can build exactly 4 pages at once. That is luck, not protection.', 'Серверов 4, и база собирает как раз 4 страницы сразу. Это совпадение, а не защита.');
-    return run.old ? this.t(`The catch: for ${this.wait(run.filled)} people saw the old page. That is fine for a phone description. For a price or the last item in stock it may not be.`,
-      `Зато ${this.wait(run.filled)} люди видели старую страницу. Для описания телефона это не страшно, а для цены или последнего товара на складе может быть нельзя.`)
-      : this.t(`All servers see the mark in the cache, so their number does not matter. The price: people wait until the page is ready, up to ${this.wait(run.longest)}.`,
+    return run.old ? this.t(`The catch: for ${this.wait(run.filled)} people saw the old page. That is fine for a product description. For a price or the last item in stock it may not be.`,
+      `Зато ${this.wait(run.filled)} люди видели старую страницу. Для описания товара это не страшно, а для цены или последнего товара на складе может быть нельзя.`)
+      : this.t(`All servers see the mark in the cache, so their number does not matter. The cost: people wait until the page is ready, up to ${this.wait(run.longest)}.`,
         `Метку в кэше видят все серверы, поэтому их число уже не важно. Цена: пока страница не готова, люди ждут, до ${this.wait(run.longest)}.`);
   }
 
@@ -101,18 +101,29 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     const tried = (who: Who) => this.tried({ who });
     if (run.who === 'server' && !this.tried({ who: 'server', servers: 16 })) return this.t(' Now switch on 16 servers.', ' Теперь включите 16 серверов.');
     if (run.who === 'one' && !tried('old')) return this.t(` Now try ${this.name('old')}.`, ` Теперь попробуйте ${this.name('old')}.`);
-    if (!this.solved(run) && !(tried('one') && tried('old'))) return this.t(' Now change one setting. What could help?', ' Теперь измените одну настройку. Что поможет?');
+    if (!this.solved(run) && !(tried('one') && tried('old'))) return this.bothSizes(run) ? this.t(' Now change who goes to the database. What could help?', ' Теперь измените, кто идёт в базу. Что поможет?')
+      : this.t(' Now change one setting. What could help?', ' Теперь измените одну настройку. Что поможет?');
     const missed = (['each', 'server', 'one', 'old'] as const).filter(who => !tried(who)).map(who => this.name(who));
     if (!missed.length && !this.tried({ servers: 16 })) missed.push(this.w.servers(16));
     return missed.length ? this.t(` To compare, try ${missed[0]}.`, ` Для сравнения попробуйте ${missed[0]}.`) : '';
   }
 
+  private bothSizes({ who }: Run) { return this.tried({ who, servers: 4 }) && this.tried({ who, servers: 16 }); }
+  /** The settings the conclusion talks about. */
+  protected suggest(run: Run) {
+    const tried = (who: Who) => this.tried({ who });
+    if (run.who === 'server' && !this.tried({ who: 'server', servers: 16 })) return ['servers'];
+    if (run.who === 'one' && !tried('old')) return ['who'];
+    if (!this.solved(run) && !(tried('one') && tried('old'))) return this.bothSizes(run) ? ['who'] : this.settings;
+    return !(['each', 'server', 'one', 'old'] as const).every(tried) ? ['who'] : this.tried({ servers: 16 }) ? [] : ['servers'];
+  }
+
   protected reply(choice: string) {
     return { right: choice === 'spread', html: {
       longer: this.t('<b>Not quite.</b> The list will be updated less often, but it still expires on all the phones at the same moment, and they all come together.', '<b>Не совсем.</b> Список будет обновляться реже, но устареет он по-прежнему у всех разом, и придут все вместе.'),
-      spread: this.t('<b>Yes.</b> The requests spread out over time, and the server builds the list once instead of a million times. The price: some people see yesterday’s list a little longer.', '<b>Верно.</b> Запросы растянутся по времени, а список сервер соберёт один раз, а не миллион. Цена: кто-то чуть дольше увидит вчерашний список.'),
+      spread: this.t('<b>Yes.</b> The requests spread out over time, and the server builds the list once instead of a million times. The cost: some people see yesterday’s list a little longer.', '<b>Верно.</b> Запросы растянутся по времени, а список сервер соберёт один раз, а не миллион. Цена: кто-то чуть дольше увидит вчерашний список.'),
       retry: this.t('<b>Not quite.</b> The server is already overloaded, and repeats only add requests.', '<b>Не совсем.</b> Сервер и так перегружен, а повторы только добавят запросов.'),
-    }[choice]! + ' ' + this.t('The pattern is the same everywhere: everybody needed the same work done at the same moment.', 'Признак везде один: одна и та же работа понадобилась всем в один момент.') };
+    }[choice]! + ' ' + this.t('The pattern is always the same: everybody needed the same work done at the same moment.', 'Признак везде один: одна и та же работа понадобилась всем в один момент.') };
   }
 
   protected sceneLabel(run?: Run) {
