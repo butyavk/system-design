@@ -22,17 +22,21 @@ def http(port, path, body=None, key=None, timeout=3):
         client.close()
 
 
-def traffic(port, preset, log):
+def order_key(preset, order, attempt):
+    return {"order": str(order), "attempt": f"{order}-{attempt}"}.get(preset)
+
+
+def traffic(port, preset, log, attempts=c.CONFIG["maxAttempts"], make_key=order_key, strict=True):
+    """Send the orders one by one. Without `strict` an order may end with no reply at all."""
     for order in range(1, c.ORDERS + 1):
         def emit(kind, at, to=None, **data):
             log.append((time.monotonic_ns(), order, kind, at, to, data))
 
         body = {"order": order}
-        stored_key = str(order) if preset == "order" else None
         emit("submit", "shop", "service", order=order)
         time.sleep(c.GAP_MS / 2000)
-        for attempt in range(1, c.CONFIG["maxAttempts"] + 1):
-            key = f"{order}-{attempt}" if preset == "attempt" else stored_key
+        for attempt in range(1, attempts + 1):
+            key = make_key(preset, order, attempt)
             if attempt == 1:
                 kind = "key" if key else "call"
             else:
@@ -42,11 +46,14 @@ def traffic(port, preset, log):
                 reply = http(port, "/dispatch", body, key, c.TIMEOUT_MS / 1000)
             except TimeoutError:
                 emit("timeout", "service")
-                if attempt == c.CONFIG["maxAttempts"]:
-                    raise
+                if attempt == attempts:
+                    if strict:
+                        raise
+                    emit("unknown", "service")
+                    break
                 time.sleep(c.BACKOFF_MS / 1000)
             else:
                 emit("reply", "provider", "service", dispatch=reply["dispatch"])
+                emit("ok", "service", "shop")
                 break
-        emit("ok", "service", "shop")
         time.sleep(c.GAP_MS / 2000)

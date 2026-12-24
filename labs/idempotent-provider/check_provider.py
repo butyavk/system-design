@@ -7,7 +7,9 @@ import threading
 import unittest
 from unittest.mock import patch
 
+from lab.link import Link
 from lab.provider import DispatchFailed, Handler, Ledger
+from lab.service import http
 
 
 class DispatchTest(unittest.TestCase):
@@ -78,6 +80,24 @@ class DispatchTest(unittest.TestCase):
         for key in [None, None, "a", "b"]:
             ledger.dispatch({"order": 8}, key)
         self.assertEqual([e[2] for e in ledger.events], ["dispatch", "extra", "extra", "extra"])
+
+    def test_lost_messages(self):
+        with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+            server.ledger = Ledger(late=(), slow=None)
+            threading.Thread(target=server.serve_forever, daemon=True).start()
+            with Link(server.server_port, requests=[1], replies=[2]) as link:
+                threading.Thread(target=link.serve_forever, daemon=True).start()
+                for order in (1, 2):
+                    with self.assertRaises(TimeoutError):
+                        http(link.server_port, "/dispatch", {"order": order}, "same" + str(order), timeout=.3)
+                self.assertEqual([(e[1], e[2]) for e in server.ledger.events], [(2, "dispatch")])
+                for order in (1, 2):
+                    http(link.server_port, "/dispatch", {"order": order}, "same" + str(order))
+                self.assertEqual([(e[1], e[2]) for e in server.ledger.events],
+                                 [(2, "dispatch"), (1, "dispatch"), (2, "replay")])
+                self.assertEqual([e[1:3] for e in link.events], [(1, "lost-request"), (2, "lost-reply")])
+                link.shutdown()
+            server.shutdown()
 
 
 if __name__ == "__main__":

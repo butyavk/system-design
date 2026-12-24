@@ -13,7 +13,8 @@ class DispatchFailed(Exception):
 
 
 class Ledger:
-    def __init__(self):
+    def __init__(self, late=c.LATE, slow=c.SLOW_ORDER):
+        self.late, self.slow = late, slow  # orders whose first reply or first dispatch takes too long
         self.lock = threading.Lock()
         self.keys = {}
         self.orders = set()
@@ -33,7 +34,7 @@ class Ledger:
                     raise ValueError("Key reused with a different body")
                 if not pending.done():
                     self.events.append((time.monotonic_ns(), order, "wait", None))
-                    if order == c.SLOW_ORDER:
+                    if order == self.slow:
                         self.retry_seen.set()
             elif key:
                 pending = Future()
@@ -63,7 +64,7 @@ class Ledger:
         return result, delay
 
     def _send(self, order):
-        if order == c.SLOW_ORDER:
+        if order == self.slow:
             with self.lock:
                 first = not self.slow_started
                 self.slow_started = True
@@ -84,7 +85,7 @@ class Ledger:
         try:
             return self._record(order)
         finally:
-            if order == c.SLOW_ORDER:
+            if order == self.slow:
                 self.first_done.set()
 
     def _record(self, order):
@@ -94,7 +95,7 @@ class Ledger:
             self.count += 1
             result = dict(dispatch=self.count, order=order)
             self.events.append((time.monotonic_ns(), order, "extra" if duplicate else "dispatch", self.count))
-            return result, not duplicate and order in c.LATE and order != c.SLOW_ORDER
+            return result, not duplicate and order in self.late and order != self.slow
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -121,7 +122,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if self.path == "/reset":
-            self.server.ledger = Ledger()
+            self.server.ledger = Ledger(**json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
             return self.reply({})
         if self.path != "/dispatch":
             return self.send_error(404)
