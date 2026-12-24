@@ -1,0 +1,91 @@
+---
+/** The page of a lab built around settings. The behaviour is in src/lab/shell.ts, the picture above the scene goes into the slot. */
+import '../styles/lab.css';
+
+interface Props {
+  tag: string;
+  lang: 'en' | 'ru';
+  story: string;
+  /** What all the settings together describe. */
+  about: string;
+  /** Radio groups: the first option is chosen. */
+  settings: { name: string; legend: string; options: [value: string, label: string][] }[];
+  path: { title: string; html: string };
+  start: { title: string; text: string; button: string };
+  scene: string;
+  caption: string;
+  /** Table headings after the first one: the text for a phone and the rest of it, or a whole other text for a wide page. */
+  columns: { short: string; rest?: string; long?: string }[];
+  quiz: { question: string; options: [value: string, label: string][] };
+}
+const { tag: Tag, lang, story, about, settings, path, start, scene, caption, columns, quiz } = Astro.props;
+const t = (en: string, ru: string) => lang === 'ru' ? ru : en;
+---
+<Tag class="settings-lab not-content" lang={lang}>
+  <p class="story">{story}</p>
+  <form class="setup" autocomplete="off" aria-label={about}>
+    {settings.map(({ name, legend, options }) => (
+      <fieldset data-group={name}>
+        <legend>{legend}</legend>
+        <div class="options">{options.map(([value, label], i) => (
+          <label><input type="radio" name={name} value={value} checked={!i} /><span>{label}</span></label>
+        ))}</div>
+      </fieldset>
+    ))}
+    <div class="path">
+      <span>{path.title}</span>
+      <ol data-path set:html={path.html} />
+    </div>
+  </form>
+
+  <noscript><p>{t('The lab needs JavaScript to run.', 'Чтобы запустить лабу, включите JavaScript.')}</p></noscript>
+  <div class="duo">
+  <div class="guide fresh">
+    <div class="say" aria-live="polite"><b data-title>{start.title}</b><p data-text>{start.text}</p></div>
+    <div class="buttons">
+      <button type="button" class="main" data-main>{start.button}</button>
+      <button type="button" class="back" data-back hidden>{t('Back', 'Назад')}</button>
+    </div>
+  </div>
+
+  <figure class="stage">
+    <slot />
+    <svg data-scene role="img" aria-label={scene}></svg>
+    <p class="key" data-key aria-hidden="true"></p>
+    <figcaption>{caption}<span data-note></span></figcaption>
+  </figure>
+  </div>
+
+  <div class="log" data-log hidden>
+    <h2 id="lab-runs" tabindex="-1">{t('Your runs', 'Ваши запуски')}</h2>
+    <div class="rows"><table aria-labelledby="lab-runs">
+      <thead><tr>
+        <th>{t('What you ran', 'Что запускали')}</th>
+        {columns.map(({ short, rest, long }) => long
+          ? <th><span class="more">{long}</span><span class="less">{short}</span></th>
+          : <th>{short}<span class="more">{rest}</span></th>)}
+      </tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <button type="button" class="back" data-return>{t('Back to the settings', 'Вернуться к настройкам')}</button>
+  </div>
+
+  <form class="quiz" data-quiz autocomplete="off" hidden>
+    <h2>{t('Where else does this happen?', 'Где ещё бывает та же ошибка?')}</h2>
+    <p id="lab-quiz">{quiz.question}</p>
+    <div role="radiogroup" aria-labelledby="lab-quiz">
+      {quiz.options.map(([value, label]) => <label><input type="radio" name="quiz" value={value} /><span>{label}</span></label>)}
+    </div>
+    <p class="reply" data-reply aria-live="polite"></p>
+  </form>
+</Tag>
+
+<script>
+  // Links from other pages lead to sections that are folded here.
+  const unfold = () => {
+    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)))?.closest('details');
+    if (target) target.open = true;
+  };
+  addEventListener('hashchange', unfold);
+  unfold();
+</script>

@@ -17,21 +17,21 @@ export const calls = (run: Run) => run.buyers.flat().filter(e => e[1] === 'read'
 export interface Scene { length: number; messages: Message[]; servers: ServerState[]; db: DbState[]; clock?: (v: number) => number; dim?: number[]; lanes?: boolean;
   /** From here on there are only refusals, so the player may hurry. */
   tail?: number }
-export interface Step { text: string; title?: string; scene: Scene }
+export interface Step { title: string; text: string; scene: Scene }
 
 export const SEATS = data.seats;
 export const BUYERS = 60;
 export const RECORDED = data.recorded;
 const runs = data.runs as unknown as Run[];
 export const find = (s: Setup) => runs.find(r => r.rule === s.rule && r.servers === s.servers)!;
-export const same = (a: Setup, b: Setup) => a.rule === b.rule && a.servers === b.servers;
 
 export function words(ru: boolean) {
   const t = (en: string, russian: string) => ru ? russian : en;
   return {
-    startTitle: t('How many tickets will be sold?', 'Сколько билетов продадут?'),
-    startText: t('Start the sale, then change the settings one by one and compare.', 'Запустите продажу, потом меняйте настройки по одной и сравнивайте.'),
-    start: t('Start the sale', 'Запустить продажу'),
+    rules: { read: t('Ask, then write', 'Спросить, потом записать'), recheck: t('Ask twice, then write', 'Спросить дважды, потом записать'), atomic: t('One command', 'Одной командой') } as Record<Rule, string>,
+    servers: (n: number) => n === 1 ? t('1 server', '1 сервер') : t('4 servers', '4 сервера'),
+    start: { title: t('How many tickets will be sold?', 'Сколько билетов продадут?'), button: t('Start the sale', 'Запустить продажу'),
+      text: t('Start the sale, then change the settings one by one and compare.', 'Запустите продажу, потом меняйте настройки по одной и сравнивайте.') },
     ask: t('how many?', 'сколько?'),
     set: (n: number) => t(`set ${n}`, `запиши ${n}`),
     add: t('+1 if < 20', '+1, если < 20'),
@@ -223,7 +223,7 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
       length = Math.max(length, start + F);
     }, (s, x, at = F) => { state[s] = x; servers.push({ at, server: s, text: x, left: left(s) }); },
     (x, at) => { db = x; states.push({ at, ...x, refused: 0 }); });
-    steps.push({ text, scene: { length: length + 100, messages, servers, db: states, dim } });
+    steps.push({ title: t('Two buyers of 60', 'Два покупателя из 60'), text, scene: { length: length + 100, messages, servers, db: states, dim } });
   };
   const stay = Infinity;
   const read = (s: number, value: number, text: string) => step(text, (add, say) => {

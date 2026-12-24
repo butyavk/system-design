@@ -1,0 +1,361 @@
+/**
+ * The common part of the labs built around settings: change a setting, run, see what happened and why, compare.
+ * A lab adds its own recording, scenes, texts and picture. Everything on the screen must come from the recording.
+ */
+export interface Scene { length: number;
+  /** From here on nothing new happens, so the player may hurry. */
+  tail?: number }
+export interface Text { title: string; text: string }
+export interface Step<S extends Scene = Scene> extends Text { scene: S }
+
+export abstract class LabShell<Setup extends object, Run extends Setup, S extends Scene> extends HTMLElement {
+  protected ru = false;
+  /** Every finished run in the order of the reader's clicks; the last one is the result on the screen. */
+  protected history: Run[] = [];
+  /** Runs whose explanation has been read, so a similar one may skip its start. */
+  protected walked: Run[] = [];
+  protected scene!: S;
+  protected at = 0;
+  protected step = -1;
+  /** There is room for the wide picture. */
+  protected wide = true;
+  private steps: Step<S>[] = [];
+  private frame = 0;
+  /** The explanation of the current result has been read. */
+  private explained = false;
+  private hurry = false;
+  private playing = false;
+  private repeat = false;
+  private span = innerWidth;
+  /** The scene was on the screen before the phone was turned. */
+  private seenNow = false;
+  /** When the main button last changed its meaning by itself. */
+  private switched = -Infinity;
+  private moved = -Infinity;
+  private pressed = [0, 0];
+
+  /** Names of the radio groups, which are also the keys of a setup. */
+  protected abstract readonly settings: (keyof Setup & string)[];
+  protected abstract parse(values: Record<string, string>): Setup;
+  /** The recorded run for these settings. */
+  protected abstract find(setup: Setup): Run;
+  protected abstract whole(run: Run): S;
+  /** The system before the start. */
+  protected abstract idle(run: Run): S;
+  protected abstract walk(run: Run): Step<S>[];
+  protected abstract draw(): void;
+  /** What one server does under the chosen settings; steps that the previous run did not have are marked. */
+  protected abstract path(setup: Setup, before?: Setup): string;
+
+  protected abstract bad(run: Run): boolean;
+  /** The result worth ending with: after it the reader can compare the runs and answer the question. */
+  protected abstract solved(run: Run): boolean;
+  protected abstract option(setting: keyof Setup & string, value: Setup): string;
+  protected abstract runName(run: Setup): string;
+  protected abstract readonly start: Text & { button: string };
+  protected abstract running(run: Run): Text;
+  protected abstract hurrying(run: Run): Text;
+  /** What the reader should wonder about before a run with a changed setting. */
+  protected abstract question(): string;
+  protected abstract resultTitle(run: Run): string;
+  protected abstract outcome(run: Run): string;
+  protected abstract again(): string;
+  /** Numbers of two runs side by side: name, before, now. */
+  protected abstract figures(before: Run, run: Run): [string, string | number, string | number][];
+  /** Why the numbers differ from the earlier run: it must be true for this very pair. */
+  protected abstract reason(before: Run, run: Run): string;
+  protected abstract conclusion(run: Run): Text;
+  protected abstract cells(run: Run): string;
+  protected abstract sceneLabel(run?: Run): string;
+  protected abstract reply(choice: string): { right: boolean; html: string };
+  protected note(_run?: Run) { return ''; }
+
+  connectedCallback() {
+    if (this.dataset.ready) return;
+    this.dataset.ready = 'true';
+    this.ru = this.lang === 'ru';
+    this.querySelector('.setup')!.addEventListener('change', () => {
+      this.changed();
+      if (this.$('main').getBoundingClientRect().bottom > innerHeight) this.reveal(this.$('main'), 'end');
+    });
+    this.$('quiz').addEventListener('change', e => this.answer((e.target as HTMLInputElement).value));
+    this.$('main').addEventListener('click', () => this.next());
+    this.$('return').addEventListener('click', () => this.toSetup());
+    // The page moves by itself after some buttons: the second half of a double tap must not hit what has come under the finger.
+    this.addEventListener('click', e => {
+      // A click on a label brings a second one, on its input, at the same point.
+      if (!e.detail || e.target instanceof HTMLInputElement) return;
+      if (performance.now() - this.moved < 1200 && Math.hypot(e.clientX - this.pressed[0], e.clientY - this.pressed[1]) < 24) {
+        e.preventDefault();
+        e.stopPropagation();
+      } else this.pressed = [e.clientX, e.clientY];
+    }, true);
+    this.addEventListener('keydown', () => { this.dataset.keys = ''; });
+    this.addEventListener('pointerdown', () => { delete this.dataset.keys; });
+    this.$('back').addEventListener('click', () => {
+      if (this.fresh) return;
+      if (this.step > 0) this.show(this.step - 1);
+      else if (this.explained) this.run();
+      else if (this.finale) this.toRuns();
+      else {
+        this.toSetup();
+        for (const set of this.querySelectorAll('fieldset')) set.classList.add('invite');
+      }
+    });
+    new ResizeObserver(() => requestAnimationFrame(() => {
+      if (this.roomy !== this.wide) { this.wide = this.roomy; this.draw(); }
+    })).observe(this.querySelector('.stage')!);
+    new IntersectionObserver(([e]) => { if (innerWidth === this.span) this.seenNow = e.intersectionRatio > .3; }, { threshold: [0, .3, .6] }).observe(this.$('scene'));
+    addEventListener('resize', () => {
+      if (innerWidth === this.span) return;
+      const busy = this.playing || this.step >= 0 || this.settled && !this.explained;
+      if (busy && this.seenNow) this.toStage(true);
+      this.span = innerWidth;
+    });
+    this.wide = this.roomy;
+    // Browsers may restore the chosen settings after the script has drawn the first picture.
+    addEventListener('pageshow', () => { if (!this.playing && this.step < 0) this.changed(); });
+    this.reset();
+    this.update();
+  }
+
+  disconnectedCallback() { cancelAnimationFrame(this.frame); }
+
+  protected t(en: string, ru: string) { return this.ru ? ru : en; }
+  protected $(name: string) { return this.querySelector<HTMLElement>(`[data-${name}]`)!; }
+  protected seconds(ms: number, digits = 1) {
+    const s = (ms / 1000).toFixed(digits);
+    return this.ru ? `${s.replace('.', ',')} с` : `${s} s`;
+  }
+  protected get last() { return this.history.at(-1); }
+  protected get setup(): Setup {
+    return this.parse(Object.fromEntries(this.settings.map(n => [n, this.querySelector<HTMLInputElement>(`input[name=${n}]:checked`)!.value])));
+  }
+  protected same(a: Setup, b: Setup) { return this.settings.every(n => a[n] === b[n]); }
+  protected tried(part: Partial<Setup>) { return this.history.some(r => (Object.keys(part) as (keyof Setup)[]).every(n => r[n] === part[n])); }
+  protected get runs() { return [...new Set(this.history)]; }
+  /** The result on the screen belongs to the chosen settings. */
+  private get settled() { return !!this.last && this.same(this.last, this.setup); }
+  private get roomy() { return this.querySelector('.stage')!.clientWidth > 32 * parseFloat(getComputedStyle(document.documentElement).fontSize); }
+  /** The buttons have just changed their meaning: the second half of a double click must not hit the new one. */
+  private get fresh() { return performance.now() - this.switched < 600; }
+  /** The right result has been compared with something, so the table and the question below are worth a look. */
+  private get finale() { return !!this.last && this.solved(this.last) && this.runs.length > 1; }
+
+  private reset() {
+    this.scene = this.idle(this.find(this.setup));
+    this.at = 0;
+    this.draw();
+  }
+
+  /** The finished run, as the reader sees it between the walks. */
+  private rest() {
+    this.scene = this.whole(this.last!);
+    this.at = this.scene.length;
+    this.draw();
+  }
+
+  private changed() {
+    cancelAnimationFrame(this.frame);
+    this.step = -1;
+    if (this.settled) this.rest();
+    else this.reset();
+    this.update();
+  }
+
+  private next() {
+    if (this.fresh) return;
+    if (this.playing) return this.finish();
+    if (this.step >= 0) return this.step < this.steps.length - 1 ? this.show(this.step + 1) : this.closeWalk();
+    if (!this.settled) return this.run();
+    if (!this.explained) return this.explain();
+    this.toRuns();
+  }
+
+  private toRuns() {
+    this.moved = performance.now();
+    this.reveal(this.$('log'));
+    this.$('log').querySelector('h2')!.focus({ preventScroll: true });
+  }
+
+  private explain() {
+    this.steps = this.walk(this.last!);
+    this.switched = performance.now();
+    this.toStage();
+    this.show(0);
+  }
+
+  private run() {
+    if (document.activeElement === this.$('back')) {
+      this.$('main').hidden = false;
+      this.$('main').focus({ preventScroll: true });
+    }
+    this.playing = true;
+    this.hurry = false;
+    this.switched = performance.now();
+    this.repeat = this.settled;
+    this.explained = false;
+    this.scene = this.whole(this.find(this.setup));
+    this.update();
+    this.play(() => this.finish(), this.toStage() ? 600 : 0);
+  }
+
+  private finish() {
+    cancelAnimationFrame(this.frame);
+    this.playing = false;
+    this.switched = performance.now();
+    this.at = this.scene.length;
+    if (!this.settled) this.history.push(this.find(this.setup));
+    this.draw();
+    this.update();
+  }
+
+  private show(step: number) {
+    const fromBack = document.activeElement === this.$('back');
+    // A double click must not jump over a step.
+    this.switched = performance.now() - 250;
+    this.step = step;
+    this.scene = this.steps[step].scene;
+    this.update();
+    if (!step && fromBack) {
+      this.switched = performance.now();
+      this.$('main').focus({ preventScroll: true });
+    }
+    if (this.$('scene').getBoundingClientRect().bottom > innerHeight || this.querySelector('.guide')!.getBoundingClientRect().top < 0) this.toStage(true);
+    this.play();
+  }
+
+  private closeWalk() {
+    cancelAnimationFrame(this.frame);
+    this.explained = true;
+    this.switched = performance.now();
+    this.walked.push(this.last!);
+    this.step = -1;
+    this.rest();
+    this.update();
+    this.toSetup();
+  }
+
+  private play(done?: () => void, delay = 0) {
+    cancelAnimationFrame(this.frame);
+    if (this.still) {
+      this.at = this.scene.length;
+      this.draw();
+      return done?.();
+    }
+    // Counting frames, not the clock, pauses the scene while the tab is hidden or frozen.
+    let before = performance.now(), wait = delay;
+    this.at = 0;
+    const tick = (now: number) => {
+      const passed = Math.max(0, Math.min(100, now - before));
+      before = now;
+      if (wait > 0) wait -= passed;
+      else this.at = Math.min(this.scene.length, this.at + passed * (this.hurry ? 3 : 1));
+      if (!this.hurry && this.playing && this.at > (this.scene.tail ?? Infinity) && this.scene.length - this.at > 1500) {
+        this.hurry = true;
+        this.update();
+      }
+      this.draw();
+      if (this.at < this.scene.length) this.frame = requestAnimationFrame(tick);
+      else done?.();
+    };
+    this.frame = requestAnimationFrame(tick);
+  }
+
+  private get still() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  private reveal(el: Element, block: ScrollLogicalPosition = 'start') { el.scrollIntoView({ block, behavior: this.still ? 'auto' : 'smooth' }); }
+
+  /** Brings the guide and the stage into view, with the settings if they fit too; says whether the page had to move. */
+  private toStage(force = false) {
+    const setup = this.querySelector('.setup')!, bottom = this.$('scene').getBoundingClientRect().bottom;
+    const hidden = force || this.querySelector('.stage')!.getBoundingClientRect().bottom > innerHeight;
+    const bar = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    if (hidden) this.reveal(bottom - setup.getBoundingClientRect().top < innerHeight - bar ? setup : this.querySelector(innerHeight <= 480 && innerWidth >= 672 ? '.duo' : '.guide')!);
+    return hidden;
+  }
+
+  private toSetup() {
+    this.moved = performance.now();
+    this.reveal(this.querySelector('.setup')!);
+    this.querySelector<HTMLInputElement>('input:checked')!.focus({ preventScroll: true });
+  }
+
+  private differs(a: Setup, b: Setup) { return this.settings.filter(n => a[n] !== b[n]); }
+  /** The latest run that differs from this setup in one setting only; otherwise simply the latest one. */
+  private base(setup: Setup, runs = this.history) { return runs.findLast(r => this.differs(r, setup).length === 1) ?? runs.at(-1)!; }
+
+  /** What changed since an earlier run, in numbers, and the reason in one sentence. */
+  private compare(run: Run) {
+    const earlier = this.history.slice(0, -1).filter(r => !this.same(r, run)), prev = this.base(run, earlier);
+    const parts = [];
+    if (prev !== earlier.at(-1)) parts.push(this.t(`Compared with ${this.runName(prev)}.`, `Сравниваем с ${this.runName(prev)}.`));
+    else if (this.differs(prev, run).length > 1) parts.push(this.t('You changed two settings at once.', 'Изменили сразу две настройки.'));
+    for (const [name, before, now] of this.figures(prev, run))
+      parts.push(`${name}: ${before === now ? this.t(`still ${now}`, `${now}, как и было`) : `${before} → ${now}`}.`.replaceAll(' ', ' '));
+    parts.push(this.reason(prev, run));
+    return parts.join(' ');
+  }
+
+  private answer(choice: string) {
+    const { right, html } = this.reply(choice), reply = this.$('reply');
+    this.$('quiz').dataset.quiz = right ? 'right' : 'wrong';
+    reply.innerHTML = html;
+    if (reply.getBoundingClientRect().bottom > innerHeight) this.reveal(reply, 'end');
+  }
+
+  private say({ title, text }: Text, main: string) {
+    this.$('title').textContent = title;
+    this.$('text').textContent = text;
+    const button = this.$('main') as HTMLButtonElement;
+    button.hidden = !main;
+    button.textContent = main;
+  }
+
+  private update() {
+    const run = this.last, setup = this.setup, walking = this.step >= 0, { settled } = this;
+    const result = settled && !this.playing && !walking;
+    const guide = this.querySelector('.guide')!;
+    guide.classList.toggle('fresh', !run && !this.playing);
+    guide.classList.toggle('bad', result && !this.explained && this.bad(run!));
+    for (const input of this.querySelectorAll<HTMLInputElement>('.setup input')) input.disabled = this.playing;
+    for (const set of this.querySelectorAll('fieldset')) set.classList.toggle('invite', result && this.explained);
+    const back = this.$('back');
+    back.hidden = walking ? this.step === 0 : !settled || this.playing;
+    back.textContent = walking ? this.t('Back', 'Назад') : result && this.explained ? this.t('Repeat', 'Повторить') : this.finale ? this.t('Compare', 'Сравнить') : this.t('To the settings', 'К настройкам');
+    const complete = this.runs.length > 1 && this.runs.some(r => this.solved(r));
+    this.$('path').innerHTML = this.path(setup, run);
+    this.$('quiz').hidden = !complete;
+    this.$('scene').setAttribute('aria-label', this.sceneLabel(result ? run : undefined));
+    this.$('note').textContent = this.note(settled && !this.playing ? run : undefined);
+    this.log();
+
+    const { button } = this.start, skip = this.t('Skip to the result', 'Сразу к итогу');
+    if (this.playing) this.say(this.hurry ? this.hurrying(this.find(setup)) : this.running(this.find(setup)), skip);
+    else if (walking) {
+      const { title, text } = this.steps[this.step];
+      this.say({ title: title + this.t(`, step ${this.step + 1} of ${this.steps.length}`, `, шаг ${this.step + 1} из ${this.steps.length}`), text },
+        this.step === this.steps.length - 1 ? this.t('To the conclusion', 'К выводу') : this.t('Next step', 'Дальше'));
+    } else if (!run) this.say(this.start, button);
+    else if (!settled) {
+      const base = this.base(setup), parts = this.differs(base, setup).map(n => `${this.option(n, base)} → ${this.option(n, setup)}`);
+      const you = this.t('You changed: ', 'Вы изменили: ') + parts.join('; ');
+      if (parts.length > 1) this.say({ title: you, text: this.t('Two settings at once. You will not know which one made the difference.', 'Сразу две настройки. Будет непонятно, какая из них повлияла.') }, button);
+      else if (base === run) this.say({ title: you, text: this.t('Everything else stays the same. ', 'Всё остальное как было. ') + this.question() }, button);
+      else this.say({ title: this.t(`We will compare with ${this.runName(base)}`, `Сравним с ${this.runName(base)}`), text: this.t(`One difference: ${parts}. `, `Отличие одно: ${parts}. `) + this.question() }, button);
+    } else if (!this.explained) {
+      const first = !this.history.some(r => !this.same(r, run));
+      this.say({ title: this.resultTitle(run), text: this.repeat ? `${this.again()} ${this.outcome(run)}` : first ? this.outcome(run) : this.compare(run) },
+        this.bad(run) ? this.t('Show why', 'Показать почему') : this.t('How it works', 'Как это работает'));
+    } else this.say(this.conclusion(run), complete ? this.t('Compare the runs', 'Сравнить запуски') : '');
+  }
+
+  private log() {
+    this.$('log').hidden = !this.history.length;
+    this.$('return').hidden = this.runs.length < 2;
+    this.querySelector('tbody')!.innerHTML = this.runs.map(r => `<tr class="${r === this.last ? 'last' : ''}">${this.cells(r)}</tr>`).join('');
+  }
+}
+
+/** SVG text for the pictures. */
+export const label = (x: number, y: number, s: string, size: number, fill = 'var(--sl-color-gray-1)', weight = 500, anchor = 'start') =>
+  `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-weight="${weight}" text-anchor="${anchor}">${s.replace('<', '&lt;')}</text>`;

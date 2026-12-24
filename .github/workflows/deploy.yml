@@ -69,6 +69,7 @@ jobs:
           node scripts/check-lab-catalog.mjs http://127.0.0.1:4329/system-design/
           node scripts/check-stampede.mjs http://127.0.0.1:4329/system-design/
           BROWSER=chromium node scripts/check-lab-voice.mjs http://127.0.0.1:4329/system-design/
+          node scripts/check-settings-labs.mjs http://127.0.0.1:4329/system-design/
 
       - uses: actions/upload-pages-artifact@v5
         if: github.event_name != 'pull_request'
