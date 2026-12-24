@@ -1,5 +1,6 @@
 /** Turns the recorded profile edits into scenes: saves, their way to the copies, page loads and what people saw. */
 import data from '../../labs/replication-lag/flow/lab.json';
+import { glue } from './glue';
 
 export type Rule = 'any' | 'window' | 'primary' | 'caught';
 export type Lag = 'usual' | 'late';
@@ -22,7 +23,7 @@ export const PEOPLE = 12;
 export const LOADS = 3;
 export const PAGES = PEOPLE * LOADS;
 /** A page that opens later than this is marked as slow. */
-export const SLOW = 500;
+export const SLOW = 300;
 export const RECORDED = data.recorded;
 const runs = data.runs as unknown as Run[];
 export const find = (s: Setup) => runs.find(r => r.rule === s.rule && r.lag === s.lag)!;
@@ -31,16 +32,13 @@ export const wait = (l: Load) => l.opened - l.sent;
 export function words(ru: boolean) {
   const t = (en: string, russian: string) => glue(ru ? russian : en);
   return {
-    rules: { any: t('Any copy', 'С любой копии'), window: t('1 second from the main one, then copies', 'Секунду с главной, потом с копий'),
-      primary: t('Only the main one', 'Только с главной'), caught: t('A copy that has caught up', 'С копии, которая догнала') } as Record<Rule, string>,
-    lags: { usual: t('0.3 s, an ordinary day', '0,3 с, обычный день'), late: t('One is 3 s behind', 'Одна отстала на 3 с') } as Record<Lag, string>,
+    rules: { any: t('Any copy', 'С любой копии'), window: t('Main database for 1 s, then copies', 'Секунду с главной, потом с копий'),
+      primary: t('Main database only', 'Только с главной'), caught: t('A copy that has caught up', 'С копии, которая догнала') } as Record<Rule, string>,
+    lags: { usual: t('0.3 s, a normal day', '0,3 с, обычный день'), late: t('One is 3 s behind', 'Одна отстала на 3 с') } as Record<Lag, string>,
     start: { title: t('Who will see the old name?', 'Кто увидит старое имя?'), button: t('Start', 'Запустить'),
       text: t('Start the run, then change the settings one by one and compare.', 'Запустите, потом меняйте настройки по одной и сравнивайте.') },
   };
 }
-
-/** A number stays on one line with its unit. */
-export const glue = (s: string) => s.replace(/(\d) (?=(?:с|s|из|of)(?!\p{L}))/gu, '$1\u00a0');
 
 /** What a server does when somebody reloads the page, as list items; steps the previous rule did not have are marked. */
 export function path(rule: Rule, ru: boolean, before: Rule = rule) {
@@ -192,7 +190,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const mine = t(`This person’s save is #${n}. `, `Запись этого человека — №${n}. `);
   const reload = brief ? mine + t(`They reload the page after ${age(0)}.`, `Через ${age(0)} он обновляет страницу.`) : t(`After ${age(0)} the person reloads the page.`, `Через ${age(0)} человек обновляет страницу.`);
 
-  if (!brief) step(t(`This person saves a new name. The main database writes it down as save #${n} and answers “saved”. The copies do not have it yet.`,
+  if (!brief) step(t(`This person saves a new name. The main database stores it as save #${n} and answers “saved.” The copies do not have it yet.`,
     `Человек сохраняет новое имя. Главная база записывает его под номером ${n} и отвечает «сохранено». У копий этой записи ещё нет.`)
     + (rule === 'caught' ? t(` The servers remember #${n}.`, ` Серверы запоминают №${n}.`) : rule === 'window' ? t(' The servers remember the time.', ' Серверы запоминают время.') : ''), save - 1, s => {
     s.trips.push({ store: 0, out: true, a: 0, b: F, end: F, label: t('new name', 'новое имя'), tone: 'save' },
@@ -221,9 +219,9 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   if (rule === 'window') {
     open(0, reload
       + t(' That is less than 1 s, so the server reads from the main database. The new name is there.', ' Это меньше 1 с, поэтому сервер читает с главной базы. Новое имя там есть.'));
-    open(1, late ? t(`The next reload comes ${age(1)} after the save. The second is over, and the server goes to copy ${copy(1)}. That copy is 3 s behind, so the old name is back.`,
+    open(1, late ? t(`The next reload comes ${age(1)} after the save. The 1 s is up, so the server goes to copy ${copy(1)}. That copy is 3 s behind, so the old name is back.`,
       `Следующее обновление приходит через ${age(1)} после сохранения. Секунда прошла, и сервер идёт на копию ${copy(1)}. Она отстаёт на 3 с, и вернулось старое имя.`)
-      : t(`The next reload comes ${age(1)} after the save. The second is over, and the server goes to copy ${copy(1)}. The save is already there, so the name is new.`,
+      : t(`The next reload comes ${age(1)} after the save. The 1 s is up, so the server goes to copy ${copy(1)}. The save is already there, so the name is new.`,
         `Следующее обновление приходит через ${age(1)} после сохранения. Секунда прошла, и сервер идёт на копию ${copy(1)}. Запись туда уже дошла, и имя новое.`));
   }
 
@@ -233,15 +231,15 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       step(reload + t(` First the server asks both copies if they have save #${n}. Both say no.`,
         ` Сначала сервер спрашивает обе копии, есть ли у них запись №${n}. Обе отвечают «нет».`), loads[0].sent, s => { crawl(s, loads[0].sent); ask(s, loads[0]); s.marks.push({ at: 0, person, load: 0, mark: 'wait', ms: 0 }); });
       open(0, t('So the server reads from the main database. The name is new.', 'Значит, сервер читает с главной базы. Имя новое.'));
-      step(late ? t(`The next reload. Copy ${ok} already has save #${n}, copy ${bad} does not. The server reads from copy ${ok}, and the name is new again.`,
+      step(late ? t(`On the next reload, copy ${ok} already has save #${n}, and copy ${bad} does not. The server reads from copy ${ok}, and the name is new again.`,
         `Следующее обновление. У копии ${ok} запись №${n} уже есть, у копии ${bad} ещё нет. Сервер читает с копии ${ok}, и имя снова новое.`)
-        : t(`The next reload. Now both copies have save #${n}. The server reads from copy ${l.store} and leaves the main database alone.`,
+        : t(`On the next reload, both copies have save #${n}. The server reads from copy ${l.store} and leaves the main database alone.`,
           `Следующее обновление. Теперь запись №${n} есть у обеих копий. Сервер читает с копии ${l.store} и не трогает главную.`),
       l.left, s => { crawl(s, l.left); ask(s, l, 2.6 * F); read(s, 1, 2.6 * F); });
     } else {
       step(mine + (late ? t(`They reload the page. Copy ${ok} already has it, copy ${bad} is behind and says no.`, `Он обновляет страницу. У копии ${ok} эта запись уже есть, а копия ${bad} отстала и отвечает «нет».`)
         : t('They reload the page. Both copies answer that they already have it.', 'Он обновляет страницу. Обе копии отвечают, что эта запись у них уже есть.')), l.sent, s => { crawl(s, l.sent); ask(s, l); s.marks.push({ at: 0, person, load: 1, mark: 'wait', ms: 0 }); });
-      open(1, late ? t(`The server reads from copy ${ok}, and the name is new. It goes around the slow copy.`, `Сервер читает с копии ${ok}, и имя новое. Отставшую копию он обходит.`)
+      open(1, late ? t(`The server reads from copy ${ok}, and the name is new. It skips the slow copy.`, `Сервер читает с копии ${ok}, и имя новое. Отставшую копию он обходит.`)
         : t(`The server can read from either of them. It reads from copy ${l.store}, and the name is new.`, `Читать можно с любой. Сервер читает с копии ${l.store}, и имя новое.`));
     }
   }
@@ -252,7 +250,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       ` Сервер читает с главной базы, куда имя и записали. Имя новое.`));
     const all = run.people.flat(), slow = all.reduce((a, b) => wait(b) > wait(a) ? b : a), who = run.people.findIndex(l => l.includes(slow)), load = run.people[who].indexOf(slow);
     const ahead = all.filter(l => l !== slow && l.arrived <= slow.arrived && l.left > slow.arrived).length;
-    step(t(`Everybody else reads there too, and the main database makes the pages one at a time. When person ${who + 1} comes, ${ahead} others are ahead. The page takes ${sec(wait(slow))} to open.`,
+    step(t(`Everyone else reads there too, and the main database serves pages one at a time. When person ${who + 1} comes, ${ahead} others are ahead. The page takes ${sec(wait(slow))} to open.`,
       `Но туда же идут и все остальные, а главная отдаёт страницы по одной. Перед человеком ${who + 1} уже ${ahead} других. Страница открывается ${sec(wait(slow))}.`), slow.arrived, s => {
       const x = (time: number) => F + (time - slow.arrived) * 4;
       for (const l of all) if (l.left > slow.arrived && l.arrived <= slow.left) {

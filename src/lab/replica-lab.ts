@@ -1,12 +1,11 @@
 /** The replication lab on the page: its texts and picture. */
-import { LOADS, PAGES, PEOPLE, SLOW, find, glue, path, play, walk, words, type Lag, type Rule, type Run, type Scene, type Setup } from './replica';
+import { LOADS, PAGES, PEOPLE, SLOW, find, path, play, walk, words, type Lag, type Rule, type Run, type Scene, type Setup } from './replica';
 import { LabShell, label } from './shell';
 
 class ReplicationLab extends LabShell<Setup, Run, Scene> {
   protected readonly settings: ('rule' | 'lag')[] = ['rule', 'lag'];
   protected parse(v: Record<string, string>) { return { rule: v.rule as Rule, lag: v.lag as Lag }; }
   protected find(setup: Setup) { return find(setup); }
-  protected t(en: string, ru: string) { return glue(super.t(en, ru)); }
   private get w() { return words(this.ru); }
   protected whole(run: Run) { return play(run, { yes: this.t('yes', 'да'), no: this.t('no', 'нет') }); }
   protected idle(run: Run): Scene { return { ...this.whole(run), trips: [], logs: [], marks: [], line: [], reads: [], saved: [], has: [0, 1, 2].map(store => ({ at: 0, store, n: 0 })) }; }
@@ -15,23 +14,22 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
   protected path(setup: Setup, before?: Setup) { return path(setup.rule, this.ru, before?.rule); }
 
   protected bad(run: Run) { return run.old > 0 || run.rule === 'primary'; }
-  /** Everybody sees the new name on a bad day too, and nobody waits in line. */
+  /** Everyone sees the new name on a bad day too, and nobody waits in line. */
   protected solved(run: Run) { return run.rule === 'caught' && run.lag === 'late'; }
-  protected option(setting: 'rule' | 'lag', s: Setup) { return setting === 'rule' ? this.t(`“${this.w.rules[s.rule]}”`, `«${this.w.rules[s.rule]}»`) : s.lag === 'usual' ? this.t('an ordinary day', 'обычный день') : this.t('one copy is 3 s behind', 'одна копия отстала на 3 с'); }
+  protected option(setting: 'rule' | 'lag', s: Setup) { return setting === 'rule' ? this.t(`“${this.w.rules[s.rule]}”`, `«${this.w.rules[s.rule]}»`) : s.lag === 'usual' ? this.t('a normal day', 'обычный день') : this.t('one copy is 3 s behind', 'одна копия отстала на 3 с'); }
   protected runName(r: Setup) { return `${this.option('rule', r)}, ${this.option('lag', r)}`; }
   private people(n: number) { return this.ru ? `${n} ${n % 10 > 1 && n % 10 < 5 && (n < 10 || n > 20) ? 'человека' : 'человек'}` : `${n} ${n === 1 ? 'person' : 'people'}`; }
 
   protected get start() { return this.w.start; }
   protected running(run: Run) {
     const slower = Math.round(this.scene.length / this.scene.clock!(Infinity));
-    return { title: this.t('People save and reload', 'Люди сохраняют и обновляют'), text: (this.wide ? '' : `${this.runName(run)}. `)
-      + this.t(`Slowed down about ${slower} times. Watch which save each database has got to.`, `Замедлено примерно в ${slower} ${slower < 5 ? 'раза' : 'раз'}. Следите, до какой записи дошла каждая база.`) };
+    return { title: this.t('People save and reload', 'Люди сохраняют и обновляют'), text: this.t(`Shown about ${slower}× slower. Watch the last save in each database.`, `Замедлено примерно в ${slower} ${slower < 5 ? 'раза' : 'раз'}. Следите, до какой записи дошла каждая база.`) };
   }
   protected hurrying(run: Run) { return this.running(run); }
   protected question() { return this.t('How many people will see the old name now, and how long will a page take?', 'Сколько человек увидят старое имя и долго ли ждать страницу?'); }
   protected resultTitle(run: Run) {
     if (run.old) return this.t(`${run.old} of ${PEOPLE} people saw the old name`, `Старое имя увидели ${run.old} из ${PEOPLE}`);
-    return run.rule === 'primary' ? this.t('The name is new, but pages wait in line', 'Имя у всех новое, но страницы стоят в очереди') : this.t('Everybody saw the new name', 'Все увидели новое имя');
+    return run.rule === 'primary' ? this.t('The name is new, but pages wait in line', 'Имя у всех новое, но страницы стоят в очереди') : this.t('Everyone saw the new name', 'Все увидели новое имя');
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
 
@@ -40,13 +38,15 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     if (run.rule === 'any' && run.lag === 'usual') return this.t('They reloaded before the new name reached the copy. The next reload was already fine.', 'Они обновили страницу раньше, чем новое имя дошло до копии. При следующем обновлении всё уже в порядке.');
     if (run.rule === 'any') return this.t(`For ${this.people(run.back)} the new name appeared first and then the old one came back.`, `У ${run.back} из них сначала появилось новое имя, а потом вернулось старое.`);
     if (run.old) return this.t('Each of them saw the new name first, and then the old one came back.', 'Каждый из них сначала увидел новое имя, а потом вернулось старое.');
-    if (run.rule === 'primary') return this.t(`One database makes all ${PAGES} pages. The slowest took ${longest} instead of ${this.seconds(find({ rule: 'any', lag: run.lag }).longest)}.`, `Все ${PAGES} страниц отдаёт одна база. Самая долгая открывалась ${longest} вместо ${this.seconds(find({ rule: 'any', lag: run.lag }).longest)}.`);
-    return this.t(`The main database made ${run.primary} of ${PAGES} pages. The slowest took ${longest}.`, `Главная отдала ${run.primary} из ${PAGES} страниц. Самая долгая открывалась ${longest}.`);
+    if (run.rule === 'primary') return this.t(`One database serves all ${PAGES} pages. The slowest took ${longest} instead of ${this.seconds(find({ rule: 'any', lag: run.lag }).longest)}.`, `Все ${PAGES} страниц отдаёт одна база. Самая долгая открывалась ${longest} вместо ${this.seconds(find({ rule: 'any', lag: run.lag }).longest)}.`);
+    return this.t(`The main database served ${run.primary} of ${PAGES} pages. The slowest took ${longest}.`, `Главная отдала ${run.primary} из ${PAGES} страниц. Самая долгая открывалась ${longest}.`);
   }
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
+    const asked = (r: Run) => r.people.flat().reduce((n, l) => n + (l.asked?.length ?? 0), 0);
+    const checks: [string, number, number][] = asked(prev) || asked(run) ? [[this.t('Copy checks', 'Вопросов копиям'), asked(prev), asked(run)]] : [];
     return [[this.t('Saw the old name', 'Увидели старое имя'), prev.old, run.old], [this.t('Reads from the main database', 'Чтений с главной базы'), prev.primary, run.primary],
-      [this.t('Slowest page', 'Самая долгая страница'), this.seconds(prev.longest), this.seconds(run.longest)]];
+      [this.t('Slowest page', 'Самая долгая страница'), this.seconds(prev.longest), this.seconds(run.longest)], ...checks];
   }
 
   /** Why the numbers differ from the earlier run: it must be true for this very pair. */
@@ -60,37 +60,37 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     }
     if (run.rule === 'window') {
       if (late) return same ? this.t('The main database covers only the first second, and copy 2 is 3 s behind.', 'Главная прикрывает только первую секунду, а копия 2 отстаёт на 3 с.')
-        : prev.rule === 'any' ? this.t('Right after the save the name is new. But 1 s later the server goes to the copies again, and copy 2 is 3 s behind.', 'Сразу после сохранения имя новое. Но через секунду сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.')
+        : prev.rule === 'any' ? this.t('Right after the save the name is new. But there is now a line at the main database, and 1 s later the server goes back to the copies, where copy 2 is 3 s behind.', 'Сразу после сохранения имя новое, хотя у главной теперь очередь. Но через секунду сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.')
         : this.t('After 1 s the server goes to the copies again, and copy 2 is 3 s behind.', 'Через секунду сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.');
       return same ? this.t('The copies catch up in 0.3 s again, so one second is enough.', 'Копии снова догоняют за 0,3 с, и одной секунды хватает.')
-        : prev.rule === 'any' ? this.t('For the first second the main database answers, and then the copies have already caught up.', 'Первую секунду отвечает главная, а потом копии уже догнали.')
+        : prev.rule === 'any' ? this.t('For the first second the main database answers, and then the copies have caught up. But now there is a line at the main one.', 'Первую секунду отвечает главная, а потом копии уже догнали. Зато у главной появилась очередь.')
         : prev.rule === 'primary' ? this.t('Only the reads of the first second go to the main database, so the line is shorter.', 'К главной идут только чтения первой секунды, поэтому очередь короче.')
-        : this.t('Now the main database answers for a whole second, even when a copy already has the save.', 'Теперь главная отвечает целую секунду, даже если запись уже есть на копии.');
+        : this.t('Now the main database answers for a whole second, even when a copy already has the save. So a line builds up there.', 'Теперь главная отвечает целую секунду, даже если запись уже есть на копии. Поэтому у неё появилась очередь.');
     }
     if (run.rule === 'primary') return same ? this.t('Nobody reads from the copies, so their delay changes nothing.', 'С копий никто не читает, поэтому их отставание ничего не меняет.')
-      : prev.rule === 'caught' ? this.t('Nobody reads from the copies any more, and all the reads stand in one line.', 'С копий больше никто не читает, и все чтения стоят в одной очереди.')
-      : prev.old ? this.t('The name is read from the same place it was written to. But now all the reads stand in one line.', 'Имя читают оттуда же, куда записали. Зато теперь все чтения стоят в одной очереди.')
+      : prev.rule === 'caught' ? this.t('Nobody reads from the copies anymore, and every read waits in one line.', 'С копий больше никто не читает, и все чтения стоят в одной очереди.')
+      : prev.old ? this.t('The name is read from the same place it was written to. But now every read waits in one line.', 'Имя читают оттуда же, куда записали. Зато теперь все чтения стоят в одной очереди.')
       : this.t('Now reads go to the main database all the time, not just for one second, and the line is longer.', 'Теперь к главной идут всё время, а не одну секунду, и очередь длиннее.');
-    if (same) return late ? this.t('Copy 2 does not have the saves, so the server goes around it.', 'На копии 2 нужных записей нет, и сервер её обходит.') : this.t('Both copies catch up quickly, so the server can read from either of them again.', 'Обе копии быстро догоняют, и читать снова можно с любой.');
-    return prev.rule === 'primary' ? this.t('The copies make most of the pages again, and the line is gone.', 'Большую часть страниц снова отдают копии, и очередь исчезла.')
+    if (same) return late ? this.t('Copy 2 does not have the saves, so the server skips it.', 'На копии 2 нужных записей нет, и сервер её обходит.') : this.t('Both copies catch up quickly, so the server can read from either of them again.', 'Обе копии быстро догоняют, и читать снова можно с любой.');
+    return prev.rule === 'primary' ? this.t('The copies serve most of the pages again, and the line is gone.', 'Большую часть страниц снова отдают копии, и очередь исчезла.')
       : prev.rule === 'any' ? this.t('The server first asks if the copy has the save. If no copy has it, the main database answers.', 'Сервер сначала спрашивает, есть ли запись на копии. Если нигде нет, отвечает главная.')
       : this.t('The server does not count seconds. It asks if the copies have the save.', 'Сервер не отсчитывает секунду, а спрашивает, есть ли запись на копиях.');
   }
 
   protected conclusion(run: Run) {
-    return { title: this.solved(run) ? this.t('New name for everybody, and no line', 'У всех новое имя, и очереди нет') : run.old || run.rule === 'primary' ? this.t('Why it happened', 'Почему так вышло') : this.t('Why it worked', 'Почему получилось'),
+    return { title: this.solved(run) ? this.t('New name for everyone, and no line', 'У всех новое имя, и очереди нет') : run.old || run.rule === 'primary' ? this.t('Why it happened', 'Почему так вышло') : this.t('Why it worked', 'Почему получилось'),
       text: this.lesson(run) + this.advice(run) };
   }
 
   private lesson(run: Run) {
     const late = run.lag === 'late';
     if (run.rule === 'any') return late ? this.t('The server does not know that copy 2 is behind and keeps reading from it. So the name changes back and forth.', 'Сервер не знает, что копия 2 отстала, и продолжает с неё читать. Поэтому имя то новое, то старое.')
-      : this.t('A save needs about 0.3 s to reach the copies. Whoever reloads sooner gets a page without it.', 'Запись доходит до копий примерно за 0,3 с. Кто обновил страницу раньше, получил её без нового имени.');
+      : this.t('A save needs about 0.3 s to reach the copies. Whoever reloads right after saving may get a page without it.', 'Запись доходит до копий примерно за 0,3 с. Кто обновил страницу сразу, мог получить её без нового имени.');
     if (run.rule === 'window') return late ? this.t('One second was enough for an ordinary day. The copy fell 3 s behind, and the old name came back.', 'Секунды хватало для обычного дня. Копия отстала на 3 с, и старое имя вернулось.')
-      : this.t('The copies need 0.3 s, and the server reads from the main database for a whole second. This works while they are less than 1 s behind.', 'Копиям нужно 0,3 с, а сервер целую секунду читает с главной. Это работает, пока они отстают меньше чем на секунду.');
-    if (run.rule === 'primary') return this.t(`The name is always there: it was written to this database. But ${PAGES} reads go to one database and wait in line, and nobody reads from the two copies.`, `Новое имя здесь есть сразу: его сюда и записали. Но все ${PAGES} чтений идут в одну базу и ждут в очереди, а с двух копий никто не читает.`);
+      : this.t('The copies need 0.3 s, and the server reads from the main database for a whole second. This works while they are less than 1 s behind. The cost: a line at the main database.', 'Копиям нужно 0,3 с, а сервер целую секунду читает с главной. Это работает, пока они отстают меньше чем на секунду. Цена: очередь у главной.');
+    if (run.rule === 'primary') return this.t(`The name is always there: it was written to this database. But ${PAGES} reads wait in line for one database while both copies sit idle.`, `Новое имя здесь есть сразу: его сюда и записали. Но все ${PAGES} чтений идут в одну базу и ждут в очереди, а с двух копий никто не читает.`);
     const asked = run.people.flat().length * 2;
-    return this.t(`The server does not guess how long to wait. It asks if the copy has the save. The cost: ${asked} short questions for ${PAGES} pages.`, `Сервер не гадает, сколько ждать, а спрашивает, есть ли запись на копии. Цена: ${asked} коротких вопроса на ${PAGES} страниц.`);
+    return this.t(`The server does not guess how long to wait. It asks the copies. The cost: ${asked} quick checks for ${PAGES} pages. And if both copies fall behind, everyone reads from the main database again.`, `Сервер не гадает, сколько ждать, а спрашивает копии. Цена: ${asked} коротких вопроса на ${PAGES} страниц. А если отстанут обе копии, все снова пойдут к главной.`);
   }
 
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */
@@ -98,13 +98,13 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     const tried = (rule: Rule, lag: Lag = 'late') => this.tried({ rule, lag });
     if (run.lag === 'usual') {
       if (run.rule === 'any') return this.t(' Now change one setting. What could help?', ' Теперь измените одну настройку. Что поможет?');
-      if (run.rule === 'primary' && !this.tried({ rule: 'caught' })) return this.t(' Is there a way without the line?', ' А можно без очереди?');
+      if (run.rule === 'primary' && !this.tried({ rule: 'caught' })) return this.t(' Can you avoid the line?', ' А можно без очереди?');
       if (!tried(run.rule)) return this.t(' Now let one copy fall 3 s behind.', ' Теперь пусть одна копия отстанет на 3 с.');
       return tried('caught') ? '' : this.t(' What would work on a bad day too?', ' А что сработает и в плохой день?');
     }
-    if (!tried('caught')) return run.rule === 'primary' ? this.t(' Is there a way without the line?', ' А можно без очереди?') : this.t(' Now change where to read from. What could help?', ' Теперь измените, откуда читать. Что поможет?');
+    if (!tried('caught')) return run.rule === 'primary' ? this.t(' Can you avoid the line?', ' А можно без очереди?') : this.t(' Now change where to read from. What could help?', ' Теперь измените, откуда читать. Что поможет?');
     const missed = (['any', 'window', 'primary'] as Rule[]).filter(rule => !tried(rule)).map(rule => this.t(`“${this.w.rules[rule]}”`, `«${this.w.rules[rule]}»`));
-    return missed.length ? this.t(` Not tried on such a day yet: ${missed.join(', ')}.`, ` В такой день ещё не пробовали: ${missed.join(', ')}.`) : '';
+    return missed.length ? this.t(` To compare, try ${missed[0]}.`, ` Для сравнения попробуйте ${missed[0]}.`) : '';
   }
 
   /** The settings the conclusion talks about. */
@@ -120,10 +120,10 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
 
   protected reply(choice: string) {
     return { right: choice === 'check', html: {
-      wait: this.t('<b>Not quite.</b> It helps while the copy is less than a second behind. When it falls further behind, the comment disappears again, and everybody waits an extra second.', '<b>Не совсем.</b> Поможет, пока копия отстаёт меньше чем на секунду. Отстанет сильнее, и комментарий снова пропадёт. А лишнюю секунду ждут все.'),
+      wait: this.t('<b>Not quite.</b> It helps while the copy is less than a second behind. When it falls further behind, the comment disappears again, and everyone waits an extra second.', '<b>Не совсем.</b> Поможет, пока копия отстаёт меньше чем на секунду. Отстанет сильнее, и комментарий снова пропадёт. А лишнюю секунду ждут все.'),
       check: this.t('<b>Yes.</b> The site remembers the number of the comment and does not read from a copy that does not have it yet.', '<b>Верно.</b> Сайт помнит номер комментария и не читает с копии, до которой он ещё не дошёл.'),
       more: this.t('<b>Not quite.</b> The new copy also learns about the comment late. There will be more places to read from, and each can be behind.', '<b>Не совсем.</b> Новая копия тоже узнаёт о комментарии с опозданием. Мест для чтения станет больше, и отстать может каждое.'),
-    }[choice]! + ' ' + this.t('The pattern is always the same: it was written in one place and read from another, where the record has not arrived yet.', 'Признак везде один: записали в одно место, а прочитали из другого, куда запись ещё не дошла.') };
+    }[choice]! + ' ' + this.t('The pattern is always the same: data was written in one place and read from another that did not have it yet.', 'Признак везде один: записали в одно место, а прочитали из другого, куда запись ещё не дошла.') };
   }
 
   protected note(run?: Run) {
@@ -208,7 +208,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     }
     if (scene.clock) {
       out.push(label(2, H + 22, this.t('Clock: ', 'Прошло: ') + this.seconds(scene.clock(v)), small, grey));
-      out.push(label(W - 2, H + 22, this.setup.rule === 'caught' ? this.t('Questions to the copies: ', 'Вопросов копиям: ') + scene.trips.filter(m => m.out && m.tone === 'ask' && m.b <= v).length
+      out.push(label(W - 2, H + 22, this.setup.rule === 'caught' ? this.t('Copy checks: ', 'Вопросов копиям: ') + scene.trips.filter(m => m.out && m.tone === 'ask' && m.b <= v).length
         : this.t(`Pages opened: ${opened.length} of ${PAGES}`, `Открыто страниц: ${opened.length} из ${PAGES}`), small, grey, 500, 'end'));
     }
     const svg = this.$('scene');
@@ -218,8 +218,9 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     const { rule } = this.setup;
     const key: [string, string, string, string?][] = [['✓', 'good', this.t('new name', 'новое имя')]];
     if (rule === 'any' || rule === 'window') key.push(['!', 'bad', this.t('old name', 'старое имя')]);
-    if (rule === 'primary') key.push([this.t('0.9', '0,9'), 'wait', this.t('new name, but took 0.5 s or more', 'имя новое, но ждали от 0,5 с'), 'line']);
+    if (rule === 'primary' || rule === 'window') key.push([this.t('0.9', '0,9'), 'wait', this.t('new name, but took 0.3 s or more', 'имя новое, но ждали от 0,3 с'), 'line']);
     key.push(['5', 'wait', this.t('person 5 saves', 'человек 5 сохраняет')], ['5', 'ask', this.t('person 5 reloads', 'человек 5 обновляет'), 'line'], ['•', 'wait', this.t('a save goes to a copy', 'запись идёт на копию')]);
+    if (!wide) key.push([this.t('#4', '№4'), 'none', this.t('last save in a database', 'последняя запись в базе'), 'bare']);
     if (rule === 'caught') key.push(['?', 'ask', this.t('do you have it?', 'запись уже есть?'), 'line']);
     const html = key.map(([sign, c, name, line]) => `<span><i class="${line ?? ''}" style="--c:var(--${c})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;

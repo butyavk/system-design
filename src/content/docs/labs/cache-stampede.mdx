@@ -1,6 +1,6 @@
 ---
 title: 'Everyone wants the same page'
-description: 'Why one expired page in a cache sends 91 identical requests to the database, and what changes with a shared request, a mark in the cache and an old copy. All numbers come from real runs.'
+description: 'Why one expired page in a cache sends 91 identical requests to the database, and what changes with a shared request, a flag in the cache and an old copy. All numbers come from real runs.'
 tableOfContents: false
 sidebar:
   order: 3
@@ -24,33 +24,33 @@ import LabPanelStart from '~/components/LabPanelStart.astro';
 
 In short: until the new page is ready, everyone who finds no copy asks for it again. This is a **cache stampede**. The number of requests is roughly the read rate times the build time: 100 per second × 0.9 s ≈ 90. The recording has 91.
 
-**“Everyone who needs it”** is plain cache-aside. The database runs 4 requests at once, keeps 12 more in line and turns the rest away. Only the first four make it. The database gets to the twelve in line after 0.9 s or later, and a server waits no longer than 1.25 s. So 75 people are turned away at once, and 12 get an error after a wait. The database still finishes what it has accepted: for another 2.7 s it builds pages nobody needs.
+**“Everyone who needs it”** is plain cache-aside. The database runs 4 requests at once, keeps 12 more in line and turns the rest away. Only the first four make it. The database gets to the twelve in line after 0.9 s or later, and a server waits no longer than 1.25 s. So 75 people are turned away right away, and 12 get an error after a wait. By then the page is already in the cache, but these requests wait only for the database and never look there again. The database still finishes what it has accepted: for another 2.7 s it builds pages nobody needs.
 
-**“One per server”** is request coalescing inside a process (single-flight). The number of requests equals the number of servers. With four servers it helps, because the database runs exactly 4 requests at once. With sixteen, 12 requests end up in line and miss the 1.25 s limit. There is nothing special about 16: if the page took 0.1 s to build, or the database could run 16 requests at once, this option would be enough.
+**“One per server”** is request coalescing inside a process (single-flight). The number of requests equals the number of servers. With four servers it helps, because the database runs exactly 4 requests at once. With sixteen, 12 requests end up in line and miss the 1.25 s limit. One more look in the cache before giving up would have saved those people. There is nothing special about 16: if the page took 0.1 s to build, or the database could run 16 requests at once, this option would be enough.
 
-**“One for all servers”** is a shared lease. The right to build the page is kept in the cache, where every server can see it. Requests inside a server are coalesced too, and each waiting server asks the cache every 10 ms whether the page is ready. The load moves from the database to the cache, where it is cheap. The lease lasts 1.5 s: if its holder dies, the others do not wait forever, but some people will get an error first.
+**“One for all servers”** is a shared lease: the flag in the cache is the right to build the page, and every server can see it. Requests inside a server are coalesced too, and each waiting server sends the cache two commands every 10 ms: is the page ready, and is the lease free. The load moves from the database to the cache, where it is cheap. The lease lasts 1.5 s, longer than a server waits for the page (1.25 s). If its holder dies, everyone who is already waiting gets an error, and the page is built by a server that comes after the lease expires.
 
 **“One for all, the rest get the old copy”** is stale-while-revalidate. The copy has two deadlines. After the first one it may still be shown while one server builds a new page. After the second one it may not. Here they are 3 s apart. If the database does not answer in that time, people start waiting again.
 
 **What we count.** “Requests to the database” are all requests for this page, including the ones turned away. An “error” is either an immediate refusal or a wait that ended with nothing.
 
-**What we simplified.** There is one page and no other load on the database. In a real store this rush would also cause errors for people opening other pages: the detailed recordings below show it. People come at 100 per second and go to the servers in turn. A command expired the copy, so that we did not have to wait 30 s.
+**What we simplified.** There is one page and no other load on the database. In a real store this rush would also cause errors for people opening other pages: the detailed recordings below show it. People come at 100 per second and go to the servers in turn. We expired the copy by hand to skip the 30 s wait.
 
-**What is on the screen.** Who came when, what they got and what the database did all come from the run. A message in the run takes about a millisecond, so its way is stretched, and when the first page is ready the arrivals pause for a second.
+**What is on the screen.** Who came when, what they got and what the database did all come from the run. A message in the run takes about a millisecond, so its trip is stretched, and when the first page is ready the arrivals pause for a second.
 
-We repeated each of the eight combinations 12 times. The counts were the same every time, because people come at the same moments. The longest wait varied by no more than 0.01 s. We threw out and repeated the runs where the program that plays the people was itself 4 ms late or more.
+We repeated each of the eight combinations 12 times. The counts were the same every time, because people come at the same moments. The longest wait varied by no more than 0.01 s. We threw out and repeated the runs where the load generator was itself 4 ms late or more.
 
 </details>
 
 <details>
 <summary>How to fix it in production</summary>
 
-- Coalesce identical requests inside a process and add a shared lease in the cache. The first removes extra calls to the cache, the second removes duplicates between servers.
-- Give the lease a lifetime longer than a usual build and a unique token. Only the token’s owner may write the page and release the lease. Otherwise a late server overwrites a fresher copy.
+- Coalesce identical requests inside a process and add a shared lease in the cache. The first removes extra calls to the cache; the second removes duplicates between servers.
+- Give the lease a lifetime longer than a usual build and a unique token. Only the token’s owner may write the page and release the lease. Otherwise a late server overwrites a fresher copy. If waiting people should survive the holder’s crash, let them wait longer than the lease plus one build.
 - Decide what waiting people get if the build fails: the old copy, a simpler page or an error. Limit the wait. Before returning an error, look in the cache once more: another server may have put the page there.
 - Show the old copy where that is acceptable, and set a maximum age. Check the price and the stock in the database at the moment of purchase, even if the page shows them from the cache.
 - A popular page can be refreshed ahead of time. XFetch starts a refresh when `now − δ·β·ln(rand()) ≥ expiry`: the closer the deadline, the higher the chance. Here δ is the duration of the last build, and β sets the margin.
-- If many different pages expire together, spread their deadlines with a random addition (jitter). It will not save a single popular page.
+- If many different pages expire together, spread their deadlines with a random offset (jitter). It will not save a single page that everyone shares.
 - After a flush there are no old copies and no deadlines. Warm the cache up and limit concurrent loads: the servers will turn extra requests away themselves, and the database will survive.
 
 See [cache strategies](/caching/cache-strategies/) for the read and write paths. In the [search-query cache](/practice/search-query-cache/) a viral query is the same kind of hot key. In the [video premiere lab](/labs/video-premiere-cdn/) a CDN edge coalesces identical requests.

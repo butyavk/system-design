@@ -20,11 +20,11 @@ const w = words(ru);
   path={{ title: t('What a server does when a person reloads the page', 'Что сервер делает, когда человек обновляет страницу'), html: path('any', ru) }}
   start={w.start}
   scene={t('The site, the main database and its two copies', 'Сайт, главная база и две её копии')}
-  caption={t(`A recording of a real run made on ${date}: separate processes stand in for the servers and databases, and we set the delay of the copies ourselves. Replaying shows the same recording.`,
-    `Запись настоящего прогона от ${date}: серверы и базы — отдельные процессы на одном компьютере, отставание копий мы задали сами. Если запустить снова, покажем ту же запись.`)}
+  caption={t(`A recording of a real run made on ${date}: the servers and databases are separate processes on one computer. We chose the delay of the copies, and that the main database serves one page at a time and a copy up to four. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: серверы и базы — отдельные процессы на одном компьютере. Отставание копий мы задали сами, и то, что главная готовит по одной странице, а копия до четырёх, тоже. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Old name', 'Старое имя'), long: t(`Saw the old name, of ${PEOPLE}`, `Увидели старое имя, из ${PEOPLE}`) },
-    { short: t('From the main one', 'С главной'), long: t('Reads from the main database', 'Чтений с главной базы') },
+    { short: t('Main DB reads', 'С главной'), long: t('Reads from the main database', 'Чтений с главной базы') },
     { short: t('Slowest', 'Самая долгая'), long: t('Slowest page', 'Самая долгая страница') },
   ]}
   quiz={{
@@ -39,7 +39,7 @@ const w = words(ru);
   <div class="people">
     <p data-people>{t(`Saw the old name: 0 of ${PEOPLE}`, `Увидели старое имя: 0 из ${PEOPLE}`)}</p>
     <div class="table" aria-hidden="true">
-      <div class="names"><b>{t('Person', 'Человек')}</b>{Array.from({ length: LOADS }, (_, i) => <span>{t(`Reload ${i + 1}`, `Обновление ${i + 1}`)}</span>)}</div>
+      <div class="names"><b><span class="more">{t('Person', 'Человек')}</span><span class="less">{t('Person', 'Чел.')}</span></b>{Array.from({ length: LOADS }, (_, i) => <span><span class="more">{t(`Reload ${i + 1}`, `Обновление ${i + 1}`)}</span><span class="less">{t(`Reload ${i + 1}`, `Обн. ${i + 1}`)}</span></span>)}</div>
       <div class="grid" data-grid>{Array.from({ length: PEOPLE }, (_, i) => <div><b>{i + 1}</b>{Array.from({ length: LOADS }, () => <i></i>)}</div>)}</div>
     </div>
   </div>
@@ -66,6 +66,7 @@ const w = words(ru);
   replication-lab .people i.old { background: var(--bad); border-color: var(--bad); }
   replication-lab .people i.slow { background: none; border-color: var(--wait); color: var(--wait); }
   replication-lab .key i { padding-inline: .2rem; }
+  replication-lab .key i.bare { background: none; color: var(--sl-color-white); }
   @media (forced-colors: active) {
     replication-lab .people i.old { forced-color-adjust: none; background: CanvasText; color: Canvas; border-color: CanvasText; }
   }
@@ -74,9 +75,10 @@ const w = words(ru);
   }
   @container (max-width: 35rem) {
     replication-lab .people { margin-bottom: .5rem; font-size: .875rem; }
-    replication-lab .table { grid-template-columns: 1fr; }
-    replication-lab .names { display: none; }
-    replication-lab .grid > div { grid-template-rows: 1rem repeat(3, 1.15rem); }
+    replication-lab .table { gap: .35rem; }
+    replication-lab .names { font-size: .75rem; line-height: 1; }
+    replication-lab .people i { font-size: .6875rem; }
+    replication-lab .names, replication-lab .grid > div { grid-template-rows: 1rem repeat(3, 1.15rem); }
     replication-lab .grid { gap: 2px; }
     replication-lab.settings-lab .options label { flex-basis: 40%; }
     replication-lab .stage .key { order: 1; margin: .2rem 0 0; }

@@ -1,6 +1,6 @@
 ---
 title: 'Saved, but the page shows the old name'
-description: 'Why people see their old name right after saving a new one, and what one second on the main database, reading only from it and checking the copy change. The numbers come from real runs.'
+description: 'Why people see their old name right after saving a new one, and what changes if you read from the main database or check the copy first. The numbers come from real runs.'
 tableOfContents: false
 sidebar:
   order: 5
@@ -28,19 +28,19 @@ In short: the name was written to one database and read from another, where the 
 
 The main database is the primary, and the copies are replicas. The primary adds every change to a log, and each entry has a log sequence number (LSN). The replicas apply the log in order, a little later. This delay is called **replication lag**.
 
-**“Any copy”.** Two different guarantees break here. When people do not see their own save, that is a **read-your-writes** violation. When the new name was already on the page and the old one comes back, that is a **monotonic reads** violation. Two replicas with different lag are enough for the second one.
+**“Any copy.”** Two different guarantees break here. When people do not see their own save, that is a **read-your-writes** violation. When the new name was already on the page and the old one comes back, that is a **monotonic reads** violation. Two replicas with different lag are enough for the second one.
 
-**“1 second from the main one, then copies”.** The window is chosen for the usual lag, and only the clock is checked. This works while the replicas are less than a second behind. When a replica falls further behind, the server does not find out and shows the old name.
+**“Main database for 1 s, then copies.”** The window is chosen for the usual lag, and only the clock is checked. This works while the replicas are less than a second behind. The cost is a line at the primary: it serves about half of the pages here. When a replica falls further behind, the server does not find out and shows the old name.
 
-**“Only the main one”.** The guarantee holds, but the replicas no longer take any load off the primary. It becomes the bottleneck for both reads and writes.
+**“Main database only.”** The guarantee holds, but the replicas no longer take any load off the primary. It becomes the bottleneck for both reads and writes.
 
-**“A copy that has caught up”.** The number of the person's last save travels with the request, for example in a cookie or a session. The server asks the replicas for their positions and reads from one that has reached this number. If there is none, it reads from the primary. Nobody has to guess the time.
+**“A copy that has caught up.”** The number of the person's last save travels with the request, for example in a cookie or a session. The server asks the replicas for their positions and reads from one that has reached this number. If there is none, it reads from the primary. Nobody has to guess the time.
 
-This approach has a limit. If both replicas fall behind, all such reads go to the primary, and the line is back. That is why the fallback is limited: wait for a replica for a set time, then return an honest error.
+This approach has a limit. If both replicas fall behind, all such reads go to the primary, and the line is back. That is why the fallback is limited: wait for a replica for a set time, then return a clear error.
 
 **The load in this experiment.** 12 people save a name one after another, every 0.15 s. The first reload comes 0.05 to 0.6 s after the save, at a different moment for each person. The next two come 0.5 s after the previous page has opened. For each person the server alternates between the copies. That makes 36 pages.
 
-**What we set ourselves.** A copy applies a save after about 0.27 to 0.36 s, and the slow copy 2.7 s later than that. Every database takes 0.12 s to make a page. A copy makes up to four pages at once, the main database one. This is our assumption: a real primary also handles all the writes of the site and has less capacity left for reads. If your primary has plenty of spare capacity, the line will appear later, under a higher load.
+**What we set ourselves.** A copy applies a save after about 0.27 to 0.36 s, and the slow copy 2.7 s later than that. Every database takes 0.12 s to make a page. A copy makes up to four pages at once, the main database just one. This is our assumption: a real primary also handles all the writes of the site and has less capacity left for reads. If your primary has plenty of spare capacity, the line will appear later, under a higher load. With the same four places, the main database would have no line in this experiment at all.
 
 **What we measured.** We ran each combination 40 more times. With any copy on an ordinary day, 3 or 4 people saw the old name, and with a slow copy all 12 did. One second on the main database still left 10 or 11 people with the old name when a copy was slow. The slowest page took 0.92 to 0.95 s with the main database only, and 0.12 to 0.16 s with a copy that has caught up.
 
@@ -54,9 +54,10 @@ This approach has a limit. If both replicas fall behind, all such reads go to th
 <summary>How to fix it in production</summary>
 
 - First decide who needs a fresh page. The author of a change needs it right away, and other people can usually wait. Then only a small part of the reads needs the primary or a check.
-- Send the number of the person's last write with the request. In PostgreSQL, call `pg_current_wal_insert_lsn()` right after the commit, and `pg_last_wal_replay_lsn()` returns the position of a replica. In MySQL, a replica can wait for a transaction with `WAIT_FOR_EXECUTED_GTID_SET`. MongoDB has causally consistent sessions for this.
+- Send the number of the person's last write with the request. In PostgreSQL, call `pg_current_wal_insert_lsn()` right after the commit, and `pg_last_wal_replay_lsn()` returns the position of a replica. Since PostgreSQL 19 a replica can also wait for that position by itself: `WAIT FOR LSN '…' WITH (TIMEOUT '200ms')`. In MySQL, a replica can wait for a transaction with `WAIT_FOR_EXECUTED_GTID_SET`. MongoDB has causally consistent sessions for this.
 - To keep other people's changes from going backward too, also remember the newest position this person has already seen. Use the larger of the two.
 - Pinning a person to one replica is simpler, and the name does not go backward until the replica changes. But if that replica is behind, the person will not see their own write for a long time.
+- With `synchronous_commit = remote_apply` PostgreSQL answers “saved” only after the synchronous replicas have applied the change. Reads from those replicas are then fresh, but every such commit waits for them.
 - Watch the lag of every replica and take a slow one out of rotation. A time window is a useful margin, not a guarantee.
 - Limit the fallback to the primary and the waiting time. Otherwise replica lag turns into an overloaded primary.
 
@@ -65,11 +66,11 @@ This approach has a limit. If both replicas fall behind, all such reads go to th
 <details>
 <summary>Interview question</summary>
 
-A person saved a name and saw the new one. The server read from a replica that has reached entry 25. The next read went to a replica at entry 24. Which number would forbid this read? And what if someone else made the change?
+A person saved a name and saw the new one. The server read from a replica that has reached entry 25. The next read went to a replica at entry 24. Which number would rule out this read? And what if someone else made the change?
 
 - Why does a one-second window stop helping when a replica is three seconds behind?
-- A write got a confirmation timeout. Why can the new name still appear after the next reload?
-- The primary crashed. What can go wrong if you promote the first replica that answers and not the freshest one?
+- A write timed out waiting for confirmation. Why can the new name still appear after the next reload?
+- The primary crashed. What changes if you promote the first replica that answers instead of the freshest one?
 
 Read about [replication](/data/replication/), [consistency patterns](/fundamentals/consistency-patterns/) and [CAP and PACELC](/fundamentals/cap-theorem/).
 
@@ -101,7 +102,7 @@ You can run all the experiments below in the local panel. The numbers come from 
 
 At the top, “saved” appears as soon as the primary has the write. If the primary crashes before the replicas get it, the saved name is lost. The local panel has this experiment: 16 saves arrive just before the crash, and then the replica with the newest position is promoted to primary (failover).
 
-- **Async failover.** “Saved” comes right away. After the crash all 16 confirmed writes of that last group were gone. User #25 saved “Alex 25”, and the new primary showed “Alex”.
+- **Async failover.** “Saved” comes right away. After the crash all 16 confirmed writes of that last group were gone. User #25 saved “Alex 25,” and the new primary showed “Alex.”
 - **Semi-sync failover.** “Saved” comes when at least one replica has applied the write. No confirmed write was lost, and the 16 saves of the last group got a timeout. The price is time: before the crash, half of the writes waited longer than 335.3 ms, compared with 0.9 ms.
 - **Semi-sync without ACK.** Both replicas are slow and the primary is fine. None of the 24 saves was confirmed within 950 ms.
 

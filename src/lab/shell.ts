@@ -2,6 +2,7 @@
  * The common part of the labs built around settings: change a setting, run, see what happened and why, compare.
  * A lab adds its own recording, scenes, texts and picture. Everything on the screen must come from the recording.
  */
+import { glue } from './glue';
 export interface Scene { length: number;
   /** From here on nothing new happens, so the player may hurry. */
   tail?: number }
@@ -123,11 +124,11 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
 
   disconnectedCallback() { cancelAnimationFrame(this.frame); }
 
-  protected t(en: string, ru: string) { return this.ru ? ru : en; }
+  protected t(en: string, ru: string) { return glue(this.ru ? ru : en); }
   protected $(name: string) { return this.querySelector<HTMLElement>(`[data-${name}]`)!; }
   protected seconds(ms: number, digits = 1) {
     const s = (ms / 1000).toFixed(digits);
-    return this.ru ? `${s.replace('.', ',')} с` : `${s} s`;
+    return this.ru ? `${s.replace('.', ',')}\u00a0с` : `${s}\u00a0s`;
   }
   protected get last() { return this.history.at(-1); }
   protected get setup(): Setup {
@@ -302,7 +303,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     for (const [name, before, now] of this.figures(prev, run)) {
       const value = `${before === now ? this.t(`still ${now}`, `${now}, как и было`) : `${before} → ${now}`}.`.replaceAll(' ', '\u00a0');
       // A figure stays on one line; a long one may break inside its name, never inside the numbers.
-      parts.push(`${name.length + value.length > 32 ? name : name.replaceAll(' ', '\u00a0')}:\u00a0${value}`);
+      parts.push(`${name.length + value.length > (this.low ? 32 : 40) ? name : name.replaceAll(' ', '\u00a0')}:\u00a0${value}`);
     }
     parts.push(this.reason(prev, run));
     return parts.join(' ');
@@ -328,7 +329,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     const result = settled && !this.playing && !walking;
     const invited = result && this.explained ? this.suggest(run!) : [];
     const guide = this.querySelector('.guide')!;
-    guide.classList.toggle('fresh', !run && !this.playing);
+    guide.classList.toggle('fresh', !run || this.playing);
     guide.classList.toggle('bad', result && !this.explained && this.bad(run!));
     for (const input of this.querySelectorAll<HTMLInputElement>('.setup input')) input.disabled = this.playing;
     for (const set of this.querySelectorAll<HTMLElement>('fieldset')) set.classList.toggle('invite', invited.includes(set.dataset.group!));
@@ -336,7 +337,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     back.hidden = walking ? this.step === 0 : !settled || this.playing;
     back.textContent = walking ? this.t('Back', 'Назад') : result && this.explained ? this.t('Replay the run', 'Показать запуск снова') : this.finale ? this.t('Compare', 'Сравнить') : this.t('Back to settings', 'К настройкам');
     const { complete } = this;
-    this.$('path').innerHTML = this.path(setup, run);
+    // New steps are marked against the same run the text compares with.
+    this.$('path').innerHTML = this.path(setup, run && !settled ? this.base(setup) : run);
     this.$('quiz').hidden = !complete;
     this.$('scene').setAttribute('aria-label', this.sceneLabel(result ? run : undefined));
     this.$('note').textContent = this.note(settled && !this.playing ? run : undefined);

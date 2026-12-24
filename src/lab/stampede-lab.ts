@@ -1,5 +1,5 @@
 /** The expired page lab: its texts and picture. */
-import { PEOPLE, QUEUE, WORKERS, find, late, path, plural, refused, rush, walk, words, type Run, type Scene, type Setup, type Tone, type Who } from './stampede';
+import { PEOPLE, QUEUE, WORKERS, find, path, plural, rush, walk, words, type Run, type Scene, type Setup, type Tone, type Who } from './stampede';
 import { LabShell, label } from './shell';
 
 const COLOUR: Record<Tone, string> = { fresh: 'good', old: 'ask', none: 'none', build: 'wait', page: 'good', no: 'bad', mark: 'wait', ask: 'none' };
@@ -14,12 +14,12 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     const all = rush(run);
     return { ...all, people: [], jobs: [], messages: [], mark: all.mark.slice(0, 1) };
   }
-  /** Everybody has seen how a server finds the cache empty, so the way “one per server” may start with the next person. */
+  /** Everyone has seen how a server finds the cache empty, so the way “one per server” may start with the next person. */
   protected walk(run: Run) { return walk(run, this.ru, this.walked.some(r => r.who === 'each' || r.who === 'server')); }
   protected path(setup: Setup, before?: Setup) { return path(setup.who, this.ru, before?.who); }
 
   protected bad(run: Run) { return run.errors > 0; }
-  /** One request for everybody: the number of servers does not matter any more. */
+  /** One request for everyone: the number of servers does not matter anymore. */
   protected solved(run: Run) { return run.requests === 1; }
   private name(who: Who) { return this.t(`“${this.w.who[who]}”`, `«${this.w.who[who]}»`); }
   protected option(setting: 'who' | 'servers', s: Setup) { return setting === 'who' ? this.name(s.who) : this.w.servers(s.servers); }
@@ -29,11 +29,11 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
 
   protected get start() { return this.w.start; }
   protected running(run: Run) {
-    return { title: this.t('People keep coming', 'Люди идут'), text: (this.wide ? '' : `${this.runName(run)}. `)
-      + this.t('Slowed down about 5 times. Watch the database when the copy expires.', 'Замедлено примерно в 5 раз. Следите за базой, когда копия устареет.') };
+    return { title: this.t('People keep coming', 'Люди идут'), text: run.old ? this.t('Shown about 5× slower. Watch what people get when the copy expires.', 'Замедлено примерно в 5 раз. Следите, что увидят люди, когда копия устареет.')
+      : this.t('Shown about 5× slower. Watch the database when the copy expires.', 'Замедлено примерно в 5 раз. Следите за базой, когда копия устареет.') };
   }
   protected hurrying() {
-    return { title: this.t('The database is working for nothing', 'База работает впустую'), text: this.t('It is still building pages that nobody waits for, so we show it faster.', 'Она всё ещё собирает страницы, которых никто не ждёт. Показываем быстрее.') };
+    return { title: this.t('The database is doing useless work', 'База работает впустую'), text: this.t('It is still building pages nobody needs, so we sped this up.', 'Она всё ещё собирает страницы, которых никто не ждёт. Показываем быстрее.') };
   }
   protected question() { return this.t('How many requests will reach the database, and what will people see?', 'Сколько запросов придёт в базу и что увидят люди?'); }
   protected resultTitle(run: Run) {
@@ -43,7 +43,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
 
   protected outcome(run: Run) {
-    if (run.who === 'each') return this.t(`${run.requests} requests came to the database for one and the same page. It can only build ${WORKERS} at a time.`,
+    if (run.who === 'each') return this.t(`${run.requests} requests hit the database for the same page. It can only build ${WORKERS} at a time.`,
       `За одной и той же страницей в базу пришёл ${run.requests} запрос. А собирает она только ${WORKERS} сразу.`);
     if (run.who === 'server') return run.errors
       ? this.t(`${run.servers} servers sent ${run.requests} identical requests. The database can only build ${WORKERS} at a time.`, `${run.servers} серверов прислали ${run.requests} одинаковых запросов. А собирает база только ${WORKERS} сразу.`)
@@ -66,42 +66,42 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       : this.t('Now everyone who finds no fresh copy sends a request, and the database cannot keep up.', 'Теперь запрос шлёт каждый, кто не нашёл свежей копии, и база не справляется.');
     if (run.who === 'server' && run.errors) return prev.who === 'server' ? this.t(`More servers, more identical requests. The database works on ${WORKERS}, and the other ${run.requests - WORKERS} wait too long.`, `Больше серверов — больше одинаковых запросов. ${WORKERS} база выполняет, остальные ${run.requests - WORKERS} ждут слишком долго.`)
       : prev.who === 'each' ? this.t(`Far fewer requests, but still too many: the database works on ${WORKERS}, and the other ${run.requests - WORKERS} wait too long.`, `Запросов намного меньше, но и это много: ${WORKERS} база выполняет, остальные ${run.requests - WORKERS} ждут слишком долго.`)
-      : this.t(`Servers no longer agree with each other. Each sends its own request, and ${run.requests - WORKERS} of them wait too long.`, `Серверы больше не договариваются между собой. Каждый шлёт свой запрос, и ${run.requests - WORKERS} из них ждут слишком долго.`);
+      : this.t(`The servers no longer coordinate. Each sends its own request, and ${run.requests - WORKERS} of them wait too long.`, `Серверы больше не договариваются между собой. Каждый шлёт свой запрос, и ${run.requests - WORKERS} из них ждут слишком долго.`);
     if (run.who === 'server') return prev.who === 'server' || prev.who === 'each' ? this.t(`Each server sends one request. ${run.requests} is exactly what the database can build at once.`, `Каждый сервер шлёт один запрос. ${run.requests} база как раз выполняет одновременно.`)
       : prev.who === 'one' ? this.t('People see no difference, but the database does the same work four times.', 'Люди разницы не заметят, но база делает одну и ту же работу четыре раза.')
-      : this.t('Nobody shows the old copy any more, so people wait. And each server sends its own request.', 'Старую копию больше не показывают, и люди ждут. А каждый сервер шлёт свой запрос.');
-    if (prev.who === run.who) return this.t(`There are ${more ? 'more' : 'fewer'} servers, but still one request: they all see the same mark in the cache.`, `Серверов ${more ? 'больше' : 'меньше'}, а запрос по-прежнему один: все видят одну метку в кэше.`);
-    if (run.who === 'one') return prev.who === 'old' ? this.t('Nobody shows the old copy any more, so people wait for the new one.', 'Старую копию больше не показывают, и люди ждут новую.')
-      : prev.errors ? this.t('Only the server that left its mark first goes to the database. The others wait for its page.', 'В базу идёт только тот сервер, который первым поставил метку. Остальные ждут его страницу.')
+      : this.t('The old copy is no longer shown, so people wait. And each server sends its own request.', 'Старую копию больше не показывают, и люди ждут. А каждый сервер шлёт свой запрос.');
+    if (prev.who === run.who) return this.t(`There are ${more ? 'more' : 'fewer'} servers, but still one request: they all see the same flag in the cache.`, `Серверов ${more ? 'больше' : 'меньше'}, а запрос по-прежнему один: все видят одну метку в кэше.`);
+    if (run.who === 'one') return prev.who === 'old' ? this.t('The old copy is no longer shown, so people wait for the new one.', 'Старую копию больше не показывают, и люди ждут новую.')
+      : prev.errors ? this.t('Only the server that set the flag first goes to the database. The others wait for its page.', 'В базу идёт только тот сервер, который первым поставил метку. Остальные ждут его страницу.')
       : this.t('People see no difference, but the database does the work once and is free for other pages.', 'Люди разницы не заметят, но база делает работу один раз и свободна для других страниц.');
     return prev.who === 'one' ? this.t('Still one request, but nobody waits for it: people get the old copy.', 'Запрос по-прежнему один, но его никто не ждёт: людям показывают старую копию.')
-      : this.t('One server gets the new page, and everybody else gets the old copy meanwhile.', 'За новой страницей идёт один сервер, а остальным пока показывают старую копию.');
+      : this.t('One server gets the new page, and everyone else gets the old copy meanwhile.', 'За новой страницей идёт один сервер, а остальным пока показывают старую копию.');
   }
 
   protected conclusion(run: Run) {
     const title = run.errors ? this.t('Why it happened', 'Почему так вышло') : run.who === 'server' ? this.t('Enough for now', 'Пока хватает')
-      : run.old ? this.t('One request, and nobody waits', 'Один запрос, и никто не ждёт') : this.t('One request for everybody', 'Один запрос на всех');
+      : run.old ? this.t('One request, and nobody waits', 'Один запрос, и никто не ждёт') : this.t('One request for everyone', 'Один запрос на всех');
     return { title, text: this.lesson(run) + this.advice(run) };
   }
 
   private lesson(run: Run) {
-    if (run.who === 'each') return this.t(`Building the page takes long, and until it is ready everyone who comes asks for it again. ${run.requests} requests instead of one.`,
+    if (run.who === 'each') return this.t(`Building the page takes a while, and until it is ready everyone who comes asks for it again. ${run.requests} requests instead of one.`,
       `Страница собирается долго, и пока она не готова, её заново просит каждый, кто пришёл. ${run.requests} запрос вместо одного.`);
     if (run.who === 'server') return run.errors ? this.t('People on one server share a request, but the servers know nothing about each other. The more servers, the more identical requests.',
       'На одном сервере люди ждут общий запрос, но серверы друг о друге не знают. Чем больше серверов, тем больше одинаковых запросов.')
       : this.t('There are 4 servers, and the database can build exactly 4 pages at once. That is luck, not protection.', 'Серверов 4, и база собирает как раз 4 страницы сразу. Это совпадение, а не защита.');
     return run.old ? this.t(`The catch: for ${this.wait(run.filled)} people saw the old page. That is fine for a product description. For a price or the last item in stock it may not be.`,
       `Зато ${this.wait(run.filled)} люди видели старую страницу. Для описания товара это не страшно, а для цены или последнего товара на складе может быть нельзя.`)
-      : this.t(`All servers see the mark in the cache, so their number does not matter. The cost: people wait until the page is ready, up to ${this.wait(run.longest)}.`,
+      : this.t(`All servers see the flag in the cache, so their number does not matter. The cost: people wait until the page is ready, up to ${this.wait(run.longest)}.`,
         `Метку в кэше видят все серверы, поэтому их число уже не важно. Цена: пока страница не готова, люди ждут, до ${this.wait(run.longest)}.`);
   }
 
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */
   private advice(run: Run) {
     const tried = (who: Who) => this.tried({ who });
-    if (run.who === 'server' && !this.tried({ who: 'server', servers: 16 })) return this.t(' Now switch on 16 servers.', ' Теперь включите 16 серверов.');
+    if (run.who === 'server' && !this.tried({ who: 'server', servers: 16 })) return this.t(' Now try 16 servers.', ' Теперь включите 16 серверов.');
     if (run.who === 'one' && !tried('old')) return this.t(` Now try ${this.name('old')}.`, ` Теперь попробуйте ${this.name('old')}.`);
-    if (!this.solved(run) && !(tried('one') && tried('old'))) return this.bothSizes(run) ? this.t(' Now change who goes to the database. What could help?', ' Теперь измените, кто идёт в базу. Что поможет?')
+    if (!this.solved(run) && !(tried('one') && tried('old'))) return this.bothSizes(run) ? !run.errors ? this.t(' Now change who goes to the database and compare.', ' Теперь измените, кто идёт в базу, и сравните.') : this.t(' Now change who goes to the database. What could help?', ' Теперь измените, кто идёт в базу. Что поможет?')
       : this.t(' Now change one setting. What could help?', ' Теперь измените одну настройку. Что поможет?');
     const missed = (['each', 'server', 'one', 'old'] as const).filter(who => !tried(who)).map(who => this.name(who));
     if (!missed.length && !this.tried({ servers: 16 })) missed.push(this.w.servers(16));
@@ -121,9 +121,9 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
   protected reply(choice: string) {
     return { right: choice === 'spread', html: {
       longer: this.t('<b>Not quite.</b> The list will be updated less often, but it still expires on all the phones at the same moment, and they all come together.', '<b>Не совсем.</b> Список будет обновляться реже, но устареет он по-прежнему у всех разом, и придут все вместе.'),
-      spread: this.t('<b>Yes.</b> The requests spread out over time, and the server builds the list once instead of a million times. The cost: some people see yesterday’s list a little longer.', '<b>Верно.</b> Запросы растянутся по времени, а список сервер соберёт один раз, а не миллион. Цена: кто-то чуть дольше увидит вчерашний список.'),
-      retry: this.t('<b>Not quite.</b> The server is already overloaded, and repeats only add requests.', '<b>Не совсем.</b> Сервер и так перегружен, а повторы только добавят запросов.'),
-    }[choice]! + ' ' + this.t('The pattern is always the same: everybody needed the same work done at the same moment.', 'Признак везде один: одна и та же работа понадобилась всем в один момент.') };
+      spread: this.t('<b>Yes.</b> Each phone has its own copy, so the requests can spread out over time, and the server builds the list once instead of a million times. The cost: some people see yesterday’s list a little longer.', '<b>Верно.</b> У каждого телефона своя копия, поэтому запросы можно растянуть по времени, а список сервер соберёт один раз, а не миллион. Цена: кто-то чуть дольше увидит вчерашний список.'),
+      retry: this.t('<b>Not quite.</b> The server is already overloaded, and retries only add requests.', '<b>Не совсем.</b> Сервер и так перегружен, а повторы только добавят запросов.'),
+    }[choice]! + ' ' + this.t('The pattern is always the same: everyone needed the same work done at the same moment.', 'Признак везде один: одна и та же работа понадобилась всем в один момент.') };
   }
 
   protected sceneLabel(run?: Run) {
@@ -131,7 +131,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       : this.t('Servers, the cache and the database', 'Серверы, кэш и база данных');
   }
   protected cells(r: Run) {
-    return `<td>${this.w.who[r.who]}, ${this.w.servers(r.servers).replace(' ', ' ')}</td><td class="${r.requests > WORKERS ? 'bad' : ''}">${r.requests}</td>
+    return `<td>${this.w.who[r.who]}, ${this.w.servers(r.servers)}</td><td class="${r.requests > WORKERS ? 'bad' : ''}">${r.requests}</td>
       <td class="${r.errors ? 'bad' : 'good'}">${r.errors}</td><td class="${r.longest > 500 ? 'slow' : ''}">${this.wait(r.longest)}</td><td class="${r.old ? 'slow' : ''}">${r.old}</td>`;
   }
 
@@ -165,12 +165,12 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       const box = `<rect x="${x + 1}" y="${y + 1}" width="${boxW - 2}" height="${boxH - 2}" rx="${many ? 7 : 9}" fill="var(--sl-color-gray-7)" stroke="${stroke}" stroke-width="${wait || wrong ? 1.75 : 1}"/>`;
       if (many) {
         const text = wait ? String(wait) : wrong ? `!${wrong}` : here.some(p => p.server === s) ? '✓' : '';
-        out.push(`<g opacity="${fade}">${box}${wide ? label(x + 7, y + 16, String(s + 1), 12.5, gray) : ''}
-          ${label(x + boxW / 2, y + boxH / 2 + (wide ? 12 : 6), text, wide ? 19 : 14, wait ? 'var(--wait)' : wrong ? 'var(--bad)' : 'var(--good)', 680, 'middle')}</g>`);
+        out.push(`<g opacity="${fade}">${box}${wide ? label(x + 7, y + 16, String(s + 1), 12.5, gray) : label(x + boxW / 2, y + 14, String(s + 1), 11, gray, 500, 'middle')}
+          ${label(x + boxW / 2, y + boxH / 2 + (wide ? 12 : 13), text, wide ? 19 : 14, wait ? 'var(--wait)' : wrong ? 'var(--bad)' : 'var(--good)', 680, 'middle')}</g>`);
       } else {
         const pad = wide ? 13 : 9, errors = this.t(`errors: ${wrong}`, `ошибок: ${wrong}`);
         out.push(`<g opacity="${fade}">${box}${label(x + pad, y + (wide ? 23 : 18), this.t(`Server ${s + 1}`, `Сервер ${s + 1}`), wide ? 15 : 13, undefined, 650)}
-          ${label(x + pad, y + (wide ? 44 : 34), wait ? this.t(`waiting: ${wait}`, `ждут: ${wait}`) : this.t('nobody waits', 'никто не ждёт'), small, wait ? 'var(--wait)' : gray, wait ? 650 : 500)}
+          ${label(x + pad, y + (wide ? 44 : 34), wait ? this.t(`waiting: ${wait}`, `ждут: ${wait}`) : this.t('waiting: 0', 'никто не ждёт'), small, wait ? 'var(--wait)' : gray, wait ? 650 : 500)}
           ${wrong ? wide ? label(x + boxW - 10, y + 23, errors, small, 'var(--bad)', 650, 'end') : label(x + pad, y + 49, errors, small, 'var(--bad)', 650) : ''}</g>`);
       }
     }
@@ -180,7 +180,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     out.push(`<rect x="${x2}" y="1" width="${right - 1}" height="${cacheH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${copy === 'fresh' ? 'good' : copy === 'old' ? 'ask' : 'bad'})" stroke-width="1.75"/>`,
       label(bx, wide ? 24 : 19, this.t('Cache', 'Кэш'), wide ? 15 : 13, undefined, 650),
       label(bx, wide ? 45 : 37, copyText, small, `var(--${copy === 'fresh' ? 'good' : copy === 'old' ? 'ask' : 'bad'})`, 620));
-    if (mark >= 0) out.push(label(bx, wide ? 65 : 56, wide ? this.t(`mark: server ${mark + 1} is on it`, `метка: собирает сервер ${mark + 1}`) : this.t(`mark: server ${mark + 1}`, `метка: сервер ${mark + 1}`), wide ? 13 : 12.5, 'var(--wait)', 620));
+    if (mark >= 0) out.push(label(bx, wide ? 65 : 56, wide ? this.t(`flag: server ${mark + 1} is on it`, `метка: собирает сервер ${mark + 1}`) : this.t(`flag: server ${mark + 1}`, `метка: сервер ${mark + 1}`), wide ? 13 : 12.5, 'var(--wait)', 620));
 
     const hot = came > WORKERS, y = dbY;
     out.push(`<rect x="${x2}" y="${y}" width="${right - 1}" height="${dbH - 1}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${hot ? 'bad' : 'sl-color-gray-4'})" stroke-width="${hot ? 2 : 1}"/>`,
@@ -191,11 +191,11 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     const cell = wide ? 15 : 10, sx = bx + (wide ? 82 : 68), row1 = y + (wide ? 84 : 70), row2 = row1 + cell + (wide ? 11 : 10);
     const slot = (i: number, x: number, y: number, on: boolean, idle: boolean, colour: string) => out.push(`<rect x="${x}" y="${y}" width="${cell - 2}" height="${cell - 2}" rx="2.5" stroke="var(--${on ? idle ? 'bad' : colour : 'sl-color-gray-4'})" fill="${on ? idle ? 'none' : `var(--${colour})` : 'none'}"/>`
       + (on && idle ? `<path d="M${x + 2} ${y + 2}l${cell - 6} ${cell - 6}m0 ${6 - cell}l${6 - cell} ${cell - 6}" stroke="var(--bad)" stroke-width="1.5"/>` : ''));
-    out.push(label(bx, row1 + cell - 3, this.t('at work', 'в работе'), wide ? 13.5 : 12.5, gray), label(bx, row2 + cell - 3, this.t('in line', 'в очереди'), wide ? 13.5 : 12.5, gray));
+    out.push(label(bx, row1 + cell - 3, this.t('running', 'в работе'), wide ? 13.5 : 12.5, gray), label(bx, row2 + cell - 3, this.t('in line', 'в очереди'), wide ? 13.5 : 12.5, gray));
     for (let i = 0; i < WORKERS; i++) slot(i, sx + i * cell, row1, i < working.length, (working[i]?.left ?? Infinity) <= v, 'wait');
     for (let i = 0; i < QUEUE; i++) slot(i, sx + i % 6 * cell, row2 + Math.floor(i / 6) * cell, i < queued.length, (queued[i]?.left ?? Infinity) <= v, 'wait');
-    const foot = useless ? this.t(wide ? `nobody needs them: ${useless}` : `useless: ${useless}`, wide ? `уже никому не нужны: ${useless}` : `не нужны: ${useless}`) : turned ? this.t(`turned away: ${turned}`, `отказов: ${turned}`) : '';
-    if (foot) out.push(label(bx, y + dbH - (wide ? 12 : 9), foot, wide ? 13.5 : 12.5, 'var(--bad)', 620));
+    const foot = [turned && this.t(`turned away: ${turned}`, `отказов: ${turned}`), useless && this.t(`useless: ${useless}`, `впустую: ${useless}`)].filter(Boolean) as string[];
+    (wide ? [foot.join(', ')] : foot.toReversed()).forEach((s, i) => out.push(label(bx, y + dbH - (wide ? 12 : 9) - i * 17, s, wide ? 13.5 : 12.5, 'var(--bad)', 620)));
 
     const lanes = scene.messages.length > 12;
     for (const m of scene.messages) {
@@ -204,7 +204,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       const [cx, cy] = corner(m.server), ty = m.to === 'cache' ? cacheH / 2 : dbY + dbH / 2;
       const colour = `var(--${COLOUR[m.tone]})`, size = wide ? 14 : 12.5, h = wide ? 26 : 22;
       const w = m.label ? Math.max(h, m.label.length * size * .58 + 16) : 0;
-      const from = many ? cx + boxW / 2 : cx + boxW + w / 2 + 3, to = x2 - w / 2 - 3, sy = cy + boxH / 2 + (lanes ? m.out ? -7 : 7 : 0);
+      const from = many && !m.label ? cx + boxW / 2 : cx + boxW + w / 2 + 3, to = x2 - w / 2 - 3, sy = cy + boxH / 2 + (lanes ? m.out ? -7 : 7 : 0);
       const k = m.out ? ease : 1 - ease, x = from + (to - from) * k, y = sy + (ty + (lanes ? m.out ? -9 : 9 : 0) - sy) * k;
       const quiet = m.tone === 'ask' || m.tone === 'none' || m.tone === 'old';
       if (m.label) out.push(`<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${quiet ? 'var(--sl-color-black)' : colour}" stroke="${colour}" stroke-width="1.5"/>`,
@@ -222,10 +222,11 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
 
     const key: [string, string, string, string?][] = [];
     if (many) key.push(['3', 'wait', this.t('waiting', 'ждут'), 'line']);
-    if (many && wide && (who === 'each' || who === 'server')) key.push(['!3', 'bad', this.t('errors', 'ошибки'), 'line']);
+    if (many && wide && (who === 'each' || who === 'server')) key.push(['!', 'bad', this.t('errors', 'ошибки'), 'line']);
     key.push(['?', 'wait', wide ? this.t('build the page', 'собери страницу') : this.t('build', 'собери')]);
     if (wide) key.push(['✓', 'good', this.t('the page is ready', 'страница готова')]);
     if (wide && who === 'each') key.push(['!', 'bad', this.t('turned away', 'отказ')]);
+    if (wide && (who === 'each' || who === 'server' && many)) key.push(['✕', 'bad', this.t('useless work', 'сборка впустую'), 'line']);
     if (wide) key.push(['', 'good', this.t('from the cache', 'из кэша'), 'dot']);
     key.push(who === 'old' ? ['', 'ask', this.t('old copy', 'старая копия'), 'dot line'] : ['', 'none', this.t('cache is empty', 'кэш пуст'), 'dot line'],
       ['', 'wait', this.t('no answer yet', 'ждёт ответа'), 'dash']);

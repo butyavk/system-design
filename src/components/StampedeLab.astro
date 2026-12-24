@@ -9,7 +9,7 @@ const t = (en: string, russian: string) => ru ? russian : en;
 const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
 const w = words(ru);
 const kinds = [
-  ['now', '✓', t('at once', 'открыли сразу')],
+  ['now', '✓', t('no wait', 'открыли сразу')],
   ['waited', '…', t('after a wait', 'дождались')],
   ['old', '↺', t('old page', 'увидели старую')],
   ['wrong', '!', t('error', 'получили ошибку')],
@@ -35,12 +35,12 @@ const kinds = [
     { short: t('Old', 'Старых'), long: t('Saw the old page', 'Увидели старую') },
   ]}
   quiz={{
-    question: t('At midnight the list of new releases expires on a million phones at once, and they all come for a new one. How do you keep the server alive?',
+    question: t('At midnight the list of new releases expires on a million phones at once, and they all request a new one. How do you keep the server alive?',
       'В полночь у миллиона телефонов разом устаревает список новинок, и все идут за новым. Как не положить сервер?'),
     options: [
       ['longer', t('Keep the list twice as long on every phone', 'Хранить список у всех вдвое дольше')],
-      ['spread', t('Expire it at different times, build it once on the server and give out the old one meanwhile', 'Развести сроки, на сервере собирать список один раз, а пока отдавать прежний')],
-      ['retry', t('Repeat the request until it works', 'Повторять запрос, пока не получится')],
+      ['spread', t('Expire it at different times, build it once on the server and serve the old one meanwhile', 'Развести сроки, на сервере собирать список один раз, а пока отдавать прежний')],
+      ['retry', t('Keep retrying until it works', 'Повторять запрос, пока не получится')],
     ],
   }}>
   <div class="crowd">
