@@ -25,7 +25,7 @@ try {
     page.on('pageerror', (e) => errors.push(e.message));
     page.setDefaultTimeout(10000);
     await page.goto(
-      new URL('ru/labs/cache-stampede/#quick', process.argv[2]).href,
+      new URL('ru/labs/cache-stampede/#film', process.argv[2]).href,
     );
     const root = page.locator('.film');
     const movie = root.locator('video');
@@ -125,6 +125,7 @@ try {
     }, fullDuration);
     assert.equal(await root.locator('.switch').textContent(), shortLabel);
     assert(await root.locator('.practice').isHidden());
+    await page.locator('details:has(.quick) > summary').click();
     await page.locator('lab-replay .play').tap();
     await page.waitForFunction(
       () => document.querySelector('#narration').currentTime > 0,

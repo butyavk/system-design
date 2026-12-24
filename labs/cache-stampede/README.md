@@ -60,6 +60,8 @@ Two recorded runs are included. Start either experiment and open the trace to fo
 
 From this directory, run `PANEL_PORT=18191 python3 record_flow.py` to refresh both recordings. From the repository root, run `node scripts/sync-flows.mjs` to update the site copy.
 
+The lab at the top of the site page uses `flow/lab.json`: 100 people a second, one expired page, four rules and 4 or 16 servers. `python3 record_lab.py` records it again without the panel. `python3 record_lab.py 10` repeats every combination 10 times and only prints the spread.
+
 ## Check the browser model
 
 The [simulator](https://butyavk.github.io/system-design/labs/cache-stampede/?rate=300&db=1300&servers=4&workers=4&mode=lease#simulator) uses a virtual clock. It reproduces the panel's seeded stream and charges 0.4 ms per local cache or DB call. The DB service time is fixed. The model omits scheduler jitter and socket contention. Near saturation, even a small delay on each query accumulates and can substantially change the number of timeouts.

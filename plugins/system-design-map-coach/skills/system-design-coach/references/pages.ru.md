@@ -94,7 +94,7 @@
 
 - [Лаба: выносим пользователей и биллинг из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/)
 - [Лаба: шторм повторов](https://butyavk.github.io/system-design/ru/labs/retry-storm/)
-- [Лаба: лавина запросов к БД](https://butyavk.github.io/system-design/ru/labs/cache-stampede/)
+- [Всем нужна одна страница](https://butyavk.github.io/system-design/ru/labs/cache-stampede/)
 - [Лаба: двойная запись и transactional outbox](https://butyavk.github.io/system-design/ru/labs/dual-write-outbox/)
 - [Имя сохранили, а на странице старое](https://butyavk.github.io/system-design/ru/labs/replication-lag/)
 - [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)

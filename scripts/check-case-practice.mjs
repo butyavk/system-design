@@ -75,7 +75,8 @@ try {
         await exercise(page, id);
       }
       for (const slug of labs) {
-        await page.goto(new URL(lang + 'labs/' + slug + '/#quick', base).href);
+        const anchor = slug === 'cache-stampede' ? '#experiment' : '#quick';
+        await page.goto(new URL(lang + 'labs/' + slug + '/' + anchor, base).href);
         await page.evaluate(() => document.fonts.ready);
         if (recordings[slug]?.flowOnly) {
           const flow = page.locator('lab-flow-view');
@@ -85,7 +86,6 @@ try {
           assert.equal(await page.locator('#quick video').count(), 0);
           continue;
         }
-        const anchor = lang && slug === 'cache-stampede' ? '#experiment' : '#quick';
         await page.locator(anchor + ' lab-replay .play').waitFor();
         assert.equal(await page.locator('lab-film').count(), 0, slug);
         assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), slug);

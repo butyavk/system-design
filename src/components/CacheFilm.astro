@@ -7,7 +7,7 @@ import story from '../../scripts/cache-film/story.txt?raw';
 const root = import.meta.env.BASE_URL.replace(/\/?$/, '/') + 'cache-film/';
 const clock = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2, '0');
 ---
-<section class="film not-content" data-duration={clock(film.duration)} data-short={clock(shortDuration)} id="quick" aria-label="Видеоразбор распродажи">
+<section class="film not-content" data-duration={clock(film.duration)} data-short={clock(shortDuration)} id="film" aria-label="Видеоразбор распродажи">
   <div class="headline"><strong>Разбор кейса · {clock(film.duration)}</strong><FilmOptions lang="ru" /></div>
   <div class="launch" hidden>
     <button class="start">▶ Смотреть</button>

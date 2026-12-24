@@ -217,6 +217,7 @@ class App(Service):
         for task in self.tasks:
             task.cancel()
         self.active = {}
+        self.paths = {}
         self.loads = 0
         self.rng = random.Random(self.name)
 
@@ -287,9 +288,14 @@ class App(Service):
             return {"status": "unavailable"}
 
     async def handle(self, op, r):
+        if op == "paths":
+            return self.paths
         if "tid" not in r:
             return await self.read(r)
         r["steps"] = []
+        if r.get("keep"):
+            # A background refresh outlives the reply, so its steps are collected after the run.
+            self.paths[r["tid"]] = r["steps"]
         reply = await self.read(r)
         return dict(reply, steps=r["steps"])
 

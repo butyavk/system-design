@@ -1,0 +1,93 @@
+---
+import { RECORDED, path, words } from '../lab/stampede';
+import SettingsLab from './SettingsLab.astro';
+
+interface Props { lang: 'en' | 'ru' }
+const { lang } = Astro.props;
+const ru = lang === 'ru';
+const t = (en: string, russian: string) => ru ? russian : en;
+const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
+const w = words(ru);
+const kinds = [
+  ['now', '✓', t('at once', 'открыли сразу')],
+  ['waited', '…', t('after a wait', 'дождались')],
+  ['old', '↺', t('old page', 'увидели старую')],
+  ['wrong', '!', t('error', 'получили ошибку')],
+];
+---
+<SettingsLab tag="stampede-lab" lang={lang}
+  story={t('A store keeps a ready-made copy of a popular phone’s page in a cache, so that it does not build the page for every visitor. After 30 seconds the copy expires, and the database has to build the page again. That takes 0.9 s, and 100 people a second keep coming.',
+    'Магазин держит под рукой готовую копию страницы популярного телефона, чтобы не собирать её для каждого. Это кэш. Через 30 секунд копия устаревает, и базе надо собрать страницу заново. На это нужно 0,9 с, а люди всё идут, по 100 в секунду.')}
+  about={t('How the store works', 'Как устроен магазин')}
+  settings={[
+    { name: 'who', legend: t('Who goes to the database for a new page', 'Кто идёт в базу за новой страницей'), options: (['each', 'server', 'one', 'old'] as const).map(x => [x, w.who[x]]) },
+    { name: 'servers', legend: t('How many servers', 'Сколько серверов'), options: [['4', w.servers(4)], ['16', w.servers(16)]] },
+  ]}
+  path={{ title: t('What a server does for each person', 'Что сервер делает для каждого человека'), html: path('each', ru) }}
+  start={w.start}
+  scene={t('Servers, the cache and the database', 'Серверы, кэш и база данных')}
+  caption={t(`A recording of a real run made on ${date}: the servers, the cache and the database are separate programs on one computer, and building the page is a 0.9 s pause. A repeat shows the same recording.`,
+    `Запись настоящего прогона от ${date}: серверы, кэш и база — отдельные программы на одном компьютере, а сборка страницы — пауза 0,9 с. Повтор покажет ту же запись.`)}
+  columns={[
+    { short: t('Requests', 'В базу'), long: t('Requests to the database', 'Запросов в базу') },
+    { short: t('Errors', 'Ошибок') },
+    { short: t('Wait', 'Ждали'), long: t('Longest wait', 'Дольше всех ждали') },
+    { short: t('Old', 'Старых'), long: t('Saw the old page', 'Увидели старую') },
+  ]}
+  quiz={{
+    question: t('At midnight the list of new releases expires on a million phones at once, and they all come for a new one. How do you keep the server alive?',
+      'В полночь у миллиона телефонов разом устаревает список новинок, и все идут за новым. Как не положить сервер?'),
+    options: [
+      ['longer', t('Keep the list twice as long on every phone', 'Хранить список у всех вдвое дольше')],
+      ['spread', t('Expire it at different times, build it once on the server and give out the old one meanwhile', 'Развести сроки, на сервере собирать список один раз, а пока отдавать прежний')],
+      ['retry', t('Repeat the request until it works', 'Повторять запрос, пока не получится')],
+    ],
+  }}>
+  <div class="crowd">
+    <span data-came>{t('People so far: 0 of 200', 'Пришло людей: 0 из 200')}</span>
+    <div class="bar" data-bar aria-hidden="true">{['now', 'waited', 'old', 'wrong', 'wait'].map(name => <i class={name}></i>)}</div>
+    <div class="counts" data-counts>{kinds.map(([name, sign, text]) => <span class={`${name} zero`}><i aria-hidden="true">{sign}</i><b>0</b> {text}</span>)}</div>
+  </div>
+</SettingsLab>
+
+<style is:global>
+  stampede-lab .crowd { margin-bottom: .8rem; font-size: .9375rem; --c: var(--good); }
+  stampede-lab .bar { display: flex; height: .9rem; margin: .35rem 0 .45rem; border-radius: .3rem; overflow: hidden; box-shadow: inset 0 0 0 1px var(--sl-color-gray-4); }
+  stampede-lab .bar i { flex: none; background: var(--c); }
+  stampede-lab .waited { --c: var(--wait); }
+  stampede-lab .old { --c: var(--ask); }
+  stampede-lab .wrong { --c: var(--bad); }
+  stampede-lab .bar .waited { background: repeating-linear-gradient(90deg, var(--c) 0 5px, color-mix(in srgb, var(--c) 60%, var(--sl-color-bg)) 5px 7px); }
+  stampede-lab .bar .old { background: repeating-linear-gradient(0deg, var(--c) 0 3px, color-mix(in srgb, var(--c) 55%, var(--sl-color-bg)) 3px 5px); }
+  stampede-lab .bar .wrong { background: repeating-linear-gradient(135deg, var(--c) 0 4px, color-mix(in srgb, var(--c) 55%, var(--sl-color-bg)) 4px 6px); }
+  stampede-lab .bar .wait { background: none; border-block: 2px dashed var(--wait); }
+  stampede-lab .counts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1rem; font-variant-numeric: tabular-nums; }
+  stampede-lab .counts i { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; margin-inline-end: .35rem; border-radius: 1rem; font: 700 .75rem/1 var(--sl-font); background: var(--c); color: var(--sl-color-black); }
+  stampede-lab .counts b { font-size: 1.125rem; }
+  stampede-lab .counts .wrong:not(.zero) { color: var(--bad); }
+  stampede-lab .counts .zero { color: var(--sl-color-gray-3); }
+  stampede-lab .key i.dot { min-width: .7rem; width: .7rem; height: .7rem; }
+  stampede-lab .key i.dash { min-width: 1.4rem; height: 0; border-top: 2px dashed var(--c); border-radius: 0; background: none; vertical-align: middle; }
+  @media (forced-colors: active) {
+    stampede-lab .bar i { forced-color-adjust: none; }
+  }
+  @media (max-height: 30rem) and (min-width: 42rem) {
+    stampede-lab .duo .crowd { margin-bottom: .4rem; font-size: .8125rem; }
+  }
+  @container (max-width: 35rem) {
+    stampede-lab .crowd { margin-bottom: .45rem; font-size: .8125rem; }
+    stampede-lab .bar { height: .75rem; margin: .2rem 0 .25rem; }
+    stampede-lab .counts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .6rem; }
+    stampede-lab .counts b { font-size: 1rem; }
+  }
+</style>
+
+<script>
+  import '../lab/stampede-lab';
+
+  // The narrated videos of this page live in folded sections: a folded one must not keep talking.
+  document.addEventListener('toggle', e => {
+    const section = e.target as HTMLDetailsElement;
+    if (!section.open) section.querySelectorAll('video').forEach(video => video.pause());
+  }, true);
+</script>

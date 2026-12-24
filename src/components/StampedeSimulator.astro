@@ -23,7 +23,7 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
   <div class="controls">
     <div class="headline">
       <span>{tr('Model, not a measurement', 'Модель, не замер')}</span>
-      <a href={ru ? '#experiment' : '#quick'}>{tr('Recordings ↓', 'Записи ↓')}</a>
+      <a href="#experiment">{tr('Recordings ↓', 'Записи ↓')}</a>
     </div>
     <h2>{tr('What happens when the hot key expires?', 'Что случится, когда горячий ключ устареет?')}</h2>
     <form>
@@ -238,7 +238,12 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
       };
       this.hidden = false;
       update();
-      if (Object.keys(defaults).some(key => url.searchParams.has(key))) run(false);
+      if (Object.keys(defaults).some(key => url.searchParams.has(key))) {
+        // A link to a setup leads here even without #simulator, and the section may be folded.
+        this.closest('details')?.setAttribute('open', '');
+        if (!url.hash) this.scrollIntoView();
+        run(false);
+      }
     }
   }
   customElements.define('stampede-simulator', StampedeSimulator);

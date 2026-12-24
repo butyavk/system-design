@@ -31,9 +31,14 @@ try {
       const replay = lab.locator('lab-replay');
       assert.equal(await page.locator('lab-film, [src*="/lab-films/"], a[href*="/lab-films/"], a[href$="#film"]').count(), 0, slug);
       assert.equal(await page.locator('#quick').count(), 1, slug);
-      const cacheFilm = locale === 'ru' && slug === 'cache-stampede';
-      assert.equal(await lab.getAttribute('id'), recordings[slug]?.flowOnly || cacheFilm ? 'experiment' : 'quick', slug);
-      if (cacheFilm) assert.equal(await page.locator('#quick.film').count(), 1, slug);
+      // This lab has its own scene on top; the video walkthrough and the film are folded below it.
+      const cache = slug === 'cache-stampede';
+      assert.equal(await lab.getAttribute('id'), recordings[slug]?.flowOnly || cache ? 'experiment' : 'quick', slug);
+      if (cache) {
+        assert.equal(await page.locator('#quick stampede-lab').count(), 1);
+        assert.equal(await page.locator('#film.film').count(), locale === 'ru' ? 1 : 0);
+        await page.locator('details:has(.quick) > summary').click();
+      }
       if (locale === 'en' && !recordings[slug]?.flowOnly) {
         assert.equal(await replay.locator('a[href="#run-it"]').count(), 1, slug);
         assert.equal(await page.locator('#run-it').count(), 1, slug);
@@ -57,7 +62,7 @@ try {
         continue;
       }
       await replay.locator('.play').waitFor();
-      if (slug === 'cache-stampede' || await lab.getAttribute('id') === 'experiment') await lab.scrollIntoViewIfNeeded();
+      if (cache || await lab.getAttribute('id') === 'experiment') await lab.scrollIntoViewIfNeeded();
       const position = await replay.locator('.play').boundingBox();
       assert(position.y + position.height <= page.viewportSize().height, slug);
       const link = lab.getByRole('link');
@@ -115,7 +120,9 @@ try {
   mobile.on('pageerror', error => failures.push(error.message));
   const offlinePlayer = await browser.newPage({ ...phone, javaScriptEnabled: false });
   for (const file of labs) {
-    const url = new URL('ru/labs/' + file.slice(0, -5) + '/#quick', base).href;
+    const cache = file === 'cache-stampede.json';
+    // A link to a folded section must open it.
+    const url = new URL('ru/labs/' + file.slice(0, -5) + (cache ? '/#experiment' : '/#quick'), base).href;
     await mobile.goto(url);
     if (recordings[file.slice(0, -5)]?.flowOnly) {
       await mobile.locator('#quick .lab-flow').waitFor();
@@ -134,6 +141,7 @@ try {
     const box = await player.locator('table').boundingBox();
     assert(box.y >= 0 && box.y + box.height <= phone.viewport.height, file);
     await offlinePlayer.goto(url);
+    if (cache && !await offlinePlayer.locator('.quick').isVisible()) await offlinePlayer.locator('details:has(.quick) > summary').tap();
     assert(await offlinePlayer.locator('#summary table').isVisible(), file);
   }
   console.log(labs.length, 'phone layouts and script-free comparisons passed');
@@ -141,7 +149,7 @@ try {
   // Replay the mobile case with the second cache experiment. Sample the DOM
   // after presentation callbacks have run, without assuming a timeupdate rate.
   await mobile.setViewportSize({ width: 390, height: 764 });
-  await mobile.goto(new URL('ru/labs/cache-stampede/#quick', base).href);
+  await mobile.goto(new URL('ru/labs/cache-stampede/#experiment', base).href);
   const player = mobile.locator('lab-replay');
   await player.locator('.steps summary').tap();
   await player.locator('.choice').selectOption('1');

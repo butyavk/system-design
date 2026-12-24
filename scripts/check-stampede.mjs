@@ -25,7 +25,10 @@ async function check(browser, lang, width) {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
   };
 
+  const unfold = name => page.locator(`details:has(${name}) > summary`).first().click();
   await page.goto(url.href, {waitUntil: 'domcontentloaded'});
+  assert(await run.isHidden());
+  await unfold('#simulator');
   await run.waitFor();
   // The player must be styled on its first frame, also on a slow connection.
   assert(await page.evaluate(async () => {
@@ -133,6 +136,7 @@ async function check(browser, lang, width) {
   assert.match(await stat('hot_p99'), /^0[.,]4 /);
   await noOverflow();
   const replay = page.locator('lab-flow-view');
+  await unfold('lab-flow-view');
   await replay.scrollIntoViewIfNeeded();
   await replay.locator('[data-panel=story] .lab-flow').waitFor();
   await replay.locator('[data-tab=explore]').click();
