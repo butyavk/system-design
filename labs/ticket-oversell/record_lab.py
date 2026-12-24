@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Record every combination the web lab offers: three ways to sell, one or four servers."""
 import json
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -26,6 +27,8 @@ def record(rule, servers):
 
 
 if __name__ == "__main__":
+    if sys.version_info < (3, 11):
+        sys.exit("Python 3.11 or newer is required")
     runs = [record(rule, servers) for rule in RULES for servers in SERVERS]
     for run in runs:
         print({k: v for k, v in run.items() if k != "buyers"})

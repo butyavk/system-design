@@ -1,5 +1,5 @@
 ---
-import { RECORDED } from '../lab/ticket';
+import { BUYERS, RECORDED, SEATS, path, words } from '../lab/ticket';
 
 interface Props { lang: 'en' | 'ru' }
 const { lang } = Astro.props;
@@ -10,12 +10,13 @@ const rules = [
   ['recheck', t('Ask twice, then write', 'Спросить дважды, потом записать')],
   ['atomic', t('One command', 'Одной командой')],
 ];
+const start = words(lang === 'ru');
 const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', '1 сервер')]];
 ---
 <ticket-lab class="not-content" lang={lang}>
-  <p class="story">{t('60 people press “Buy” at the same moment. There are 20 seats. The servers share one database.',
-    '60 человек разом нажимают «Купить», а мест 20. Продают серверы с одной общей базой.')}</p>
-  <form class="setup" aria-label={t('How the sale works', 'Как устроена продажа')}>
+  <p class="story">{t('60 people press “Buy” at the same moment. There are 20 seats. The servers sell the tickets and keep a counter in the database.',
+    '60 человек разом нажимают «Купить», а мест 20. Серверы продают билеты и ведут счётчик в базе данных.')}</p>
+  <form class="setup" autocomplete="off" aria-label={t('How the sale works', 'Как устроена продажа')}>
     <fieldset data-group="rule">
       <legend>{t('How a server sells a ticket', 'Как сервер продаёт билет')}</legend>
       <div class="options">{rules.map(([v, label], i) => (
@@ -30,60 +31,78 @@ const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', 
     </fieldset>
     <div class="path">
       <span>{t('What a server does for each buyer', 'Что сервер делает для каждого покупателя')}</span>
-      <ol data-path></ol>
+      <ol data-path set:html={path('read', lang === 'ru')} />
     </div>
   </form>
 
-  <div class="guide">
-    <div class="say" aria-live="polite"><b data-title></b><p data-text></p></div>
+  <noscript><p>{t('The lab needs JavaScript to run.', 'Чтобы запустить лабу, включите JavaScript.')}</p></noscript>
+  <div class="duo">
+  <div class="guide fresh">
+    <div class="say" aria-live="polite"><b data-title>{start.startTitle}</b><p data-text>{start.startText}</p></div>
     <div class="buttons">
-      <button type="button" class="main" data-main></button>
+      <button type="button" class="main" data-main>{start.start}</button>
       <button type="button" class="back" data-back hidden>{t('Back', 'Назад')}</button>
     </div>
   </div>
 
   <figure class="stage">
     <div class="hall">
-      <span data-hall></span>
-      <div class="seats" data-seats aria-hidden="true"></div>
+      <span data-hall>{t(`Hall: 0 of ${SEATS} seats taken`, `Зал: занято 0 из ${SEATS} мест`)}</span>
+      <div class="seats" data-seats aria-hidden="true">{Array.from({ length: BUYERS }, (_, i) => <i class={i < SEATS ? 'seat' : ''}></i>)}</div>
     </div>
     <svg data-scene role="img" aria-label={t('Servers and the database', 'Серверы и база данных')}></svg>
-    <p class="key" data-key></p>
-    <figcaption>{t(`This is a recording of a real sale made on ${date} with SQLite, so a repeat shows the same thing. Every order is prepared, even when no seats are left, and that takes almost all the time. There is no payment here.`,
-      `Это запись настоящей продажи от ${date} на базе SQLite, поэтому повтор покажет то же самое. Заказ готовят каждому, даже если мест уже нет, и на это уходит почти всё время. Оплаты в опыте нет.`)}<span data-note></span></figcaption>
+    <p class="key" data-key aria-hidden="true"></p>
+    <figcaption>{t(`A recording of a real run made on ${date}: threads of one program stand in for the servers, and the database is SQLite. A repeat shows the same recording.`,
+      `Запись настоящего прогона от ${date}: вместо серверов потоки одной программы, база SQLite. Повтор покажет ту же запись.`)}<span data-note></span></figcaption>
   </figure>
+  </div>
 
   <div class="log" data-log hidden>
-    <b>{t('Your runs', 'Ваши запуски')}</b>
-    <table>
+    <h2 id="lab-runs" tabindex="-1">{t('Your runs', 'Ваши запуски')}</h2>
+    <div class="rows"><table aria-labelledby="lab-runs">
       <thead><tr>
         <th>{t('What you ran', 'Что запускали')}</th>
-        <th>{t('Tickets for 20 seats', 'Билетов на 20 мест')}</th>
-        <th>{t('Calls to the database', 'Запросов к базе')}</th>
-        <th>{t('Sale took', 'Продажа длилась')}</th>
+        <th>{t('Tickets', 'Билетов')}<span class="more">{t(' for 20 seats', ' на 20 мест')}</span></th>
+        <th>{t('Calls', 'Запросов')}<span class="more">{t(' to the database', ' к базе')}</span></th>
+        <th><span class="more">{t('Sale took', 'Продажа длилась')}</span><span class="less">{t('Time', 'Время')}</span></th>
       </tr></thead>
       <tbody></tbody>
-    </table>
+    </table></div>
     <button type="button" class="back" data-return>{t('Back to the settings', 'Вернуться к настройкам')}</button>
   </div>
+
+  <form class="quiz" data-quiz autocomplete="off" hidden>
+    <h2>{t('Where else does this happen?', 'Где ещё бывает та же ошибка?')}</h2>
+    <p id="lab-quiz">{t('Two people book the doctor for 10:00 at the same moment. The server asks the database if the time is free, then writes the patient down. How do you avoid booking both?',
+      'Двое одновременно записываются к врачу на 10:00. Сервер спрашивает базу, свободно ли это время, а потом записывает пациента. Как не записать обоих?')}</p>
+    <div role="radiogroup" aria-labelledby="lab-quiz">
+      <label><input type="radio" name="quiz" value="again" /><span>{t('Ask once more just before writing', 'Спросить ещё раз перед самой записью')}</span></label>
+      <label><input type="radio" name="quiz" value="command" /><span>{t('In one command: take the time if it is free', 'Одной командой: занять время, если оно свободно')}</span></label>
+      <label><input type="radio" name="quiz" value="single" /><span>{t('Keep one server', 'Оставить один сервер')}</span></label>
+    </div>
+    <p class="reply" data-reply aria-live="polite"></p>
+  </form>
 </ticket-lab>
 
 <style is:global>
-  ticket-lab { display: block; font-size: 1rem; line-height: 1.45; color: var(--sl-color-gray-1); --good: #147d4f; --bad: #c5352b; --wait: #9a5900; --ask: #2f6aa3; --none: var(--sl-color-gray-3); }
+  /* The lab moves the page itself; the browser's own correction would push the button under the header. */
+  html:has(ticket-lab) { overflow-anchor: none; }
+  ticket-lab { display: block; container-type: inline-size; font-size: 1rem; line-height: 1.45; color: var(--sl-color-gray-1); --good: #147d4f; --bad: #c5352b; --wait: #9a5900; --ask: #2f6aa3; --none: var(--sl-color-gray-3); }
   :root:not([data-theme='light']) ticket-lab { --good: #4ccf94; --bad: #ff7a6b; --wait: #f2b84b; --ask: #7fb2e5; }
   ticket-lab [hidden] { display: none !important; }
   ticket-lab .story { margin: 0 0 .9rem; }
-  ticket-lab .setup { display: grid; grid-template-columns: 1fr auto; gap: .7rem 1.4rem; margin: 0; scroll-margin-top: 5rem; }
+  ticket-lab .setup { display: grid; grid-template-columns: 1fr auto; gap: .7rem 1.4rem; margin: 0; scroll-margin-top: 0; }
   ticket-lab fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
   ticket-lab legend { font-size: .875rem; color: var(--sl-color-gray-3); padding: 0; margin-bottom: .35rem; }
-  ticket-lab .options { display: flex; border: 1px solid var(--sl-color-gray-5); border-radius: .6rem; overflow: hidden; width: fit-content; }
+  ticket-lab .options { display: flex; border: 1px solid var(--sl-color-gray-4); border-radius: .6rem; overflow: hidden; width: fit-content; }
   ticket-lab label { cursor: pointer; margin: 0; }
-  ticket-lab label + label { border-inline-start: 1px solid var(--sl-color-gray-5); }
+  ticket-lab .options label { flex: 1 1 auto; box-shadow: 0 0 0 .5px var(--sl-color-gray-4); }
   ticket-lab input { position: absolute; opacity: 0; pointer-events: none; }
-  ticket-lab label span { display: grid; place-items: center; height: 100%; min-height: 2.75rem; padding: .35rem .8rem; font-size: .9375rem; text-align: center; line-height: 1.25; }
-  ticket-lab input:checked + span { background: var(--sl-color-accent); color: var(--sl-color-black); font-weight: 620; }
-  ticket-lab input:focus-visible + span { outline: 3px solid var(--sl-color-accent); outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--sl-color-black); }
-  ticket-lab input:disabled + span { opacity: .55; cursor: default; }
+  ticket-lab label span { display: grid; place-items: center; height: 100%; min-height: 3.25rem; padding: .35rem .8rem; font-size: .9375rem; font-weight: 560; text-align: center; line-height: 1.25; }
+  ticket-lab input:checked + span { background: var(--sl-color-accent); color: var(--sl-color-black); }
+  ticket-lab input:focus-visible + span, ticket-lab[data-keys] input:focus + span { outline: 3px solid var(--sl-color-accent); outline-offset: -3px; box-shadow: inset 0 0 0 5px var(--sl-color-black); }
+  ticket-lab input:disabled + span { cursor: default; }
+  ticket-lab input:disabled:not(:checked) + span { opacity: .55; }
   ticket-lab .invite .options { box-shadow: 0 0 0 3px var(--sl-color-accent-low); border-color: var(--sl-color-accent); }
   ticket-lab .path { grid-column: 1 / -1; font-size: .875rem; color: var(--sl-color-gray-3); }
   ticket-lab .path ol { list-style: none; display: flex; gap: 1.5rem; margin: .35rem 0 0; padding: 0; }
@@ -93,9 +112,12 @@ const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', 
   ticket-lab .path code { display: block; width: fit-content; white-space: nowrap; margin-top: .25rem; font-size: .75rem; }
   ticket-lab code { font: 500 .8125rem/1.4 var(--sl-font-mono); background: var(--sl-color-gray-6); color: var(--sl-color-gray-1); border-radius: .35rem; padding: .15rem .45rem; }
 
-  ticket-lab .guide { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.2rem; margin: 1.1rem 0 .7rem; min-height: 7.9rem; padding: .8rem 1rem; border-radius: .7rem; background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); scroll-margin-top: 5rem; }
+  ticket-lab .guide { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.2rem; margin: 1.1rem 0 .7rem; min-height: 7.9rem; padding: .8rem 1rem; border-radius: .7rem; background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); scroll-margin-top: 0; }
   ticket-lab .say b { display: block; font-size: 1.0625rem; margin-bottom: .15rem; }
-  ticket-lab .say p { margin: 0; }
+  ticket-lab .say p { margin: 0; text-wrap: pretty; }
+  ticket-lab figcaption { text-wrap: pretty; }
+  ticket-lab .guide.bad { background: color-mix(in srgb, var(--bad) 9%, var(--sl-color-bg)); color: var(--sl-color-white); }
+  ticket-lab .guide.bad b { color: var(--bad); }
   ticket-lab .buttons { display: grid; gap: .4rem; flex: none; width: 12.5rem; }
   ticket-lab button { font: inherit; border-radius: .55rem; padding: .7rem 1rem; cursor: pointer; border: 1px solid transparent; min-height: 2.75rem; }
   ticket-lab .main { background: var(--sl-color-accent); color: var(--sl-color-black); font-weight: 650; }
@@ -105,57 +127,111 @@ const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', 
 
   ticket-lab .stage { margin: 0; border: 1px solid var(--sl-color-gray-5); border-radius: .7rem; padding: .8rem; }
   ticket-lab svg { display: block; width: 100%; height: auto; font-family: var(--sl-font); }
+  ticket-lab svg:not([viewBox]) { aspect-ratio: 700 / 292; }
+  ticket-lab .main { scroll-margin-bottom: 1rem; }
   ticket-lab .key { display: flex; flex-wrap: wrap; gap: .2rem .9rem; margin: .3rem 0 0; font-size: .8125rem; color: var(--sl-color-gray-3); }
+  ticket-lab .key.off { visibility: hidden; }
   ticket-lab .key i { display: inline-grid; place-items: center; min-width: 1.15rem; height: 1.15rem; margin-inline-end: .3rem; border-radius: 1rem; font: 650 .75rem/1 var(--sl-font); color: var(--sl-color-black); background: var(--c); }
   ticket-lab .key i.line { background: none; border: 1.5px solid var(--c); color: var(--c); }
   ticket-lab figcaption { margin: .5rem 0 0; font-size: .8125rem; color: var(--sl-color-gray-3); }
   ticket-lab .hall { margin-bottom: .7rem; font-size: .9375rem; }
   ticket-lab .hall .over { color: var(--bad); font-weight: 650; }
-  ticket-lab .seats { display: grid; grid-template-columns: repeat(60, 1fr); gap: 2px; margin-top: .35rem; }
-  ticket-lab .seats i { aspect-ratio: 1; border-radius: 3px; }
-  ticket-lab .seats i.seat { border: 1.5px solid var(--sl-color-gray-4); }
+  ticket-lab .seats { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; margin-top: .4rem; }
+  ticket-lab .seats i { height: .55rem; border-radius: 3px; }
+  ticket-lab .seats i.seat { height: .8rem; border: 1.5px solid var(--sl-color-gray-4); }
   ticket-lab .seats i.on { background: var(--good); border-color: var(--good); }
-  ticket-lab .seats i.extra { background: var(--bad); }
+  ticket-lab .seats i.extra { background: repeating-linear-gradient(135deg, var(--bad) 0 4px, color-mix(in srgb, var(--bad) 55%, var(--sl-color-bg)) 4px 6px); }
 
-  ticket-lab .log { margin-top: 1rem; scroll-margin-top: 5rem; }
+  ticket-lab .log { margin-top: 1rem; scroll-margin-top: 0; }
+  ticket-lab .less { display: none; }
+  .sl-markdown-content ticket-lab h2 { font-size: 1rem; font-weight: 650; line-height: 1.4; margin: 0; padding: 0; color: var(--sl-color-white); }
+  ticket-lab h2:focus { outline: none; }
+  ticket-lab h2:focus-visible { outline: 3px solid var(--sl-color-accent); outline-offset: 3px; border-radius: .2rem; }
   ticket-lab table { display: table; width: 100%; border-collapse: collapse; margin: .35rem 0 0; font-size: .9375rem; }
-  ticket-lab :is(th, td) { text-align: start; padding: .45rem .6rem .45rem 0; border-bottom: 1px solid var(--sl-color-gray-5); vertical-align: top; font-variant-numeric: tabular-nums; }
+  ticket-lab :is(th, td) { text-align: start; padding: .45rem .6rem .45rem 0; border-bottom: 1px solid var(--sl-color-gray-5); vertical-align: top; }
+  ticket-lab :is(th, td):not(:first-child) { text-align: end; padding-inline: .6rem 0; }
+  ticket-lab .rows { overflow-x: auto; }
   ticket-lab th { font-weight: 500; font-size: .8125rem; color: var(--sl-color-gray-3); }
   ticket-lab td.bad { color: var(--bad); font-weight: 650; } ticket-lab td.good { color: var(--good); font-weight: 650; }
   ticket-lab td.slow { color: var(--wait); font-weight: 650; }
   ticket-lab tr.last td:first-child { font-weight: 650; }
 
+  ticket-lab .quiz { margin-top: 1.4rem; padding-top: 1.1rem; border-top: 1px solid var(--sl-color-gray-5); }
+  ticket-lab .quiz p { margin: .25rem 0 .7rem; }
+  ticket-lab .quiz [role] { display: grid; gap: .45rem; }
+  ticket-lab .quiz label span { justify-content: start; text-align: start; min-height: 2.75rem; border: 1px solid var(--sl-color-gray-5); border-radius: .55rem; }
+  ticket-lab .quiz label span { border-color: var(--sl-color-gray-4); }
+  ticket-lab .quiz input:checked + span { background: none; color: inherit; border: 2px solid var(--bad); }
+  ticket-lab .quiz[data-quiz='right'] input:checked + span { border-color: var(--good); }
+  ticket-lab .quiz .reply b { color: var(--bad); }
+  ticket-lab .quiz[data-quiz='right'] .reply b { color: var(--good); }
+  ticket-lab .quiz .reply { margin: .8rem 0 0; min-height: 4.4rem; }
+
+  /* The system palette replaces backgrounds, so seats and the chosen setting need shapes. */
+  @media (forced-colors: active) {
+    ticket-lab .seats i.on { forced-color-adjust: none; background: CanvasText; border-color: CanvasText; }
+    ticket-lab .seats i.extra { forced-color-adjust: none; background: repeating-linear-gradient(135deg, CanvasText 0 3px, Canvas 3px 6px); }
+    ticket-lab input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+    ticket-lab .guide, ticket-lab .main { border: 1px solid CanvasText; }
+  }
+
+  /* A phone on its side: the text and the picture stand next to each other. */
+  @media (max-height: 30rem) and (min-width: 42rem) {
+    ticket-lab .duo { display: grid; grid-template-columns: 13rem 1fr; gap: .8rem; align-items: start; margin-top: 1rem; scroll-margin-top: -1.2rem; }
+    ticket-lab .duo svg { max-height: 13.6rem; }
+    ticket-lab .duo .hall { margin-bottom: .4rem; }
+    ticket-lab .duo .guide { flex-direction: column; margin: 0; min-height: 0; padding: .7rem; font-size: .9375rem; }
+    ticket-lab .duo .buttons { width: 100%; }
+    ticket-lab .duo .stage { padding: .5rem; }
+  }
+
   @media (max-width: 42rem) {
     .content-panel:has(+ .content-panel ticket-lab) { padding-block: .9rem .7rem; }
     .content-panel:has(+ .content-panel ticket-lab) h1#_top { font-size: 1.5rem; }
     .content-panel:has(ticket-lab) { padding-top: .8rem; }
+  }
+  @container (max-width: 45rem) {
+    ticket-lab .setup { grid-template-columns: 1fr; }
+    ticket-lab .options { flex-wrap: wrap; }
+    ticket-lab .path ol { flex-direction: column; gap: .15rem; counter-reset: step; }
+    ticket-lab .path li { counter-increment: step; display: flex; flex-wrap: wrap; gap: .1rem .6rem; align-items: center; border: 0; padding: .15rem .5rem .15rem 1.7rem; }
+    ticket-lab .path li::before, ticket-lab .path li + li::before { content: counter(step); position: absolute; color: var(--sl-color-gray-3); inset-inline-start: .5rem; top: .15rem; font-weight: 650; }
+    ticket-lab .path li.new { background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); }
+    ticket-lab .path code { margin: .1rem 0; max-width: 100%; white-space: normal; }
+    ticket-lab .more { display: none; }
+    ticket-lab .less { display: inline; }
+  }
+  @container (max-width: 35rem) {
     ticket-lab .story { margin-bottom: .5rem; }
-    ticket-lab .setup, ticket-lab .guide { scroll-margin-top: 0; }
     ticket-lab .setup { grid-template-columns: 1fr; gap: .45rem; }
     ticket-lab legend { margin-bottom: .15rem; font-size: .8125rem; }
     ticket-lab .options { width: 100%; }
     ticket-lab .path { font-size: .8125rem; }
-    ticket-lab .path ol { flex-direction: column; gap: .2rem; margin-top: .15rem; }
-    ticket-lab .path li { display: flex; flex-wrap: wrap; gap: .1rem .5rem; align-items: center; padding: .15rem .55rem; }
-    ticket-lab .path li + li::before { content: none; }
-    ticket-lab .path li:not(:nth-child(2):last-child) code { display: none; }
-    ticket-lab .path code { margin: .1rem 0; }
-    ticket-lab .options label { flex: 1; }
-    ticket-lab label span { padding: .35rem .4rem; font-size: .875rem; }
-    ticket-lab .guide { flex-direction: column; align-items: stretch; justify-content: space-between; gap: .6rem; margin-top: .7rem; min-height: 12.6rem; padding: .7rem .8rem; }
+    ticket-lab .path ol { margin-top: .1rem; }
+    ticket-lab .path code { display: none; }
+    ticket-lab svg { max-width: 28rem; margin-inline: auto; }
+    ticket-lab .options label { flex: 1 1 5rem; }
+    ticket-lab .setup label span { min-height: 2.75rem; padding: .35rem .4rem; font-size: .875rem; }
+    ticket-lab .guide { flex-direction: column; align-items: stretch; justify-content: space-between; gap: .6rem; margin-top: .7rem; min-height: 12.3rem; padding: .7rem .8rem; }
     ticket-lab .guide.fresh { min-height: 0; }
-    ticket-lab .buttons { width: 100%; display: flex; }
+    ticket-lab .buttons { width: 100%; display: flex; flex-wrap: wrap; }
     ticket-lab .main { flex: 1; order: 2; padding-inline: .6rem; }
     ticket-lab .back { padding-inline: .7rem; font-size: .9375rem; }
-    ticket-lab .stage { padding: .5rem; }
+    ticket-lab .stage { display: flex; flex-direction: column; padding: .5rem; }
+    ticket-lab .stage :is(svg, figcaption) { order: 1; }
+    ticket-lab .key { margin: 0 0 .5rem; gap: .15rem .7rem; }
+    ticket-lab .key.off { display: none; }
     ticket-lab .hall { margin-bottom: .5rem; }
-    ticket-lab .seats { grid-template-columns: repeat(20, 1fr); }
-    ticket-lab table { font-size: .875rem; }
+    ticket-lab .seats { gap: 2px; }
+    ticket-lab svg:not([viewBox]) { aspect-ratio: 340 / 275; }
+    ticket-lab .hall { font-size: .875rem; }
+    ticket-lab table { font-size: min(.875rem, 4.3cqi); }
+    ticket-lab th { font-size: min(.8125rem, 4cqi); }
   }
 </style>
 
 <script>
-  import { BUYERS, SEATS, calls, find, gap, sale, same, walk, words, type Rule, type Run, type Scene, type Setup, type Step } from '../lab/ticket';
+  import { SEATS, calls, find, gap, path, sale, same, walk, words, type Rule, type Run, type Scene, type Setup, type Step } from '../lab/ticket';
 
   class TicketLab extends HTMLElement {
     private ru = false;
@@ -163,6 +239,12 @@ const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', 
     private history: Run[] = [];
     /** The explanation of the current result has been read. */
     private explained = false;
+    /** The walk through four servers that ask once has been read, so the next one may skip its start. */
+    private seen = false;
+    private hurry = false;
+    private span = innerWidth;
+    /** The scene was on the screen before the phone was turned. */
+    private seenNow = false;
     private scene!: Scene;
     private at = 0;
     private steps: Step[] = [];
@@ -179,28 +261,56 @@ const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', 
       if (this.dataset.ready) return;
       this.dataset.ready = 'true';
       this.ru = this.lang === 'ru';
-      this.$('seats').innerHTML = Array.from({ length: BUYERS }, (_, i) => `<i class="${i < SEATS ? 'seat' : ''}"></i>`).join('');
-      this.querySelector('form')!.addEventListener('change', () => this.changed());
-      this.$('main').addEventListener('click', e => { this.pressed = [e.clientX, e.clientY]; this.next(); });
+      this.querySelector('.setup')!.addEventListener('change', () => {
+        this.changed();
+        if (this.$('main').getBoundingClientRect().bottom > innerHeight) this.reveal(this.$('main'), 'end');
+      });
+      this.$('quiz').addEventListener('change', e => this.answer((e.target as HTMLInputElement).value));
+      this.$('main').addEventListener('click', () => this.next());
       this.$('return').addEventListener('click', () => this.toSetup());
-      // Fast clicks on “Next” must not hit the settings that the page has just moved under the pointer.
+      // The page moves by itself after some buttons: the second half of a double tap must not hit what has come under the finger.
       this.addEventListener('click', e => {
-        if (!e.detail || performance.now() - this.moved > 1200 || Math.hypot(e.clientX - this.pressed[0], e.clientY - this.pressed[1]) > 24 || !(e.target as Element).closest('.setup')) return;
-        e.preventDefault();
-        this.moved = performance.now();
+        // A click on a label brings a second one, on its input, at the same point.
+        if (!e.detail || e.target instanceof HTMLInputElement) return;
+        if (performance.now() - this.moved < 1200 && Math.hypot(e.clientX - this.pressed[0], e.clientY - this.pressed[1]) < 24) {
+          e.preventDefault();
+          e.stopPropagation();
+        } else this.pressed = [e.clientX, e.clientY];
       }, true);
-      this.$('back').addEventListener('click', () => this.step > 0 ? this.show(this.step - 1) : this.run());
-      new ResizeObserver(() => {
-        const wide = this.clientWidth > 560;
-        if (wide !== this.wide) { this.wide = wide; this.draw(); }
-      }).observe(this);
-      this.wide = this.clientWidth > 560;
+      this.addEventListener('keydown', () => { this.dataset.keys = ''; });
+      this.addEventListener('pointerdown', () => { delete this.dataset.keys; });
+      this.$('back').addEventListener('click', () => {
+        if (this.fresh) return;
+        if (this.step > 0) this.show(this.step - 1);
+        else if (this.explained) this.run();
+        else if (this.finale) this.toRuns();
+        else {
+          this.toSetup();
+          for (const set of this.querySelectorAll('fieldset')) set.classList.add('invite');
+        }
+      });
+      new ResizeObserver(() => requestAnimationFrame(() => {
+        if (this.roomy !== this.wide) { this.wide = this.roomy; this.draw(); }
+      })).observe(this.querySelector('.stage')!);
+      new IntersectionObserver(([e]) => { if (innerWidth === this.span) this.seenNow = e.intersectionRatio > .3; }, { threshold: [0, .3, .6] }).observe(this.$('scene'));
+      addEventListener('resize', () => {
+        if (innerWidth === this.span) return;
+        const busy = this.playing || this.step >= 0 || this.last && !this.explained && same(this.last, this.setup);
+        if (busy && this.seenNow) this.toStage(true);
+        this.span = innerWidth;
+      });
+      this.wide = this.roomy;
+      // Browsers may restore the chosen settings after the script has drawn the first picture.
+      addEventListener('pageshow', () => { if (!this.playing && this.step < 0) this.changed(); });
       this.reset();
       this.update();
     }
 
     disconnectedCallback() { cancelAnimationFrame(this.frame); }
 
+    private get roomy() { return this.querySelector('.stage')!.clientWidth > 32 * parseFloat(getComputedStyle(document.documentElement).fontSize); }
+    /** The buttons have just changed their meaning: the second half of a double click must not hit the new one. */
+    private get fresh() { return performance.now() - this.switched < 600; }
     private $(name: string) { return this.querySelector<HTMLElement>(`[data-${name}]`)!; }
     private t(en: string, ru: string) { return this.ru ? ru : en; }
     private get w() { return words(this.ru); }
@@ -236,17 +346,23 @@ const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', 
     }
 
     private next() {
-      // The second half of a double click must not skip the sale or its result.
-      if (performance.now() - this.switched < 600) return;
+      if (this.fresh) return;
       if (this.playing) return this.finish();
       if (this.step >= 0) return this.step < this.steps.length - 1 ? this.show(this.step + 1) : this.closeWalk();
       if (!this.last || !same(this.last, this.setup)) return this.run();
       if (!this.explained) return this.explain();
-      this.reveal(this.$('log'), 'center');
+      this.toRuns();
+    }
+
+    private toRuns() {
+      this.moved = performance.now();
+      this.reveal(this.$('log'));
+      this.$('log').querySelector('h2')!.focus({ preventScroll: true });
     }
 
     private explain() {
-      this.steps = walk(this.last!, this.ru, this.w);
+      this.steps = walk(this.last!, this.ru, this.w, this.seen && this.last!.rule === 'recheck');
+      this.switched = performance.now();
       this.toStage();
       this.show(0);
     }
@@ -254,8 +370,16 @@ const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', 
     /** The right number of tickets without a longer sale. */
     private get solved() { return this.last?.rule === 'atomic' && this.last.servers === 4; }
 
+    /** The right result has been compared with something, so the table and the question below are worth a look. */
+    private get finale() { return this.solved && new Set(this.history).size > 1; }
+
     private run() {
+      if (document.activeElement === this.$('back')) {
+        this.$('main').hidden = false;
+        this.$('main').focus({ preventScroll: true });
+      }
       this.playing = true;
+      this.hurry = false;
       this.switched = performance.now();
       this.repeat = !!this.last && same(this.last, this.setup);
       this.explained = false;
@@ -276,22 +400,29 @@ const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', 
 
     private show(step: number) {
       const fromBack = document.activeElement === this.$('back');
+      // A double click must not jump over a step.
+      this.switched = performance.now() - 250;
       this.step = step;
       this.scene = this.steps[step].scene;
       this.update();
-      if (!step && fromBack) this.$('main').focus({ preventScroll: true });
+      if (!step && fromBack) {
+        this.switched = performance.now();
+        this.$('main').focus({ preventScroll: true });
+      }
+      if (this.$('scene').getBoundingClientRect().bottom > innerHeight || this.querySelector('.guide')!.getBoundingClientRect().top < 0) this.toStage(true);
       this.play();
     }
 
     private closeWalk() {
       cancelAnimationFrame(this.frame);
       this.explained = true;
+      this.switched = performance.now();
+      if (this.last!.rule === 'read' && this.last!.servers === 4) this.seen = true;
       this.step = -1;
       this.scene = sale(this.last!, this.w);
       this.at = this.scene.length;
       this.draw();
       this.update();
-      this.moved = performance.now();
       this.toSetup();
     }
 
@@ -302,9 +433,18 @@ const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', 
         this.draw();
         return done?.();
       }
-      const start = performance.now() + delay;
+      // Counting frames, not the clock, pauses the scene while the tab is hidden or frozen.
+      let before = performance.now(), wait = delay;
+      this.at = 0;
       const tick = (now: number) => {
-        this.at = Math.max(0, Math.min(this.scene.length, now - start));
+        const passed = Math.max(0, Math.min(100, now - before));
+        before = now;
+        if (wait > 0) wait -= passed;
+        else this.at = Math.min(this.scene.length, this.at + passed * (this.hurry ? 3 : 1));
+        if (!this.hurry && this.playing && this.at > this.scene.tail! && this.scene.length - this.at > 1500) {
+          this.hurry = true;
+          this.update();
+        }
         this.draw();
         if (this.at < this.scene.length) this.frame = requestAnimationFrame(tick);
         else done?.();
@@ -315,16 +455,17 @@ const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', 
     private get still() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
     private reveal(el: Element, block: ScrollLogicalPosition = 'start') { el.scrollIntoView({ block, behavior: this.still ? 'auto' : 'smooth' }); }
 
-    /** Brings the guide and the stage into view; says whether the page had to move. */
-    private toStage() {
-      const guide = this.querySelector<HTMLElement>('.guide')!;
-      const box = this.querySelector('.stage')!.getBoundingClientRect();
-      const hidden = box.bottom > innerHeight;
-      if (hidden) this.reveal(guide);
+    /** Brings the guide and the stage into view, with the settings if they fit too; says whether the page had to move. */
+    private toStage(force = false) {
+      const setup = this.querySelector('.setup')!, bottom = this.$('scene').getBoundingClientRect().bottom;
+      const hidden = force || this.querySelector('.stage')!.getBoundingClientRect().bottom > innerHeight;
+      const bar = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      if (hidden) this.reveal(bottom - setup.getBoundingClientRect().top < innerHeight - bar ? setup : this.querySelector(innerHeight <= 480 && innerWidth >= 672 ? '.duo' : '.guide')!);
       return hidden;
     }
 
     private toSetup() {
+      this.moved = performance.now();
       this.reveal(this.querySelector('.setup')!);
       this.querySelector<HTMLInputElement>('input:checked')!.focus({ preventScroll: true });
     }
@@ -332,43 +473,86 @@ const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', 
     /** Who was left without a seat and why nobody stopped it, or why everything adds up. */
     private outcome(run: Run) {
       const extra = run.sold - SEATS;
-      if (!extra) return this.t(`${run.refused} people were told there are no seats left. The counter and the tickets agree.`, `${run.refused} человек получили честный отказ. Счётчик и билеты сходятся.`);
+      if (!extra) return this.t(`${run.refused} people were refused. The counter and the tickets agree.`, `${run.refused} человек получили отказ. Счётчик и билеты сходятся.`);
       return this.t(`${extra} people have a ticket but no seat.`, `${extra} человек с билетом останутся без места.`) + (run.counter < SEATS
-        ? this.t(` The counter only got to ${run.counter}, so the servers saw free seats and refused nobody.`, ` Счётчик дошёл только до ${run.counter}, поэтому серверы видели свободные места и никому не отказали.`) : '');
+        ? this.t(` The counter only got to ${run.counter}, so the servers saw free seats and refused nobody.`, ` Счётчик дошёл только до ${run.counter}, поэтому серверы видели свободные места и никому не отказали.`)
+        : this.t(` The counter says ${run.counter}, but ${run.sold} tickets are out.`, ` В счётчике ${run.counter}, а билетов ${run.sold}.`));
     }
 
-    /** What changed since the previous run, in numbers. */
-    private compare(prev: Run, run: Run) {
+    /** The latest run that differs from this setup in one setting only; otherwise simply the latest one. */
+    private base(setup: Setup, runs = this.history) {
+      return runs.findLast(r => (r.rule !== setup.rule) !== (r.servers !== setup.servers)) ?? runs.at(-1)!;
+    }
+    private runName(r: Run) { return this.t(`“${this.ruleName(r.rule)}”, ${this.serverName(r.servers)}`, `«${this.ruleName(r.rule)}», ${this.serverName(r.servers)}`); }
+
+    /** What changed since an earlier run, in numbers, and the reason in one sentence. */
+    private compare(run: Run) {
+      const earlier = this.history.slice(0, -1).filter(r => !same(r, run)), prev = this.base(run, earlier);
       const parts = [];
-      if (prev.rule !== run.rule && prev.servers !== run.servers) parts.push(this.t('You changed two settings at once.', 'Изменили сразу две настройки.'));
-      parts.push(prev.sold === run.sold ? this.t(`Still ${run.sold} tickets.`, `Билетов по-прежнему ${run.sold}.`)
-        : this.t(`There were ${prev.sold} tickets, now there are ${run.sold}.`, `Было ${prev.sold} билетов, стало ${run.sold}.`));
-      if (run.sold > SEATS) parts.push(this.t(`${run.sold - SEATS} people have no seat.`, `Без места останутся ${run.sold - SEATS} человек.`));
-      if (calls(run) !== calls(prev)) parts.push(this.t(`Calls to the database: ${calls(prev)} before, ${calls(run)} now.`, `Запросов к базе было ${calls(prev)}, стало ${calls(run)}.`));
-      if (run.ms > prev.ms * 1.5) parts.push(this.t(`But the sale took ${this.seconds(run.ms)} instead of ${this.seconds(prev.ms)}: one server works through the whole line.`,
-        `Но продажа длилась ${this.seconds(run.ms)} вместо ${this.seconds(prev.ms)}: один сервер обслуживает всю очередь.`));
-      else if (prev.ms > run.ms * 1.5) parts.push(this.t(`The sale took ${this.seconds(run.ms)} instead of ${this.seconds(prev.ms)}.`, `Продажа длилась ${this.seconds(run.ms)} вместо ${this.seconds(prev.ms)}.`));
-      else parts.push(this.seconds(run.ms) === this.seconds(prev.ms) ? this.t(`The time is the same: ${this.seconds(run.ms)}.`, `Время то же: ${this.seconds(run.ms)}.`)
-        : this.t(`The time is about the same: ${this.seconds(run.ms)}.`, `Время почти то же: ${this.seconds(run.ms)}.`));
+      if (prev !== earlier.at(-1)) parts.push(this.t(`Compared with ${this.runName(prev)}.`, `Сравниваем с ${this.runName(prev)}.`));
+      else if (prev.rule !== run.rule && prev.servers !== run.servers) parts.push(this.t('You changed two settings at once.', 'Изменили сразу две настройки.'));
+      const pair = (name: string, before: string | number, now: string | number) => `${name}: ${before === now ? this.t(`still ${now}`, `${now}, как и было`) : `${before} → ${now}`}.`.replaceAll(' ', '\u00a0');
+      parts.push(pair(this.t('Tickets', 'Билеты'), prev.sold, run.sold), pair(this.t('Calls', 'Запросы'), calls(prev), calls(run)), pair(this.t('Time', 'Время'), this.seconds(prev.ms), this.seconds(run.ms)));
+      parts.push(this.reason(prev, run));
       return parts.join(' ');
     }
 
+    /** Why the numbers differ from the earlier run: it must be true for this very pair. */
+    private reason(prev: Run, run: Run) {
+      const extra = run.sold - SEATS;
+      if (run.servers === 1) return prev.servers === 1 ? this.t('There is only one server, so the way it sells does not change the tickets.', 'Сервер один, поэтому способ на число билетов не влияет.')
+        : this.t('One server serves all 60 people in turn.', 'Один сервер обслуживает всех 60 по очереди.');
+      if (run.rule === 'atomic') return prev.rule === 'atomic' ? this.t('Four servers prepare orders at the same time, and the count stays right.', 'Четыре сервера готовят заказы одновременно, а счёт остаётся верным.')
+        : prev.servers === 1 ? this.t('It is faster because of four servers, and the count is right because of one command.', 'Быстрее стало из-за четырёх серверов, а счёт верен благодаря одной команде.')
+        : this.t('The database checks and writes in one command, so the number has no time to get old.', 'База проверяет и записывает одной командой, и число не успевает устареть.');
+      if (run.rule === 'recheck') return prev.rule === 'read' && prev.servers === 4 ? this.t(`The gap before the write is shorter but still there: ${extra} people have no seat.`, `Промежуток до записи стал короче, но не исчез: ${extra} человек без места.`)
+        : this.t(`Another server manages to sell between the second answer and the write: ${extra} people have no seat.`, `Между вторым ответом и записью успевает продать другой сервер: ${extra} человек без места.`);
+      return prev.rule === 'recheck' && prev.servers === 4 ? this.t('There is no second question any more, and the answer gets old more often.', 'Второго вопроса больше нет, и ответ чаще успевает устареть.')
+        : this.t('While a server prepares the order, others sell, and its number gets old.', 'Пока сервер готовит заказ, другие продают, и его число устаревает.');
+    }
+
     private lesson(run: Run) {
-      const four = this.history.some(r => r.servers === 4);
+      const once = find({ rule: 'read', servers: 4 });
       if (run.servers === 1) {
-        const alone = this.t('This server takes buyers strictly one by one, so nobody changes the number behind its back.', 'Этот сервер берёт покупателей строго по одному, и число за его спиной никто не меняет.');
-        if (!four) return alone + this.t(` But all 60 people stand in one line, and the sale takes ${this.seconds(run.ms)}.` + (run.rule === 'atomic' ? '' : ' A real server handles many orders at once, and there a mistake appears.'), ` Зато все 60 человек стоят в одной очереди, и продажа длится ${this.seconds(run.ms)}.` + (run.rule === 'atomic' ? '' : ' Обычный сервер ведёт много заказов сразу, и там появится ошибка.'));
-        if (run.rule === 'atomic') return this.t('One command needs no single server: the database keeps the count right by itself. One server only made the sale four times longer.',
-          'Одной команде один сервер не нужен: база и так считает верно. Он только растянул продажу вчетверо.');
-        return alone + this.t(' The price: the sale is four times longer. A real server handles many orders at once, and there the mistake comes back.', ' Цена: продажа вчетверо дольше. Обычный сервер ведёт много заказов сразу, и там ошибка вернётся.');
+        const [slow, fast] = [this.seconds(run.ms), this.seconds(find({ rule: run.rule, servers: 4 }).ms)];
+        if (run.rule === 'atomic') return this.t(`With one command the count is right with four servers too. One server only makes the sale longer: ${slow} instead of ${fast}.`,
+          `С одной командой счёт верен и при четырёх серверах. Один сервер только растягивает продажу: ${slow} вместо ${fast}.`);
+        return this.t(`This server takes buyers strictly one by one, so nobody else changes the number. The price: ${slow} instead of ${fast}. A real server handles many orders at once, and there the mistake is possible.`,
+          `Этот сервер берёт покупателей строго по одному, и никто другой число не меняет. Цена: ${slow} вместо ${fast}. Обычный сервер ведёт много заказов сразу, и там ошибка возможна.`);
       }
-      if (run.rule === 'atomic') return this.t('Do not decide by a number you read earlier. Let the database check and write in one command. The database always writes one by one, so with a huge crowd the line forms there.',
-        'Не решайте по числу, прочитанному раньше. Пусть база проверит и запишет одной командой. База всегда записывает по одной: при огромном спросе очередь соберётся у неё.');
+      if (run.rule === 'atomic') return this.t('Do not decide by a number you read earlier: it may be old by now. Let the database check and write in one command.',
+        'Не решайте по числу, прочитанному раньше: оно могло устареть. Пусть база проверит и запишет одной командой.');
       const short = (r: Run) => this.seconds(gap(r), 2);
       return run.rule === 'read'
-        ? this.t(`About ${short(run)} pass between the question and the write. Other servers sell in the meantime, and the answer gets old.`, `Между вопросом и записью проходит около ${short(run)}. За это время продают другие серверы, и ответ устаревает.`)
-        : this.t(`The gap between the answer and the write is now ${short(run)}, not ${short(find({ rule: 'read', servers: 4 }))}. The counter loses fewer sales, reaches 20, and refusals begin. But the gap is not zero.`,
-          `Между ответом и записью теперь ${short(run)}, а не ${short(find({ rule: 'read', servers: 4 }))}. Счётчик теряет меньше продаж, доходит до 20, и начинаются отказы. Но промежуток не исчез.`);
+        ? this.t(`About ${short(run)} pass between the answer and the write. Other servers sell in the meantime, and the answer gets old.`, `Между ответом и записью проходит около ${short(run)}. За это время продают другие серверы, и ответ устаревает.`)
+        : this.t(`On average ${short(run)} pass between the last answer and the write, not ${short(once)} as with one question. There are fewer extra tickets. But another server sometimes still sells one in between.`,
+          `От последнего ответа до записи в среднем ${short(run)}, а не ${short(once)}, как с одним вопросом. Лишних билетов меньше. Но другой сервер иногда успевает продать и за это время.`);
+    }
+
+    /** One change at a time from the current setup, so that the reader can tell what made the difference. */
+    private advice(run: Run) {
+      const tried = (rule: Rule, servers = 4) => this.history.some(r => same(r, { rule, servers }));
+      if (run.servers === 1) {
+        if (tried('read') && tried('recheck') && tried('atomic')) return '';
+        if (tried(run.rule)) return this.t(' Now go back to 4 servers and choose another way to sell.', ' Теперь верните 4 сервера и выберите другой способ.');
+        return this.history.some(r => r.servers === 4) ? this.t(' Now go back to 4 servers.', ' Теперь верните 4 сервера.') : this.t(' Now switch on 4 servers.', ' Теперь включите 4 сервера.');
+      }
+      if (!tried('read')) return this.t(` Now try “${this.ruleName('read')}” and compare.`, ` Теперь попробуйте «${this.ruleName('read')}» и сравните.`);
+      if (!tried('atomic')) return this.t(' Now change one setting. What could help?', ' Теперь измените одну настройку. Что поможет?');
+      const missed = [!tried('recheck') && this.t(`“${this.ruleName('recheck')}”`, `«${this.ruleName('recheck')}»`), !this.history.some(r => r.servers === 1) && this.serverName(1)].filter(Boolean);
+      return missed.length ? this.t(` Not tried yet: ${missed.join(' and ')}.`, ` Ещё не пробовали: ${missed.join(' и ')}.`) : '';
+    }
+
+    private answer(choice: string) {
+      const recheck = find({ rule: 'recheck', servers: 4 }).sold;
+      const reply = this.$('reply');
+      this.$('quiz').dataset.quiz = choice === 'command' ? 'right' : 'wrong';
+      reply.innerHTML = {
+        again: this.t(`<b>Not quite.</b> The gap gets shorter but does not disappear, and sometimes both get booked. With “Ask twice, then write” there are ${recheck} tickets instead of 20.`, `<b>Не совсем.</b> Промежуток станет короче, но не исчезнет, и иногда запишутся оба. В варианте «Спросить дважды» выходит ${recheck} билетов вместо 20.`),
+        command: this.t('<b>Yes.</b> The database checks and writes by itself, and the second person is refused. If a booking is a new row, the database must also forbid duplicates (UNIQUE).', '<b>Верно.</b> База сама проверит и запишет, а второй получит отказ. Если запись создаётся новой строкой, нужен ещё запрет дублей (UNIQUE).'),
+        single: this.t('<b>Not quite.</b> It helps only while the server takes people strictly one by one, and then everybody waits in one line.', '<b>Не совсем.</b> Поможет, только пока сервер берёт людей строго по одному, а тогда все ждут в одной очереди.'),
+      }[choice]! + ' ' + this.t('The sign is always the same: the program read, thought and wrote, and somebody else got in between.', 'Признак везде один: программа прочитала, подумала, записала, а в промежутке успел другой.');
+      if (reply.getBoundingClientRect().bottom > innerHeight) this.reveal(reply, 'end');
     }
 
     private say(title: string, text: string, main: string) {
@@ -384,66 +568,59 @@ const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', 
       const settled = !!run && same(run, setup);
       const invite = settled && this.explained && !this.playing && !walking;
       this.querySelector('.guide')!.classList.toggle('fresh', !run && !this.playing);
-      for (const input of this.querySelectorAll('input')) input.disabled = this.playing;
+      this.querySelector('.guide')!.classList.toggle('bad', settled && !this.playing && !walking && !this.explained && run.sold > SEATS);
+      for (const input of this.querySelectorAll<HTMLInputElement>('.setup input')) input.disabled = this.playing;
       for (const set of this.querySelectorAll('fieldset')) set.classList.toggle('invite', invite);
       const back = this.$('back'), again = settled && this.explained && !walking && !this.playing;
-      back.hidden = !again && (!walking || this.step === 0);
-      back.textContent = again ? this.t('Run again', 'Запустить ещё раз') : this.t('Back', 'Назад');
+      back.hidden = walking ? this.step === 0 : !settled || this.playing;
+      back.textContent = walking ? this.t('Back', 'Назад') : again ? this.t('Repeat', 'Повторить') : this.finale ? this.t('Compare', 'Сравнить') : this.t('To the settings', 'К настройкам');
       this.path(run);
-      this.$('note').textContent = settled && !this.playing && run.rule === 'recheck' && run.sold > SEATS ? this.t(' A new sale would give a slightly different number of extra tickets.', ' Новая продажа дала бы чуть другое число лишних билетов.') : '';
+      this.$('quiz').hidden = !this.history.some(r => r.rule === 'atomic' && r.servers === 4) || new Set(this.history).size < 2;
+      const at = this.scene.db.at(-1)!;
+      this.$('scene').setAttribute('aria-label', settled && !this.playing && !walking ? this.t(`Servers and the database. Tickets given out: ${at.tickets}, the counter says ${at.counter}`, `Серверы и база данных. Выдано билетов: ${at.tickets}, в счётчике ${at.counter}`) : this.t('Servers and the database', 'Серверы и база данных'));
+      this.$('note').textContent = settled && !this.playing && run.rule === 'recheck' && run.sold > SEATS ? this.t(' A new run gives another number of extra tickets: from 3 to 12 in ours.', ' Новый прогон даст другое число лишних билетов: у нас выходило от 3 до 12.') : '';
       this.log();
 
-      if (this.playing) {
+      if (this.playing && this.hurry) {
+        this.say(this.t('No seats left', 'Мест больше нет'), this.t('Only refusals from here on, so we show them faster.', 'Дальше только отказы, поэтому показываем быстрее.'), this.t('Skip to the result', 'Сразу к итогу'));
+      } else if (this.playing) {
         const slower = Math.round(this.scene.length / find(setup).ms);
         const times = this.t(`${slower} times`, `${slower} ${slower < 5 ? 'раза' : 'раз'}`);
-        this.say(this.t('The sale is on', 'Продажа идёт'), this.t(`Slowed down about ${times}. Watch the two numbers in the database.`, `Замедлено примерно в ${times}. Следите за двумя числами в базе.`)
-          + (setup.servers === 1 && this.history.some(r => r.servers === 4) ? this.t(' One server is shown twice as fast as four, so that you wait less.', ' Один сервер показываем вдвое быстрее, чем четыре, чтобы вы не ждали.') : ''), this.t('Skip to the result', 'Сразу к итогу'));
+        this.say(this.t('The sale is on', 'Продажа идёт'), (this.wide ? '' : `${this.runName(find(setup))}. `) + this.t(`Slowed down about ${times}. Compare the counter with the number of tickets.`, `Замедлено примерно в ${times}. Сравнивайте счётчик и число билетов.`)
+          + (setup.servers === 1 && this.history.some(r => r.servers === 4) ? this.t(' One server is shown twice as fast.', ' Один сервер показываем вдвое быстрее.') : ''), this.t('Skip to the result', 'Сразу к итогу'));
       } else if (walking) {
         const end = this.step === this.steps.length - 1;
         const { title, text } = this.steps[this.step];
-        this.say((title ?? this.t('Two buyers of 60', 'Два покупателя из 60')) + this.t(`, step ${this.step + 1} of ${this.steps.length}`, `, шаг ${this.step + 1} из ${this.steps.length}`), text, end ? this.t('Got it', 'Понятно') : this.t('Next step', 'Дальше'));
+        this.say((title ?? this.t('Two buyers of 60', 'Два покупателя из 60')) + this.t(`, step ${this.step + 1} of ${this.steps.length}`, `, шаг\u00a0${this.step + 1}\u00a0из\u00a0${this.steps.length}`), text, end ? this.t('To the conclusion', 'К выводу') : this.t('Next step', 'Дальше'));
       } else if (!run) {
-        this.say(this.t('How many tickets will they sell?', 'Сколько билетов они продадут?'), this.t('Start the sale, then change the settings one by one and compare.', 'Запустите продажу, потом меняйте настройки по одной и сравнивайте.'), this.t('Start the sale', 'Запустить продажу'));
+        this.say(this.w.startTitle, this.w.startText, this.w.start);
       } else if (!settled) {
-        const parts = [];
-        if (run.rule !== setup.rule) parts.push(`${this.ruleName(run.rule)} → ${this.ruleName(setup.rule)}`);
-        if (run.servers !== setup.servers) parts.push(`${this.serverName(run.servers)} → ${this.serverName(setup.servers)}`);
-        this.say(this.t('You changed: ', 'Вы изменили: ') + parts.join('; '), parts.length > 1
-          ? this.t('Two settings at once. You will not know which one made the difference.', 'Сразу две настройки. Будет непонятно, какая из них повлияла.')
-          : this.t('Everything else stays the same. What will happen to the tickets?', 'Всё остальное как было. Как думаете, что станет с билетами?'), this.t('Start the sale', 'Запустить продажу'));
+        const base = this.base(setup), parts = [];
+        if (base.rule !== setup.rule) parts.push(this.t(`“${this.ruleName(base.rule)}” → “${this.ruleName(setup.rule)}”`, `«${this.ruleName(base.rule)}» → «${this.ruleName(setup.rule)}»`));
+        if (base.servers !== setup.servers) parts.push(`${this.serverName(base.servers)} → ${this.serverName(setup.servers)}`);
+        const how = this.t(' How many tickets will be sold now, and how fast?', ' Сколько билетов продадут теперь и за какое время?'), start = this.w.start;
+        if (parts.length > 1) this.say(this.t('You changed: ', 'Вы изменили: ') + parts.join('; '), this.t('Two settings at once. You will not know which one made the difference.', 'Сразу две настройки. Будет непонятно, какая из них повлияла.'), start);
+        else if (base === run) this.say(this.t('You changed: ', 'Вы изменили: ') + parts, this.t('Everything else stays the same.', 'Всё остальное как было.') + how, start);
+        else this.say(this.t(`We will compare with ${this.runName(base)}`, `Сравним с ${this.runName(base)}`), this.t(`One difference: ${parts}.`, `Отличие одно: ${parts}.`) + how, start);
       } else if (!this.explained) {
-        const prev = this.history.at(-2);
-        this.say(this.t(`${run.sold} tickets for 20 seats`, `${run.sold} билетов на 20 мест`), this.repeat ? this.t('A repeat of the same sale. ', 'Повтор той же продажи. ') + this.outcome(run) : prev ? this.compare(prev, run) : this.outcome(run),
-        run.sold > SEATS ? this.t('Show why', 'Показать, почему') : this.t('Show how it works', 'Показать, как это работает'));
+        const first = !this.history.some(r => !same(r, run));
+        this.say(this.t(`${run.sold} tickets for 20 seats`, `${run.sold} билетов на 20 мест`), this.repeat ? this.t('A repeat of the same sale. ', 'Повтор той же продажи. ') + this.outcome(run) : first ? this.outcome(run) : this.compare(run),
+        run.sold > SEATS ? this.t('Show why', 'Показать почему') : this.t('How it works', 'Как это работает'));
       } else {
         const tried = (rule: Rule, servers: number) => this.history.some(r => same(r, { rule, servers }));
-        const missed = [!tried('recheck', 4) && this.ruleName('recheck') + this.t(' with 4 servers', ' с 4 серверами'), !tried('read', 1) && !tried('recheck', 1) && !tried('atomic', 1) && this.serverName(1)].filter(Boolean);
         const compare = new Set(this.history).size > 1 && tried('atomic', 4) ? this.t('Compare the runs', 'Сравнить запуски') : '';
-        const next = !this.history.some(r => r.servers === 4) ? this.t(' Now switch on 4 servers.', ' Теперь включите 4 сервера.')
-          : !tried('read', 4) ? this.t(` Now try “${this.ruleName('read')}” with 4 servers and compare.`, ` Теперь попробуйте «${this.ruleName('read')}» с 4 серверами и сравните.`)
-          : !tried('atomic', 4) ? this.t(' Now change one setting. What could help?', ' Теперь измените одну настройку. Что поможет?')
-          : missed.length ? this.t(` Not tried yet: ${missed.join('; ')}.`, ` Ещё не пробовали: ${missed.join('; ')}.`) : '';
-        this.say(this.solved && !this.history.some(r => r.servers === 4 && r !== run) ? this.t('Exactly 20 tickets', 'Ровно 20 билетов') : this.solved ? this.t('Exactly 20 tickets, and the sale is no longer', 'Ровно 20 билетов, и продажа не дольше') : this.t('Why it happened', 'Почему так вышло'), this.lesson(run) + next, compare);
+        this.say(this.solved && !this.history.some(r => r.servers === 4 && r !== run) ? this.t('Exactly 20 tickets', 'Ровно 20 билетов') : this.solved ? this.t('Exactly 20 tickets, and just as fast', 'Ровно 20 билетов, и так же быстро') : this.t('Why it happened', 'Почему так вышло'), this.lesson(run) + this.advice(run), compare);
       }
     }
 
     /** The steps of one purchase under the chosen setting; new steps are outlined. */
-    private path(prev?: Run) {
-      const t = (en: string, ru: string) => this.t(en, ru);
-      const ask = [t('Ask how many are sold', 'Спросить, сколько продано'), 'SELECT sold'];
-      const work = [t('Prepare the order, 0.1 s', 'Подготовить заказ, 0,1 с')];
-      const write = [t('If the answer is below 20, write one more and give a ticket', 'Если в ответе меньше 20, записать на один больше и выдать билет'), t('UPDATE … SET sold = answer + 1', 'UPDATE … SET sold = ответ + 1')];
-      const steps = { read: [ask, work, write], recheck: [ask, work, [t('Ask again', 'Спросить ещё раз'), 'SELECT sold'], write],
-        atomic: [work, [t('In one command: add 1 if fewer than 20 are sold. If it worked, give a ticket', 'Одной командой: прибавить 1, если продано меньше 20. Если получилось, выдать билет'), 'UPDATE … SET sold = sold + 1 WHERE sold < 20']] };
-      const was = prev && prev.rule !== this.setup.rule ? steps[prev.rule].map(x => x[0]) : undefined;
-      this.$('path').innerHTML = steps[this.setup.rule].map(([text, code]) =>
-        `<li class="${was && !was.includes(text) ? 'new' : ''}">${text}${code ? `<code>${code.replace('<', '&lt;')}</code>` : ''}</li>`).join('');
-    }
+    private path(prev?: Run) { this.$('path').innerHTML = path(this.setup.rule, this.ru, prev?.rule); }
 
     private log() {
       this.$('log').hidden = !this.history.length;
+      this.$('return').hidden = new Set(this.history).size < 2;
       this.querySelector('tbody')!.innerHTML = [...new Set(this.history)].map(r => `<tr class="${r === this.last ? 'last' : ''}">
-        <td>${this.ruleName(r.rule)}, ${this.serverName(r.servers)}</td><td class="${r.sold > SEATS ? 'bad' : 'good'}">${r.sold}</td>
+        <td>${this.ruleName(r.rule).replace(/, .*/, '<span class="more">$&</span>')}, ${this.serverName(r.servers).replace(' ', '\u00a0')}</td><td class="${r.sold > SEATS ? 'bad' : 'good'}">${r.sold}</td>
         <td>${calls(r)}</td><td class="${r.ms > 3000 ? 'slow' : ''}">${this.seconds(r.ms)}</td></tr>`).join('');
     }
 
@@ -452,7 +629,7 @@ const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', 
       const servers = new Set(scene.servers.map(s => s.server));
       const count = this.setup.servers;
       const W = wide ? 700 : 340, boxW = wide ? 224 : 124, dbW = wide ? 196 : 108;
-      const rowH = wide ? 58 : 55, gap = wide ? 10 : 7, H = 4 * rowH + 3 * gap;
+      const rowH = wide ? 58 : 56, gap = wide ? 10 : 7, H = 4 * rowH + 3 * gap;
       const top = (s: number) => s * (rowH + gap);
       const mid = (s: number) => top(s) + rowH / 2;
       const x1 = boxW + 3, x2 = W - dbW - 3;
@@ -464,31 +641,32 @@ const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', 
       for (let s = 0; s < 4; s++) {
         const off = s >= count;
         if (off) {
-          out.push(`<g opacity=".6"><rect x="1" y="${top(s) + 1}" width="${boxW}" height="${rowH - 2}" rx="9" fill="none" stroke="var(--sl-color-gray-4)" stroke-dasharray="4 5"/>
-            ${text(wide ? 13 : 9, mid(s) + 5, this.t(`Server ${s + 1} is off`, `Сервер ${s + 1} выключен`), wide ? 14 : 11.5, 'var(--sl-color-gray-3)')}</g>`);
+          out.push(`<g><rect x="1" y="${top(s) + 1}" width="${boxW}" height="${rowH - 2}" rx="9" fill="none" stroke="var(--sl-color-gray-4)" stroke-dasharray="4 5"/>
+            ${text(wide ? 13 : 9, top(s) + (wide ? 25 : 23), this.t(`Server ${s + 1}`, `Сервер ${s + 1}`), wide ? 14 : 12.5, 'var(--sl-color-gray-3)')}
+            ${text(wide ? 13 : 9, top(s) + (wide ? 44 : 41), this.t('off', 'выключен'), wide ? 14 : 12.5, 'var(--sl-color-gray-3)')}</g>`);
           continue;
         }
         const state = scene.servers.filter(e => e.server === s && e.at <= v).at(-1);
         const faded = scene.dim?.includes(s) || !servers.has(s);
         const pad = wide ? 12 : 8;
         out.push(`<g opacity="${faded ? .28 : 1}"><line x1="${x1}" x2="${x2}" y1="${mid(s)}" y2="${mid(s)}" stroke="var(--sl-color-gray-5)" stroke-width="2"/>
-          <rect x="1" y="${top(s)}" width="${boxW}" height="${rowH}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--sl-color-gray-4)"/>
+          <rect x="1" y="${top(s) + 1}" width="${boxW}" height="${rowH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--sl-color-gray-4)"/>
           ${text(1 + pad, top(s) + (wide ? 22 : 17), this.t(`Server ${s + 1}`, `Сервер ${s + 1}`), wide ? 15 : 13, undefined, 650)}
-          ${faded || !state ? '' : wide ? text(boxW - 8, top(s) + 22, this.t(`in line: ${state.left}`, `в очереди: ${state.left}`), 13, 'var(--sl-color-gray-3)', 500, 'end') : text(1 + pad, top(s) + 48, this.t(`in line: ${state.left}`, `в очереди: ${state.left}`), 11.5, 'var(--sl-color-gray-3)')}
-          ${faded || !state ? '' : text(1 + pad, top(s) + (wide ? 44 : 33), state.text, wide ? 14 : 11.5, state.text === this.w.waits ? 'var(--wait)' : undefined)}</g>`);
+          ${faded || !state || !state.left && state.text === this.w.done ? '' : wide ? text(boxW - 8, top(s) + 22, this.t(`in line: ${state.left}`, `в очереди: ${state.left}`), 13, 'var(--sl-color-gray-3)', 500, 'end') : text(1 + pad, top(s) + 48, this.t(`in line: ${state.left}`, `в очереди: ${state.left}`), 12.5, 'var(--sl-color-gray-3)')}
+          ${faded || !state ? '' : text(1 + pad, top(s) + (wide ? 44 : 33), state.text, wide ? 14 : 12.5, state.text === this.w.waits ? 'var(--wait)' : undefined)}</g>`);
       }
       const dx = W - dbW, c = dx + dbW / 2 - 1;
       out.push(`<rect x="${dx - 1}" y="1" width="${dbW}" height="${H - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="${wrong ? 'var(--bad)' : 'var(--sl-color-gray-4)'}" stroke-width="${wrong ? 2 : 1}"/>`,
         text(c, 26, this.t('Database', 'База данных'), wide ? 15 : 12.5, undefined, 650, 'middle'),
-        text(c, H * .27, this.t('Counter: sold', 'Счётчик: продано'), wide ? 13.5 : 11, 'var(--sl-color-gray-3)', 500, 'middle'),
+        text(c, H * .27, wide ? this.t('Counter: sold', 'Счётчик: продано') : this.t('In the counter', 'В счётчике'), wide ? 13.5 : 12.5, 'var(--sl-color-gray-3)', 500, 'middle'),
         text(c, H * .27 + 42, String(db.counter), 40, undefined, 700, 'middle'),
-        text(c, H * .62, this.t(wide ? 'Tickets given out' : 'Tickets', wide ? 'Выдано билетов' : 'Билетов'), wide ? 13.5 : 12, 'var(--sl-color-gray-3)', 500, 'middle'),
+        text(c, H * .62, this.t(wide ? 'Tickets given out' : 'Tickets', wide ? 'Выдано билетов' : 'Билетов'), wide ? 13.5 : 12.5, 'var(--sl-color-gray-3)', 500, 'middle'),
         text(c, H * .62 + 42, String(db.tickets), 40, wrong ? 'var(--bad)' : undefined, 700, 'middle'));
-      if (wrong) out.push(text(c, H - 12, this.t(wide ? 'numbers do not match' : 'mismatch', wide ? 'числа не сходятся' : 'не сходится'), wide ? 13 : 11.5, 'var(--bad)', 600, 'middle'));
+      if (wrong) out.push(text(c, H - 12, this.t(wide ? 'numbers do not match' : 'mismatch', wide ? 'числа не сходятся' : 'не сходится'), wide ? 13 : 12.5, 'var(--bad)', 600, 'middle'));
       const colour = { ask: 'var(--ask)', answer: 'var(--ask)', write: 'var(--wait)', ticket: 'var(--good)', extra: 'var(--bad)', full: 'var(--sl-color-gray-3)' };
       for (const m of scene.messages) {
         if (v < m.a || v > m.end) continue;
-        const size = wide ? 14 : 11.5, h = wide ? 26 : 22, w = Math.max(h, m.label.length * size * .58 + (scene.lanes ? 10 : 16));
+        const size = wide ? 14 : m.label.length > 10 ? 10.5 : 12, h = wide ? 26 : 22, w = Math.max(h, m.label.length * size * .58 + (scene.lanes ? 10 : 16));
         const p = Math.min(1, (v - m.a) / (m.b - m.a)), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
         const y = mid(m.server) + (scene.lanes ? (m.out ? -1 : 1) * (h / 2 + .5) : 0);
         const from = x1 + w / 2 + 2, to = x2 - w / 2 - 2;
@@ -513,13 +691,13 @@ const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', 
       }
       const html = key.map(([sign, colour, label, line]) => `<span><i class="${line ?? ''}" style="--c:var(--${colour})">${sign}</i>${label}</span>`).join('');
       if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
-      this.$('key').style.visibility = this.step >= 0 ? 'hidden' : '';
+      this.$('key').classList.toggle('off', this.step >= 0);
 
       const over = Math.max(0, db.tickets - SEATS);
       const taken = Math.min(SEATS, db.tickets);
-      this.$('hall').innerHTML = (wide ? this.t(`Hall: ${taken} of 20 seats taken`, `Зал: занято ${taken} из 20 мест`) : this.t(`Taken: ${taken} of 20`, `Занято: ${taken} из 20`))
-        + (over ? `. <span class="over">${wide ? this.t(`Ticket but no seat: ${over}`, `С билетом, но без места: ${over}`) : this.t(`No seat: ${over}`, `Без места: ${over}`)}</span>` : '')
-        + (db.refused ? this.t(`. Refused: ${db.refused}`, `. Отказов: ${db.refused}`) : '');
+      this.$('hall').innerHTML = (wide ? this.t(`Hall: ${taken} of 20 seats taken`, `Зал: занято ${taken} из 20 мест`) : this.t(`Taken ${taken} of 20`, `Занято ${taken} из 20`))
+        + (over ? `. <span class="over">${wide ? this.t(`Ticket but no seat: ${over}`, `С билетом, но без места: ${over}`) : this.t(`No seat ${over}`, `Без места ${over}`)}</span>` : '')
+        + (db.refused ? (wide ? this.t(`. Refused: ${db.refused}`, `. Отказов: ${db.refused}`) : this.t(`. Refused ${db.refused}`, `. Отказов ${db.refused}`)) : '');
       this.$('seats').querySelectorAll('i').forEach((el, i) => {
         el.className = i < SEATS ? `seat${i < db.tickets ? ' on' : ''}` : i < db.tickets ? 'extra' : '';
       });
