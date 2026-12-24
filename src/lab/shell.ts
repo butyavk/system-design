@@ -54,7 +54,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   protected abstract option(setting: keyof Setup & string, value: Setup): string;
   protected abstract runName(run: Setup): string;
   protected abstract readonly start: Text & { button: string };
-  protected abstract running(run: Run): Text;
+  protected abstract running(run: Run): string;
   protected abstract hurrying(run: Run): Text;
   /** What the reader should wonder about before a run with a changed setting. */
   protected abstract question(): string;
@@ -345,7 +345,11 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.log();
 
     const { button } = this.start, skip = this.t('Skip to the result', 'Сразу к итогу');
-    if (this.playing) this.say(this.hurry ? this.hurrying(this.find(setup)) : this.running(this.find(setup)), skip);
+    if (this.playing) {
+      // The settings are above the screen by now, so the title names what is running.
+      const now = this.find(setup), name = this.runName(now);
+      this.say(this.hurry ? this.hurrying(now) : { title: name[0].toUpperCase() + name.slice(1), text: this.running(now) }, skip);
+    }
     else if (walking) {
       const { title, text } = this.steps[this.step];
       this.say({ title: title + this.t(`, step ${this.step + 1} of ${this.steps.length}`, `, шаг ${this.step + 1} из ${this.steps.length}`), text },

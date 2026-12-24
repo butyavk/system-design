@@ -29,8 +29,8 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
 
   protected get start() { return this.w.start; }
   protected running(run: Run) {
-    return { title: this.t('People keep coming', 'Люди идут'), text: run.old ? this.t('Shown about 5× slower. Watch what people get when the copy expires.', 'Замедлено примерно в 5 раз. Следите, что увидят люди, когда копия устареет.')
-      : this.t('Shown about 5× slower. Watch the database when the copy expires.', 'Замедлено примерно в 5 раз. Следите за базой, когда копия устареет.') };
+    return run.old ? this.t('Shown about 5× slower. Watch what people get when the copy expires.', 'Замедлено примерно в 5 раз. Следите, что увидят люди, когда копия устареет.')
+      : this.t('Shown about 5× slower. Watch the database when the copy expires.', 'Замедлено примерно в 5 раз. Следите за базой, когда копия устареет.');
   }
   protected hurrying() {
     return { title: this.t('The database is doing useless work', 'База работает впустую'), text: this.t('It is still building pages nobody needs, so we sped this up.', 'Она всё ещё собирает страницы, которых никто не ждёт. Показываем быстрее.') };
@@ -221,7 +221,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     svg.innerHTML = out.join('');
 
     const key: [string, string, string, string?][] = [];
-    if (many) key.push(['3', 'wait', this.t('waiting', 'ждут'), 'line']);
+    if (many && who !== 'old') key.push(['3', 'wait', this.t('waiting', 'ждут'), 'line']);
     if (many && wide && (who === 'each' || who === 'server')) key.push(['!', 'bad', this.t('errors', 'ошибки'), 'line']);
     key.push(['?', 'wait', wide ? this.t('build the page', 'собери страницу') : this.t('build', 'собери')]);
     if (wide) key.push(['✓', 'good', this.t('the page is ready', 'страница готова')]);

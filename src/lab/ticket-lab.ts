@@ -26,9 +26,8 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
   protected get start() { return this.w.start; }
   protected running(run: Run) {
     const slower = Math.round(this.scene.length / run.ms);
-    const times = this.t(`${slower} times`, `${slower} ${slower < 5 ? 'раза' : 'раз'}`);
-    return { title: this.t('The sale is on', 'Продажа идёт'), text: (this.wide ? '' : `${this.runName(run)}. `) + this.t(`Slowed down about ${times}. Compare the counter with the number of tickets.`, `Замедлено примерно в ${times}. Сравнивайте счётчик и число билетов.`)
-      + (run.servers === 1 && this.tried({ servers: 4 }) ? this.t(' That is half the slowdown used for four servers.', ' Один сервер показываем вдвое быстрее.') : '') };
+    return this.t(`Shown about ${slower}× slower. Compare the counter with the number of tickets.`, `Замедлено примерно в ${slower} ${slower < 5 ? 'раза' : 'раз'}. Сравнивайте счётчик и число билетов.`)
+      + (run.servers === 1 && this.tried({ servers: 4 }) ? this.t(' That is half the slowdown used for four servers.', ' Один сервер показываем вдвое быстрее.') : '');
   }
   protected hurrying() { return { title: this.t('No seats left', 'Мест больше нет'), text: this.t('Only refusals from here on, so we show them faster.', 'Дальше только отказы, поэтому показываем быстрее.') }; }
   protected question() { return this.t('How many tickets will be sold now, and how fast?', 'Сколько билетов продадут теперь и за какое время?'); }

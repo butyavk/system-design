@@ -68,7 +68,7 @@ export function path(who: Who, ru: boolean, before: Who = who) {
     each: [look, [t('No fresh copy: have the database build one, 0.9 s', 'Свежей копии нет: собрать её в базе, 0,9 с'), 'SELECT …'], save],
     server: [look, [t('No fresh copy: if this server is already getting one, wait for it', 'Свежей копии нет: если этот сервер за ней уже пошёл, подождать')], [t('If not, have the database build one, 0.9 s', 'Если нет, собрать её в базе, 0,9 с'), 'SELECT …'], save],
     one: [look, mark, [t('Flag set: have the database build a copy. Already there: wait', 'Получилось: собрать копию в базе. Уже стоит: подождать'), 'SELECT …'], save],
-    old: [look, [t('The copy is old: show it right away', 'Копия старая: сразу показать её')], mark, [t('Flag set: build a new copy and put it in the cache', 'Получилось: собрать новую копию и положить в кэш'), 'SELECT …, set page']],
+    old: [look, [t('The copy is old: show it right away', 'Копия старая: сразу показать её')], [t('Also try to set an “I am on it” flag in the cache', 'Заодно попробовать поставить в кэше метку «собираю»'), 'set flag if absent'], [t('Flag set: build a new copy and put it in the cache', 'Получилось: собрать новую копию и положить в кэш'), 'SELECT …, set page']],
   };
   const known = steps[before].map(x => x[0]);
   return steps[who].map(([text, code]) => `<li class="${known.includes(text) ? '' : 'new'}">${text}${code ? `<code>${code}</code>` : ''}</li>`).join('');
@@ -225,8 +225,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     step(t(`${sec((run.people[who][0] / 1000).toFixed(2))} s after expiry`, `Прошло ${sec((run.people[who][0] / 1000).toFixed(2))} с`),
       t(`${n} requests are already in. The database works on ${WORKERS}, and ${QUEUE} wait in line. There is no more room, so the next person gets an error right away.`,
         `Пришло уже ${n} запросов: ${WORKERS} база выполняет, ${QUEUE} ждут в очереди. Мест больше нет, и следующий человек сразу получает ошибку.`), s, [C]);
-    finish(t(`The first page is ready, and new people get it from the cache right away. But ${refused(run)} people were already turned away. ${late(run)} more in line will give up: a server waits ${PATIENCE / 1000} s at most. That makes ${run.errors} errors.`,
-      `Первая страница готова, и новые люди сразу получают её из кэша. Но ${refused(run)} человек уже получили отказ. Ещё ${late(run)} в очереди не дождутся: сервер ждёт не дольше ${sec(String(PATIENCE / 1000))} с. Итого ${run.errors} ошибок.`), arrives());
+    finish(t(`The first page is ready, and new people get it from the cache right away. But ${refused(run)} people were already turned away. ${late(run)} more will not get their page in time: a server gives up after about ${(PATIENCE / 1000).toFixed(1)} s. That makes ${run.errors} errors.`,
+      `Первая страница готова, и новые люди сразу получают её из кэша. Но ${refused(run)} человек уже получили отказ. Ещё ${late(run)} своей страницы не дождутся: примерно через ${sec((PATIENCE / 1000).toFixed(1))} с сервер сдаётся. Итого ${run.errors} ошибок.`), arrives());
     return steps;
   }
 
@@ -273,8 +273,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       // Whoever comes after the page is ready gets it from the cache while the clock runs to the last error.
       run.people.forEach(([came, , kind], i) => { if (kind === 'now' && came > run.filled && came <= end) { const x = gone + 600 * (came - run.filled) / (end - run.filled); Object.assign(all.people[i], { come: x, end: x }); } });
       all.clock = between([[0, done - 1], [F, run.filled], [2 * F, run.filled], [gone + 600, end], [1e7, end]]);
-      step(t('How it ended', 'Чем кончилось'), t(`The first ${served.length} pages were ready after 0.9 s. The other ${silent.size} servers kept waiting for their own and never looked in the cache again. After ${PATIENCE / 1000} s they gave up, and ${run.errors} people got an error.`,
-        `Первые ${served.length} страницы были готовы через 0,9 с. Остальные ${silent.size} серверов ждали каждый свою и в кэш больше не заглянули. Через ${sec(String(PATIENCE / 1000))} с они сдались, и ${run.errors} человек получили ошибку.`), all);
+      step(t('How it ended', 'Чем кончилось'), t(`The first ${served.length} pages were ready after 0.9 s. The other ${silent.size} servers kept waiting for their own and never looked in the cache again. After about ${(PATIENCE / 1000).toFixed(1)} s they gave up, and ${run.errors} people got an error.`,
+        `Первые ${served.length} страницы были готовы через 0,9 с. Остальные ${silent.size} серверов ждали каждый свою и в кэш больше не заглянули. Примерно через ${sec((PATIENCE / 1000).toFixed(1))} с они сдались, и ${run.errors} человек получили ошибку.`), all);
       all.length = gone + 900;
     } else finish(t(`All ${run.requests} pages are ready, and everyone who waited got one. But the database built the same page ${run.requests} times and could do nothing else meanwhile.`,
       `Все ${run.requests} страницы готовы, люди дождались. Но база ${run.requests} раза собрала одно и то же и всё это время была занята целиком.`), all);
