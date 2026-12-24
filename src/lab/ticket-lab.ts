@@ -28,7 +28,7 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
     const slower = Math.round(this.scene.length / run.ms);
     const times = this.t(`${slower} times`, `${slower} ${slower < 5 ? 'раза' : 'раз'}`);
     return { title: this.t('The sale is on', 'Продажа идёт'), text: (this.wide ? '' : `${this.runName(run)}. `) + this.t(`Slowed down about ${times}. Compare the counter with the number of tickets.`, `Замедлено примерно в ${times}. Сравнивайте счётчик и число билетов.`)
-      + (run.servers === 1 && this.tried({ servers: 4 }) ? this.t(' One server is shown twice as fast.', ' Один сервер показываем вдвое быстрее.') : '') };
+      + (run.servers === 1 && this.tried({ servers: 4 }) ? this.t(' That is half the slowdown used for four servers.', ' Один сервер показываем вдвое быстрее.') : '') };
   }
   protected hurrying() { return { title: this.t('No seats left', 'Мест больше нет'), text: this.t('Only refusals from here on, so we show them faster.', 'Дальше только отказы, поэтому показываем быстрее.') }; }
   protected question() { return this.t('How many tickets will be sold now, and how fast?', 'Сколько билетов продадут теперь и за какое время?'); }
@@ -51,15 +51,15 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
   /** Why the numbers differ from the earlier run: it must be true for this very pair. */
   protected reason(prev: Run, run: Run) {
     const extra = run.sold - SEATS;
-    if (run.servers === 1) return prev.servers === 1 ? this.t('There is only one server, so the way it sells does not change the tickets.', 'Сервер один, поэтому способ на число билетов не влияет.')
-      : this.t('One server serves all 60 people in turn.', 'Один сервер обслуживает всех 60 по очереди.');
+    if (run.servers === 1) return prev.servers === 1 ? this.t('There is only one server, so the way it sells does not change the number of tickets.', 'Сервер один, поэтому способ на число билетов не влияет.')
+      : this.t('One server serves all 60 people one at a time.', 'Один сервер обслуживает всех 60 по очереди.');
     if (run.rule === 'atomic') return prev.rule === 'atomic' ? this.t('Four servers prepare orders at the same time, and the count stays right.', 'Четыре сервера готовят заказы одновременно, а счёт остаётся верным.')
       : prev.servers === 1 ? this.t('It is faster because of four servers, and the count is right because of one command.', 'Быстрее стало из-за четырёх серверов, а счёт верен благодаря одной команде.')
-      : this.t('The database checks and writes in one command, so the number has no time to get old.', 'База проверяет и записывает одной командой, и число не успевает устареть.');
+      : this.t('The database checks and writes in one command, so the number cannot go out of date.', 'База проверяет и записывает одной командой, и число не успевает устареть.');
     if (run.rule === 'recheck') return prev.rule === 'read' && prev.servers === 4 ? this.t(`The gap before the write is shorter but still there: ${extra} people have no seat.`, `Промежуток до записи стал короче, но не исчез: ${extra} человек без места.`)
-      : this.t(`Another server manages to sell between the second answer and the write: ${extra} people have no seat.`, `Между вторым ответом и записью успевает продать другой сервер: ${extra} человек без места.`);
-    return prev.rule === 'recheck' && prev.servers === 4 ? this.t('There is no second question any more, and the answer gets old more often.', 'Второго вопроса больше нет, и ответ чаще успевает устареть.')
-      : this.t('While a server prepares the order, others sell, and its number gets old.', 'Пока сервер готовит заказ, другие продают, и его число устаревает.');
+      : this.t(`Another server still sells tickets between the second answer and the write: ${extra} people have no seat.`, `Между вторым ответом и записью успевает продать другой сервер: ${extra} человек без места.`);
+    return prev.rule === 'recheck' && prev.servers === 4 ? this.t('There is no second question any more, and the answer goes out of date more often.', 'Второго вопроса больше нет, и ответ чаще успевает устареть.')
+      : this.t('While a server prepares the order, others sell, and its number goes out of date.', 'Пока сервер готовит заказ, другие продают, и его число устаревает.');
   }
 
   protected conclusion(run: Run) {
@@ -74,15 +74,15 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
       const [slow, fast] = [this.seconds(run.ms), this.seconds(find({ rule: run.rule, servers: 4 }).ms)];
       if (run.rule === 'atomic') return this.t(`With one command the count is right with four servers too. One server only makes the sale longer: ${slow} instead of ${fast}.`,
         `С одной командой счёт верен и при четырёх серверах. Один сервер только растягивает продажу: ${slow} вместо ${fast}.`);
-      return this.t(`This server takes buyers strictly one by one, so nobody else changes the number. The price: ${slow} instead of ${fast}. A real server handles many orders at once, and there the mistake is possible.`,
+      return this.t(`This server takes buyers strictly one by one, so nobody else changes the number. The cost: ${slow} instead of ${fast}. A real server handles many orders at once, and there the mistake is possible.`,
         `Этот сервер берёт покупателей строго по одному, и никто другой число не меняет. Цена: ${slow} вместо ${fast}. Обычный сервер ведёт много заказов сразу, и там ошибка возможна.`);
     }
-    if (run.rule === 'atomic') return this.t('Do not decide by a number you read earlier: it may be old by now. Let the database check and write in one command.',
+    if (run.rule === 'atomic') return this.t('Do not rely on a number you read earlier: it may be out of date. Let the database check and write in one command.',
       'Не решайте по числу, прочитанному раньше: оно могло устареть. Пусть база проверит и запишет одной командой.');
     const short = (r: Run) => this.seconds(gap(r), 2);
     return run.rule === 'read'
-      ? this.t(`About ${short(run)} pass between the answer and the write. Other servers sell in the meantime, and the answer gets old.`, `Между ответом и записью проходит около ${short(run)}. За это время продают другие серверы, и ответ устаревает.`)
-      : this.t(`On average ${short(run)} pass between the last answer and the write, not ${short(once)} as with one question. There are fewer extra tickets. But another server sometimes still sells one in between.`,
+      ? this.t(`About ${short(run)} passes between the answer and the write. Other servers sell in the meantime, and the answer goes out of date.`, `Между ответом и записью проходит около ${short(run)}. За это время продают другие серверы, и ответ устаревает.`)
+      : this.t(`On average, ${short(run)} passes between the last answer and the write, not ${short(once)} as with one question. There are fewer extra tickets. But another server sometimes still sells one in between.`,
         `От последнего ответа до записи в среднем ${short(run)}, а не ${short(once)}, как с одним вопросом. Лишних билетов меньше. Но другой сервер иногда успевает продать и за это время.`);
   }
 
@@ -100,20 +100,27 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
     return missed.length ? this.t(` Not tried yet: ${missed.join(' and ')}.`, ` Ещё не пробовали: ${missed.join(' и ')}.`) : '';
   }
 
+  protected suggest(run: Run): string[] {
+    const four = (rule: Rule) => this.tried({ rule, servers: 4 });
+    if (four('read') && four('recheck') && four('atomic') && this.tried({ servers: 1 })) return [];
+    if (run.servers === 1) return ['servers'];
+    return !four('read') ? ['rule'] : !four('atomic') || !this.tried({ servers: 1 }) ? this.settings : ['rule'];
+  }
+
   protected reply(choice: string) {
     const recheck = find({ rule: 'recheck', servers: 4 }).sold;
     return { right: choice === 'command', html: {
       again: this.t(`<b>Not quite.</b> The gap gets shorter but does not disappear, and sometimes both get booked. With “Ask twice, then write” there are ${recheck} tickets instead of 20.`, `<b>Не совсем.</b> Промежуток станет короче, но не исчезнет, и иногда запишутся оба. В варианте «Спросить дважды» выходит ${recheck} билетов вместо 20.`),
       command: this.t('<b>Yes.</b> The database checks and writes by itself, and the second person is refused. If a booking is a new row, the database must also forbid duplicates (UNIQUE).', '<b>Верно.</b> База сама проверит и запишет, а второй получит отказ. Если запись создаётся новой строкой, нужен ещё запрет дублей (UNIQUE).'),
       single: this.t('<b>Not quite.</b> It helps only while the server takes people strictly one by one, and then everybody waits in one line.', '<b>Не совсем.</b> Поможет, только пока сервер берёт людей строго по одному, а тогда все ждут в одной очереди.'),
-    }[choice]! + ' ' + this.t('The sign is always the same: the program read, thought and wrote, and somebody else got in between.', 'Признак везде один: программа прочитала, подумала, записала, а в промежутке успел другой.') };
+    }[choice]! + ' ' + this.t('The pattern is always the same: the program reads, thinks, then writes, and someone else gets in between.', 'Признак везде один: программа прочитала, подумала, записала, а в промежутке успел другой.') };
   }
 
   protected note(run?: Run) {
-    return run?.rule === 'recheck' && run.sold > SEATS ? this.t(' A new run gives another number of extra tickets: from 3 to 12 in ours.', ' Новый прогон даст другое число лишних билетов: у нас выходило от 3 до 12.') : '';
+    return run?.rule === 'recheck' && run.sold > SEATS ? this.t(' A new run gives a different number of extra tickets: ours had 3 to 12.', ' Новый прогон даст другое число лишних билетов: у нас выходило от 3 до 12.') : '';
   }
   protected sceneLabel(run?: Run) {
-    return run ? this.t(`Servers and the database. Tickets given out: ${run.sold}, the counter says ${run.counter}`, `Серверы и база данных. Выдано билетов: ${run.sold}, в счётчике ${run.counter}`) : this.t('Servers and the database', 'Серверы и база данных');
+    return run ? this.t(`Servers and the database. Tickets issued: ${run.sold}, the counter says ${run.counter}`, `Серверы и база данных. Выдано билетов: ${run.sold}, в счётчике ${run.counter}`) : this.t('Servers and the database', 'Серверы и база данных');
   }
   protected cells(r: Run) {
     return `<td>${this.ruleName(r.rule).replace(/, .*/, '<span class="more">$&</span>')}, ${this.w.servers(r.servers).replace(' ', '\u00a0')}</td>
@@ -152,9 +159,9 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
     const dx = W - dbW, c = dx + dbW / 2 - 1;
     out.push(`<rect x="${dx - 1}" y="1" width="${dbW}" height="${H - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="${wrong ? 'var(--bad)' : 'var(--sl-color-gray-4)'}" stroke-width="${wrong ? 2 : 1}"/>`,
       label(c, 26, this.t('Database', 'База данных'), wide ? 15 : 12.5, undefined, 650, 'middle'),
-      label(c, H * .27, wide ? this.t('Counter: sold', 'Счётчик: продано') : this.t('In the counter', 'В счётчике'), wide ? 13.5 : 12.5, 'var(--sl-color-gray-3)', 500, 'middle'),
+      label(c, H * .27, wide ? this.t('Counter: sold', 'Счётчик: продано') : this.t('Counter', 'В счётчике'), wide ? 13.5 : 12.5, 'var(--sl-color-gray-3)', 500, 'middle'),
       label(c, H * .27 + 42, String(db.counter), 40, undefined, 700, 'middle'),
-      label(c, H * .62, this.t(wide ? 'Tickets given out' : 'Tickets', wide ? 'Выдано билетов' : 'Билетов'), wide ? 13.5 : 12.5, 'var(--sl-color-gray-3)', 500, 'middle'),
+      label(c, H * .62, this.t(wide ? 'Tickets issued' : 'Tickets', wide ? 'Выдано билетов' : 'Билетов'), wide ? 13.5 : 12.5, 'var(--sl-color-gray-3)', 500, 'middle'),
       label(c, H * .62 + 42, String(db.tickets), 40, wrong ? 'var(--bad)' : undefined, 700, 'middle'));
     if (wrong) out.push(label(c, H - 12, this.t(wide ? 'numbers do not match' : 'mismatch', wide ? 'числа не сходятся' : 'не сходится'), wide ? 13 : 12.5, 'var(--bad)', 600, 'middle'));
     const colour = { ask: 'var(--ask)', answer: 'var(--ask)', write: 'var(--wait)', ticket: 'var(--good)', extra: 'var(--bad)', full: 'var(--sl-color-gray-3)' };
@@ -189,9 +196,9 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
 
     const over = Math.max(0, db.tickets - SEATS);
     const taken = Math.min(SEATS, db.tickets);
-    this.$('hall').innerHTML = (wide ? this.t(`Hall: ${taken} of 20 seats taken`, `Зал: занято ${taken} из 20 мест`) : this.t(`Taken ${taken} of 20`, `Занято ${taken} из 20`))
-      + (over ? `. <span class="over">${wide ? this.t(`Ticket but no seat: ${over}`, `С билетом, но без места: ${over}`) : this.t(`No seat ${over}`, `Без места ${over}`)}</span>` : '')
-      + (db.refused ? (wide ? this.t(`. Refused: ${db.refused}`, `. Отказов: ${db.refused}`) : this.t(`. Refused ${db.refused}`, `. Отказов ${db.refused}`)) : '');
+    this.$('hall').innerHTML = (wide ? this.t(`Hall: ${taken} of 20 seats taken`, `Зал: занято ${taken} из 20 мест`) : this.t(`Seats taken: ${taken} of 20`, `Занято ${taken} из 20`))
+      + (over ? `. <span class="over">${wide ? this.t(`Ticket but no seat: ${over}`, `С билетом, но без места: ${over}`) : this.t(`No seat: ${over}`, `Без места ${over}`)}</span>` : '')
+      + (db.refused ? (wide ? this.t(`. Refused: ${db.refused}`, `. Отказов: ${db.refused}`) : this.t(`. Refused: ${db.refused}`, `. Отказов ${db.refused}`)) : '');
     this.$('seats').querySelectorAll('i').forEach((el, i) => {
       el.className = i < SEATS ? `seat${i < db.tickets ? ' on' : ''}` : i < db.tickets ? 'extra' : '';
     });

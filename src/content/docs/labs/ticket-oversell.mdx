@@ -1,6 +1,6 @@
 ---
 title: 'Ticket sales for a concert'
-description: 'Why 60 tickets get sold for 20 seats, and what a second question, one command and one server change. The numbers come from real runs.'
+description: 'Why 60 tickets get sold for 20 seats, and what changes if a server asks twice, uses one command or works alone. The numbers come from real runs.'
 tableOfContents: false
 sidebar:
   order: 13
@@ -19,7 +19,7 @@ import LabFlow from '~/components/LabFlow.astro';
 <details>
 <summary>Why it happens and how the database solves it</summary>
 
-In short: the server decided by a number that had already become old. Here are the details.
+In short: the server relied on a number that was already out of date. Here are the details.
 
 **“Ask, then write”.** In WAL mode SQLite allows reads during a write. Each server has its own connection and reads the counter before its write transaction starts. If two servers read the same value, each writes that value plus one. The database keeps both tickets, but the counter grows by only one. This is a **lost update**. A queue of writes cannot repair a decision made on old data.
 
@@ -43,9 +43,9 @@ Add a ticket only if the update changed the row. The database driver returns the
 
 **What we simplified.** The servers here are four threads of one program, each with its own database connection. Preparing an order is a pause of 0.1 s for every buyer, even when no seats are left, so that the times can be compared. There is one more pause of 6 ms inside the write transaction. It stands in for the disk and is part of the gap before the write. There is no payment in the experiment.
 
-**What you see on the screen.** The order of the writes and the content of every answer come from the run, but the trip of each message is stretched so that you can see it. This is why many reads appear earlier or later relative to the writes around them than in the run, but only where the counter did not change and the answer was the same.
+**What you see on the screen.** The order of the writes and the content of every answer come from the run, but the trip of each message is stretched so that you can see it. So many reads appear a little earlier or later than they really happened. This is done only where the counter did not change and the answer was the same.
 
-**The price of one command.** All purchases for the concert change one row and wait for each other, as in the other variants. With very high demand this row becomes a bottleneck.
+**The cost of one command.** All purchases for the concert change one row and wait for each other, as in the other variants. With very high demand this row becomes a bottleneck.
 
 With “Ask twice, then write” your number of extra tickets will be different, because it depends on who was faster. In 129 runs we got from 3 to 12 extra tickets.
 
@@ -54,10 +54,10 @@ With “Ask twice, then write” your number of extra tickets will be different,
 <details>
 <summary>How to fix it in production</summary>
 
-- For general admission, use the command from “One command”. It is called a conditional update. For numbered seats, make the pair “concert and seat” unique (UNIQUE). For doctor appointments, do the same with “doctor and time”: a check before inserting a new row does not protect you from two inserts at the same moment. If several checks must agree, lock the row with `SELECT ... FOR UPDATE`, for example in PostgreSQL. SQLite here locks writes to the whole database.
+- For general admission, use the command from “One command”. It is called a conditional update. For numbered seats, make the pair “concert and seat” unique (UNIQUE). For doctor appointments, do the same with “doctor and time”: a check before inserting a new row does not protect you from two inserts at the same moment. If several checks must agree, lock the row with `SELECT ... FOR UPDATE`, for example in PostgreSQL. SQLite allows only one write to the whole database at a time.
 - An optimistic alternative is to put the version you read into the update condition and increase it on success. On a conflict, read the row again and check the seats again. Limit the number of retries.
 - Save a hold with an owner and an expiry time before you call the payment service. Check both again when you confirm. Make payment callbacks idempotent and reconcile late charges. Release the lock before the payment starts.
-- For a very popular event, let requests through in portions with a virtual waiting room. Keep checking the remaining seats in the database even with the queue.
+- For a very popular event, let requests through in batches with a virtual waiting room. Keep checking the remaining seats in the database even with the queue.
 
 </details>
 
@@ -77,9 +77,9 @@ Below, “DB requests” are purchase attempts, one per buyer. At the top, the r
 
 <LabFlow slug="ticket-oversell" />
 
-- **A · Read then write.** This is “Ask, then write” above. Select the first buyers and compare the values they read. Can the number of tickets pass the number of seats while the counter still allows sales?
+- **A · Read then write.** This is “Ask, then write” above. Select the first buyers and compare the values they read. Can the number of tickets exceed the number of seats while the counter still allows sales?
 - **B · Conditional update.** This is “One command” above. Find a request that waited for the right to write in SQLite. Follow a buyer who was refused. When the hall is full, a refusal is the correct result.
-- **C · Hold with TTL.** The limit also counts holds that have not been deleted yet. On payment, a short transaction turns a valid hold into a ticket, and a cleanup deletes expired holds after two seconds. Every fourth buyer who got a seat in the first round leaves without paying. Watch the sum of tickets and holds. After the cleanup, the waiting buyers try again. In the local panel, clear **Holds expire after the TTL** and repeat C. Unpaid seats stay unavailable forever, although their buyers have left.
+- **C · Hold with TTL.** The limit also counts holds that have not been deleted yet. On payment, a short transaction turns a valid hold into a ticket, and a cleanup deletes expired holds after two seconds. Every fourth buyer who got a seat in the first round leaves without paying. Watch the sum of tickets and holds. After the cleanup, the waiting buyers try again. In the local panel, clear **Holds expire after the TTL** and repeat C. Unpaid seats stay unavailable forever, even though their buyers have left.
 
 Purchase p99 is measured from the click to the issued ticket, including the queue in the app and any retry. Refusals and unpaid exits are counted separately. The processing delays help you see the race. The times describe this experiment only.
 

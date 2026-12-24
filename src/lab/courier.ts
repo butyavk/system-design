@@ -9,7 +9,9 @@ export interface Run extends Setup {
   couriers: number; none: number; two: number; requests: number; replies: number; ms: number; events: Event[];
 }
 /** A pill moves from `a` to `b`, then stays until `end`. A lost one stops halfway. */
-export interface Message { out: boolean; a: number; b: number; end: number; label: string[]; lost?: boolean }
+export interface Message { out: boolean; a: number; b: number; end: number; label: string[];
+  /** For a phone, where a long pill would have nowhere to go. */
+  short: string; lost?: boolean }
 export interface State { at: number; house: number; shop: string; desk: string; requests: number; lostRequests: number; replies: number; lostReplies: number;
   couriers: number; known: number[];
   /** Couriers on the way whose reply never reached the shop. */
@@ -30,27 +32,27 @@ export function words(ru: boolean) {
   const t = (en: string, russian: string) => ru ? russian : en;
   return {
     retry: (yes: boolean) => yes ? t('Send it again', 'Отправить ещё раз') : t('Do nothing', 'Не повторять'),
-    keys: { none: t('Address only', 'Только адрес'), attempt: t('Address and a new number every time', 'Адрес и новый номер каждый раз'),
-      order: t('Address and one number per order', 'Адрес и один номер на заказ') } as Record<Key, string>,
+    keys: { none: t('Address only', 'Только адрес'), attempt: t('Address and request number', 'Адрес и номер заявки'),
+      order: t('Address and order number', 'Адрес и номер заказа') } as Record<Key, string>,
     short: (s: Setup) => `${s.retry ? t('with a retry', 'с повтором') : t('no retry', 'без повтора')}, ${{ none: t('address only', 'только адрес'),
-      attempt: t('new number every time', 'новый номер каждый раз'), order: t('one number per order', 'один номер на заказ') }[s.key]}`,
+      attempt: t('request number', 'номер заявки'), order: t('order number', 'номер заказа') }[s.key]}`,
     start: { title: t('How many couriers will leave?', 'Сколько курьеров выедет?'), button: t('Send the orders', 'Отправить заказы'),
       text: t('Send the orders, then change the settings one by one and compare.', 'Отправьте заказы, потом меняйте настройки по одной и сравнивайте.') },
     house: (n: number) => t(`house ${n}`, `дом ${n}`),
     number: (key: string) => t(`#${key}`, `№ ${key}`),
     sends: t('sends a request', 'шлёт заявку'),
     again: t('sends it again', 'шлёт ещё раз'),
-    waits: t('waits for a reply', 'ждёт ответа'),
+    waits: t('waiting for a reply', 'ждёт ответа'),
     silent: t('no reply', 'ответа нет'),
     knows: t('got the reply', 'получил ответ'),
-    fresh: (key?: string) => key ? t(`${key} is new`, `${key}: новый номер`) : t('a new request', 'новая заявка'),
+    fresh: (key?: string) => key ? t(`${key} is new`, `${key}: новый номер`) : '',
     found: (key: string) => t(`${key} is on the list`, `${key} уже в списке`),
     left: (n: number) => t(`courier ${n} left`, `выехал курьер ${n}`),
     extra: (n: number) => t(`courier ${n} left too`, `выехал ещё и ${n}-й`),
     going: (n: number) => [t('sent', 'едет'), t(`courier ${n}`, `курьер ${n}`)],
-    already: (n: number) => [t('still', 'уже едет'), t(`courier ${n}`, `курьер ${n}`)],
+    already: (n: number) => [t('already sent', 'уже едет'), t(`courier ${n}`, `курьер ${n}`)],
     done: t('finished', 'закончил'),
-    idle: t('waits for requests', 'ждёт заявок'),
+    idle: t('waiting for requests', 'ждёт заявок'),
   };
 }
 type Words = ReturnType<typeof words>;
@@ -59,37 +61,39 @@ type Words = ReturnType<typeof words>;
 export function path({ retry, key }: Setup, ru: boolean, before: Setup = { retry, key }) {
   const t = (en: string, russian: string) => ru ? russian : en;
   const [first, second] = find({ retry: true, key }).events.filter(e => e[2] === 'send' && e[1] === 3).map(e => e[3]);
-  const header = (value?: string | number) => value ? `Idempotency-Key: ${value}` : '';
+  const header = (value?: string | number) => value ? t(`#${value}`, `№ ${value}`) : '';
   const steps = (s: Setup): string[][] => [
-    [s.key === 'none' ? t('The shop sends a request with the address', 'Магазин шлёт заявку с адресом') : t('The shop sends a request with the address and a number', 'Магазин шлёт заявку с адресом и номером'), header(first)],
+    [{ none: t('The shop sends a request with the address', 'Магазин шлёт заявку с адресом'), attempt: t('The shop sends a request with the address and the request number', 'Магазин шлёт заявку с адресом и номером заявки'),
+      order: t('The shop sends a request with the address and the order number', 'Магазин шлёт заявку с адресом и номером заказа') }[s.key], header(first)],
     [s.key === 'none' ? t('The service sends a courier for every request', 'Служба на каждую заявку отправляет курьера')
-      : t('The service sends a courier if it has not seen this number yet', 'Служба отправляет курьера, если такого номера ещё не было')],
+      : t('The service sends a courier if it has not seen this number yet', 'Служба отправляет курьера, если такого номера ещё не видела')],
     !s.retry ? [t('No reply for 0.5 s: the shop does nothing', 'Ответа нет 0,5 с: магазин ничего не делает')]
       : s.key === 'none' ? [t('No reply for 0.5 s: the shop sends the same request again', 'Ответа нет 0,5 с: магазин шлёт ту же заявку ещё раз')]
-      : s.key === 'attempt' ? [t('No reply for 0.5 s: the shop sends it again with a new number', 'Ответа нет 0,5 с: магазин шлёт её ещё раз с новым номером'), header(second)]
-      : [t('No reply for 0.5 s: the shop sends it again with the same number', 'Ответа нет 0,5 с: магазин шлёт её ещё раз с тем же номером'), header(second)],
+      : s.key === 'attempt' ? [t('No reply for 0.5 s: the shop sends a new request, and its number is new', 'Ответа нет 0,5 с: магазин шлёт новую заявку, и номер у неё новый'), header(second)]
+      : [t('No reply for 0.5 s: the shop sends a new request, but the order number is the same', 'Ответа нет 0,5 с: магазин шлёт новую заявку, но номер заказа тот же'), header(second)],
   ];
   const old = steps(before).map(x => x[0]);
   return steps({ retry, key }).map(([text, code]) => `<li class="${old.includes(text) ? '' : 'new'}">${text}${code ? `<code>${code}</code>` : ''}</li>`).join('');
 }
 
-interface Pace { flight: number; work: number; wait: number; pause: number; gap: number }
-const LIVE: Pace = { flight: 260, work: 120, wait: 520, pause: 240, gap: 110 };
-const SLOW: Pace = { flight: 900, work: 450, wait: 700, pause: 300, gap: 0 };
+/** `timeout` counts from the moment of sending: a lost request and a lost reply take the shop equally long to give up on. */
+interface Pace { flight: number; work: number; timeout: number; pause: number; gap: number }
+const LIVE: Pace = { flight: 210, work: 90, timeout: 900, pause: 240, gap: 70 };
+const SLOW: Pace = { flight: 900, work: 450, timeout: 2300, pause: 300, gap: 0 };
 
 /**
  * Plays the recorded events from one index to another; everything before them has already happened.
- * On one computer a message arrives at once, so flights get a visible time and the waits are stretched with them.
+ * On one computer a message arrives at once, so flights get a visible time, and the timeout grows with them.
  */
 function play(run: Run, w: Words, from: number, to: number, pace: Pace): Scene {
   const messages: Message[] = [];
   let state: State = { at: 0, house: 0, shop: '', desk: '', requests: 0, lostRequests: 0, replies: 0, lostReplies: 0, couriers: 0, known: [], missed: [], unanswered: 0,
     numbers: [], homes: Array(HOMES).fill(0), done: Array(HOMES).fill(false) };
   let states: State[] = [state];
-  let v = 0, message: Message | undefined, courier = 0;
+  let v = 0, sent = 0, message: Message | undefined, courier = 0;
   const { events } = run;
   const set = (at: number, part: Partial<State>) => states.push(state = { ...state, ...part, at });
-  const send = (out: boolean, label: string[]) => messages.push(message = { out, a: v, b: v + pace.flight, end: v + pace.flight, label });
+  const send = (out: boolean, short: string, label: string[]) => messages.push(message = { out, a: v, b: v + pace.flight, end: v + pace.flight, label, short });
   const lose = () => {
     message!.lost = true;
     message!.b = message!.a + pace.flight * .55;
@@ -107,7 +111,8 @@ function play(run: Run, w: Words, from: number, to: number, pace: Pace): Scene {
       const key = value as string | undefined, seen = !!key && state.numbers.includes(key);
       for (const m of messages) m.end = Math.min(m.end, v);
       set(v, { house: order, shop: again ? w.again : w.sends, desk: '', requests: state.requests + 1, key: undefined });
-      send(true, [w.house(order), ...key ? [w.number(key)] : []]);
+      sent = v;
+      send(true, key ?? w.house(order), [w.house(order), ...key ? [w.number(key)] : []]);
       if (next[2] === 'lost-request') continue;
       v += pace.flight;
       set(v, { shop: w.waits, desk: seen ? w.found(key!) : w.fresh(key), key });
@@ -120,7 +125,7 @@ function play(run: Run, w: Words, from: number, to: number, pace: Pace): Scene {
       if (kind === 'dispatch') set(v, { desk: (state.homes[order - 1] ? w.extra : w.left)(courier), couriers: state.couriers + 1, numbers: state.key ? [...state.numbers, state.key] : state.numbers,
         homes: state.homes.map((n, h) => n + +(h === order - 1)) });
       set(v, { replies: state.replies + 1 });
-      send(false, kind === 'dispatch' ? w.going(courier) : w.already(courier));
+      send(false, '✓', kind === 'dispatch' ? w.going(courier) : w.already(courier));
     } else if (kind === 'lost-reply') {
       lose();
       set(v, { lostReplies: state.lostReplies + 1 });
@@ -129,7 +134,7 @@ function play(run: Run, w: Words, from: number, to: number, pace: Pace): Scene {
       set(v, { shop: w.knows, known: [...state.known, courier], missed: state.missed.filter(c => c !== courier) });
       message!.end = v + pace.gap;
     } else if (kind === 'timeout') {
-      v += pace.wait;
+      v = Math.max(v, sent + pace.timeout);
       set(v, { shop: w.silent, missed: state.homes[order - 1] ? [...state.missed, courier] : state.missed });
       v += pace.pause;
     } else set(v, { unanswered: state.unanswered + 1 });
@@ -169,38 +174,38 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
 
   // Up to the timeout: the shop has heard nothing.
   if (!brief) step(A, key === 'none'
-    ? t(`The shop asks for a courier to house ${A}. The request arrives and courier ${courier} leaves. But the reply is lost, so the shop does not know about it.`, `Магазин вызывает курьера в дом ${A}. Заявка дошла, и курьер ${courier} выехал. Но ответ потерялся, и магазин об этом не знает.`)
-    : t(`The request with number ${n1} arrives. The service puts the number on its list and sends courier ${courier}. But the reply is lost, so the shop does not know about it.`,
-      `Дошла заявка с номером ${n1}. Служба записала номер и отправила курьера ${courier}. Но ответ потерялся, и магазин об этом не знает.`), a, a + 4);
+    ? t(`The shop requests a courier for house ${A}. The request arrives and courier ${courier} leaves. But the reply is lost, so the shop does not know about it.`, `Магазин вызывает курьера в дом ${A}. Заявка дошла, и курьер ${courier} выехал. Но ответ потерялся, и магазин об этом не знает.`)
+    : t(`${key === 'order' ? 'The request for order' : 'Request'} ${n1} arrives. The service puts the number on its list and sends courier ${courier}. But the reply is lost, so the shop does not know about it.`,
+      `Дошла заявка ${key === 'order' ? 'на заказ ' : ''}${n1}. Служба записала номер и отправила курьера ${courier}. Но ответ потерялся, и магазин об этом не знает.`), a, a + 4);
   if (!retry) {
     step(B, t('Here the request itself is lost. The service has not heard of this order, and nobody goes to the house.', 'Здесь потерялась сама заявка. Служба о заказе не слышала, и в этот дом никто не едет.'), b, end(B));
     const scene = play(run, w, end(B) - 1, end(B), SLOW);
     steps.push({ title: t('What the shop sees', 'Что видит магазин'),
-      text: t(`The same thing both times: no reply. A courier is on the way to house ${A} and nobody is going to house ${B}, but the shop cannot tell these cases apart.`,
+      text: t(`The shop sees the same thing both times: no reply. A courier is on the way to house ${A} and nobody is going to house ${B}, but the shop cannot tell these cases apart.`,
         `Оба раза одно и то же: ответа нет. В дом ${A} курьер едет, в дом ${B} нет, но отличить эти случаи магазин не может.`),
       scene: { ...scene, messages: [], focus: [A, B], shopView: [A, B].map(h => `${w.house(h)}: ${w.silent}`) } });
     return steps;
   }
   const already = !brief ? '' : key === 'none' ? t(`Courier ${courier} has left, but the reply is lost. `, `Курьер ${courier} уже выехал, но ответ потерялся. `)
-    : t(`Request ${n1} got through and courier ${courier} left, but the reply is lost. `, `По заявке ${n1} курьер ${courier} уже выехал, но ответ потерялся. `);
+    : t(`Courier ${courier} has left for ${key === 'order' ? 'order' : 'request'} ${n1}, but the reply is lost. `, `По ${key === 'order' ? 'заказу' : 'заявке'} ${n1} курьер ${courier} уже выехал, но ответ потерялся. `);
   const again = a + 4, answer = again + 1;
   if (key === 'none') step(A, already + t(`The shop sends the request again. It has only the address, so the service cannot tell it is a retry, and courier ${events[answer][3]} leaves too.`,
     `Магазин шлёт заявку ещё раз. В ней только адрес, повтор по нему не узнать, и выезжает ещё и курьер ${events[answer][3]}.`), again, end(A));
   else if (key === 'attempt') {
     step(A, already + t(`The shop sends the request again, now with number ${n2}. The service looks at its list: ${n1} is there, ${n2} is not.`,
       `Магазин шлёт заявку ещё раз, уже с номером ${n2}. Служба смотрит в список: ${n1} там есть, а ${n2} нет.`), again, answer);
-    step(A, t(`For the service a new number means a new order, so courier ${events[answer][3]} leaves for the same house. The address does not help: one house may really be waiting for two parcels.`,
+    step(A, t(`To the service, a new number means a new order, so courier ${events[answer][3]} leaves for the same house. The address does not help: one house may really be expecting two packages.`,
       `Для службы новый номер — это новый заказ, и в тот же дом выезжает курьер ${events[answer][3]}. По адресу повтор не узнать: в один дом могут ехать и две разные посылки.`), answer, end(A));
   } else {
-    step(A, already + t(`The shop sends the request again with the same number, ${n1}. The service finds it on its list.`, `Магазин шлёт заявку ещё раз с тем же номером ${n1}. Служба находит его в своём списке.`), again, answer);
+    step(A, already + t(`The shop sends the request again. The order number is still ${n1}, and the service finds it on its list.`, `Магазин шлёт заявку ещё раз. Номер заказа прежний, ${n1}, и служба находит его в своём списке.`), again, answer);
     step(A, t(`The service does not send a second courier. It replies that courier ${courier} has already left, and now the shop knows it too.`, `Второго курьера служба не отправляет, а отвечает, что курьер ${courier} уже едет. Теперь об этом знает и магазин.`), answer, end(A));
   }
   if (key !== 'attempt') {
     const n = events[b][3];
     step(B, key === 'none'
       ? t('Here the request itself was lost, and the retry helps: without it nobody would come. But the shop cannot know in advance which case it is.', 'Здесь потерялась сама заявка, и повтор помог: без него никто бы не приехал. Но магазин заранее не знает, какой это случай.')
-      : t(`Here the request itself was lost, so number ${n} is not on the list yet. The retry brings it, and one courier leaves.`, `Здесь потерялась сама заявка, и номера ${n} в списке ещё нет. Он приходит с повтором, и выезжает один курьер.`),
-    b, end(B), { ...SLOW, flight: 650, wait: 550, work: 300 });
+      : t(`Here the request itself was lost, so order number ${n} is not on the list yet. The retry brings it, and one courier leaves.`, `Здесь потерялась сама заявка, и номера заказа ${n} в списке ещё нет. Он приходит с повтором, и выезжает один курьер.`),
+    b, end(B), { ...SLOW, flight: 650, timeout: 1700, work: 300 });
   }
   return steps;
 }

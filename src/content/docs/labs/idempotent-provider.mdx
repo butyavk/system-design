@@ -19,28 +19,28 @@ import LabFlow from '~/components/LabFlow.astro';
 <details>
 <summary>Why it happens and how the service recognizes a retry</summary>
 
-In short: a timeout does not say whether the work was done. A retry is safe only if the receiver can recognize it. Here are the details.
+Below, the shop is called the order service, and the delivery service is also called the provider. In short: a timeout does not say whether the work was done. A retry is safe only if the receiver can recognize it. Here are the details.
 
 **“Do nothing”.** The request got lost or the reply did, and the shop sees the same thing: a timeout. Closing the connection cannot call back a courier who has already left. This is at-most-once delivery: no duplicates, but some orders are lost.
 
 **“Send it again”, “Address only”.** This is the at-least-once approach: a lost request gets through on the second try, but every lost reply turns into a second courier. A pause before the retry reduces the load, but it does not tell the two cases apart. `POST` is not idempotent by itself: two identical requests are two actions.
 
-**“Address and a new number every time”.** This happens when the key is created inside the function that sends the request: the retry calls the function again and gets a new key. The service stores every key, but there is never anything to find.
+**“Address and request number”.** This happens when the key is created inside the function that sends the request: the retry calls the function again and gets a new key. The service stores every key, but there is never anything to find.
 
-**“Address and one number per order”.** This is an **idempotency key**. Create it once per operation and send it with every attempt:
+**“Address and order number”.** This is an **idempotency key**. Create it once per operation and send it with every attempt:
 
 ```http
 POST /dispatch
-Idempotency-Key: 321
+Idempotency-Key: "321"
 ```
 
-The service looks the key up. If it is there, the service returns the saved reply and does nothing again.
+The draft standard puts the value in quotes, but many APIs take it without them: the provider sets the format. The service looks the key up. If the work for it is already done, the service returns the saved reply and does not do the work again.
 
-**What a key does not do.** It does not deliver the request. Without a retry the result is the same with any key or none: 2 houses with nobody coming and 5 orders without a reply. The extra traffic stays too: 17 requests with any key.
+**What a key does not do.** It does not deliver the request. Without a retry the result is the same with any key or none: 2 houses with no courier and 5 orders without a reply. The extra traffic stays too: 17 requests with any key.
 
-**What we simplified.** The losses are set in advance: orders 5 and 9 lose the first request, orders 3, 6 and 10 lose the first reply. The second try leaves 0.25 s after the timeout and always gets through. In real life it can be lost as well, and then even with a key some orders have an unknown outcome and need reconciliation. The shop sends orders one at a time. The service sends a courier in 0.1 s, so the first attempt is finished by the time of the retry. The detailed recordings below show a retry that comes earlier. The numbers have three digits to make them easy to compare; real systems use UUIDs.
+**What we simplified.** The losses are set in advance: houses 5 and 9 lose the first request, houses 3, 6 and 10 lose the first reply. The second try leaves 0.25 s after the timeout and always gets through. In real life it can be lost as well, so two tries do not guarantee “at least once”, and even with a key some orders have an unknown outcome and need reconciliation. “Lost” here means that the relay stayed silent: TCP itself resends a single lost packet. The body of the request holds only the house number, in a field called `order`. The service does not look for repeats by it on purpose: one house may be expecting two different packages. The shop sends orders one at a time. The service sends a courier in 0.1 s, so the first attempt is finished by the time of the retry. The detailed recordings below show a retry that comes earlier. The numbers have three digits to make them easy to compare; real systems use UUIDs.
 
-**What you see on the screen.** The order of events, the numbers and the counters come from the run. On one computer a message arrives almost at once, so its trip is stretched, while the wait during a run is shown at about its real length. The run without a retry took 5.6 s, the runs with a retry took 7.1 to 7.4 s. We recorded every variant 20 more times, and the order of events and all the counters were the same.
+**What you see on the screen.** The order of events, the numbers and the counters come from the run. On one computer a message arrives almost at once, so its trip is stretched, and the wait is stretched with it. The run without a retry took 5.6 s, the runs with a retry took 7.1 to 7.4 s. We recorded every variant 20 more times, and the order of events and all the counters were the same.
 
 </details>
 
@@ -53,16 +53,17 @@ The service looks the key up. If it is there, the service returns the saved repl
 
 - Reserve the key atomically before the work starts. Checking for the key and then inserting it lets two simultaneous retries through, so make the key unique (UNIQUE).
 - Bind the key to the request body. The same key with another address is an error, not a retry.
+- Decide what to do with errors and document it. Some APIs save an error reply under the key too, others do the work again after a failure. In this lab the service forgets the key after a failure.
 - While the first attempt is still running, a retry can wait or get HTTP 409 and come back later.
-- Keep a durable link between the courier and the saved result. A crash between sending the courier and recording the key brings the risk of a duplicate back.
-- Document the scope of the key (such as the account and the endpoint) and how long you keep it (TTL). Keep it longer than the latest possible retry, including delayed jobs. If the record is already gone, look the dispatch up by the order number or reconcile before you retry.
+- Keep a durable link between the courier and the saved result. A crash between sending the courier and recording the key brings the risk of a duplicate back. A common way is to save the key and the intent to send a courier in one transaction and let a separate process do the work (an outbox). After a crash it checks what has already been done.
+- Document the scope of the key (such as the account and the endpoint) and how long you keep it (TTL). Keep it longer than the latest possible retry, including delayed jobs. If the record is already gone, look up the dispatch by order number or reconcile before you retry.
 
 </details>
 
 <details>
 <summary>Interview question</summary>
 
-**What if the provider ignores the key?** Explain why a unique row in your own database cannot stop the provider from sending another courier. Ask about a status lookup or a unique merchant reference. If neither exists, mark the order as unresolved and reconcile it before the next call.
+**What if the provider ignores the key?** Explain why a unique row in your own database cannot stop the provider from sending another courier. Ask about a status lookup or a unique merchant reference. If neither exists, mark the order as unresolved. What is left is the provider’s report, the invoice or a phone call. Whether to retry blindly is a business decision: what costs more, a missed order or a second courier?
 
 In [chat delivery](/labs/chat-delivery/) our server recognizes a repeated message. In [dual write and outbox](/labs/dual-write-outbox/) our consumer handles redelivery. Here the provider sends the courier, so it must recognize the operation too. Read more about [idempotency keys](/reliability/resilience-patterns/#idempotency-keys) and [safe retries in RPC and REST](/communication/rpc-and-rest/#versioning-pagination-and-idempotency).
 
@@ -76,8 +77,8 @@ This is a different experiment. Nothing gets lost in it, but the replies for 4 o
 <LabFlow slug="idempotent-provider" />
 
 - **A · Retry without a key.** This is “Address only” above. In **Explore**, select the first order in the list. Its dispatch takes 900 ms, and the retry arrives while the first call is still running.
-- **B · Idempotency key per order.** This is “Address and one number per order” above. For the same order, the retry waits up to 450 ms for the first call and gets its dispatch ID. If the call had not finished in time, the provider would have answered HTTP 409.
-- **C · Key per attempt.** This is “Address and a new number every time” above. Compare the number of couriers with A.
+- **B · Idempotency key per order.** This is “Address and order number” above. For the same order, the retry waits up to 450 ms for the first call and gets its dispatch ID. If the call had not finished in time, the provider would have answered HTTP 409.
+- **C · Key per attempt.** This is “Address and request number” above. Compare the number of couriers with A.
 
 The shop sees only a confirmation. The provider’s ledger shows how many couriers really left.
 
@@ -94,9 +95,9 @@ cd system-design/labs/idempotent-provider
 ./run.sh
 ```
 
-If [the local panel](http://localhost:8202/?lang=en) does not open by itself, open it and run presets A, B and C. These are the late replies from the section above. The experiment with lost messages is recorded by `python3 record_lab.py`, which replaces `flow/lab.json`. The lost messages are listed at the top of the script: change the lists and compare. Press Ctrl+C to stop. With Docker, run `docker compose up --build --wait` in the same folder and `docker compose down` to stop.
+If [the local panel](http://localhost:8202/?lang=en) does not open by itself, open it and run presets A, B and C. They reproduce the late replies from the section above. The experiment with lost messages is recorded by `python3 record_lab.py`, which replaces `flow/lab.json`. The lost messages are listed at the top of the script: change the lists and compare. Press Ctrl+C to stop. With Docker, run `docker compose up --build --wait` in the same folder and `docker compose down` to stop.
 
-The provider is a separate HTTP process. Only the observer reads its ledger, the shop cannot see it. State lives in memory and resets between runs. There are no restarts and no key expiry in the lab.
+The provider is a separate HTTP process. Only the observer reads its ledger; the shop cannot see it. State lives in memory and resets between runs. There are no restarts and no key expiry in the lab.
 
 </details>
 
@@ -104,7 +105,7 @@ The provider is a separate HTTP process. Only the observer reads its ledger, the
 <summary>Sources</summary>
 
 - [RFC 9110, section 9.2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2): which HTTP methods are idempotent and when a request can be repeated automatically.
-- [The Idempotency-Key HTTP Header Field](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/): an IETF draft about the header, key expiry and the 409 answer. It is not a standard yet.
-- [Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/): how to store the request number with the result and what to answer to a retry.
+- [The Idempotency-Key HTTP Header Field](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/): an IETF draft about the header, key expiry and the 409 response. It is not a standard yet.
+- [Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/): how to store the request number with the result and how to respond to a retry.
 
 </details>

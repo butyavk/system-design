@@ -10,21 +10,21 @@ const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day
 const w = words(ru);
 ---
 <SettingsLab tag="courier-lab" lang={lang}
-  story={t('A shop has 12 orders for 12 houses and asks a delivery service for a courier for each one. Sometimes the connection breaks: there is no reply, and the shop does not know if a courier has left.',
+  story={t('A shop has 12 orders for 12 houses and asks a delivery service to send a courier for each one. Sometimes the connection drops: there is no reply, and the shop does not know if a courier has left.',
     'У магазина 12 заказов в 12 домов, и для каждого он вызывает курьера из службы доставки. Иногда связь рвётся: ответа нет, и магазин не знает, выехал курьер или нет.')}
-  about={t('How the shop asks for a courier', 'Как магазин вызывает курьера')}
+  about={t('How the shop requests a courier', 'Как магазин вызывает курьера')}
   settings={[
     { name: 'retry', legend: t('If there is no reply for half a second', 'Если полсекунды нет ответа'), options: [['no', w.retry(false)], ['yes', w.retry(true)]] },
-    { name: 'key', legend: t('What the shop writes in the request', 'Что магазин пишет в заявке'), options: [['none', w.keys.none], ['attempt', w.keys.attempt], ['order', w.keys.order]] },
+    { name: 'key', legend: t('What the shop puts in the request', 'Что магазин пишет в заявке'), options: [['none', w.keys.none], ['attempt', w.keys.attempt], ['order', w.keys.order]] },
   ]}
   path={{ title: t('What happens to each order', 'Что происходит с каждым заказом'), html: path({ retry: false, key: 'none' }, ru) }}
   start={w.start}
   scene={t('The shop and the delivery service', 'Магазин и служба доставки')}
-  caption={t(`A recording of a real run made on ${date}: the shop and the service are two programs on one computer, and a relay between them loses messages. What gets lost was chosen in advance and is the same in every run. The second try always gets through. A repeat shows the same recording.`,
+  caption={t(`A recording of a real run made on ${date}: the shop and the service are two programs on one computer, and a relay between them loses messages. What gets lost was chosen in advance and is the same in every run. The second try always gets through. Replaying shows the same recording.`,
     `Запись настоящего прогона от ${date}: магазин и служба — две программы на одном компьютере, а сообщения между ними теряет посредник. Что потеряется, выбрано заранее и одинаково во всех запусках. Вторая попытка всегда доходит. Повтор покажет ту же запись.`)}
   columns={[
     { short: t('Couriers', 'Курьеров'), rest: t(` for ${HOMES} orders`, ` на ${HOMES} заказов`) },
-    { short: t('Nobody', 'Никто'), long: t('Houses with nobody coming', 'Домов без курьера') },
+    { short: t('No courier', 'Никто'), long: t('Houses with no courier', 'Домов без курьера') },
     { short: t('Requests', 'Заявок') },
   ]}
   quiz={{

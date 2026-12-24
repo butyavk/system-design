@@ -69,6 +69,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   protected abstract sceneLabel(run?: Run): string;
   protected abstract reply(choice: string): { right: boolean; html: string };
   protected note(_run?: Run) { return ''; }
+  /** The settings worth changing after this run's conclusion; they are highlighted. */
+  protected suggest(_run: Run): string[] { return this.settings; }
 
   connectedCallback() {
     if (this.dataset.ready) return;
@@ -136,7 +138,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   protected get runs() { return [...new Set(this.history)]; }
   /** The result on the screen belongs to the chosen settings. */
   private get settled() { return !!this.last && this.same(this.last, this.setup); }
-  private get roomy() { return this.querySelector('.stage')!.clientWidth > 32 * parseFloat(getComputedStyle(document.documentElement).fontSize); }
+  private get roomy() { return this.querySelector('.stage')!.clientWidth > 38 * parseFloat(getComputedStyle(document.documentElement).fontSize); }
   /** The buttons have just changed their meaning: the second half of a double click must not hit the new one. */
   private get fresh() { return performance.now() - this.switched < 600; }
   /** The right result has been compared with something, so the table and the question below are worth a look. */
@@ -277,7 +279,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private toSetup() {
     this.moved = performance.now();
     this.reveal(this.querySelector('.setup')!);
-    this.querySelector<HTMLInputElement>('input:checked')!.focus({ preventScroll: true });
+    (this.querySelector<HTMLInputElement>('.invite input:checked') ?? this.querySelector<HTMLInputElement>('input:checked')!).focus({ preventScroll: true });
   }
 
   private differs(a: Setup, b: Setup) { return this.settings.filter(n => a[n] !== b[n]); }
@@ -314,14 +316,15 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private update() {
     const run = this.last, setup = this.setup, walking = this.step >= 0, { settled } = this;
     const result = settled && !this.playing && !walking;
+    const invited = result && this.explained ? this.suggest(run!) : [];
     const guide = this.querySelector('.guide')!;
     guide.classList.toggle('fresh', !run && !this.playing);
     guide.classList.toggle('bad', result && !this.explained && this.bad(run!));
     for (const input of this.querySelectorAll<HTMLInputElement>('.setup input')) input.disabled = this.playing;
-    for (const set of this.querySelectorAll('fieldset')) set.classList.toggle('invite', result && this.explained);
+    for (const set of this.querySelectorAll<HTMLElement>('fieldset')) set.classList.toggle('invite', invited.includes(set.dataset.group!));
     const back = this.$('back');
     back.hidden = walking ? this.step === 0 : !settled || this.playing;
-    back.textContent = walking ? this.t('Back', 'Назад') : result && this.explained ? this.t('Repeat', 'Повторить') : this.finale ? this.t('Compare', 'Сравнить') : this.t('To the settings', 'К настройкам');
+    back.textContent = walking ? this.t('Back', 'Назад') : result && this.explained ? this.t('Replay', 'Показать ещё раз') : this.finale ? this.t('Compare', 'Сравнить') : this.t('Back to settings', 'К настройкам');
     const complete = this.runs.length > 1 && this.runs.some(r => this.solved(r));
     this.$('path').innerHTML = this.path(setup, run);
     this.$('quiz').hidden = !complete;
@@ -334,7 +337,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     else if (walking) {
       const { title, text } = this.steps[this.step];
       this.say({ title: title + this.t(`, step ${this.step + 1} of ${this.steps.length}`, `, шаг ${this.step + 1} из ${this.steps.length}`), text },
-        this.step === this.steps.length - 1 ? this.t('To the conclusion', 'К выводу') : this.t('Next step', 'Дальше'));
+        this.step === this.steps.length - 1 ? this.t('See the conclusion', 'К выводу') : this.t('Next step', 'Дальше'));
     } else if (!run) this.say(this.start, button);
     else if (!settled) {
       const base = this.base(setup), parts = this.differs(base, setup).map(n => `${this.option(n, base)} → ${this.option(n, setup)}`);

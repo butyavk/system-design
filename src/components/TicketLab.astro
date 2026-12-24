@@ -15,12 +15,12 @@ const w = words(ru);
   about={t('How the sale works', 'Как устроена продажа')}
   settings={[
     { name: 'rule', legend: t('How a server sells a ticket', 'Как сервер продаёт билет'), options: [['read', w.rules.read], ['recheck', w.rules.recheck], ['atomic', w.rules.atomic]] },
-    { name: 'servers', legend: t('How many servers sell', 'Сколько серверов продаёт'), options: [['4', w.servers(4)], ['1', w.servers(1)]] },
+    { name: 'servers', legend: t('Number of servers', 'Сколько серверов продаёт'), options: [['4', w.servers(4)], ['1', w.servers(1)]] },
   ]}
   path={{ title: t('What a server does for each buyer', 'Что сервер делает для каждого покупателя'), html: path('read', ru) }}
   start={w.start}
   scene={t('Servers and the database', 'Серверы и база данных')}
-  caption={t(`A recording of a real run made on ${date}: threads of one program stand in for the servers, and the database is SQLite. A repeat shows the same recording.`,
+  caption={t(`A recording of a real run made on ${date}: threads of one program stand in for the servers, and the database is SQLite. Replaying shows the same recording.`,
     `Запись настоящего прогона от ${date}: вместо серверов потоки одной программы, база SQLite. Повтор покажет ту же запись.`)}
   columns={[
     { short: t('Tickets', 'Билетов'), rest: t(' for 20 seats', ' на 20 мест') },
@@ -28,12 +28,12 @@ const w = words(ru);
     { short: t('Time', 'Время'), long: t('Sale took', 'Продажа длилась') },
   ]}
   quiz={{
-    question: t('Two people book the doctor for 10:00 at the same moment. The server asks the database if the time is free, then writes the patient down. How do you avoid booking both?',
+    question: t('Two people try to book the same 10:00 doctor’s appointment at the same moment. The server asks the database if the slot is free, then saves the booking. How do you avoid booking both?',
       'Двое одновременно записываются к врачу на 10:00. Сервер спрашивает базу, свободно ли это время, а потом записывает пациента. Как не записать обоих?'),
     options: [
       ['again', t('Ask once more just before writing', 'Спросить ещё раз перед самой записью')],
-      ['command', t('In one command: take the time if it is free', 'Одной командой: занять время, если оно свободно')],
-      ['single', t('Keep one server', 'Оставить один сервер')],
+      ['command', t('In one command: take the slot if it is free', 'Одной командой: занять время, если оно свободно')],
+      ['single', t('Use only one server', 'Оставить один сервер')],
     ],
   }}>
   <div class="hall">

@@ -39,11 +39,11 @@ export function words(ru: boolean) {
     full: t('sold out', 'мест нет'),
     free: t('waits for the start', 'ждёт начала'),
     asked: t('asked the database', 'спросил базу'),
-    knows: (n: number) => t(`remembers ${n}`, `помнит ${n}`),
-    prepares: (n: number) => t(`preparing, has ${n}`, `готовит, помнит ${n}`),
+    knows: (n: number) => t(`read ${n}`, `помнит ${n}`),
+    prepares: (n: number) => t(`preparing, read ${n}`, `готовит, помнит ${n}`),
     working: t('prepares an order', 'готовит заказ'),
-    waits: t('waits for the database', 'ждёт базу'),
-    sold: t('gave a ticket', 'выдал билет'),
+    waits: t('waiting its turn', 'ждёт базу'),
+    sold: t('issued a ticket', 'выдал билет'),
     sent: t('sent the command', 'послал команду'),
     writes: t('writes its number', 'записывает число'),
     refused: t('refused: sold out', 'отказал: мест нет'),
@@ -57,9 +57,9 @@ export function path(rule: Rule, ru: boolean, before: Rule = rule) {
   const t = (en: string, russian: string) => ru ? russian : en;
   const ask = [t('Ask how many are sold', 'Спросить, сколько продано'), 'SELECT sold'];
   const work = [t('Prepare the order, 0.1 s', 'Подготовить заказ, 0,1 с')];
-  const write = [t('If fewer than 20 are sold, write one more and give a ticket', 'Если продано меньше 20, записать на 1 больше и выдать билет'), t('UPDATE … SET sold = answer + 1', 'UPDATE … SET sold = ответ + 1')];
+  const write = [t('If fewer than 20 are sold, write the answer plus 1 and issue a ticket', 'Если продано меньше 20, записать на 1 больше и выдать билет'), t('UPDATE … SET sold = answer + 1', 'UPDATE … SET sold = ответ + 1')];
   const steps: Record<Rule, string[][]> = { read: [ask, work, write], recheck: [ask, work, [t('Ask again', 'Спросить ещё раз'), 'SELECT sold'], write],
-    atomic: [work, [t('In one command: add 1 if fewer than 20 are sold. If it worked, give a ticket', 'Одной командой: прибавить 1, если продано меньше 20. Если получилось, выдать билет'), 'UPDATE … SET sold = sold + 1 WHERE sold < 20']] };
+    atomic: [work, [t('In one command: add 1 if fewer than 20 are sold. If it worked, issue a ticket', 'Одной командой: прибавить 1, если продано меньше 20. Если получилось, выдать билет'), 'UPDATE … SET sold = sold + 1 WHERE sold < 20']] };
   const old = steps[before].map(x => x[0]);
   return steps[rule].map(([text, code]) => `<li class="${old.includes(text) ? '' : 'new'}">${text}${code ? `<code>${code.replace('<', '&lt;')}</code>` : ''}</li>`).join('');
 }
@@ -223,7 +223,7 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
       length = Math.max(length, start + F);
     }, (s, x, at = F) => { state[s] = x; servers.push({ at, server: s, text: x, left: left(s) }); },
     (x, at) => { db = x; states.push({ at, ...x, refused: 0 }); });
-    steps.push({ title: t('Two buyers of 60', 'Два покупателя из 60'), text, scene: { length: length + 100, messages, servers, db: states, dim } });
+    steps.push({ title: t('Two of the 60 buyers', 'Два покупателя из 60'), text, scene: { length: length + 100, messages, servers, db: states, dim } });
   };
   const stay = Infinity;
   const read = (s: number, value: number, text: string) => step(text, (add, say) => {
@@ -255,7 +255,7 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
       for (const s of [A, B]) { add({ server: s, out: true, label: w.add, tone: 'write', end: stay }); say(s, w.sent, 0); }
       say(B, w.waits);
     });
-    step(t(`The database runs such commands in turn. The command of ${small(A)} goes first: 0 are sold, that is less than 20, so the database writes 1. ${name(B)} waits ${(b.waited / 1000).toFixed(2)} s.`,
+    step(t(`The database runs these commands one at a time. ${name(A)} goes first: 0 sold is less than 20, so the database writes 1. ${name(B)} waits ${(b.waited / 1000).toFixed(2)} s.`,
       `Такие команды база выполняет по очереди. Первой идёт команда сервера ${A + 1}: продано 0, это меньше 20, база записывает 1. ${name(B)} ждёт ${(b.waited / 1000).toFixed(2).replace('.', ',')} с.`),
     (add, say, set) => {
       add({ server: B, out: true, a: -F, label: w.add, tone: 'write', end: stay });
@@ -279,10 +279,10 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
       `Сервер спрашивает базу, сколько продано. Ответ: 0.`));
     if (twice) read(0, a.value!, t(`The order is ready, and the server asks again. Still 0: nobody else sells.`,
       `Заказ готов, и сервер спрашивает ещё раз. Ответ снова 0: больше никто не продаёт.`));
-    write(a, t(`It adds one and writes 1. Nobody else could change the number meanwhile.`,
+    write(a, t(`It adds one and writes 1. Nobody else could change the number in the meantime.`,
       `Сервер прибавляет 1 и записывает 1. Больше никто число не менял.`));
     second = true;
-    step(t(`Only now the next buyer. The server asks${twice ? ' twice' : ''} and gets the fresh number: 1.`,
+    step(t(`Only now does the next buyer get a turn. The server asks${twice ? ' twice' : ''} and gets the fresh number: 1.`,
       `Только теперь очередь следующего покупателя. Сервер ${twice ? 'дважды спрашивает и оба раза' : 'снова спрашивает и'} получает свежее число: 1.`), (add, say) => {
       for (let n = 0; n < (twice ? 2 : 1); n++) {
         add({ server: 0, out: true, a: 2 * n * F, label: w.ask, tone: 'ask' });
@@ -337,7 +337,7 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
     db = { counter: helped.value!, tickets: helped.tickets - 1 };
     state[s] = w.knows(first);
     lefts = Math.floor(helped.buyer / run.servers) + 1;
-    step(t(`Later: tickets ${db.tickets} → ${helped.tickets}, counter ${db.counter} → ${helped.counter}. ${name(s)} first got ${first}, but just before writing it got ${helped.value} and wrote ${helped.counter}. This ticket is counted, the earlier mistake stays.`,
+    step(t(`Later: tickets ${db.tickets} → ${helped.tickets}, counter ${db.counter} → ${helped.counter}. ${name(s)} first got ${first}, but just before writing it got ${helped.value} and wrote ${helped.counter}. This ticket is counted, but the earlier mistake remains.`,
       `Позже: билеты ${db.tickets} → ${helped.tickets}, счётчик ${db.counter} → ${helped.counter}. ${name(s)} сначала получил ${first}, перед записью уже ${helped.value} и записал ${helped.counter}. Этот билет учтён, прежняя ошибка осталась.`),
     (add, say, set) => {
       add({ server: s, out: true, label: w.ask, tone: 'ask' });
