@@ -10,7 +10,9 @@ sidebar:
 import TicketLab from '~/components/TicketLab.astro';
 import LabFlow from '~/components/LabFlow.astro';
 
-<TicketLab lang="ru" />
+<div id="quick">
+  <TicketLab lang="ru" />
+</div>
 
 ## Для инженеров
 
@@ -68,7 +70,7 @@ WHERE sold < 20;
 
 </details>
 
-<details id="quick">
+<details>
 <summary>Подробные записи и опыт с бронью</summary>
 
 Ниже «Запросы к БД» — это обращения покупателей, по одному на покупателя. Наверху чтение и запись считаются отдельно, поэтому там число больше.

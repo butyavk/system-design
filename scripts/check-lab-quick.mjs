@@ -11,7 +11,9 @@ const engine = process.env.BROWSER === 'webkit' ? webkit : chromium;
 const browser = await engine.launch();
 const failures = [];
 try {
-  const labs = readdirSync('labs/guide/scenarios').filter(name => name.endsWith('.json'));
+  // These labs have settings and a live scene of their own instead of the shared player.
+  const own = ['ticket-oversell.json'];
+  const labs = readdirSync('labs/guide/scenarios').filter(name => name.endsWith('.json') && !own.includes(name));
   for (const locale of ['ru', 'en']) {
     const page = await browser.newPage({
       locale, viewport: { width: locale === 'ru' ? 320 : 1280, height: 720 },

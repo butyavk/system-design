@@ -1,3 +1,8 @@
+## 24 December 2026 · The ticket lab, rebuilt
+
+- [Ticket sales for a concert](/labs/ticket-oversell/) now starts from the settings. Change how a server sells a ticket and how many servers sell, start the sale and see what happens to the hall.
+- After each run, follow two real buyers from the recording and see why the number of tickets changed. All your runs stay in one table, so a fix that only half works is easy to spot.
+
 ## 13 December 2026 · Request tracing and messaging in the local labs
 
 - Follow a single request through the cache lab, pause at the database, and compare the same request with a lease.

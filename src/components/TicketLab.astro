@@ -704,4 +704,12 @@ const servers = [['4', t('4 servers', '4 сервера')], ['1', t('1 server', 
     }
   }
   customElements.define('ticket-lab', TicketLab);
+
+  // Links from other pages lead to sections that are folded here.
+  const unfold = () => {
+    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)))?.closest('details');
+    if (target) target.open = true;
+  };
+  addEventListener('hashchange', unfold);
+  unfold();
 </script>

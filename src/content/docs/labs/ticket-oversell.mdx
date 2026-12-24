@@ -1,29 +1,94 @@
 ---
 title: 'Ticket sales for a concert'
-description: 'Race to buy concert tickets, compare issued tickets with the sales counter and see when an unpaid seat returns to sale.'
+description: 'Why 60 tickets get sold for 20 seats, and what a second question, one command and one server change. The numbers come from real runs.'
+tableOfContents: false
 sidebar:
   order: 13
   label: 'Ticket sales for a concert'
 ---
 
+import TicketLab from '~/components/TicketLab.astro';
 import LabFlow from '~/components/LabFlow.astro';
-import LabQuick from '~/components/LabQuick.astro';
-
-## What you will see
-
-A concert has **20 seats**. **60 buyers** click Buy together. Four app instances share one concert row. Each successful purchase adds a ticket to a separate table. Which number would you show the person at the door?
-
-### Trace a request
-
-Start with **Read then write**. Predict the result before opening the comparison. In **Explore**, follow the same buyer across runs. In **Engineering**, check the measurements.
 
 <div id="quick">
-  <LabFlow slug="ticket-oversell" />
+  <TicketLab lang="en" />
 </div>
 
-## Run it
+## For engineers
 
-From the [lab folder](https://github.com/butyavk/system-design/tree/main/labs/ticket-oversell) run the launcher with Python 3.11 or later. It uses the standard library.
+<details>
+<summary>Why it happens and how the database solves it</summary>
+
+In short: the server decided by a number that had already become old. Here are the details.
+
+**“Ask, then write”.** In WAL mode SQLite allows reads during a write. Each server has its own connection and reads the counter before its write transaction starts. If two servers read the same value, each writes that value plus one. The database keeps both tickets, but the counter grows by only one. This is a **lost update**. A queue of writes cannot repair a decision made on old data.
+
+**“Ask twice, then write”** makes the gap between the read and the write shorter but does not remove it. The mistake (a race condition) stays possible until the database checks during the write that the number has not changed, or holds a lock from the read to the write.
+
+An ordinary transaction around `SELECT` and `UPDATE` is not enough. At READ COMMITTED, the default in PostgreSQL, two transactions can still read the same number. You need a row lock, one command, a version check, or stricter isolation with a retry: in PostgreSQL, REPEATABLE READ is enough. SQLite in WAL mode does not lose the update. It returns a lock error to the second transaction, and you have to retry that transaction.
+
+**“1 server”** helps only because here it takes buyers one at a time. If the same server handles requests in parallel, a lost update is possible. “One command” does not have this problem.
+
+**“One command”**: the check is part of the write. The database evaluates the condition on the current value of the row.
+
+```sql
+UPDATE concert
+SET sold = sold + 1
+WHERE sold < 20;
+```
+
+Add a ticket only if the update changed the row. The database driver returns the number of changed rows (`rowcount`), and 0 means there are no seats left. Commit both changes in one transaction, as this experiment does.
+
+**What we count.** Calls to the database are reads and writes of the counter, without `BEGIN`, `COMMIT` and the insert of the ticket itself. So 60 instead of 120 does not mean half the load. The extra tickets did not disappear because of fewer calls either: the second question makes more calls, 145 against 120, and still causes fewer mistakes.
+
+**What we simplified.** The servers here are four threads of one program, each with its own database connection. Preparing an order is a pause of 0.1 s for every buyer, even when no seats are left, so that the times can be compared. There is one more pause of 6 ms inside the write transaction. It stands in for the disk and is part of the gap before the write. There is no payment in the experiment.
+
+**What you see on the screen.** The order of the writes and the content of every answer come from the run, but the trip of each message is stretched so that you can see it. This is why many reads appear earlier or later relative to the writes around them than in the run, but only where the counter did not change and the answer was the same.
+
+**The price of one command.** All purchases for the concert change one row and wait for each other, as in the other variants. With very high demand this row becomes a bottleneck.
+
+With “Ask twice, then write” your number of extra tickets will be different, because it depends on who was faster. In 129 runs we got from 3 to 12 extra tickets.
+
+</details>
+
+<details>
+<summary>How to fix it in production</summary>
+
+- For general admission, use the command from “One command”. It is called a conditional update. For numbered seats, make the pair “concert and seat” unique (UNIQUE). For doctor appointments, do the same with “doctor and time”: a check before inserting a new row does not protect you from two inserts at the same moment. If several checks must agree, lock the row with `SELECT ... FOR UPDATE`, for example in PostgreSQL. SQLite here locks writes to the whole database.
+- An optimistic alternative is to put the version you read into the update condition and increase it on success. On a conflict, read the row again and check the seats again. Limit the number of retries.
+- Save a hold with an owner and an expiry time before you call the payment service. Check both again when you confirm. Make payment callbacks idempotent and reconcile late charges. Release the lock before the payment starts.
+- For a very popular event, let requests through in portions with a virtual waiting room. Keep checking the remaining seats in the database even with the queue.
+
+</details>
+
+<details>
+<summary>Interview question</summary>
+
+A customer paid at the moment the hold expired. Which transaction won, how can you prove it, and what do you do with the payment if the seat is already sold to someone else? State the invariant **issued tickets + valid holds ≤ capacity** and name the transaction that protects it.
+
+Read about [transactions and isolation](/data/relational-databases/), [consistency patterns](/fundamentals/consistency-patterns/) and [backpressure](/async/queues-and-back-pressure/).
+
+</details>
+
+<details>
+<summary>Detailed recordings and the experiment with holds</summary>
+
+Below, “DB requests” are purchase attempts, one per buyer. At the top, the read and the write are counted separately, so the number is higher.
+
+<LabFlow slug="ticket-oversell" />
+
+- **A · Read then write.** This is “Ask, then write” above. Select the first buyers and compare the values they read. Can the number of tickets pass the number of seats while the counter still allows sales?
+- **B · Conditional update.** This is “One command” above. Find a request that waited for the right to write in SQLite. Follow a buyer who was refused. When the hall is full, a refusal is the correct result.
+- **C · Hold with TTL.** The limit also counts holds that have not been deleted yet. On payment, a short transaction turns a valid hold into a ticket, and a cleanup deletes expired holds after two seconds. Every fourth buyer who got a seat in the first round leaves without paying. Watch the sum of tickets and holds. After the cleanup, the waiting buyers try again. In the local panel, clear **Holds expire after the TTL** and repeat C. Unpaid seats stay unavailable forever, although their buyers have left.
+
+Purchase p99 is measured from the click to the issued ticket, including the queue in the app and any retry. Refusals and unpaid exits are counted separately. The processing delays help you see the race. The times describe this experiment only.
+
+</details>
+
+<details id="run-it">
+<summary>Run it yourself</summary>
+
+In the [lab folder](https://github.com/butyavk/system-design/tree/main/labs/ticket-oversell) run the script with Python 3.11 or newer. The standard library is enough.
 
 ```sh
 git clone https://github.com/butyavk/system-design.git
@@ -31,42 +96,6 @@ cd system-design/labs/ticket-oversell
 ./run.sh
 ```
 
-Open [the local panel](http://localhost:8201/?lang=en) if it does not open automatically. Choose **Run** under a preset. Each run gets a fresh database. Expand **Trace for this step** for live data. Stop with Ctrl+C. With Docker, use `docker compose up --build --wait` in the same directory and stop with `docker compose down`.
+If [the local panel](http://localhost:8201/?lang=en) does not open by itself, open it and choose **Run** under a preset. Every run gets a new database. “Ask twice, then write” and “1 server” are not in the panel: `python3 record_lab.py` records them and replaces `flow/lab.json`. Expand **Trace for this step** to follow the experiment. Press Ctrl+C to stop. With Docker, run `docker compose up --build --wait` in the same folder and `docker compose down` to stop.
 
-## What to look at
-
-- **A · Read then write.** Select the first buyers and compare their reads. Can the ticket count cross capacity while the database counter still shows room?
-- **B · Conditional update.** Look for a writer waiting for SQLite. Follow a refused buyer. A refusal is the correct result when the venue is full.
-- **C · Hold with TTL.** Every fourth buyer to secure a place in the initial allocation leaves before paying. Watch the sum of tickets and holds. After cleanup, the waiting buyers try again. Locally, clear **Holds expire after the TTL** and repeat C. Unpaid seats stay unavailable indefinitely, even though their buyers have gone.
-
-Purchase p99 runs from the click to successful issue, including time in the app queue and any retry. Refusals and abandoned checkouts are counted separately. Processing delays make the race visible. The timings describe this experiment.
-
-<details>
-<summary>Compare the recorded results for A and B</summary>
-<LabQuick slug="ticket-oversell" />
 </details>
-
-## Why it happens
-
-SQLite in WAL mode allows readers alongside a writer. Each app has its own connection. In A, each app reads outside the write transaction. If both read the same value, each writes that value plus one. Both tickets commit, but the counter reflects only one increment. This is a **lost update**. Serializing the writes alone cannot repair a decision based on an earlier read.
-
-B moves the check into the write. The database evaluates the condition against the current row.
-
-```sql
-UPDATE concert SET sold = sold + 1 WHERE sold < 20;
-```
-
-Insert a ticket only if the update changed the row. Commit both changes together. In C, count unreleased holds against capacity too. Payment converts a valid hold into a ticket in a short transaction. Cleanup deletes expired holds after their two-second TTL.
-
-## How to fix it in production
-
-- For general admission, use the conditional update. For assigned seats, enforce uniqueness on concert and seat. If several checks must agree, lock the relevant row with `SELECT ... FOR UPDATE` in a database that supports it. SQLite here takes a database-wide write lock.
-- An optimistic alternative is to include the version you read in the update condition and increment it on success. On conflict, reread and recheck availability. Bound retries under contention.
-- Commit a hold with an owner and expiry before contacting the payment service. Check ownership and expiry again when confirming. Make payment callbacks idempotent and reconcile late charges. Never keep the database lock through checkout.
-- For a huge release, meter requests through a waiting room. Keep the inventory check in the database even when the queue limits traffic.
-
-## Interview angle
-
-A customer paid just as the hold expired. Which transaction won, how can you prove it, and how will you handle a payment for a seat already sold to someone else? State the invariant **issued tickets + valid holds ≤ capacity** and name the transaction that protects it.
-
-Read about [transactions and isolation](/data/relational-databases/), [consistency patterns](/fundamentals/consistency-patterns/) and [backpressure](/async/queues-and-back-pressure/).
