@@ -29,6 +29,8 @@ class Store:
         self.readers = 0
         self.following = None
         self.random = random.Random(17 if name == STORES[1] else 59)
+        self.slots = None
+        self.read_time = 0
 
     def apply(self, rows):
         with self.db:
@@ -65,9 +67,25 @@ class Store:
                     continue
             await asyncio.sleep(0.02)
 
+    def profile(self, user):
+        name, lsn = self.db.execute("SELECT name, lsn FROM profiles WHERE user = ?",
+                                    (user,)).fetchone() or ("Alex", 0)
+        return dict(name=name, version=lsn, lsn=self.position, store=self.name)
+
+    async def queued_read(self, user):
+        """The web lab: a busy store makes the read wait in line instead of refusing it."""
+        arrived = time.monotonic()
+        async with self.slots:
+            started = time.monotonic()
+            await asyncio.sleep(self.read_time)
+            return dict(self.profile(user), arrived=arrived, started=started, at=time.monotonic())
+
     async def dispatch(self, message):
         op = message["op"]
         if op == "configure":
+            if "slots" in message["config"]:
+                self.slots = asyncio.Semaphore(message["config"]["slots"][self.name])
+                self.read_time = message["config"]["read_ms"] / 1000
             if not self.leader:
                 self.following = asyncio.create_task(self.replicate(message["config"], message["trigger"]))
             return {}
@@ -94,15 +112,14 @@ class Store:
             self.apply([(lsn, message["user"], message["name"], time.monotonic())])
             return dict(lsn=lsn, at=self.applied_at[lsn]) if message.get("trace") else dict(lsn=lsn)
         if op == "read":
+            if self.slots:
+                return await self.queued_read(message["user"])
             if self.leader and self.readers >= CAPACITY:
                 return dict(error="overloaded")
             self.readers += 1
             try:
                 await asyncio.sleep(0.12 if self.leader else 0.008)
-                row = self.db.execute("SELECT name, lsn FROM profiles WHERE user = ?",
-                                      (message["user"],)).fetchone()
-                name, lsn = row or ("Alex", 0)
-                reply = dict(name=name, version=lsn, lsn=self.position, store=self.name)
+                reply = self.profile(message["user"])
                 return dict(reply, at=time.monotonic()) if message.get("trace") else reply
             finally:
                 self.readers -= 1
@@ -173,6 +190,7 @@ class App:
         target = replica
         fallback = False
         floor = 0
+        positions = {}
         if route == "primary" or (route == "window" and
                 time.monotonic() - request["saved_at"] < config["window_ms"] / 1000):
             target = leader
@@ -232,6 +250,8 @@ class App:
                                         error=reply.get("error"))))
         if "lsn" in reply and reply["lsn"] < floor:
             reply = dict(error="consistency-timeout")
+        if trace is not None:
+            reply = dict(reply, asked=positions)
         return done(dict(reply, primary=target == leader, fallback=fallback))
 
 

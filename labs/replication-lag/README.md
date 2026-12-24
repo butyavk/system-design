@@ -40,4 +40,13 @@ python3 record_flow.py --panel http://127.0.0.1:8193   # or use a panel that is 
 
 The recorder runs **Any replica**, **Primary after save** and **Last-write LSN**, keeps the panel's measured runs and writes `flow/flow.json` with its public copy `public/lab-flow/replication-lag.json`. Run it from the repository root or from this folder. It waits while the one-minute load is above 8 and prints the load around each run; if the load does not fall within `--patience` seconds (600 by default) it stops without recording. It refuses a `PANEL_PORT` that is already in use and checks that the process answering on the port is the lab it launched. It repeats the recording up to three times if a question check or a traced twin pair is missing. The panel serves the same format live at `/api/flow`; runs made in the panel replace recorded runs with the same id.
 
+## Record the web lab
+
+```sh
+python3 record_lab.py         # writes flow/lab.json
+python3 record_lab.py --dry   # only prints the numbers
+```
+
+The lab on the site replays a separate run: 12 people save a name one after another and reload the page three times each. The script runs four ways to read (any copy, 1 second from the primary, only the primary, a copy that has caught up) on an ordinary day and with one replica 3 s behind. It needs Python 3.11 or newer and no packages. A busy database makes a read wait in line here instead of refusing it, and the primary has one read slot while a replica has four.
+
 [Русская версия](README.ru.md)

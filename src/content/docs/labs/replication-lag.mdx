@@ -1,37 +1,118 @@
 ---
-title: 'Lab: replication lag, read-your-writes, monotonic reads and failover'
-description: 'Edit a profile, watch replicas fall behind, then measure session guarantees, primary load and writes lost on failover.'
+title: 'Saved, but the page shows the old name'
+description: 'Why people see their old name right after saving a new one, and what one second on the main database, reading only from it and checking the copy change. The numbers come from real runs.'
+tableOfContents: false
 sidebar:
   order: 5
-  label: 'Replication lag and failover'
+  label: 'Saved, but the page shows the old name'
   badge:
     text: New
     variant: tip
 ---
 
-import LabQuick from '~/components/LabQuick.astro';
-import LabPanelStart from '~/components/LabPanelStart.astro';
+import ReplicationLab from '~/components/ReplicationLab.astro';
 import LabFlow from '~/components/LabFlow.astro';
+import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-<LabQuick slug="replication-lag" />
+<div id="quick">
+  <ReplicationLab lang="en" />
+</div>
 
-You save a new profile name, reload and see the old one. Reload twice more and the name changes back and forth. The write succeeded on the primary. The two replicas are at different points in its log.
+## For engineers
 
 <details>
-<summary>Preview the local panel</summary>
+<summary>Why it happens and how to solve it</summary>
 
-![Completed Any replica experiment. The panel shows a user whose saved name reappeared as the old name on replica B, with replica lag and spikes in both violation rates.](../../../assets/labs/replication-lag-en.png)
+In short: the name was written to one database and read from another, where the save had not arrived yet. Here are the details.
+
+The main database is the primary, and the copies are replicas. The primary adds every change to a log, and each entry has a log sequence number (LSN). The replicas apply the log in order, a little later. This delay is called **replication lag**.
+
+**“Any copy”.** Two different guarantees break here. When people do not see their own save, that is a **read-your-writes** violation. When the new name was already on the page and the old one comes back, that is a **monotonic reads** violation. Two replicas with different lag are enough for the second one.
+
+**“1 second from the main one, then copies”.** The window is chosen for the usual lag, and only the clock is checked. This works while the replicas are less than a second behind. When a replica falls further behind, the server does not find out and shows the old name.
+
+**“Only the main one”.** The guarantee holds, but the replicas no longer take any load off the primary. It becomes the bottleneck for both reads and writes.
+
+**“A copy that has caught up”.** The number of the person's last save travels with the request, for example in a cookie or a session. The server asks the replicas for their positions and reads from one that has reached this number. If there is none, it reads from the primary. Nobody has to guess the time.
+
+This approach has a limit. If both replicas fall behind, all such reads go to the primary, and the line is back. That is why the fallback is limited: wait for a replica for a set time, then return an honest error.
+
+**The load in this experiment.** 12 people save a name one after another, every 0.15 s. The first reload comes 0.05 to 0.6 s after the save, at a different moment for each person. The next two come 0.5 s after the previous page has opened. For each person the server alternates between the copies. That makes 36 pages.
+
+**What we set ourselves.** A copy applies a save after about 0.27 to 0.36 s, and the slow copy 2.7 s later than that. Every database takes 0.12 s to make a page. A copy makes up to four pages at once, the main database one. This is our assumption: a real primary also handles all the writes of the site and has less capacity left for reads. If your primary has plenty of spare capacity, the line will appear later, under a higher load.
+
+**What we measured.** We ran each combination 40 more times. With any copy on an ordinary day, 3 or 4 people saw the old name, and with a slow copy all 12 did. One second on the main database still left 10 or 11 people with the old name when a copy was slow. The slowest page took 0.92 to 0.95 s with the main database only, and 0.12 to 0.16 s with a copy that has caught up.
+
+**What you see on the screen.** The order of events and the content of every answer come from the run. The trip of each message is stretched so that you can see it, and the clock slows down at those moments.
+
+**What we simplified.** The databases are three separate processes with their own SQLite files, the log is an ordinary table, and the lag is a delay before a save is applied. The server asks both copies before every read. A production system usually tracks the replica positions in advance and keeps them in memory.
 
 </details>
 
-## Goal
+<details>
+<summary>How to fix it in production</summary>
 
-- Reproduce two different consistency problems in one user's session.
-- Measure the primary load, added latency and errors that come with enforcing a session guarantee.
-- Crash the primary, promote a replica and check what happened to writes already reported as saved.
+- First decide who needs a fresh page. The author of a change needs it right away, and other people can usually wait. Then only a small part of the reads needs the primary or a check.
+- Send the number of the person's last write with the request. In PostgreSQL, call `pg_current_wal_insert_lsn()` right after the commit, and `pg_last_wal_replay_lsn()` returns the position of a replica. In MySQL, a replica can wait for a transaction with `WAIT_FOR_EXECUTED_GTID_SET`. MongoDB has causally consistent sessions for this.
+- To keep other people's changes from going backward too, also remember the newest position this person has already seen. Use the larger of the two.
+- Pinning a person to one replica is simpler, and the name does not go backward until the replica changes. But if that replica is behind, the person will not see their own write for a long time.
+- Watch the lag of every replica and take a slow one out of rotation. A time window is a useful margin, not a guarantee.
+- Limit the fallback to the primary and the waiting time. Otherwise replica lag turns into an overloaded primary.
 
-## Run it
+</details>
+
+<details>
+<summary>Interview question</summary>
+
+A person saved a name and saw the new one. The server read from a replica that has reached entry 25. The next read went to a replica at entry 24. Which number would forbid this read? And what if someone else made the change?
+
+- Why does a one-second window stop helping when a replica is three seconds behind?
+- A write got a confirmation timeout. Why can the new name still appear after the next reload?
+- The primary crashed. What can go wrong if you promote the first replica that answers and not the freshest one?
+
+Read about [replication](/data/replication/), [consistency patterns](/fundamentals/consistency-patterns/) and [CAP and PACELC](/fundamentals/cap-theorem/).
+
+</details>
+
+<details>
+<summary>Detailed recordings: the path of a request and other ways to read</summary>
+
+This is another experiment with another load, so its numbers differ from the ones at the top. 24 people arrive before replica B falls another 2.8 s behind, and 24 more after. Each one saves a name and reloads seven times. The primary handles up to four reads at once, and the fifth gets an error right away.
+
+<LabFlow slug="replication-lag" />
+
+You can run all the experiments below in the local panel. The numbers come from one run, after the lag started, for 168 reads.
+
+| Experiment | Old name | What else changed |
+|---|---|---|
+| Any replica | 108 | The new name turned back into the old one 48 times |
+| Primary after save, 650 ms window | 48 | 72 reads went to the primary, and 39 of them got an error |
+| Last-write LSN, waits up to 400 ms | 0 | 84 fallbacks to the primary, 14 errors, read p99 went from 11.1 to 542.3 ms |
+| Sticky replica | 108 | The name never went backward, but 84 of the 108 old reads came from the slow replica B |
+| Max LSN seen | 50 | The name never went backward. The first read can still miss the person's own write |
+| All reads to primary, both replicas slow | 0 | 82 of 168 reads got an error |
+| Bounded replica wait, 850 ms, both slow | 0 | The primary is free, but 72 reads gave up waiting for a replica |
+
+</details>
+
+<details>
+<summary>If the main database crashes: which saves are lost</summary>
+
+At the top, “saved” appears as soon as the primary has the write. If the primary crashes before the replicas get it, the saved name is lost. The local panel has this experiment: 16 saves arrive just before the crash, and then the replica with the newest position is promoted to primary (failover).
+
+- **Async failover.** “Saved” comes right away. After the crash all 16 confirmed writes of that last group were gone. User #25 saved “Alex 25”, and the new primary showed “Alex”.
+- **Semi-sync failover.** “Saved” comes when at least one replica has applied the write. No confirmed write was lost, and the 16 saves of the last group got a timeout. The price is time: before the crash, half of the writes waited longer than 335.3 ms, compared with 0.9 ms.
+- **Semi-sync without ACK.** Both replicas are slow and the primary is fine. None of the 24 saves was confirmed within 950 ms.
+
+A timeout does not mean that the write is lost. It may still be on the primary and reach the replicas later. The lab does not switch to async by itself, but production databases can.
+
+The lab does not show leader election, network partitions, the return of the old primary or new writes after the switch. In a specific database, the moment of confirmation and the behavior on a timeout can differ.
+
+</details>
+
+<details id="run-it">
+<summary>Run it yourself</summary>
 
 The code is in [the lab folder](https://github.com/butyavk/system-design/tree/main/labs/replication-lag).
 
@@ -57,126 +138,19 @@ Stop with `docker compose down`.
 
 <LabPanelStart port={8193} />
 
-### Trace a request
+The panel uses another load: the experiments from the table above. The run with 12 people is recorded by `python3 record_lab.py`. It needs only Python 3.11 or newer and no packages. The script replaces `flow/lab.json`, and with `--dry` it only prints the numbers. With the panel running, `./.venv/bin/python check_replication.py` checks all of its experiments.
 
-Follow a read to a lagging replica, then see where it goes when the app checks the position of the last write.
+![Completed Any replica experiment. The panel shows a user whose saved name reappeared as the old name on replica B, with replica lag and spikes in both violation rates.](../../../assets/labs/replication-lag-en.png)
 
-<LabFlow slug="replication-lag" />
+</details>
 
-| Process | Listens on | Role |
-|---|---|---|
-| Panel | Port 8193 | Runs simulated sessions and records what they see |
-| Apps A and B | One Unix socket each | Route reads, send writes to the primary and use the session token on each request |
-| Primary | Unix socket | Commits each profile update and its change-log entry in one SQLite transaction |
-| Replicas A and B | One Unix socket each | Apply the primary log in order to their own SQLite files and serve reads |
-
-**Run** replaces the old processes and databases, applies the preset and sends traffic. The dashed line marks the trigger three seconds later. Use **EN/RU** to switch languages and **Run with these settings** to try a variation. With the panel running, check all presets with `./.venv/bin/python check_replication.py`.
-
-## How stale reads happen
-
-A log sequence number (LSN) marks a position in the primary's ordered change log. User #25 saves “Alex 25” at LSN 25. The primary and replica A have applied that entry. Replica B has applied through LSN 24 and still returns “Alex”. If the first reload hits B, the user misses their own write (**read-your-writes**). If one reload shows “Alex 25” and a later one shows “Alex”, that later read also breaks **monotonic reads**.
-
-The replicas apply each entry after 260 ms plus up to 100 ms of independent jitter. A lag spike adds 2.8 s to replica B. Heavy lag adds it to both. Each replica applies entries in order, so a later entry can wait behind an earlier one.
-
-## Read the charts
-
-- **Replica lag** shows the age of the oldest unapplied entry in seconds. **Log entries behind** shows how far each replica's applied LSN trails the current primary.
-- **Violations per second** counts successful reloads that miss the user's saved name or go back to an older version than the user has already seen. A reload can count in both. **Stale read age** uses the time since the save was acknowledged, for successful reloads that show the old name.
-- **Primary read slots** shows in-flight reads against a four-slot limit. An admitted primary read occupies a slot for 120 ms. The next read at full occupancy gets an overload error. The **read errors** chart separates overload from waiting too long for a replica.
-- **Read and write latency** show p50 and p99 of completed successful requests in the current phase, including waits and fallbacks. A failed request contributes to the error count. The failover burst belongs to the crash phase even though its writes start just before the dashed line.
-- **Write outcomes** separates the cumulative count of acknowledged writes missing on the promoted primary from ACK timeouts in the current phase. The message above the charts shows a concrete profile from the run.
-- A regular run starts with 24 users, then introduces 24 more at the trigger. Users save once and reload seven times. The crash presets send a burst of 16 saves just before the crash instead. The figures below are from one local run.
-
-## Experiments
-
-### 1. Read from any replica
-
-**Do.** Run **Any replica**. Reloads alternate between replicas.
-
-**Predict.** When B falls behind, can a later reload show an older name?
-
-**Watch.** In our run, missed own writes rose from 48 to 108 per 168 reloads. Backward reads went from 0 to 48. The p99 age of stale reads rose from 232.6 to 2362.9 ms. Watch the user example above the charts.
-
-**Explain.** A can serve the edit while B still serves the default name. Alternating sends the same session back to B even after it has seen the new name.
-
-### 2. Read from the primary after a save
-
-**Do.** Run **Primary after save** with a 650 ms window.
-
-**Predict.** What happens on the first reload outside that window if B is still behind?
-
-**Watch.** Missed own writes fell from 108 to 48 after the spike. All 48 were outside the window. Primary read attempts rose from 0 to 72, with 39 overload errors.
-
-**Explain.** The clock controls routing. An admitted read inside the window sees the save, but after 650 ms the app resumes alternating regardless of replica position. A wider window spends more primary capacity.
-
-### 3. Carry the last write's LSN
-
-**Do.** Run **Last-write LSN**. The app waits up to 400 ms for the chosen replica and then tries the primary.
-
-**Predict.** Will a reload return the old name, keep waiting or consume a primary slot?
-
-**Watch.** Missed own writes fell from 108 to 0 after the spike. Read p99 went from 11.1 to 542.3 ms. There were 84 primary fallbacks, of which 14 hit the primary's limit.
-
-**Explain.** Either app can take the next reload because the client carries the save's LSN. A successful response must come from a store that has applied at least that position. Once the wait runs out, the primary pays for the fallback and can reject it under load.
-
-### 4. Pin the replica or carry the highest LSN seen
-
-**Do.** Run **Sticky replica**, then run **Max LSN seen**.
-
-**Predict.** What does a user assigned to B see while B lags? Can the LSN token protect the first reload after a save?
-
-**Watch.** Both runs had zero backward reads after the spike. With stickiness, A served 24 stale reloads and B served 84. Carrying the maximum LSN seen cut missed own writes from 108 to 50 and stale age p99 from 2363.1 to 552.3 ms. Read p99 went from 11.1 to 11.9 ms.
-
-**Explain.** A fixed replica only moves forward while it stays in place, but a user pinned to B keeps seeing the old name until B catches up. The token lets either app find another replica that has reached the highest applied position the session has seen. It costs position checks. The token starts empty and records reads, so a first reload can still miss the user's own write. Combine the two floors when you need both guarantees.
-
-### 5. Keep a lag spike from saturating the primary
-
-**Do.** Run **All reads to primary**, then **Bounded replica wait**. Both replicas fall behind in each run.
-
-**Predict.** Which requests succeed when four primary reads are already in flight? What will a user see if both replicas miss the 850 ms deadline?
-
-**Watch.** Sending all reads to the primary filled its slots and rejected 82 of 168 reloads after the trigger. Successful p99 was 123.2 ms. With bounded waiting, primary read attempts fell from 168 to 0 and overload rejections fell to 0. 72 reloads timed out waiting for a replica and successful p99 rose to 584.7 ms. Neither run successfully returned the old name after a save.
-
-**Explain.** A fresh read on the primary still has to win a slot. Waiting at the replicas spends time instead and surfaces a consistency error when neither can meet the requested LSN before the deadline.
-
-### 6. Crash the primary before replicas apply a burst
-
-**Do.** Run **Async failover**, then **Semi-sync failover**. Finish with **Semi-sync without ACK**.
-
-**Predict.** What can the replacement serve if the user saw “Saved” before either replica applied the edit?
-
-**Watch.** After async promotion, 16 of 16 acknowledged burst writes were absent. In our run, user #25 saved “Alex 25” at LSN 25. The promoted replica had applied through LSN 24 and showed “Alex”. With semi-sync, all 24 acknowledged baseline writes survived, and 16 burst writes timed out without “Saved”. Successful pre-crash write p50/p99 went from 0.9/1.4 ms to 335.3/378.6 ms. With both replicas lagging and no crash, 24 writes got an ACK timeout.
-
-**Explain.** Async returns success after the local SQLite commit. Semi-sync waits for one replica to apply the LSN. Promotion picks the surviving replica with the longest applied prefix. On timeout after 950 ms the lab reports “Save could not be confirmed”. The primary may already have committed the edit and can still replicate it. There is no fallback to async acknowledgement.
-
-## What to take away
-
-- A user's session can need both its last written LSN and its highest read LSN.
-- A timer or sticky routing can help under stable conditions. Test what happens when the lag grows or routing changes.
-- Read routing can trade stale data for queueing, timeouts or load on the primary. Count errors alongside latency.
-- A successful save and a save that survives failover depend on the acknowledgement policy and which replica can be promoted.
-
-## How this maps to the designs
-
-Use [replication](/data/replication/) to choose acknowledgement and promotion rules. In [consistency patterns](/fundamentals/consistency-patterns/), state the session guarantee in the user's terms before choosing a route. In [CAP and PACELC](/fundamentals/cap-theorem/), the wait and timeout give a concrete example of a consistency and latency trade-off. The spike in this lab delays apply and leaves the replicas reachable.
-
-## Check yourself
-
-- If a read comes back from B at LSN 24 after a read at LSN 25, which token would disallow it?
-- Why might a 650 ms primary window stop helping when B takes three seconds to catch up?
-- A semi-sync save timed out. What might a later reload show, and why?
-- What could go wrong if failover promotes the first responding replica?
-
-## Limits of the lab
-
-The three SQLite files use real transactions. The ordered change log is an application table and lag comes from a timed apply loop. Independent seeded jitter and a fixed reload schedule make the effects easy to reproduce. Latencies depend on the host. The model uses one ordered log and simple client-held tokens. Production tokens may also need a cluster and timeline identifier.
-
-The panel kills the primary process, stops the replica apply loops and promotes the best available prefix. It omits elections, network partitions, simultaneous server loss, recovery of the old primary and ongoing writes after promotion. The load cap covers reads only. The test injects a hold time to make saturation visible. Semi-sync here waits for applied data and reports an uncertain save on timeout. Product policies may acknowledge at a different stage or fall back to async.
-
-## Further reading
+<details>
+<summary>Further reading</summary>
 
 - Martin Kleppmann covers replication lag, reading your writes and monotonic reads in chapter 5 of the first edition. [*Designing Data-Intensive Applications*](https://dataintensive.net/)
 - Terry et al. define the four session guarantees in their PDIS 1994 paper. [*Session Guarantees for Weakly Consistent Replicated Data*](https://csis.pace.edu/~marchese/CS865/Papers/SessionGuaranteesPDIS.pdf)
 - PostgreSQL documents what `synchronous_commit` waits for, including replay in `remote_apply` mode. [Write Ahead Log settings](https://www.postgresql.org/docs/current/runtime-config-wal.html#GUC-SYNCHRONOUS-COMMIT)
 - MySQL describes replica acknowledgement after receipt and relay-log flush, and the fallback to async on timeout. [Semisynchronous Replication](https://dev.mysql.com/doc/refman/8.4/en/replication-semisync.html)
 - MongoDB lists the causal session guarantees for different read and write concerns. [Causal Consistency and Read and Write Concerns](https://www.mongodb.com/docs/manual/core/causal-consistency-read-write-concerns/)
+
+</details>

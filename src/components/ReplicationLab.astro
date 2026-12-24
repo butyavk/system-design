@@ -1,0 +1,83 @@
+---
+import { LOADS, PEOPLE, RECORDED, path, words } from '../lab/replica';
+import SettingsLab from './SettingsLab.astro';
+
+interface Props { lang: 'en' | 'ru' }
+const { lang } = Astro.props;
+const ru = lang === 'ru';
+const t = (en: string, russian: string) => ru ? russian : en;
+const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
+const w = words(ru);
+---
+<SettingsLab tag="replication-lab" lang={lang}
+  story={t(`${PEOPLE} people change their profile name, and each reloads the page three times. The main database stores the name. Its two copies learn about it a little later.`,
+    `${PEOPLE} человек меняют имя в профиле, и каждый трижды обновляет страницу. Имя записывает главная база, а две её копии узнают о нём чуть позже.`)}
+  about={t('How the page is read', 'Как читают страницу')}
+  settings={[
+    { name: 'rule', legend: t('Where the server reads the page from', 'Откуда сервер читает страницу'), options: [['any', w.rules.any], ['window', w.rules.window], ['primary', w.rules.primary], ['caught', w.rules.caught]] },
+    { name: 'lag', legend: t('How far behind the copies are', 'Насколько отстают копии'), options: [['usual', w.lags.usual], ['late', w.lags.late]] },
+  ]}
+  path={{ title: t('What a server does when a person reloads the page', 'Что сервер делает, когда человек обновляет страницу'), html: path('any', ru) }}
+  start={w.start}
+  scene={t('The site, the main database and its two copies', 'Сайт, главная база и две её копии')}
+  caption={t(`A recording of a real run made on ${date}: separate processes stand in for the servers and databases, and we set the delay of the copies ourselves. A repeat shows the same recording.`,
+    `Запись настоящего прогона от ${date}: серверы и базы — отдельные процессы на одном компьютере, отставание копий мы задали сами. Повтор покажет ту же запись.`)}
+  columns={[
+    { short: t('Old name', 'Старое имя'), long: t(`Saw the old name, of ${PEOPLE}`, `Увидели старое имя, из ${PEOPLE}`) },
+    { short: t('From the main one', 'Чтений у главной'), long: t('Reads from the main one', 'Чтений у главной') },
+    { short: t('Slowest', 'Самая долгая'), long: t('Slowest page', 'Самая долгая страница') },
+  ]}
+  quiz={{
+    question: t('You post a comment and reload the page, but the comment is not there. Comments are read from a copy of the database. How do you show the author their own comment?',
+      'Вы отправили комментарий, обновили страницу, а его нет. Комментарии читают с копии базы. Как показать автору его комментарий?'),
+    options: [
+      ['wait', t('Wait a second before reading', 'Подождать секунду перед чтением')],
+      ['check', t('Read from a copy that already has this comment, otherwise from the main database', 'Читать с копии, где этот комментарий уже есть, иначе с главной базы')],
+      ['more', t('Add one more copy', 'Добавить ещё одну копию')],
+    ],
+  }}>
+  <div class="people">
+    <p data-people>{t(`Saw the old name: 0 of ${PEOPLE}`, `Увидели старое имя: 0 из ${PEOPLE}`)}</p>
+    <div class="table" aria-hidden="true">
+      <div class="names"><b>{t('Person', 'Человек')}</b>{Array.from({ length: LOADS }, (_, i) => <span>{t(`Reload ${i + 1}`, `Обновление ${i + 1}`)}</span>)}</div>
+      <div class="grid" data-grid>{Array.from({ length: PEOPLE }, (_, i) => <div><b>{i + 1}</b>{Array.from({ length: LOADS }, () => <i></i>)}</div>)}</div>
+    </div>
+  </div>
+</SettingsLab>
+
+<style is:global>
+  replication-lab { --ratio: 700 / 268; --ratio-narrow: 340 / 236; }
+  replication-lab.settings-lab .setup { grid-template-columns: 1fr; }
+  replication-lab .people { margin-bottom: .7rem; font-size: .9375rem; }
+  replication-lab .people p { display: flex; flex-wrap: wrap; gap: 0 1.2rem; margin: 0 0 .3rem; }
+  replication-lab .people .over { color: var(--bad); font-weight: 650; }
+  replication-lab .people p > .slow { color: var(--wait); font-weight: 650; }
+  replication-lab .table { display: grid; grid-template-columns: auto 1fr; gap: .7rem; }
+  replication-lab .names, replication-lab .grid > div { display: grid; grid-template-rows: 1.15rem repeat(3, 1.3rem); gap: 2px; align-items: center; margin: 0; }
+  replication-lab .names { font-size: .8125rem; color: var(--sl-color-gray-3); }
+  replication-lab .names b { font-weight: 500; }
+  replication-lab .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+  replication-lab .grid b { font-size: .8125rem; line-height: 1; font-weight: 500; text-align: center; color: var(--sl-color-gray-3); }
+  replication-lab .grid b.saved { font-weight: 700; color: var(--sl-color-white); }
+  replication-lab .grid .rest { opacity: .3; }
+  replication-lab .people i { display: grid; place-items: center; height: 100%; border-radius: 4px; border: 1.5px solid var(--sl-color-gray-5); font: 700 .8125rem/1 var(--sl-font); color: var(--sl-color-black); }
+  replication-lab .people i.wait { border: 1.5px dashed var(--sl-color-gray-3); color: var(--sl-color-gray-2); }
+  replication-lab .people i.fresh { background: var(--good); border-color: var(--good); }
+  replication-lab .people i.old { background: var(--bad); border-color: var(--bad); }
+  replication-lab .people i.slow { background: none; border-color: var(--wait); color: var(--wait); }
+  replication-lab .key i { padding-inline: .2rem; }
+  @media (forced-colors: active) {
+    replication-lab .people i.old { forced-color-adjust: none; background: CanvasText; color: Canvas; border-color: CanvasText; }
+  }
+  @container (max-width: 35rem) {
+    replication-lab .people { margin-bottom: .5rem; font-size: .875rem; }
+    replication-lab .table { grid-template-columns: 1fr; }
+    replication-lab .names { display: none; }
+    replication-lab .grid > div { grid-template-rows: 1rem repeat(3, 1.15rem); }
+    replication-lab .grid { gap: 2px; }
+    replication-lab.settings-lab .options label { flex-basis: 40%; }
+    replication-lab .stage .key { order: 1; margin: .2rem 0 0; }
+  }
+</style>
+
+<script>import '../lab/replica-lab';</script>
