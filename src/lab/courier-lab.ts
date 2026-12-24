@@ -140,7 +140,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
     const listY = wide ? 154 : 170, cols = wide ? 6 : 4, cw = (deskW - 8) / cols, rh = wide ? 17 : 16;
     if (!keyed) out.push(lines(dc, listY + 12, this.t(wide ? 'The requests have|no numbers' : 'No numbers in|the requests', wide ? 'Номеров|в заявках нет' : 'Номеров|в заявках нет')));
     else {
-      out.push(label(dc, listY, (wide ? this.t('Numbers on the list: ', 'Помнит номеров: ') : this.t('Numbers: ', 'Номеров: ')) + s.numbers.length, wide ? 13.5 : 12.5, grey, 500, 'middle'));
+      out.push(label(dc, listY, (wide ? this.t('Numbers on the list: ', 'Помнит номеров: ') : this.t('On the list: ', 'Помнит: ')) + s.numbers.length, wide ? 13.5 : 12.5, grey, 500, 'middle'));
       s.numbers.forEach((n, i) => {
         const x = dx + 4 + cw * (i % cols + .5), y = listY + rh * (Math.floor(i / cols) + 1), hit = n === s.key;
         if (hit) out.push(`<rect x="${x - cw / 2 + 1}" y="${y - 12.5}" width="${cw - 2}" height="16" rx="4" fill="none" stroke="var(--ask)" stroke-width="1.5"/>`);

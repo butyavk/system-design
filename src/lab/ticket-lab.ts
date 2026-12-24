@@ -104,7 +104,8 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
     const four = (rule: Rule) => this.tried({ rule, servers: 4 });
     if (four('read') && four('recheck') && four('atomic') && this.tried({ servers: 1 })) return [];
     if (run.servers === 1) return ['servers'];
-    return !four('read') ? ['rule'] : !four('atomic') || !this.tried({ servers: 1 }) ? this.settings : ['rule'];
+    if (!four('read') || this.tried({ servers: 1 })) return ['rule'];
+    return four('recheck') && four('atomic') ? ['servers'] : this.settings;
   }
 
   protected reply(choice: string) {

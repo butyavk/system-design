@@ -144,6 +144,11 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   /** The right result has been compared with something, so the table and the question below are worth a look. */
   private get finale() { return !!this.last && this.solved(this.last) && this.runs.length > 1; }
 
+  /** Something to compare, including a good result. */
+  private get complete() { return this.runs.length > 1 && this.runs.some(r => this.solved(r)); }
+  /** A phone on its side: the settings and the conclusion do not fit together. */
+  private get low() { return innerHeight <= 480 && innerWidth >= 672; }
+
   private reset() {
     this.scene = this.idle(this.find(this.setup));
     this.at = 0;
@@ -171,7 +176,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     if (this.step >= 0) return this.step < this.steps.length - 1 ? this.show(this.step + 1) : this.closeWalk();
     if (!this.settled) return this.run();
     if (!this.explained) return this.explain();
-    this.toRuns();
+    if (this.complete) this.toRuns();
+    else this.toSetup();
   }
 
   private toRuns() {
@@ -235,7 +241,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.step = -1;
     this.rest();
     this.update();
-    this.toSetup();
+    if (this.low) this.toStage(true);
+    else this.toSetup();
   }
 
   private play(done?: () => void, delay = 0) {
@@ -272,7 +279,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     const setup = this.querySelector('.setup')!, bottom = this.$('scene').getBoundingClientRect().bottom;
     const hidden = force || this.querySelector('.stage')!.getBoundingClientRect().bottom > innerHeight;
     const bar = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-    if (hidden) this.reveal(bottom - setup.getBoundingClientRect().top < innerHeight - bar ? setup : this.querySelector(innerHeight <= 480 && innerWidth >= 672 ? '.duo' : '.guide')!);
+    if (hidden) this.reveal(bottom - setup.getBoundingClientRect().top < innerHeight - bar ? setup : this.querySelector(this.low ? '.duo' : '.guide')!);
     return hidden;
   }
 
@@ -324,8 +331,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     for (const set of this.querySelectorAll<HTMLElement>('fieldset')) set.classList.toggle('invite', invited.includes(set.dataset.group!));
     const back = this.$('back');
     back.hidden = walking ? this.step === 0 : !settled || this.playing;
-    back.textContent = walking ? this.t('Back', 'Назад') : result && this.explained ? this.t('Replay', 'Показать ещё раз') : this.finale ? this.t('Compare', 'Сравнить') : this.t('Back to settings', 'К настройкам');
-    const complete = this.runs.length > 1 && this.runs.some(r => this.solved(r));
+    back.textContent = walking ? this.t('Back', 'Назад') : result && this.explained ? this.t('Replay the run', 'Показать запуск снова') : this.finale ? this.t('Compare', 'Сравнить') : this.t('Back to settings', 'К настройкам');
+    const { complete } = this;
     this.$('path').innerHTML = this.path(setup, run);
     this.$('quiz').hidden = !complete;
     this.$('scene').setAttribute('aria-label', this.sceneLabel(result ? run : undefined));
@@ -349,7 +356,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       const first = !this.history.some(r => !this.same(r, run));
       this.say({ title: this.resultTitle(run), text: this.repeat ? `${this.again()} ${this.outcome(run)}` : first ? this.outcome(run) : this.compare(run) },
         this.bad(run) ? this.t('Show why', 'Показать почему') : this.t('How it works', 'Как это работает'));
-    } else this.say(this.conclusion(run), complete ? this.t('Compare the runs', 'Сравнить запуски') : '');
+    } else this.say(this.conclusion(run), complete ? this.t('Compare the runs', 'Сравнить запуски') : this.low ? this.t('Back to settings', 'К настройкам') : '');
   }
 
   private log() {

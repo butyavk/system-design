@@ -68,9 +68,9 @@ export function path({ retry, key }: Setup, ru: boolean, before: Setup = { retry
     [s.key === 'none' ? t('The service sends a courier for every request', 'Служба на каждую заявку отправляет курьера')
       : t('The service sends a courier if it has not seen this number yet', 'Служба отправляет курьера, если такого номера ещё не видела')],
     !s.retry ? [t('No reply for 0.5 s: the shop does nothing', 'Ответа нет 0,5 с: магазин ничего не делает')]
-      : s.key === 'none' ? [t('No reply for 0.5 s: the shop sends the same request again', 'Ответа нет 0,5 с: магазин шлёт ту же заявку ещё раз')]
-      : s.key === 'attempt' ? [t('No reply for 0.5 s: the shop sends a new request, and its number is new', 'Ответа нет 0,5 с: магазин шлёт новую заявку, и номер у неё новый'), header(second)]
-      : [t('No reply for 0.5 s: the shop sends a new request, but the order number is the same', 'Ответа нет 0,5 с: магазин шлёт новую заявку, но номер заказа тот же'), header(second)],
+      : s.key === 'none' ? [t('No reply for 0.5 s: the shop sends the same request again', 'Ответа нет 0,5 с: магазин шлёт заявку ещё раз')]
+      : s.key === 'attempt' ? [t('No reply for 0.5 s: the shop sends the request again with a new number', 'Ответа нет 0,5 с: магазин шлёт заявку ещё раз, и номер у неё новый'), header(second)]
+      : [t('No reply for 0.5 s: the shop sends the request again, the order number is the same', 'Ответа нет 0,5 с: магазин шлёт заявку ещё раз, номер заказа тот же'), header(second)],
   ];
   const old = steps(before).map(x => x[0]);
   return steps({ retry, key }).map(([text, code]) => `<li class="${old.includes(text) ? '' : 'new'}">${text}${code ? `<code>${code}</code>` : ''}</li>`).join('');
