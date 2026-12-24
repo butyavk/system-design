@@ -105,7 +105,7 @@
 - [Лабораторная: шардирование и консистентное хеширование](https://butyavk.github.io/system-design/ru/labs/consistent-hashing/)
 - [Лабораторная: повторы и доставка сообщений после переподключения](https://butyavk.github.io/system-design/ru/labs/chat-delivery/)
 - [Продажа билетов на концерт](https://butyavk.github.io/system-design/ru/labs/ticket-oversell/)
-- [Внешний провайдер: повторы и ключ идемпотентности](https://butyavk.github.io/system-design/ru/labs/idempotent-provider/)
+- [Один заказ, два курьера](https://butyavk.github.io/system-design/ru/labs/idempotent-provider/)
 - [Лаба: Kubernetes, выкатка под нагрузкой](https://butyavk.github.io/system-design/ru/labs/kubernetes-rollout/)
 - [Лабораторная: балансировка нагрузки и автомасштабирование](https://butyavk.github.io/system-design/ru/labs/load-balancing/)
 

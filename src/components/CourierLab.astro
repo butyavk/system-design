@@ -1,0 +1,63 @@
+---
+import { HOMES, RECORDED, path, words } from '../lab/courier';
+import SettingsLab from './SettingsLab.astro';
+
+interface Props { lang: 'en' | 'ru' }
+const { lang } = Astro.props;
+const ru = lang === 'ru';
+const t = (en: string, russian: string) => ru ? russian : en;
+const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
+const w = words(ru);
+---
+<SettingsLab tag="courier-lab" lang={lang}
+  story={t('A shop has 12 orders for 12 houses and asks a delivery service for a courier for each one. Sometimes the connection breaks: there is no reply, and the shop does not know if a courier has left.',
+    'У магазина 12 заказов в 12 домов, и для каждого он вызывает курьера из службы доставки. Иногда связь рвётся: ответа нет, и магазин не знает, выехал курьер или нет.')}
+  about={t('How the shop asks for a courier', 'Как магазин вызывает курьера')}
+  settings={[
+    { name: 'retry', legend: t('If there is no reply for half a second', 'Если полсекунды нет ответа'), options: [['no', w.retry(false)], ['yes', w.retry(true)]] },
+    { name: 'key', legend: t('What the shop writes in the request', 'Что магазин пишет в заявке'), options: [['none', w.keys.none], ['attempt', w.keys.attempt], ['order', w.keys.order]] },
+  ]}
+  path={{ title: t('What happens to each order', 'Что происходит с каждым заказом'), html: path({ retry: false, key: 'none' }, ru) }}
+  start={w.start}
+  scene={t('The shop and the delivery service', 'Магазин и служба доставки')}
+  caption={t(`A recording of a real run made on ${date}: the shop and the service are two programs on one computer, and a relay between them loses messages. What gets lost was chosen in advance and is the same in every run. The second try always gets through. A repeat shows the same recording.`,
+    `Запись настоящего прогона от ${date}: магазин и служба — две программы на одном компьютере, а сообщения между ними теряет посредник. Что потеряется, выбрано заранее и одинаково во всех запусках. Вторая попытка всегда доходит. Повтор покажет ту же запись.`)}
+  columns={[
+    { short: t('Couriers', 'Курьеров'), rest: t(` for ${HOMES} orders`, ` на ${HOMES} заказов`) },
+    { short: t('Nobody', 'Никто'), long: t('Houses with nobody coming', 'Домов без курьера') },
+    { short: t('Requests', 'Заявок') },
+  ]}
+  quiz={{
+    question: t('Someone presses “Pay”, the connection drops, and they press again. How do you avoid charging them twice?',
+      'Человек нажал «Оплатить», связь пропала, и он нажал ещё раз. Как не списать деньги дважды?'),
+    options: [
+      ['press', t('Give every press its own number', 'Дать каждому нажатию свой номер')],
+      ['purchase', t('Give the purchase a number and send it with every press', 'Дать номер самой покупке и слать его при каждом нажатии')],
+      ['minute', t('Block the button for a minute', 'Заблокировать кнопку на минуту')],
+    ],
+  }}>
+  <div class="street">
+    <span data-street>{t(`A courier is going to 0 of ${HOMES} houses`, `Курьер едет в 0 домов из ${HOMES}`)}</span>
+    <div class="homes" data-homes aria-hidden="true"></div>
+  </div>
+</SettingsLab>
+
+<style is:global>
+  courier-lab { --ratio: 700 / 216; --ratio-narrow: 340 / 242; }
+  courier-lab .street { margin-bottom: .7rem; font-size: .9375rem; }
+  courier-lab .street .over { color: var(--bad); font-weight: 650; }
+  courier-lab .homes { margin-top: .4rem; aspect-ratio: 700 / 52; }
+  @container (min-width: 45.01rem) {
+    courier-lab .setup.setup { grid-template-columns: auto 1fr; }
+  }
+  @media (max-height: 30rem) and (min-width: 42rem) {
+    courier-lab .duo .street { margin-bottom: .4rem; }
+  }
+  @container (max-width: 35rem) {
+    courier-lab .street { margin-bottom: .5rem; font-size: .875rem; }
+    courier-lab .homes { aspect-ratio: 340 / 52; }
+    courier-lab.settings-lab .setup [data-group='key'] label:first-child { flex: .4 1 3.6rem; }
+  }
+</style>
+
+<script>import '../lab/courier-lab';</script>
