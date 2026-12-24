@@ -1,5 +1,8 @@
-## 24 December 2026 · The ticket lab, rebuilt
+## 24 December 2026 · Four labs, rebuilt around settings
 
+- [One order, two couriers](/labs/idempotent-provider/): lose a request or a reply, choose what the shop puts in the repeated request and count the couriers.
+- [Saved, but the page shows the old name](/labs/replication-lag/): choose which database the server reads from, slow down one copy and see who gets the old name and who waits in line.
+- [Everyone wants the same page](/labs/cache-stampede/): choose who goes to the database when a cached page expires and see how 91 identical requests become one.
 - [Ticket sales for a concert](/labs/ticket-oversell/) now starts from the settings. Change how a server sells a ticket and how many servers sell, start the sale and see what happens to the hall.
 - After each run, follow two real buyers from the recording and see why the number of tickets changed. All your runs stay in one table, so a fix that only half works is easy to spot.
 
