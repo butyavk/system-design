@@ -71,7 +71,7 @@ The ranges are in parentheses. The processes share a model clock, so a repeat gi
 
 A CDN edge stops answering. DNS drops it after 5 s, and the record’s TTL is 60 s. The player has 20 s of video in its buffer and a request timeout of 10 s. What do viewers see? What would you change first: the TTL, the timeout or the list of addresses?
 
-Four more to check yourself:
+Four more to test yourself:
 
 1. You cut a TTL from 300 to 30 s. When does it start to help those who already remember the old answer?
 2. Will the video always freeze if the buffer holds 6 s and the stale DNS answer is good for 3 more?

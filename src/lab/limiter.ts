@@ -234,7 +234,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     `Бот шлёт ${pack} запроса. Входы спрашивают о каждом общий счётчик. Он пропускает ${first}, а остальным ${pack - first} отказывает.`), wave('bot', true));
   if (how === 'last') {
     step(t('The new second has begun', 'Началась новая секунда'), t(`The counter does not look at the clock. It looks back one second from each request, and the first ${first} are still there. The whole second burst is refused.`,
-      `Но счётчик смотрит не на часы, а на последнюю секунду перед каждым запросом. Первые ${first} всё ещё в ней, и вторая пачка не проходит целиком.`), wave('bot', false));
+      `Но счётчик смотрит не на часы, а на последнюю секунду перед каждым запросом. Первые ${first} всё ещё в ней, и вся вторая пачка получает отказ.`), wave('bot', false));
     step(t('The app starts', 'Запускается приложение'), t(`An honest app needs ${APP} answers at once. It has its own count, but the limit is the same: ${run.app} get through, ${APP - run.app} are refused.`,
       `Честному приложению нужны ${APP} ответов сразу. Счёт у него свой, но лимит тот же: ${run.app} проходят, ${APP - run.app} получают отказ.`), wave('app', false));
     return steps;

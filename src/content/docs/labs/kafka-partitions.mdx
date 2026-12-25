@@ -82,7 +82,7 @@ Four consumers are idle while one partition falls behind. How can several consum
 
 - There were four partitions, and now there are eight. What happens to the events of an order that started before the change?
 - A consumer hands records from one partition to its own threads. Is the order kept, and when is it safe to commit an offset?
-- Committed offsets are close to the end of the log, but old orders are still missing from the view. Which commit policy could hide that wait?
+- Committed offsets are close to the end of the log, but old orders are still missing from the view (the table that screens read from). Which commit policy could hide that wait?
 - Heartbeats keep coming, but there is no next `poll`. Which timeout will fire?
 
 Read about [event streaming](/async/event-streaming/), [partitioning and sharding](/data/partitioning-and-sharding/) and [queues](/async/queues-and-back-pressure/). In the [outbox lab](/labs/dual-write-outbox/) duplicates come from the sender, and the [queues lab](/labs/queues-back-pressure/) covers poison messages.
@@ -96,7 +96,7 @@ Read about [event streaming](/async/event-streaming/), [partitioning and shardin
 
 This is another experiment with another load, so its numbers differ from the ones at the top. Each order here has a single event. 24 orders arrive every second, and from the sixth second about three quarters of them come from one store.
 
-With the store ID as the key, one partition fell 123 orders behind, and the oldest order waited 8.2 s. With one of four suffixes added to the store ID, no partition was ever more than 4 orders behind. But 59 of that store’s 180 orders reached the view after a newer one.
+With the store ID as the key, one partition fell 123 orders behind, and the oldest order waited 8.2 s. With one of four suffixes added to the store ID, no partition was ever more than 4 orders behind. But 59 of that store’s 180 orders reached the view (the table that screens read from) after a newer one.
 
 </div>
 
@@ -145,7 +145,7 @@ The consumer still sends heartbeats but does not call `poll` in time, so it lose
 
 **Reading the charts.** Committed lag is the distance from the committed offset to the end of the log. It includes records that are processed but not committed yet. Records skipped by an early commit are not in it. **Partition pause** adds up the pauses of all partitions: four pauses of 0.7 s make 2.8 s.
 
-**Limits of the model.** In a crash, the consumer stops working and sending heartbeats, but its process stays up for the next experiment. Partition assignment is simplified, the handoff pause is fixed, and there are no transactions. In Apache Kafka, clients and protocols of different versions handle acknowledgments and timeouts differently.
+**Limits of the model.** In a crash, the consumer stops working and sending heartbeats, but its process stays up for the next experiment. Partition assignment is simplified, the handoff pause is fixed, and there are no transactions. In Apache Kafka, clients and protocols of different versions handle acknowledgements and timeouts differently.
 
 </details>
 

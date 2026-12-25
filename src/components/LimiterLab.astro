@@ -10,7 +10,12 @@ const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day
 const w = words(ru);
 const sec = (ms: number) => String(ms / 1000).replace('.', ru ? ',' : '.');
 const long = [t('waited', 'ждали'), t(`longer than ${sec(SLOW)} s`, `дольше ${sec(SLOW)} с`)];
-const kinds: [string, string, string[]][] = [['now', '✓', [t('opened it', 'открыли')]], ['slow', '…', long], ['wrong', '!', [t('got an error', 'с ошибкой')]]];
+/** Sign, the words on a wide screen, the words on a phone. */
+const kinds = [
+  ['now', '✓', t('opened it right away', 'открыли сразу'), t('no wait', 'сразу')],
+  ['slow', '…', long.join(' '), long[0]],
+  ['wrong', '!', t('got an error', 'с ошибкой'), t('error', 'с ошибкой')],
+];
 ---
 <SettingsLab tag="limiter-lab" lang={lang}
   story={t(`A site lets each client in up to ${LIMIT} times a second. A greedy bot sends ${BOT} requests almost at once. Then an honest app starts and needs ${APP} answers. Who gets through?`,
@@ -29,7 +34,7 @@ const kinds: [string, string, string[]][] = [['now', '✓', [t('opened it', 'о�
     { short: t('Bot', 'Бот'), long: t('Bot requests let in', 'Прошло от бота') },
     { short: t('App', 'Прил.'), long: t(`Answers to the app, of ${APP}`, `Ответов приложению, из ${APP}`) },
     { short: t('Waited', 'Ждали'), long: t(`People who waited, of ${PEOPLE}`, `Ждали, человек из ${PEOPLE}`) },
-    { short: t('Errors', 'Ошибок') },
+    { short: t('Errors', 'Ошибок'), long: t('People with an error', 'Людей с ошибкой') },
   ]}
   quiz={{
     question: t('A gym member may bring up to three guests a week. The count starts over every Monday. Someone brought three guests on Sunday and three more on Monday. How do you close the loophole?',
@@ -43,7 +48,7 @@ const kinds: [string, string, string[]][] = [['now', '✓', [t('opened it', 'о�
   <div class="crowd">
     <span data-came>{t(`People opening a page: 0 of ${PEOPLE}`, `Люди открывают страницу: 0 из ${PEOPLE}`)}</span>
     <div class="people" data-people aria-hidden="true">{Array.from({ length: PEOPLE }, () => <i></i>)}</div>
-    <div class="counts" data-counts>{kinds.map(([name, sign, [text, more]]) => <span class={`${name} zero`}><i aria-hidden="true">{sign}</i><b>0</b> {text}{more && <span class="more"> {more}</span>}</span>)}</div>
+    <div class="counts" data-counts>{kinds.map(([name, sign, text, short]) => <span class={`${name} zero`}><i aria-hidden="true">{sign}</i><b>0</b> <span class="more">{text}</span><span class="less">{short}</span></span>)}</div>
   </div>
 </SettingsLab>
 

@@ -38,7 +38,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   protected question() { return this.t('How many of the bot’s requests will get through, and will the app start?', 'Сколько запросов бота пройдёт и запустится ли приложение?'); }
   protected resultTitle(run: Run) {
     if (run.where === 'own') return this.t(`The limit is ${LIMIT}, but all ${run.bot} got through`, `Лимит ${LIMIT}, а прошли все ${run.bot}`);
-    return { clock: this.t(`${run.bot} got through, twice the limit`, `От бота прошло ${run.bot}, вдвое больше лимита`), last: this.t(`Exactly ${run.bot} got through`, `От бота прошло ровно ${run.bot}`),
+    return { clock: this.t(`${run.bot} bot requests got through, twice the limit`, `От бота прошло ${run.bot}, вдвое больше лимита`), last: this.t(`Exactly ${run.bot} bot requests got through`, `От бота прошло ровно ${run.bot}`),
       reserve: this.t('The app started, but the bot got plenty too', 'Приложение запустилось, но и бот успел много') }[run.how];
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
@@ -81,7 +81,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected conclusion(run: Run) {
-    const title = !this.solved(run) ? this.t('Why it happened', 'Почему так вышло') : run.how === 'last' ? this.t(`No more than ${LIMIT} in any one second`, `В любую секунду не больше ${LIMIT}`) : this.t('This is a different promise', 'Это другое обещание');
+    const title = !this.solved(run) ? this.t('Why it happened', 'Почему так вышло') : run.how === 'last' ? this.t(`No more than ${LIMIT} in any one second`, `В любую секунду не больше ${LIMIT}`) : this.t(`Up to ${RESERVE} at once, ${LIMIT} a second on average`, `Сразу до ${RESERVE}, а в среднем ${LIMIT} в секунду`);
     return { title, text: this.lesson(run) + this.advice(run) };
   }
 
@@ -120,7 +120,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
 
   protected reply(choice: string) {
     return { right: choice === 'days', html: {
-      days: this.t('<b>Yes.</b> On Monday the three Sunday guests still count, so there is no room for three more. The gym has to remember the date of every visit.', '<b>Верно.</b> В понедельник троих воскресных гостей ещё помнят, и новых троих не пустят. За это зал хранит дату каждого визита.'),
+      days: this.t('<b>Yes.</b> On Monday the three Sunday guests still count, so there is no room for three more. The gym has to remember the date of every visit.', '<b>Верно.</b> В понедельник троих воскресных гостей ещё помнят, и новых троих не пустят. Цена: залу придётся хранить дату каждого визита.'),
       check: this.t('<b>Not quite.</b> The check will find three guests in one week and three in the next. By the calendar everything is fine.', '<b>Не совсем.</b> Проверка найдёт троих в одной неделе и троих в другой. По календарю всё в порядке.'),
       logs: this.t('<b>Not quite.</b> Now each entrance has its own three, and even more guests can get in. The logs would have to be added up.', '<b>Не совсем.</b> Теперь на каждом входе свои трое, и гостей можно провести ещё больше. Записи пришлось бы складывать.'),
     }[choice]! + ' ' + this.t('The warning sign is always the same: the count resets on a calendar date, no matter what has just happened.', 'Примета этой ошибки везде одна: счётчик обнуляется по календарю, что бы ни случилось минуту назад.') };
@@ -207,8 +207,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       });
     } else {
       frame(boxes.counter, line, 1, '4 5');
-      const lines = wide ? [this.t('No shared counter', 'Общего счётчика нет'), this.t('Each gate counts its own:', 'Каждый вход считает своё:'),
-        fresh ? this.t('new second: from zero', 'новая секунда: с нуля') : { clock: this.t('let in this second', 'прошло в эту секунду'), last: this.t('let in over the last second', 'прошло за последнюю секунду'), reserve: this.t('left in reserve', 'осталось в запасе') }[how]]
+      const lines = wide ? [this.t('No shared counter', 'Общего счётчика нет'), this.t('Each gate counts only', 'Каждый вход считает своё:'),
+        fresh ? this.t('new second: from zero', 'новая секунда: с нуля') : { clock: this.t('what it let in this second', 'прошло в эту секунду'), last: this.t('what it let in over the last second', 'прошло за последнюю секунду'), reserve: this.t('its own reserve', 'осталось в запасе') }[how]]
         : [this.t('No shared', 'Общего счётчика'), this.t('counter', 'нет'), fresh ? this.t('gates: from zero', 'входы: с нуля') : ''];
       lines.forEach((s, i) => text(cx + cw / 2, cy + ch / 2 + (i - 1) * (wide ? 21 : 19) + 5, s, small, fresh && i === 2 ? 'var(--sl-color-accent-high)' : gray, i ? fresh && i === 2 ? 700 : 500 : 600, 'middle'));
     }

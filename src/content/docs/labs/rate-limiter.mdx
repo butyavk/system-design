@@ -57,8 +57,8 @@ We repeated each of the six combinations 15 times. The bot’s requests that got
 - Check and update the counter in one atomic operation, such as a Lua script in Redis. If you read first and write later, two gateways see the same last free place and let both requests in. In our experiment that let through all 48 requests instead of 12.
 - A per-client limit does not protect you from many clients at once. Cap the number of concurrent requests and the queue length on the server itself.
 - You can put a generous local limit in front of the shared counter. It absorbs the worst bursts without asking the store. Splitting the limit evenly between gateways is risky: a client that lands on one gateway gets only its share.
-- Decide in advance what happens when the store is silent, and give it a short timeout. You can let everyone in (fail open), refuse everyone (fail closed) or count a share at each gateway (local fallback). It is a choice between availability and protection, and it can differ between browsing a catalog and signing in.
-- Send `Retry-After` with a `429`, and have clients retry with a growing, randomized pause. The [retry storm lab](/labs/retry-storm/) shows what happens without it.
+- Decide in advance what happens when the store is silent, and give it a short timeout. You can let everyone in (fail open), refuse everyone (fail closed) or count a share at each gateway (local fallback). It is a choice between availability and protection, and it can differ between browsing a catalogue and signing in.
+- Send `Retry-After` with a `429`, and have clients retry with a growing, randomised pause. The [retry storm lab](/labs/retry-storm/) shows what happens without it.
 
 The [rate limiting chapter](/reliability/rate-limiting/) covers choosing the key and the algorithm. [Resilience patterns](/reliability/resilience-patterns/) covers concurrency limits, and the [URL shortener](/practice/url-shortener-pastebin/) puts it all into one system.
 
@@ -69,7 +69,7 @@ The [rate limiting chapter](/reliability/rate-limiting/) covers choosing the key
 
 You promised clients 100 requests per minute. You have eight gateways and Redis. How will you count? What happens to an app that needs 150 when it starts? What do clients see if Redis goes silent for 10 seconds?
 
-Three more to check yourself:
+Three more to test yourself:
 
 1. A chart by seconds shows 12 and 12. How did the bot get 24 requests through in 0.1 s, and which chart would show it?
 2. What changes for the app if the reserve goes from 20 down to 12?

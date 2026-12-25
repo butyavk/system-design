@@ -72,7 +72,7 @@ You can do without an outbox if losing an event does no harm, or if the receiver
 
 A service saves an order in PostgreSQL and publishes an event to Kafka. Customers complain that some orders never shipped. What could have happened, and how would you fix it? What changes if the event arrives twice?
 
-Three more questions to check yourself:
+Three more questions to test yourself:
 
 1. The broker accepted the event, but the relay timed out. What has to stay the same on the retry?
 2. Why does checking the event ID not replace an ordering rule?

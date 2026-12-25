@@ -78,10 +78,10 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
       : this.t('Each purchase checks the balance first and takes the money later. In between, the others check it too.', 'Каждая покупка сначала проверяет остаток, а списывает позже. За это время его успевают проверить и остальные.');
     if (!run.share) return this.t('The database checks the money at the very moment it takes it. But nothing goes through the new service here.', 'База проверяет деньги в тот же момент, когда их списывает. Но через новую службу здесь ничего не идёт.');
     return run.share === 100
-      ? this.t(`One step works wherever the code lives. But when everything runs through the new service, its freeze hits all ${COUNT} buyers. That is why a move starts with a small share.`,
-        `Одно действие работает, где бы ни жил код. Но когда через новую службу идёт всё, её зависание бьёт по всем: ${run.silent} из ${COUNT}. Поэтому переезд начинают с малой доли.`)
-      : this.t(`One step works wherever the code lives. The freeze hit only ${run.silent} of the ${COUNT} buyers. That is why a move starts with a small share, and the share grows while all goes well.`,
-        `Одно действие работает, где бы ни жил код. Зависание задело только ${run.silent} из ${COUNT}. Поэтому переезд начинают с малой доли и увеличивают её, пока всё идёт хорошо.`);
+      ? this.t(`Checking and charging in one step protects the balance wherever the code runs. But when everything runs through the new service, its freeze hits all ${COUNT} buyers. That is why a move starts with a small share.`,
+        `Проверка и списание одним действием не дают уйти в минус, где бы ни работал код. Но когда через новую службу идёт всё, её зависание бьёт по всем: ${run.silent} из ${COUNT}. Поэтому переезд начинают с малой доли.`)
+      : this.t(`Checking and charging in one step protects the balance wherever the code runs. The freeze hit only ${run.silent} of the ${COUNT} buyers. That is why a move starts with a small share, and the share grows while all goes well.`,
+        `Проверка и списание одним действием не дают уйти в минус, где бы ни работал код. Зависание задело только ${run.silent} из ${COUNT}. Поэтому переезд начинают с малой доли и увеличивают её, пока всё идёт хорошо.`);
   }
 
   /** What is worth trying next: the settings to change and the words for it. One change at a time. */
@@ -94,8 +94,8 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     }
     const share = [25, 100, 0].find(share => !tried('atomic', share));
     if (share !== undefined) return [['share'], share === 25 ? this.t(' Now send every fourth purchase to the new service.', ' Теперь пустите через новую службу каждую четвёртую покупку.')
-      : share ? this.t(' Now send all the purchases there and compare.', ' Теперь пустите через неё все покупки и сравните.')
-      : this.t(' To compare, send none there.', ' Для сравнения не пускайте через неё ни одной.')];
+      : share ? this.t(' Now send all the purchases through the new service and compare.', ' Теперь пустите через новую службу все покупки и сравните.')
+      : this.t(' To compare, send none through the new service.', ' Для сравнения не пускайте через новую службу ни одной.')];
     return this.tried({ rule: 'read' }) ? [[], ''] : [['rule'], this.t(` To compare, try “${this.ruleName('read')}”.`, ` Для сравнения попробуйте «${this.ruleName('read')}».`)];
   }
   private advice(run: Run) { return this.plan(run)[1]; }

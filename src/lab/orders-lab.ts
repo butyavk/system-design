@@ -71,11 +71,11 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     if (to === 'any') return from === 'store' ? this.t('The sale is spread over all the queues. But messages about one order go to different workers, and a later one can finish first.', 'Распродажа разошлась по всем очередям. Но сообщения одного заказа попадают к разным работникам, и более позднее могут обработать раньше.')
       : this.t('Messages about one order now go to different workers, and a later one can finish first.', 'Сообщения одного заказа теперь попадают к разным работникам, и более позднее могут обработать раньше.');
     return from === 'store' ? this.t('Orders from the sale are spread over all the queues, and messages about one order stay together.', 'Заказы распродажи разошлись по всем очередям, а сообщения одного заказа остались вместе.')
-      : this.t('All messages about one order now go through one queue, so they cannot overtake each other. The split is a bit less even, so the longest wait grew slightly.', 'Все сообщения одного заказа теперь идут через одну очередь и не обгоняют друг друга. Делится чуть менее ровно, поэтому самое долгое ожидание немного выросло.');
+      : this.t('All messages about one order now go through one queue, so they cannot overtake each other. The split is a bit less even, so the longest wait grew slightly.', 'Все сообщения одного заказа теперь идут через одну очередь и не обгоняют друг друга. Нагрузка делится чуть менее ровно, поэтому самое долгое ожидание немного выросло.');
   }
 
   protected conclusion(run: Run) {
-    const title = run.route === 'order' ? this.t('Order where it matters', 'Порядок там, где он нужен') : run.route === 'any' ? this.t('Fast, but the order is lost', 'Быстро, но порядок потерян') : this.t('Why it happened', 'Почему так вышло');
+    const title = run.route === 'order' ? this.t('In sequence where it matters', 'Порядок там, где он нужен') : run.route === 'any' ? this.t('Fast, but the steps get mixed up', 'Быстро, но порядок потерян') : this.t('Why it happened', 'Почему так вышло');
     return { title, text: this.lesson(run) + this.advice(run) };
   }
 
@@ -93,7 +93,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     const missed = ROUTES.filter(route => !this.tried({ route })).map(route => this.name(route));
     if (!this.solved(run)) {
       if (this.tried({ route: 'order' })) return missed.length ? this.t(` To compare, try ${missed[0]}.`, ` Для сравнения попробуйте ${missed[0]}.`) : '';
-      if (run.route === 'any') return this.t(' Now change how messages are split. How do you keep one order in order?', ' Теперь измените, как делим сообщения. Как сохранить порядок внутри заказа?');
+      if (run.route === 'any') return this.t(' Now change how messages are split. How do you keep the steps of one order in sequence?', ' Теперь измените, как делим сообщения. Как сохранить порядок внутри заказа?');
       return this.tried({ route: 'store', workers: 4 }) && this.tried({ route: 'store', workers: 8 }) ? this.t(' Now change how messages are split.', ' Теперь измените, как делим сообщения.')
         : this.t(' Now change one setting. What could help?', ' Теперь измените одну настройку. Что поможет?');
     }
@@ -174,7 +174,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
       const item = holds[i], lazy = share(i) < IDLE, on = walking ? !!item : now > 0 && !lazy;
       const percent = Math.round(share(i) * 100);
       const state = walking || !(now > 0) ? item ? this.t(`“${this.w.steps[item.step]}”`, `«${this.w.steps[item.step]}»`) : this.t('free', 'свободен')
-        : wide && !extra ? lazy ? this.t(`almost idle: busy ${percent}% of the time`, `почти без дела: занят ${percent}% времени`) : this.t(`busy ${percent}% of the time`, `занят ${percent}% времени`) : this.t(`busy ${percent}%`, `занят ${percent}%`);
+        : wide && !extra ? lazy ? this.t(`almost idle: ${percent}%`, `почти без дела: ${percent}%`) : this.t(`busy ${percent}% of the time`, `занят ${percent}% времени`) : this.t(`busy ${percent}%`, `занят ${percent}%`);
       out.push(`<g opacity="${fade(i)}"><rect x="${workX}" y="${y + 1}" width="${workW}" height="${rowH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${on ? 'good' : 'sl-color-gray-4'})" stroke-width="${on ? 1.75 : 1}"/>
         ${label(workX + pad, y + (wide ? 21 : 19), this.t(`Worker ${i + 1}`, `Работник ${i + 1}`), wide && !extra ? name : 12.5, undefined, 650)}
         ${label(workX + pad, y + (wide ? 40 : 37), state, wide && !extra ? small : 12.5, on ? 'var(--good)' : gray, on ? 620 : 500)}</g>`);

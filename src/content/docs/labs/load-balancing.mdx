@@ -87,7 +87,7 @@ When all servers have the same weight, the least request balancer [in Envoy](htt
 
 One server out of ten instantly returns a 500, while its `/health` stays green. The balancer picks by the number of unfinished requests. What do people see, why is the error rate above 10%, and what do you change?
 
-Four more to check yourself:
+Four more to test yourself:
 
 1. Why did the typical response time stay the same while one request in five timed out?
 2. You have 20 balancers, each with its own counts. Which algorithm do you choose, and why?
