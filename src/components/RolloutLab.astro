@@ -10,8 +10,8 @@ const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day
 const w = words(ru);
 const kinds = [
   ['ok', '✓', t('got an answer', 'получили ответ')],
-  ['cold', '!', t('new not ready', 'новая не готова')],
-  ['lost', '✕', t('old switched off', 'старая выключена')],
+  ['cold', '!', t('errors from new', 'ошибки новых')],
+  ['lost', '✕', t('errors from old', 'ошибки старых')],
 ];
 ---
 <SettingsLab tag="rollout-lab" lang={lang}

@@ -194,7 +194,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     });
 
     // The shared counter, or a note about what the gates' own counters show.
-    const what = { clock: this.t('this second', 'в эту секунду'), last: this.t('last second', 'за последнюю'), reserve: this.t('left in reserve', 'осталось') }[how];
+    const what = { clock: this.t('this second', 'в эту секунду'), last: this.t('last second', 'за секунду'), reserve: this.t('left in reserve', 'осталось') }[how];
     const [cx, cy, cw, ch] = boxes.counter;
     if (one) {
       frame(boxes.counter, fresh ? 'var(--sl-color-accent)' : line, fresh ? 2.5 : 1);

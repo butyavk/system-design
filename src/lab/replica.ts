@@ -237,8 +237,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
           `Следующее обновление. Теперь запись №${n} есть у обеих копий. Сервер читает с копии ${l.store} и не трогает главную.`),
       l.left, s => { crawl(s, l.left); ask(s, l, 2.6 * F); read(s, 1, 2.6 * F); });
     } else {
-      step(mine + (late ? t(`They reload the page. Copy ${ok} already has it, copy ${bad} is behind and says no.`, `Он обновляет страницу. У копии ${ok} эта запись уже есть, а копия ${bad} отстала и отвечает «нет».`)
-        : t('They reload the page. Both copies answer that they already have it.', 'Он обновляет страницу. Обе копии отвечают, что эта запись у них уже есть.')), l.sent, s => { crawl(s, l.sent); ask(s, l); s.marks.push({ at: 0, person, load: 1, mark: 'wait', ms: 0 }); });
+      step(mine + (late ? t(`On the second reload, copy ${ok} already has it. Copy ${bad} is behind and says no.`, `При втором обновлении у копии ${ok} эта запись уже есть, а копия ${bad} отстала и отвечает «нет».`)
+        : t('On the second reload, both copies answer that they already have it.', 'При втором обновлении обе копии отвечают, что эта запись у них уже есть.')), l.sent, s => { crawl(s, l.sent); ask(s, l); s.marks.push({ at: 0, person, load: 1, mark: 'wait', ms: 0 }); });
       open(1, late ? t(`The server reads from copy ${ok}, and the name is new. It skips the slow copy.`, `Сервер читает с копии ${ok}, и имя новое. Отставшую копию он обходит.`)
         : t(`The server can read from either of them. It reads from copy ${l.store}, and the name is new.`, `Читать можно с любой. Сервер читает с копии ${l.store}, и имя новое.`));
     }

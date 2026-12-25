@@ -29,10 +29,10 @@ const kinds = [
   caption={t(`A recording of a real run made on ${date}: the servers, the cache and the database are separate programs on one computer, and building the page is a 0.9 s pause. Replaying shows the same recording.`,
     `Запись настоящего прогона от ${date}: серверы, кэш и база — отдельные программы на одном компьютере, а сборка страницы — пауза 0,9 с. Если запустить снова, покажем ту же запись.`)}
   columns={[
-    { short: t('Requests', 'В базу'), long: t('Requests to the database', 'Запросов в базу') },
+    { short: t('Requests', 'Запросы'), long: t('Requests to the database', 'Запросов к базе') },
     { short: t('Errors', 'Ошибок') },
     { short: t('Wait', 'Ждали'), long: t('Longest wait', 'Дольше всех ждали') },
-    { short: t('Old page', 'Старых'), long: t('Saw the old page', 'Увидели старую страницу') },
+    { short: t('Old page', 'Видели старую'), long: t('Saw the old page', 'Увидели старую страницу') },
   ]}
   quiz={{
     question: t('At midnight the list of new releases expires on a million phones at once, and they all request a new one. How do you keep the server alive?',

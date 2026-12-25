@@ -43,10 +43,10 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
 
   protected outcome(run: Run) {
-    if (run.who === 'each') return this.t(`${run.requests} requests hit the database for the same page. It can only build ${WORKERS} at a time.`,
-      `За одной и той же страницей в базу пришёл ${run.requests} запрос. А собирает она только ${WORKERS} сразу.`);
+    if (run.who === 'each') return this.t(`${run.requests} requests hit the database for the same page. It can only handle ${WORKERS} at a time.`,
+      `За одной и той же страницей в базу пришёл ${run.requests} запрос. А выполняет она только ${WORKERS} сразу.`);
     if (run.who === 'server') return run.errors
-      ? this.t(`${run.servers} servers sent ${run.requests} identical requests. The database can only build ${WORKERS} at a time.`, `${run.servers} серверов прислали ${run.requests} одинаковых запросов. А собирает база только ${WORKERS} сразу.`)
+      ? this.t(`${run.servers} servers sent ${run.requests} identical requests. The database can only handle ${WORKERS} at a time.`, `${run.servers} серверов прислали ${run.requests} одинаковых запросов. А выполняет база только ${WORKERS} сразу.`)
       : this.t(`${run.servers} servers sent ${run.requests} identical requests, and the database built them all at once. The longest wait was ${this.wait(run.longest)}.`,
         `${run.servers} сервера прислали ${run.requests} одинаковых запроса, и база выполнила их одновременно. Дольше всех ждали ${this.wait(run.longest)}.`);
     return run.old ? this.t(`One request went to the database. While it was running, ${run.old} people saw the old page.`, `В базу ушёл один запрос. Пока она собирала новую страницу, старую увидел ${this.people(run.old)}.`)
@@ -54,7 +54,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
-    const rows: [string, string | number, string | number][] = [[this.t('Requests to the database', 'Запросы в базу'), prev.requests, run.requests],
+    const rows: [string, string | number, string | number][] = [[this.t('Requests to the database', 'Запросы к базе'), prev.requests, run.requests],
       [this.t('Errors', 'Ошибки'), prev.errors, run.errors], [this.t('Longest wait', 'Дольше всех ждали'), this.wait(prev.longest), this.wait(run.longest)]];
     if (prev.old || run.old) rows.push([this.t('Saw the old page', 'Увидели старую страницу'), prev.old, run.old]);
     return rows;
@@ -92,7 +92,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       'На одном сервере люди ждут общий запрос, но серверы друг о друге не знают. Чем больше серверов, тем больше одинаковых запросов.')
       : this.t('There are 4 servers, and the database can build exactly 4 pages at once. That is luck, not protection.', 'Серверов 4, и база собирает как раз 4 страницы сразу. Это совпадение, а не защита.');
     return run.old ? this.t(`The catch: for ${this.wait(run.filled)} people saw the old page. That is fine for a product description. For a price or the last item in stock it may not be.`,
-      `Цена: ${this.wait(run.filled)} люди видели старую страницу. Для описания товара это не страшно, а для цены или последнего товара на складе может быть нельзя.`)
+      `Минус: ${this.wait(run.filled)} люди видели старую страницу. Для описания товара это не страшно, а для цены или последнего товара на складе может быть нельзя.`)
       : this.t(`All servers see the flag in the cache, so their number does not matter. The cost: people wait until the page is ready, up to ${this.wait(run.longest)}.`,
         `Метку в кэше видят все серверы, поэтому их число уже не важно. Цена: пока страница не готова, люди ждут, до ${this.wait(run.longest)}.`);
   }
@@ -128,7 +128,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected sceneLabel(run?: Run) {
-    return run ? this.t(`Servers, the cache and the database. Requests to the database: ${run.requests}, errors: ${run.errors}`, `Серверы, кэш и база данных. Запросов в базу: ${run.requests}, ошибок: ${run.errors}`)
+    return run ? this.t(`Servers, the cache and the database. Requests to the database: ${run.requests}, errors: ${run.errors}`, `Серверы, кэш и база данных. Запросов к базе: ${run.requests}, ошибок: ${run.errors}`)
       : this.t('Servers, the cache and the database', 'Серверы, кэш и база данных');
   }
   protected cells(r: Run) {

@@ -84,7 +84,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
     const missed = [{ retry: false, key: 'none' }, { retry: true, key: 'none' }, { retry: true, key: 'attempt' }]
       .filter(s => !this.tried(s.retry ? s as Setup : { retry: false })).map(s => this.t(`“${this.w.short(s as Setup)}”`, `«${this.w.short(s as Setup)}»`));
     const list = (and: string) => missed.join(', ').replace(/, (?=[“«][^“«]*$)/, and);
-    return missed.length ? this.t(` Not tried yet: ${list(' and ')}.`, ` Ещё не пробовали: ${list(' и ')}.`) : '';
+    return missed.length ? this.t(` Also worth trying: ${list(' and ')}.`, ` Попробуйте ещё: ${list(' и ')}.`) : '';
   }
 
   protected suggest(run: Run) {
@@ -96,7 +96,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
 
   protected reply(choice: string) {
     return { right: choice === 'purchase', html: {
-      press: this.t('<b>Not quite.</b> The second press looks like a new purchase, just like a new request number. If only the reply was lost the first time, the customer is charged twice.', '<b>Не совсем.</b> Второе нажатие выглядит как новая покупка, как и заявка с новым номером. Если в первый раз потерялся только ответ, деньги спишут дважды.'),
+      press: this.t('<b>Not quite.</b> The second press looks like a new purchase, just as a request with a new number looked like a new order. If only the reply was lost the first time, the customer is charged twice.', '<b>Не совсем.</b> Второе нажатие выглядит новой покупкой, как заявка с новым номером выглядела новым заказом. Если в первый раз потерялся только ответ, деньги спишут дважды.'),
       purchase: this.t('<b>Yes.</b> The bank finds the same number and returns the first result instead of charging again.', '<b>Верно.</b> Банк найдёт тот же номер и вернёт первый результат, а не спишет деньги ещё раз.'),
       minute: this.t('<b>Not quite.</b> A minute later, it is still unknown whether the first payment went through, so the second press is just as risky.', '<b>Не совсем.</b> Через минуту всё так же неизвестно, прошёл ли первый платёж, и второе нажатие так же опасно.'),
     }[choice]! + ' ' + this.t('The pattern is always the same: there is no reply, and nobody knows whether the job was done. So the receiver must be able to recognise a repeated request.', 'Признак везде один: ответа нет, и неизвестно, сделано ли дело. Поэтому повтор нужно сделать узнаваемым.') };
@@ -140,7 +140,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
     const listY = wide ? 154 : 170, cols = wide ? 6 : 4, cw = (deskW - 8) / cols, rh = wide ? 17 : 16;
     if (!keyed) out.push(lines(dc, listY + 12, this.t(wide ? 'The requests have|no numbers' : 'No numbers in|the requests', wide ? 'Номеров|в заявках нет' : 'Номеров|в заявках нет')));
     else {
-      out.push(label(dc, listY, (wide ? this.t('Numbers on the list: ', 'Помнит номеров: ') : this.t('On the list: ', 'Помнит: ')) + s.numbers.length, wide ? 13.5 : 12.5, grey, 500, 'middle'));
+      out.push(label(dc, listY, (wide ? this.t('Numbers on the list: ', 'Номеров в списке: ') : this.t('On the list: ', 'В списке: ')) + s.numbers.length, wide ? 13.5 : 12.5, grey, 500, 'middle'));
       s.numbers.forEach((n, i) => {
         const x = dx + 4 + cw * (i % cols + .5), y = listY + rh * (Math.floor(i / cols) + 1), hit = n === s.key;
         if (hit) out.push(`<rect x="${x - cw / 2 + 1}" y="${y - 12.5}" width="${cw - 2}" height="16" rx="4" fill="none" stroke="var(--ask)" stroke-width="1.5"/>`);
@@ -177,7 +177,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
     svg.innerHTML = out.join('');
 
     const one = s.homes.filter(Boolean).length, two = s.homes.filter(n => n > 1).length, none = s.homes.filter((n, i) => !n && s.done[i]).length;
-    const text = (wide ? this.t(`A courier is going to ${one} of ${HOMES} houses`, `Курьер едет в ${this.homes(one)} из ${HOMES}`) : this.t(`Courier coming: ${one} of ${HOMES}`, `Курьер едет: ${one} из ${HOMES}`))
+    const text = (wide ? this.t(`Houses with a courier on the way: ${one} of ${HOMES}`, `Домов, куда едет курьер: ${one} из ${HOMES}`) : this.t(`Houses with a courier: ${one} of ${HOMES}`, `Домов с курьером: ${one} из ${HOMES}`))
       + (two ? `. <span class="over">${wide ? this.t(`Two couriers: ${this.homes(two)}`, `По два курьера: ${this.homes(two)}`) : this.t(`Two couriers: ${two}`, `Двое: ${two}`)}</span>` : '')
       + (none ? `. <span class="over">${wide ? this.t(`No courier: ${this.homes(none)}`, `Без курьера: ${this.homes(none)}`) : this.t(`No courier: ${none}`, `Без курьера: ${none}`)}</span>` : '');
     if (this.$('street').innerHTML !== text) this.$('street').innerHTML = text;

@@ -30,7 +30,7 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
 .settings-lab .path code { display: block; width: fit-content; white-space: nowrap; margin-top: .25rem; font-size: .75rem; }
 .settings-lab code { font: 500 .8125rem/1.4 var(--sl-font-mono); background: var(--sl-color-gray-6); color: var(--sl-color-gray-1); border-radius: .35rem; padding: .15rem .45rem; }
 
-.settings-lab .guide { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.2rem; margin: 1.1rem 0 .7rem; min-height: 7.9rem; padding: .8rem 1rem; border-radius: .7rem; background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); scroll-margin-top: 0; }
+.settings-lab .guide { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.2rem; margin: 1.1rem 0 .7rem; min-height: 7.9rem; padding: .8rem 1rem; border-radius: .7rem; background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); scroll-margin-top: -.9rem; }
 .settings-lab .say b { display: block; font-size: 1.0625rem; margin-bottom: .15rem; }
 .settings-lab .say p { margin: 0; text-wrap: pretty; }
 .settings-lab .say b { text-wrap: balance; }
@@ -213,6 +213,9 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
   .settings-lab:not([data-ready]) svg { aspect-ratio: var(--ratio-narrow, 340 / 275); }
   .settings-lab table { font-size: min(.875rem, 4.3cqi); }
   .settings-lab th { font-size: min(.8125rem, 4cqi); }
+  /* Every column must fit on the narrowest phone: a cut number reads as another number. */
+  .settings-lab :is(th, td):first-child { padding-inline-end: .3rem; }
+  .settings-lab :is(th, td):not(:first-child) { padding-inline-start: .3rem; }
 }
 /* On a narrow phone the picture takes the whole width of the screen, so that its labels stay readable. */
 @container (max-width: 21.5rem) {

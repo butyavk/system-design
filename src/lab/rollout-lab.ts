@@ -219,8 +219,8 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     const html = key.map(([sign, colour, name, kind]) => `<span><i class="${kind ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
 
-    const here = scene.people.filter(p => p.come <= v), ended = here.filter(p => p.end <= v);
-    const groups = { ok: ended.filter(p => p.kind === 'ok').length, cold: ended.filter(p => p.kind === 'cold').length, lost: ended.filter(p => p.kind === 'dropped' || p.kind === 'refused').length };
+    const here = scene.people.filter(p => p.come <= v), ended = here.filter(p => p.end <= v), failed = here.filter(p => p.kind !== 'ok' && p.left <= v); // At the same moment as on the card of the copy.
+    const groups = { ok: ended.filter(p => p.kind === 'ok').length, cold: failed.filter(p => p.kind === 'cold').length, lost: failed.filter(p => p.kind !== 'cold').length };
     for (const [name, n] of Object.entries(groups)) {
       this.querySelector<HTMLElement>(`[data-bar] .${name}`)!.style.width = `${100 * n / PEOPLE}%`;
       const number = this.querySelector<HTMLElement>(`[data-counts] .${name}`)!;

@@ -186,8 +186,10 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
       } else {
         // In a step the text gives the count before the choice, so whoever is still on the way is not in it yet.
         const n = here.filter(p => p.server === s && p.known > v && (this.step < 0 || p.at <= v)).length;
-        out.push(label(nx, y, String(n), wide ? 24 : 22, undefined, 680, 'end'));
-        if (wide) out.push(label(nx - 32, y - 1, this.t('people there', 'людей там'), 13.5, gray, 500, 'end'));
+        // After the step the count from the text is still there, with the newcomer next to it.
+        const more = this.step < 0 ? 0 : scene.messages.filter(m => m.out && m.server === s && m.b <= v).length, sum = more && more < n ? `${n - more} + ${more}` : String(n);
+        out.push(label(nx, y + (!wide && s === 1 && sum.length > 2 ? 13 : 0), sum, wide ? 24 : sum.length > 5 ? 18 : 22, undefined, 680, 'end'));
+        if (wide) out.push(label(nx - (sum.length > 5 ? 82 : sum.length > 2 ? 68 : 32), y - 1, this.t('people there', 'людей там'), 13.5, gray, 500, 'end'));
       }
     }
     if (rule !== 'turn' && !wide) out.push(label(7, 34, this.t('people:', 'людей:'), 12.5, gray));
@@ -239,7 +241,8 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 28}`);
     svg.innerHTML = out.join('');
 
-    const key: [string, string, string, string?][] = [...(wide ? [['', 'ask', this.t('a person', 'человек'), 'dot']] : [['', 'ask', this.t('being served', 'в работе'), 'box'], ['', 'ask', this.t('in line', 'в очереди'), 'dot']]) as [string, string, string, string][], ['', 'wait', this.t('waiting for over 0.3 s', 'ждёт дольше 0,3 с'), 'dot']];
+    const key: [string, string, string, string?][] = [...(wide ? [['', 'ask', this.t('a person', 'человек'), 'dot']] : [['', 'ask', this.t('being served', 'в работе'), 'box'], ['', 'ask', this.t('a person', 'человек'), 'dot']]) as [string, string, string, string][], ['', 'wait', this.t('waiting for over 0.3 s', 'ждёт дольше 0,3 с'), 'dot'],
+      ['', 'ask', wide ? this.t('no page yet', 'пока без ответа') : this.t('no page yet', 'пока ждут'), 'dash']];
     if (wide) key.push(['✓', 'good', this.t('got the page', 'получил страницу')]);
     if (wide) key.push(['!', 'bad', this.t('no page', 'без страницы')]);
     if (rule === 'turn' && ill === 'slow') key.push(['✕', 'bad', wide ? this.t('work for someone who left', 'работа для того, кто ушёл') : this.t('left', 'ушёл'), 'line']);

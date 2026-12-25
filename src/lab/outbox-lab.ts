@@ -262,7 +262,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     svg.innerHTML = out.join('');
     // Elsewhere what moves is named in full.
     const key = low || wide && noted ? [['ask', this.t('a message about an order', 'сообщение о заказе')], ...(noted ? [['wait', this.t('a note', 'заметка')]] : [])] : [];
-    const html = key.map(([colour, name]) => `<span><i style="--c:var(--${colour})">${this.t('#', '№')}</i>${name}</span>`).join('');
+    const html = key.map(([colour, name]) => `<span><i style="--c:var(--${colour})">${this.t('#', '№')}</i>${name}</span>`).join('') + `<span><i class="line open" style="--c:var(--ask)"></i>${this.t('the order is not finished yet', 'заказ ещё в работе')}</span>`;
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
     this.row(s);
   }

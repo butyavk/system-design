@@ -87,7 +87,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
     }
     const missed = [[false, false], [true, false], [false, true]].map(([n, a]) => ({ number: n, ask: a })).filter(s => !this.tried(s)).map(s => this.heading(s));
     const list = missed.length > 1 ? missed.slice(0, -1).join(', ') + this.t(' and ', ' и ') + missed.at(-1) : missed[0];
-    return missed.length ? this.t(` Not tried yet: ${list}.`, ` Ещё не пробовали: ${list}.`) : '';
+    return missed.length ? this.t(` Also worth trying: ${list}.`, ` Попробуйте ещё: ${list}.`) : '';
   }
 
   protected suggest(run: Run): Name[] {
@@ -149,7 +149,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
         + label(x + pad + badge, base(i), body, size, 'var(--sl-color-white)') + label(right - pad, base(i), sign, size + 1, colour, 750, 'end');
     };
     const stored = (l: Line, i: number) => {
-      const [x0] = cols[1], x = x0 + (wide ? 14 : 5);
+      const [x0] = cols[1], x = x0 + (wide ? 14 : 9);
       if (l.server === 'known') return label(x, base(i), this.t(`${code(l.message)} ${wide ? 'is already here' : 'is here'}`, `${code(l.message)} уже есть`), size, 'var(--ask)', 650);
       if (l.server !== 'saved') return '';
       const numbered = this.setup.number, twin = numbered && s.lines.some((o, k) => k > i && o.message === l.message && o.server === 'known');

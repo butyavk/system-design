@@ -70,7 +70,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
 
   protected conclusion(run: Run) {
     const title = run.rule === 'read' ? this.t('Why it happened', 'Почему так вышло') : !run.share ? this.t('The balance is safe', 'Минуса нет')
-      : run.share === 100 ? this.t('The balance is safe, but everyone is at risk', 'Минуса нет, но рискуют все') : this.t('The balance is safe, and the risk is smaller', 'Минуса нет, и риск меньше');
+      : run.share === 100 ? this.t('The balance is safe, but everyone is at risk', 'Минуса нет, но рискуют все') : this.tried({ share: 100 }) ? this.t('The balance is safe, and the risk is smaller', 'Минуса нет, и риск меньше') : this.t('The balance is safe, but there is a new risk', 'Минуса нет, но появился риск');
     return { title, text: this.lesson(run) + this.advice(run) };
   }
 
@@ -80,11 +80,12 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
         `Новая служба списывает с того же счёта и так же, как старая программа, поэтому перенос минус не убрал. Но добавил риск: служба зависла, и ${this.people(run.silent)} ${plural(run.silent, 'остался', 'остались', 'остались')} без ответа.`)
       : this.t('Each purchase checks the balance first and takes the money later. In between, the others check it too.', 'Каждая покупка сначала проверяет остаток, а списывает позже. За это время его успевают проверить и остальные.');
     if (!run.share) return this.t('The database checks the money at the very moment it takes it. But nothing goes through the new service here.', 'База проверяет деньги в тот же момент, когда их списывает. Но через новую службу здесь ничего не идёт.');
+    const all = this.tried({ share: 100 });
     return run.share === 100
       ? this.t(`Checking and charging in one step protects the balance wherever the code runs. But when everything runs through the new service, its freeze hits all ${COUNT} buyers. That is why a move starts with a small share.`,
         `Проверка и списание одним действием не дают уйти в минус, где бы ни работал код. Но когда через новую службу идёт всё, её зависание бьёт по всем: ${run.silent} из ${COUNT}. Поэтому перенос начинают с малой доли.`)
-      : this.t(`Checking and charging in one step protects the balance wherever the code runs. The freeze hit only ${run.silent} of the ${COUNT} buyers. That is why a move starts with a small share, and the share grows while all goes well.`,
-        `Проверка и списание одним действием не дают уйти в минус, где бы ни работал код. Зависание задело только ${run.silent} из ${COUNT}. Поэтому перенос начинают с малой доли и увеличивают её, пока всё идёт хорошо.`);
+      : this.t(`Checking and charging in one step protects the balance wherever the code runs. The freeze hit ${all ? 'only ' : ''}${run.silent} of the ${COUNT} buyers${all ? '' : ', and with everything on the new service it would have hit them all'}. That is why a move starts with a small share, and the share grows while all goes well.`,
+        `Проверка и списание одним действием не дают уйти в минус, где бы ни работал код. Зависание задело ${all ? 'только ' : ''}${run.silent} из ${COUNT}${all ? '' : ', а если бы через новую службу шло всё, задело бы всех'}. Поэтому перенос начинают с малой доли и увеличивают её, пока всё идёт хорошо.`);
   }
 
   /** What is worth trying next: the settings to change and the words for it. One change at a time. */
@@ -210,7 +211,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     this.$('left').innerHTML = this.t(`Balance: <b>${this.money(left)}</b>`, `Остаток: <b>${this.money(left)}</b>`);
     this.$('left').classList.toggle('bad', left < 0);
     this.$('later').textContent = wide ? this.t('Later the service freezes, eight other people pay', 'Позже служба зависает, платят восемь других людей')
-      : later ? this.t('Service frozen, 8 others pay', 'Служба зависла, платят другие') : this.t('Later the service will freeze', 'Позже служба зависнет');
+      : later ? this.t('Service frozen, 8 others pay', 'Служба зависла, платят другие') : this.t('Later 8 other people pay', 'Позже платят другие люди');
     this.$('later').classList.toggle('off', !later);
     this.$('silent').innerHTML = this.t(`No answer: <b>${silent}</b>`, `Без ответа: <b>${silent}</b>`);
     this.$('silent').classList.toggle('slow', silent > 0);

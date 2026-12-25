@@ -247,13 +247,15 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       }
     }
 
-    const hot = most > DB_RATE, bx = x2 + (wide ? 14 : 8);
+    // In the first second there is no “a second” yet: a step counts the time that has passed, and so does the limit.
+    const passed = Math.round(Math.max(0, ...jobs.map(j => j.came)) / 100) / 10, early = this.step >= 0 && passed >= .2 && passed < 1;
+    const limit = early ? Math.round(DB_RATE * passed) : DB_RATE, hot = most > limit, bx = x2 + (wide ? 14 : 8);
     out.push(`<rect x="${x2}" y="1" width="${right - 1}" height="${H - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${hot ? 'bad' : 'sl-color-gray-4'})" stroke-width="${hot ? 2 : 1}"/>`,
       label(bx, wide ? 25 : 20, this.t('Database', 'База данных'), wide ? 15 : 13, undefined, 650),
       label(bx, wide ? 72 : 60, String(most), wide ? 42 : 36, hot ? 'var(--bad)' : undefined, 700));
-    const per = [this.t(most === 1 ? 'request' : 'requests', plural(most, 'запрос', 'запроса', 'запросов')), this.t('a second', 'в секунду')];
-    if (wide) out.push(label(bx + String(most).length * 25 + 8, 55, per[0], 14), label(bx + String(most).length * 25 + 8, 72, per[1], 14), label(bx, 95, this.t(`at the peak (limit: ${DB_RATE})`, `на пике (предел: ${DB_RATE})`), 13.5, gray));
-    else out.push(label(bx, 77, per[0], 12.5), label(bx, 92, per[1], 12.5), label(bx, 109, this.t(`limit: ${DB_RATE}`, `предел: ${DB_RATE}`), 12.5, gray));
+    const per = [this.t(most === 1 ? 'request' : 'requests', plural(most, 'запрос', 'запроса', 'запросов')), early ? this.t(`in ${passed} s`, `за ${String(passed).replace('.', ',')} с`) : this.t('a second', 'в секунду')];
+    if (wide) out.push(label(bx + String(most).length * 25 + 8, 55, per[0], 14), label(bx + String(most).length * 25 + 8, 72, per[1], 14), label(bx, 95, early ? this.t(`limit for this time: ${limit}`, `предел за это время: ${limit}`) : this.t(`at the peak (limit: ${DB_RATE})`, `на пике (предел: ${DB_RATE})`), 13.5, gray));
+    else out.push(label(bx, 77, per[0], 12.5), label(bx, 92, per[1], 12.5), label(bx, 109, this.t(`limit: ${limit}`, `предел: ${limit}`), 12.5, gray));
     const box = wide ? 15 : 14.5, slot = (x: number, y: number, on: boolean) => out.push(`<rect x="${x}" y="${y}" width="${box - 2}" height="${box - 2}" rx="2.5" stroke="var(--${on ? 'wait' : 'sl-color-gray-4'})" fill="${on ? 'var(--wait)' : 'none'}"/>`);
     const y1 = wide ? 122 : 128, y2 = wide ? 172 : 164;
     out.push(label(bx, y1, this.t('working on', 'в работе'), wide ? 13.5 : 12.5, gray), label(bx, y2, this.t('in line', 'в очереди'), wide ? 13.5 : 12.5, gray));
@@ -295,7 +297,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       const top = this.step >= 0 && joined ? totals(run) : seen.length >= 100 ? busiest(seen.map(p => p.server)) : undefined, over = !!top && top.share > SERVER_RATE;
       out.push(label(2, F + 20, this.t('Changed servers', 'Сменили сервер'), small, gray), label(2, F + (wide ? 42 : 38), this.t(`${joined ? run.moved : 0} of ${PAGES} pages`, `${joined ? run.moved : 0} из ${PAGES} страниц`), wide ? 17 : 14, undefined, 680),
         label(W - 2, F + 20, wide ? this.t(`Busiest server (limit: ${SERVER_RATE} people in 100)`, `Самый занятый сервер (предел: ${SERVER_RATE} человек из 100)`) : this.t(`Busiest server (limit: ${SERVER_RATE})`, `Самый занятый (предел: ${SERVER_RATE})`), small, gray, 500, 'end'),
-        label(W - 2, F + (wide ? 42 : 38), top ? this.t(`server ${top.server}: ${top.share} in 100`, `сервер ${top.server}: ${top.share} из 100`) : '—', wide ? 17 : 14, over ? 'var(--bad)' : undefined, 680, 'end'));
+        label(W - 2, F + (wide ? 42 : 38), top ? this.t(`server ${top.server}: ${top.share} people in 100`, `сервер ${top.server}: ${top.share} чел. из 100`) : '—', wide ? 17 : 14, over ? 'var(--bad)' : undefined, 680, 'end'));
     }
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 ${-foot} ${W} ${H + foot}`);

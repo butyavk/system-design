@@ -28,7 +28,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   protected get start() { return this.w.start; }
   protected running(run: Run) {
     const faster = (TICK / PACE).toFixed(1);
-    return this.t(`Shown about ${faster}× faster than the recording. `, `Показываем примерно в ${faster.replace('.', ',')} раза быстрее записи. `)
+    return this.t(`Sped up about ${faster}×. `, `Показ ускорен примерно в ${faster.replace('.', ',')} раза. `)
       + (run.route === 'store' ? this.t(`Watch queue ${SALE_QUEUE + 1}.`, `Следите за очередью ${SALE_QUEUE + 1}.`) : this.t('Watch the queues and the order statuses.', 'Следите за очередями и статусами заказов.'));
   }
   protected hurrying() {

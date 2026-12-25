@@ -120,7 +120,7 @@ The panel sends about 300 requests a second. The most popular key gets about 50 
 
 Three more experiments cover many keys at once:
 
-- **6. Synchronized expiry and TTL jitter.** Spreading deadlines over 5 to 15 s cut the peak from 291–292 to 205 requests/s and errors from 2,030–2,060 to 1,420. The queue still filled up, and the hot key had a stampede of its own.
+- **6. Synchronised expiry and TTL jitter.** Spreading deadlines over 5 to 15 s cut the peak from 291–292 to 205 requests/s and errors from 2,030–2,060 to 1,420. The queue still filled up, and the hot key had a stampede of its own.
 - **7. Cold cache and a load limit.** One load per instance cut the peak from 237 to 36 requests/s and errors from 1,840 to 760. The database worked without a queue, but the apps turned hundreds of requests away.
 - **8. Everything together after a flush.** The peak was 35–36 requests/s, and the apps turned away 721–756 requests. There are no old copies, so only the limit helps.
 

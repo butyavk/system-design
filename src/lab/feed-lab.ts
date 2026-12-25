@@ -239,6 +239,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     const key: [string, string, string, string?][] = [['✓', 'good', this.t(wide ? 'friend’s post is there' : 'has the post', wide ? 'пост друга есть' : 'пост есть')], ['–', 'wait', this.t(wide ? 'no friend’s post' : 'no', wide ? 'поста друга нет' : 'нет'), 'line']];
     if (how === 'open') key.push(['!', 'bad', wide ? this.t('did not open', 'не открылась') : this.t('refused', 'отказ')]);
     if (how === 'copy') key.push(['', 'ask', this.t(`${PACK} copies`, `${PACK} копий`), 'pack']);
+    if (how !== 'open') key.push(['', 'good', wide ? this.t('copies of the friend’s post', 'копии поста друга') : this.t('friend’s copies', 'копии друга'), 'dot']);
     key.push(['', 'none', wide ? this.t('other people open their feeds', 'другие люди открывают ленты') : this.t('other feeds', 'чужие ленты'), 'dot line']);
     const html = key.map(([sign, colour, name, shape]) => `<span><i class="${shape ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;

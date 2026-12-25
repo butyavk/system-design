@@ -80,8 +80,8 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
       : this.t('Now reads go to the main database all the time, not just for one second, and the line is longer.', 'Теперь к главной идут всё время, а не одну секунду, и очередь длиннее.');
     if (same) return late ? this.t('Copy 2 does not have the saves, so the server skips it. Copy 1 does almost all the work.', 'На копии 2 нужных записей нет, и сервер её обходит. Почти всю работу делает копия 1.') : this.t('Both copies catch up quickly, so the server can read from either of them again.', 'Обе копии быстро догоняют, и читать снова можно с любой.');
     return prev.rule === 'primary' ? this.t('The copies serve most of the pages again, and the line is gone.', 'Большую часть страниц снова отдают копии, и очередь исчезла.')
-      : prev.rule === 'any' ? this.t('The server first asks if the copy has the save. If no copy has it, the main database answers.', 'Сервер сначала спрашивает, есть ли запись на копии. Если нигде нет, отвечает главная.')
-      : this.t('The server does not count seconds. It asks if the copies have the save.', 'Сервер не отсчитывает секунду, а спрашивает, есть ли запись на копиях.');
+      : prev.rule === 'any' ? this.t('The server first asks both copies if they have the save. If neither has it, the main database answers.', 'Сервер сначала спрашивает обе копии, есть ли у них запись. Если нигде нет, отвечает главная.')
+      : this.t('The server does not count seconds. It asks both copies if they have the save.', 'Сервер не отсчитывает секунду, а спрашивает обе копии, есть ли у них запись.');
   }
 
   protected conclusion(run: Run) {
@@ -103,11 +103,12 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
   private advice(run: Run) {
     const tried = (rule: Rule, lag: Lag = 'late') => this.tried({ rule, lag });
     if (run.lag === 'usual') {
-      if (run.rule === 'any') return this.t(' Now change one setting. What could help?', ' Теперь измените одну настройку. Что поможет?');
+      if (run.rule === 'any') return this.tried({ rule: 'caught' }) ? this.t(' Now change one setting and compare.', ' Теперь измените одну настройку и сравните.') : this.t(' Now change one setting. What could help?', ' Теперь измените одну настройку. Что поможет?');
       if (run.rule === 'primary' && !this.tried({ rule: 'caught' })) return this.t(' Can you avoid the line?', ' А можно без очереди?');
       if (!tried(run.rule)) return this.t(' Now let one copy fall 3 s behind.', ' Теперь пусть одна копия отстанет на 3 с.');
       return tried('caught') ? '' : this.t(' What would work on a bad day too?', ' А что сработает и в плохой день?');
     }
+    if (!tried('caught') && this.tried({ rule: 'caught' })) return this.t(` To compare, try “${this.w.rules.caught}”.`, ` Для сравнения попробуйте «${this.w.rules.caught}».`);
     if (!tried('caught')) return run.rule === 'primary' ? this.t(' Can you avoid the line?', ' А можно без очереди?') : this.t(' Now change where to read from. What could help?', ' Теперь измените, откуда читать. Что поможет?');
     const missed = (['any', 'window', 'primary'] as Rule[]).filter(rule => !tried(rule)).map(rule => this.t(`“${this.w.rules[rule]}”`, `«${this.w.rules[rule]}»`));
     return missed.length ? this.t(` To compare, try ${missed[0]}.`, ` Для сравнения попробуйте ${missed[0]}.`) : '';

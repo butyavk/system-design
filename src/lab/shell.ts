@@ -63,6 +63,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   protected abstract runName(run: Setup): string;
   /** The variant on its own, as a heading; `runName` stands inside a sentence. */
   protected heading(run: Setup) { return this.runName(run); }
+  /** Russian: a name in quotes needs a noun before it. */
+  private runOf(run: Setup) { return this.runName(run).replace(/^(?=«)/, 'запуском '); }
   protected abstract readonly start: Text & { button: string };
   protected abstract running(run: Run): string;
   protected abstract hurrying(run: Run): Text;
@@ -243,6 +245,12 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     Object.assign(this, { history, playing, explained, steps, step });
   }
 
+  /** The height of the window under the header when the guide stands at the top. */
+  private get space() {
+    const px = (el: Element, name: 'scrollPaddingTop' | 'scrollMarginTop') => parseFloat(getComputedStyle(el)[name]) || 0;
+    return innerHeight - px(document.documentElement, 'scrollPaddingTop') - (this.low ? 0 : px(this.querySelector('.guide')!, 'scrollMarginTop'));
+  }
+
   private fit(measure: () => number[]) {
     const guide = this.querySelector<HTMLElement>('.guide')!;
     this.tallest = 0;
@@ -250,8 +258,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.classList.remove('cramped');
     let heights = measure();
     // Not at the cost of the picture: on a small phone it matters more than a steady button.
-    const bar = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-    const room = innerHeight - bar - (this.$('scene').getBoundingClientRect().bottom - guide.getBoundingClientRect().bottom);
+    const room = this.space - (this.$('scene').getBoundingClientRect().bottom - guide.getBoundingClientRect().bottom);
     if (Math.max(...heights) > room) {
       this.tight = true;
       heights = measure();
@@ -351,9 +358,9 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private toStage(force = false) {
     const setup = this.querySelector('.setup')!, bottom = this.$('scene').getBoundingClientRect().bottom, legend = Math.max(bottom, this.$('key').getBoundingClientRect().bottom);
     const hidden = force || this.querySelector('.stage')!.getBoundingClientRect().bottom > innerHeight;
-    const bar = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, space = innerHeight - bar;
-    // On the smallest phones a run needs its picture and its button more than the title above them.
-    this.raised = this.playing && !this.low && bottom - this.querySelector('.guide')!.getBoundingClientRect().top > space && bottom - this.$('main').getBoundingClientRect().top < space;
+    const { space } = this, scene = this.$('scene').getBoundingClientRect();
+    // On the smallest phones and with the largest letters a run needs its picture more than the text above it.
+    this.raised = this.playing && !this.low && bottom - this.querySelector('.guide')!.getBoundingClientRect().top > space && scene.height < space;
     if (this.raised) this.reveal(this.$('scene'), 'end');
     else if (hidden) this.reveal(legend - setup.getBoundingClientRect().top < space ? setup : this.querySelector(this.low ? '.duo' : '.guide')!);
     return hidden;
@@ -373,7 +380,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private compare(run: Run): [text: string, figures: string[]] {
     const earlier = this.history.slice(0, -1).filter(r => !this.same(r, run)), prev = this.base(run, earlier);
     const parts = [];
-    if (prev !== earlier.at(-1)) parts.push(this.t(`Compared with ${this.runName(prev)}.`, `Сравниваем с ${this.runName(prev)}.`));
+    if (prev !== earlier.at(-1)) parts.push(this.t(`Compared with ${this.runName(prev)}.`, `Сравниваем с ${this.runOf(prev)}.`));
     else if (this.differs(prev, run).length > 1) parts.push(this.t('You changed two settings at once.', 'Изменили сразу две настройки.'));
     parts.push(this.reason(prev, run));
     // The numbers stay on one line. Names are left to wrap: a glued line wider than a phone would break inside a word.
@@ -441,7 +448,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       const you = this.t('You changed: ', 'Вы изменили: ') + parts.join('; ');
       if (parts.length > 1) this.say({ title: you, text: this.t('Two settings at once. You will not know which one made the difference.', 'Сразу две настройки. Будет непонятно, какая из них повлияла.') }, button);
       else if (base === run) this.say({ title: you, text: this.t('Everything else stays the same. ', 'Всё остальное как было. ') + this.question() }, button);
-      else this.say({ title: this.t(`We will compare with ${this.runName(base)}`, `Сравним с ${this.runName(base)}`), text: this.t(`One difference: ${parts}. `, `Отличие одно: ${parts}. `) + this.question() }, button);
+      else this.say({ title: this.t(`We will compare with ${this.runName(base)}`, `Сравним с ${this.runOf(base)}`), text: this.t(`One difference: ${parts}. `, `Отличие одно: ${parts}. `) + this.question() }, button);
     } else if (!this.explained) {
       const first = !this.history.some(r => !this.same(r, run));
       const [text, figures] = this.repeat ? [`${this.again()} ${this.outcome(run)}`] : first ? [this.outcome(run)] : this.compare(run);
