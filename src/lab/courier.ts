@@ -50,6 +50,7 @@ export function words(ru: boolean) {
     left: (n: number) => t(`courier ${n} left`, `выехал курьер ${n}`),
     extra: (n: number) => t(`courier ${n} left too`, `выехал ещё и ${n}-й`),
     going: (n: number) => [t('sent', 'едет'), t(`courier ${n}`, `курьер ${n}`)],
+    reply: (n: number) => t(`courier ${n}`, `курьер ${n}`),
     already: (n: number) => [t('already sent', 'уже едет'), t(`courier ${n}`, `курьер ${n}`)],
     done: t('finished', 'закончил'),
     idle: t('waiting for requests', 'ждёт заявок'),
@@ -125,7 +126,7 @@ function play(run: Run, w: Words, from: number, to: number, pace: Pace): Scene {
       if (kind === 'dispatch') set(v, { desk: (state.homes[order - 1] ? w.extra : w.left)(courier), couriers: state.couriers + 1, numbers: state.key ? [...state.numbers, state.key] : state.numbers,
         homes: state.homes.map((n, h) => n + +(h === order - 1)) });
       set(v, { replies: state.replies + 1 });
-      send(false, '✓', kind === 'dispatch' ? w.going(courier) : w.already(courier));
+      send(false, w.reply(courier), kind === 'dispatch' ? w.going(courier) : w.already(courier));
     } else if (kind === 'lost-reply') {
       lose();
       set(v, { lostReplies: state.lostReplies + 1 });

@@ -255,11 +255,10 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       `Но туда же идут и все остальные, а главная отдаёт страницы по одной. Когда человек ${who + 1} обновил страницу в ${['первый', 'второй', 'третий'][load]} раз, перед ним было ${ahead} других. Страница открывается ${sec(wait(slow))}, а за это время за ним встают ещё ${behind}.`), slow.arrived, s => {
       // The picture waits while the reader compares it with the number in the text, and at the end it stops with this person's answer.
       const x = (time: number) => F + (time > slow.arrived ? 1500 + (time - slow.arrived) * 4 : (time - slow.arrived) * 4), past = (time: number) => time > slow.left ? stay : x(time);
-      s.still = F;
       for (const l of all) if (l.left > slow.arrived && l.arrived <= slow.left) {
         const came = x(l.arrived), mine = l === slow;
         s.trips.push({ store: 0, out: true, a: mine || came > F ? came - F : came - F - 1, b: mine || came > F ? came : came - F, end: past(l.left), label: String(run.people.findIndex(p => p.includes(l)) + 1), tone: 'read' });
-        s.line.push({ a: mine || came > F ? came : -1, b: past(l.started) });
+        s.line.push({ a: mine || came > F ? came : -1, b: past(l.left) });
       }
       s.trips.push({ store: 0, out: false, a: x(slow.left), b: x(slow.left) + F, end: stay, label: t('new name', 'новое имя'), tone: 'fresh' });
       s.marks.push({ at: 0, person: who, load, mark: 'wait', ms: 0 }, { at: x(slow.left) + F, person: who, load, mark: 'slow', ms: wait(slow) });

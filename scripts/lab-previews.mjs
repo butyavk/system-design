@@ -27,7 +27,7 @@ const stories = {
   'cache-stampede': {
     icons: ['clients', 'cache', 'database'],
     nodes: ['Clients|Клиенты', 'Cache|Кэш', 'Database|База'],
-    beats: ['The saved copy expires|Запись устаревает', 'Requests arrive at once|Запросы идут разом'],
+    beats: ['The saved copy expires|Копия устаревает', 'Requests arrive at once|Запросы идут разом'],
     effect: 'burst',
   },
   'dual-write-outbox': {
@@ -37,9 +37,9 @@ const stories = {
     effect: 'gap',
   },
   'replication-lag': {
-    icons: ['clients', 'database', 'read'],
-    nodes: ['Customer|Клиент', 'Copy|Копия', 'Read|Чтение'],
-    beats: [scenes['replication-lag'].stale[2], 'Read the name again|Снова читаем имя'],
+    icons: ['database', 'database', 'read'],
+    nodes: ['Main|Главная', 'Copy|Копия', 'Page|Страница'],
+    beats: ['Saved, now copying|Сохранили, копируем', 'Read the name again|Снова читаем имя'],
   },
   'queues-back-pressure': {
     icons: ['orders', 'queue', 'worker'],

@@ -155,12 +155,23 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     // A dashed line shows whose answer a server is waiting for. It starts where the cards end: under another card it would look like that server's line.
     // With 16 servers the line leaves its own card and goes between the rows, and so does the message.
     const between = many;
+    const rows = new Map<string, { y: number; to: number; xs: number[]; lit: boolean }>();
     for (let s = 0; s < servers; s++) {
       const [x, y] = corner(s), db = scene.jobs.some(j => j.server === s && j.at <= v && j.done > v && j.left > v && !j.refused);
       if (!db && !(who === 'one' && mark >= 0 && mark !== s && waiting.some(p => p.server === s))) continue;
-      const way = between ? `M${x + boxW / 2} ${y + boxH - 1}V${y + boxH + gap / 2}H${left}` : `M${left} ${y + boxH / 2}`;
-      out.push(`<path d="${way}L${x2} ${db ? dbY + dbH / 2 : cacheH / 2}" fill="none" stroke="var(--wait)" stroke-width="1.5" stroke-dasharray="4 5" opacity="${scene.focus && !scene.focus.includes(s) ? .3 : .65}"/>`);
+      const lit = !scene.focus || scene.focus.includes(s), to = db ? dbY + dbH / 2 : cacheH / 2;
+      if (between) {
+        // One line for the row: four dashed lines on top of each other look solid.
+        const row = rows.get(`${y} ${to}`) ?? { y: y + boxH + gap / 2, to, xs: [], lit: false };
+        rows.set(`${y} ${to}`, row);
+        row.xs.push(x + boxW / 2);
+        row.lit ||= lit;
+        continue;
+      }
+      const way = `M${left} ${y + boxH / 2}`;
+      out.push(`<path d="${way}L${x2} ${to}" fill="none" stroke="var(--wait)" stroke-width="1.5" stroke-dasharray="4 5" opacity="${lit ? .65 : .3}"/>`);
     }
+    for (const { y, to, xs, lit } of rows.values()) out.push(`<path d="${xs.map(x => `M${x} ${y - gap / 2 - 1}V${y}`).join('')}M${Math.min(...xs)} ${y}H${left}L${x2} ${to}" fill="none" stroke="var(--wait)" stroke-width="1.5" stroke-dasharray="4 5" opacity="${lit ? .65 : .3}"/>`);
 
     for (let s = 0; s < servers; s++) {
       const [x, y] = corner(s), wait = waiting.filter(p => p.server === s).length;

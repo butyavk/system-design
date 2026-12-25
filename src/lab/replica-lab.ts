@@ -186,7 +186,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
       const line = s ? 0 : scene.line.filter(q => q.a <= v && v < q.b).length;
       const reads = scene.reads?.filter(r => r.store === s && r.at <= v).length;
       const own = scene.person === undefined ? 0 : scene.person + 1, asked = s > 0 && own > 0 && head >= own, there = asked && n >= own;
-      const under = asked ? there ? this.t(`has save #${own}`, `запись №${own} есть`) : this.t(`no save #${own}`, `записи №${own} нет`) : line ? this.t(`in line: ${line}`, `в очереди: ${line}`) : behind ? this.t(`${behind} ${behind === 1 ? 'save' : 'saves'} missing`, `нет ${behind}\u00a0${behind % 10 === 1 && behind !== 11 ? 'записи' : 'записей'}`) : '';
+      const under = asked ? there ? this.t(`has save #${own}`, `запись №${own} есть`) : this.t(`no save #${own}`, `записи №${own} нет`) : line ? own ? this.t(`waiting: ${line}`, `ждут страницу: ${line}`) : this.t(`in line: ${line}`, `в очереди: ${line}`) : behind ? this.t(`${behind} ${behind === 1 ? 'save' : 'saves'} missing`, `нет ${behind}\u00a0${behind % 10 === 1 && behind !== 11 ? 'записи' : 'записей'}`) : '';
       out.push(`<line x1="${x1}" x2="${x2}" y1="${mid(s)}" y2="${mid(s)}" stroke="var(--sl-color-gray-5)" stroke-width="2"/>
         <rect x="${dx}" y="${y + 1}" width="${dbW}" height="${rowH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="${under && !there ? 'var(--wait)' : 'var(--sl-color-gray-4)'}" stroke-width="${under && !there ? 2 : 1}"/>`,
         label(dx + pad, y + (wide ? 22 : 18), names[s], wide ? 15 : 12.5, undefined, 650),
