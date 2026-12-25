@@ -95,7 +95,7 @@ You can run all the experiments below in the local panel. These numbers come fro
 |---|---|---|
 | Any replica | 108 | The new name turned back into the old one 48 times |
 | Primary after save, 650 ms window | 48 | 72 reads went to the primary, and 39 of them got an error |
-| Last-write LSN, waits up to 400 ms | 0 | 84 fallbacks to the primary, 14 errors, read p99 went from 11.1 to 542.3 ms |
+| Last-write LSN, waits up to 400 ms | 0 | 84 fallbacks to the primary, 14 errors. Read p99 is 542.3 ms, compared with 11.1 ms for “Any replica”. Even before the lag it was about 0.4 s here, because reads wait for a replica |
 | Sticky replica | 108 | The name never went backward, but 84 of the 108 old reads came from the slow replica B |
 | Max LSN seen | 50 | The name never went backward. The first read can still miss the person's own write |
 | All reads to primary, both replicas slow | 0 | 82 of 168 reads got an error |
