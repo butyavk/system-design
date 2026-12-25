@@ -67,7 +67,7 @@ export function path({ how, where }: Setup, ru: boolean, before: Setup = { how, 
       [t(`Fewer than ${LIMIT}: let it in. Already ${LIMIT}: refuse`, `Меньше ${LIMIT}: пропустить. Уже ${LIMIT}: отказать`)]],
     last: [[t('How many from this client in the last second, up to this moment?', 'Сколько прошло от клиента за последнюю секунду, до этого момента?'), 'times[client] > now - 1s'],
       [t(`Fewer than ${LIMIT}: let it in. Already ${LIMIT}: refuse`, `Меньше ${LIMIT}: пропустить. Уже ${LIMIT}: отказать`)]],
-    reserve: [[t(`How much does this client have in reserve? It holds up to ${RESERVE} and gains ${LIMIT} per second`, `Сколько у этого клиента в запасе? Там до ${RESERVE} запросов, и он растёт на ${LIMIT} в секунду`), 'reserve[client]'],
+    reserve: [[t(`How much does this client have in reserve? It holds up to ${RESERVE} and gains ${LIMIT} per second`, `Какой запас у этого клиента? В нём до ${RESERVE} запросов, и он растёт на ${LIMIT} в секунду`), 'reserve[client]'],
       [t('Something left: take one and let it in. Empty: refuse', 'Есть: взять один и пропустить. Пусто: отказать')]] }[s.how],
   ];
   const known = steps(before).map(x => x[0]);

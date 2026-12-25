@@ -43,8 +43,8 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
 
   protected outcome(run: Run) {
-    if (run.route === 'store') return this.t(`The whole sale is in queue ${SALE_QUEUE + 1}. ${this.orders(run.late)} waited more than ${LATE * TICK / 1000} s for a new status, while ${run.idle} of ${run.workers} workers did almost nothing.`,
-      `Вся распродажа стоит в очереди ${SALE_QUEUE + 1}. ${this.orders(run.late)} ${plural(run.late, 'ждал', 'ждали', 'ждали')} новый статус дольше ${LATE * TICK / 1000} с, а ${run.idle} из ${run.workers} работников почти ничего не делали.`);
+    if (run.route === 'store') return this.t(`The whole sale was in queue ${SALE_QUEUE + 1}. ${this.orders(run.late)} waited more than ${LATE * TICK / 1000} s for a new status, while ${run.idle} of ${run.workers} workers did almost nothing.`,
+      `Вся распродажа стояла в очереди ${SALE_QUEUE + 1}. ${this.orders(run.late)} ${plural(run.late, 'ждал', 'ждали', 'ждали')} новый статус дольше ${LATE * TICK / 1000} с, а ${run.idle} из ${run.workers} работников почти ничего не делали.`);
     if (run.route === 'any') return this.t(`The longest wait was ${this.wait(run.wait)}. But for ${run.mixed} orders an old status came after a newer one. ${run.wrong} of them still show the wrong status.`,
       `Дольше всех ждали ${this.wait(run.wait)}. Но у ${run.mixed} ${plural(run.mixed, 'заказа', 'заказов', 'заказов')} старый статус пришёл после нового. У ${run.wrong} из них неверный статус так и остался.`);
     return this.t(`The longest wait was ${this.wait(run.wait)}, and no order had its steps mixed up. The cost: ${this.orders(run.overtaken)} were handled after a newer one from the same store.`,
@@ -54,7 +54,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   protected figures(prev: Run, run: Run): Figure[] {
     const rows: Figure[] = [[this.t('Longest wait', 'Самое долгое ожидание'), this.wait(prev.wait), this.wait(run.wait)],
       [this.t('Mixed-up statuses', 'Перепутано статусов'), prev.mixed, run.mixed], [this.t('Almost idle workers', 'Работников почти без дела'), this.idlers(prev), this.idlers(run)]];
-    if (prev.overtaken !== run.overtaken) rows.push([this.t('Orders overtaken by a newer one', 'Обогнанных заказов'), prev.overtaken, run.overtaken]);
+    if (prev.overtaken !== run.overtaken) rows.push([this.t('Orders overtaken by a newer one', 'Заказов, которые обогнал более новый'), prev.overtaken, run.overtaken]);
     return rows;
   }
 
@@ -117,7 +117,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected note(run?: Run) {
-    return run?.route === 'any' ? this.t(' With other orders the number of mixed-up statuses is different: we got 3 to 23 out of 80.', ' С другими заказами перепутанных статусов будет другое число: у нас выходило от 3 до 23 из 80.') : '';
+    return run?.route === 'any' ? this.t(' With other orders the number is different: 3 to 23 of the 80 orders had a mixed-up status.', ' С другими заказами число будет другим: статусы путались у 3–23 заказов из 80.') : '';
   }
   protected sceneLabel(run?: Run) {
     return run ? this.t(`Stores, queues and workers. Longest wait: ${this.wait(run.wait)}, mixed-up statuses: ${run.mixed}, idle workers: ${this.idlers(run)}`, `Магазины, очереди и работники. Дольше всех ждали ${this.wait(run.wait)}, перепутано статусов: ${run.mixed}, работников без дела: ${this.idlers(run)}`)

@@ -93,16 +93,21 @@ class StormLab extends LabShell<Setup, Run, Scene> {
 
   protected conclusion(run: Run) {
     const title = run.back !== null ? this.t('It recovers on its own', 'Сервис заработал сам')
-      : run.when === 'later' ? this.t('Pauses did not help', 'Паузы не помогли') : run.who === 'both' ? this.t('Why it stays down', 'Почему сервис лежит') : this.t('Retrying in one place is not enough', 'Повторять только в одном месте — мало');
+      : this.pausesFailed(run) ? this.t('Pauses did not help', 'Паузы не помогли') : run.who === 'both' ? this.t('Why it stays down', 'Почему сервис лежит') : this.t('Retrying in one place is not enough', 'Повторять только в одном месте — мало');
     return { title, text: this.lesson(run) + this.advice(run) };
+  }
+  /** The pauses are the news only when the same retries have been seen without them, and not twice in a row. */
+  private pausesFailed(run: Run) {
+    return run.when === 'later' && this.tried({ who: run.who, when: 'now' }) && !(run.who === 'site' && this.tried({ who: 'both', when: 'later' }));
   }
   private lesson(run: Run) {
     if (run.back !== null) return this.t('Requests now arrive more slowly than the server works, so it clears the line. The cost: when the first try fails, few people get a second one, and the others see an error after 0.5 s.',
       'Запросы приходят медленнее, чем сервер работает, и он разбирает очередь. Цена: если первая попытка не удалась, вторую получают немногие, а остальные через 0,5 с видят ошибку.');
-    if (run.when === 'later') return this.t('The line is 20 s long, and the pauses are under half a second. The retries still come, and there are just as many as without pauses.', 'Очередь длиной 20 с, а паузы короче полусекунды. Повторы всё равно приходят, и их столько же, сколько без пауз.');
+    if (this.pausesFailed(run)) return this.t('The line is 20 s long, and the pauses are under half a second. The retries still come, and there are just as many as without pauses.', 'Очередь длиной 20 с, а паузы короче полусекунды. Повторы всё равно приходят, и их столько же, сколько без пауз.');
     if (run.who === 'both') return this.t('The server works, but only on old requests: the line is 20 s long, and the site waits 0.5 s. Everyone who gets no answer sends as many as 16 new ones.',
       'Сервер работает, но только над старыми запросами: очередь на 20 с, а сайт ждёт 0,5 с. Каждый, кто не дождался, добавляет до 16 новых.');
-    return this.t(`Only the site retries, but that is still about ${load(run)} requests a second, and the server handles ${SPEED}.`, `Повторяет только сайт, но всё равно приходит около ${load(run)} запросов в секунду, а сервер успевает ${SPEED}.`);
+    return this.t(`Only the site retries, but that is still about ${load(run)} requests a second, and the server handles ${SPEED}.`, `Повторяет только сайт, но всё равно приходит около ${load(run)} запросов в секунду, а сервер успевает ${SPEED}.`)
+      + (run.when === 'later' ? this.t(' Pauses of under half a second do not change that.', ' Паузы короче полусекунды этого не меняют.') : '');
   }
 
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */
@@ -146,7 +151,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   private get run_() { return find(this.setup); }
 
   private crowd(t: number, over: boolean) {
-    const { wide, flat } = this, run = this.run_, W = wide ? 700 : flat ? this.lowWidth : 340, top = wide ? 19 : 17, high = wide ? 54 : flat ? 26 : 40, H = top + high + (wide ? 19 : 17), size = wide ? 13.5 : 12.5;
+    const { wide, flat } = this, run = this.run_, W = wide ? 700 : flat ? this.lowWidth : 340, top = wide ? 19 : 17, high = wide ? 54 : flat ? 26 : 40, H = top + high + (wide ? 21 : 19), size = wide ? 13.5 : 12.5;
     const gray = 'var(--sl-color-gray-3)', col = W / (END / 1000), unit = high / 25, x = (ms: number) => ms / 1000 * col, out: string[] = [], n = { ok: 0, wrong: 0, wait: 0 };
     const columns = Array.from({ length: END / 1000 }, () => ({ ok: 0, wrong: 0, wait: 0 }));
     CAME.forEach((came, i) => {
@@ -171,7 +176,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       }
     });
     out.push(`<path d="M0 ${top + high + .5}H${W}" stroke="var(--sl-color-gray-4)"/>`,
-      label(0, H - 3, this.t('Each bar: people who came in one second', 'Столбик — кто пришёл за одну секунду'), size, gray), label(W, H - 3, this.t(`${END / 1000} s`, `${END / 1000} с`), size, gray, 500, 'end'));
+      label(0, H - 5, this.t('Each bar: people who came in one second', 'Столбик — кто пришёл за одну секунду'), size, gray), label(W, H - 5, this.t(`${END / 1000} s`, `${END / 1000} с`), size, gray, 500, 'end'));
     const svg = this.$('crowd');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = out.join('');
@@ -265,7 +270,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     out.push(label(bx, under, this.t(`no longer needed: ${stale}`, `уже никто не ждёт: ${stale}`), small, stale ? 'var(--bad)' : gray, stale ? 620 : 500));
     if (wide) out.push(label(bx, under + next, this.t(`done for nothing: ${wasted}`, `сделано впустую: ${wasted}`), small, wasted ? 'var(--bad)' : gray, wasted ? 620 : 500));
     else out.push(label(sx + sw - pad, under, this.t(`wasted: ${wasted}`, `впустую: ${wasted}`), small, wasted ? 'var(--bad)' : gray, wasted ? 620 : 500, 'end'));
-    if (full || refused) out.push(wide ? label(bx, under + 2 * next, this.t(`refused: ${refused}`, `отказов, мест нет: ${refused}`), small, 'var(--bad)', 620) : label(sx + sw - pad, row - 1, this.t(`no room: ${refused}`, `мест нет: ${refused}`), small, 'var(--bad)', 620, 'end'));
+    if (full || refused) out.push(wide ? label(bx, under + 2 * next, this.t(`refused: ${refused}`, `отказов, мест нет: ${refused}`), small, 'var(--bad)', 620) : label(sx + sw - pad, row - 1, this.t(`refused: ${refused}`, `отказов: ${refused}`), small, 'var(--bad)', 620, 'end'));
 
     for (const m of flying) {
       if (v < m.a || v > m.end) continue;

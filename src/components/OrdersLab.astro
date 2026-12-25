@@ -25,13 +25,13 @@ const late = LATE * TICK / 1000;
     `Запись настоящего прогона от ${date}: очереди и работники — отдельные программы на одном компьютере, а часы у них общие, модельные. По ним обработка сообщения занимает 0,1 с, а у 20 сообщений из 240 заняла 0,4 с. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Wait', 'Ждали'), long: t('Longest wait', 'Самое долгое ожидание') },
-    { short: t('Mixed up', 'Спутано'), long: t('Mixed-up statuses', 'Перепутано статусов') },
-    { short: t('Orders overtaken', 'Заказов обогнали'), long: t('Overtaken by a newer order', 'Обогнанных заказов') },
+    { short: t('Mixed up', 'Перепутано'), long: t('Mixed-up statuses', 'Перепутано статусов') },
+    { short: t('Orders overtaken', 'Обогнал более новый'), long: t('Overtaken by a newer order', 'Обогнал более новый заказ') },
     { short: t('Idle', 'Без дела'), long: t('Almost idle workers', 'Работников почти без дела') },
   ]}
   quiz={{
     question: t('One support agent answers all the chats of a big customer, and the customer has to wait. How do you speed this up without mixing up the conversations?',
-      'В чате поддержки на все сообщения одного большого клиента отвечает один оператор, и клиент ждёт. Как разгрузить оператора и не перепутать разговоры?'),
+      'В чате поддержки все разговоры одного большого клиента ведёт один оператор, и клиент ждёт. Как разгрузить оператора и не перепутать разговоры?'),
     options: [
       ['more', t('Hire more agents and change nothing else', 'Посадить больше операторов, а остальное не менять')],
       ['all', t('Give each new message to whoever is free', 'Отдавать каждое сообщение любому свободному')],

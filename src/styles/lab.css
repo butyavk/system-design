@@ -3,6 +3,9 @@
 html:has(.settings-lab) { overflow-anchor: none; }
 /* A reader may ask the browser for large letters. In a small window they would push the picture off the screen, so there they grow less. */
 html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
+@media (min-width: 1024px) and (min-height: 700px) { html:has(.settings-lab) { font-size: min(100%, max(20px, min(1.25vw, 2.2vh))); } }
+/* The text around the lab has no picture to push away: it is as large as the reader asked. */
+.sl-markdown-content:has(.settings-lab) > :is(p, ul, ol, details, table) { font-size: medium; }
 @media (max-height: 480px) and (min-width: 640px) { html:has(.settings-lab) { font-size: min(100%, 16px); } }
 .settings-lab { display: block; container-type: inline-size; font-size: 1rem; line-height: 1.45; color: var(--sl-color-gray-1); --good: #147d4f; --bad: #c5352b; --wait: #9a5900; --ask: #2f6aa3; --mark: #7a45b8; --none: var(--sl-color-gray-3); }
 :root:not([data-theme='light']) .settings-lab { --good: #4ccf94; --bad: #ff7a6b; --wait: #f2b84b; --ask: #7fb2e5; --mark: #c3a1f7; }

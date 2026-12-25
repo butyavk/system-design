@@ -52,7 +52,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
         `Лимит не остановил ни одного запроса бота. Но серверу не хватило мест: ошибку получили ${turned} ${plural(turned, 'запрос', 'запроса', 'запросов')} бота и ${this.people(run.errors)}. Ещё ${waited}.`);
     }
     if (run.how === 'clock') return this.t(`All ${run.bot} got through within ${this.gap}. There are no errors, but ${waited}.`, `Все ${run.bot} прошли за ${this.gap}. Ошибок нет, но ${waited}.`);
-    if (run.how === 'last') return this.t(`Nobody waited longer than ${this.wait}. But the app got only ${run.app} answers out of ${APP}.`, `Никто не ждал дольше ${this.wait}. Но и приложению ответили только ${run.app} раз из ${APP}.`);
+    if (run.how === 'last') return this.t(`Nobody waited longer than ${this.wait}. But the app got only ${run.app} answers out of ${APP}.`, `Никто не ждал дольше ${this.wait}. Но приложение получило только ${run.app} ответов из ${APP}.`);
     return this.t(`The app got all ${run.app} answers. The bot got ${run.bot} requests through, and ${waited}.`, `Приложение получило все ${run.app} ответов. От бота прошёл ${run.bot} запрос, и ${waited}.`);
   }
   /** Time between the bot's two packs. */
@@ -60,7 +60,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
 
   protected figures(prev: Run, run: Run): Figure[] {
     return [[this.t('Bot requests let in', 'Прошло от бота'), prev.bot, run.bot], [this.t('Answers to the app', 'Ответов приложению'), prev.app, run.app, true],
-      [this.t('Waited or got an error', 'Ждали или получили ошибку'), prev.slow + prev.errors, run.slow + run.errors]];
+      [this.t('People who waited or got an error', 'Людей с ожиданием или ошибкой'), prev.slow + prev.errors, run.slow + run.errors]];
   }
 
   /** Why the numbers differ from the earlier run: it must be true for this very pair. */
@@ -70,7 +70,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     if (prev.where === 'own') return {
       clock: this.t(`One counter now sees everything the bot sends. But it starts from zero with the new second, so two bursts of ${LIMIT} got through. The app needed ${APP} within one second and got ${LIMIT}.`,
         `Один счётчик видит все запросы бота. Но с новой секундой он начинает с нуля, и прошли две пачки по ${LIMIT}. Приложению нужно было ${APP} за одну секунду, а дали ${LIMIT}.`),
-      last: this.t('One counter now sees everything that came in the last second through any gate. The app hit the same limit.', 'Один счётчик видит всё, что пришло за последнюю секунду через любой вход. В тот же лимит упёрлось и приложение.'),
+      last: this.t(`One counter now sees everything that came in the last second through any gate. The app has its own count with the same limit: ${run.app} of ${APP} got through.`, `Один счётчик видит всё, что пришло за последнюю секунду через любой вход. У приложения свой счёт с таким же лимитом: прошло ${run.app} из ${APP}.`),
       reserve: prev.how === 'reserve' ? this.t(`The bot now has one reserve of ${RESERVE} for all the gates instead of four reserves. The app needs exactly ${APP}.`, `Теперь у бота не четыре запаса, а один на все входы: ${RESERVE} запросов. Приложению как раз столько и нужно.`)
         : this.t(`One counter now covers all the gates and gives each client a reserve of ${RESERVE}. The app needs exactly ${APP}.`, `Счётчик теперь один на все входы и даёт каждому клиенту запас в ${RESERVE} запросов. Приложению как раз столько и нужно.`),
     }[run.how];
@@ -196,7 +196,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     });
 
     // The shared counter, or a note about what the gates' own counters show.
-    const what = { clock: this.t('this second', 'в эту секунду'), last: this.t('last second', 'за секунду'), reserve: this.t('left in reserve', 'осталось') }[how];
+    const what = { clock: this.t('this second', 'в эту секунду'), last: this.t('last second', 'последняя секунда'), reserve: this.t('left in reserve', 'осталось') }[how];
     const [cx, cy, cw, ch] = boxes.counter;
     if (one) {
       frame(boxes.counter, fresh ? 'var(--sl-color-accent)' : line, fresh ? 2.5 : 1);

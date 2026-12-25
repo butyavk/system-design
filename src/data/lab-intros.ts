@@ -68,7 +68,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['A full bounded queue rejects new work early. Fewer jobs get in, but admitted jobs finish sooner.', 'Заполненная очередь с лимитом сразу отклоняет новые задачи. Принятых задач меньше, зато они завершаются быстрее.'],
   },
   'rate-limiter': {
-    question: ['How does a bot get 48 requests past a limit of 12 a second?', 'Как бот проводит 48 запросов при лимите 12 в секунду?'],
+    question: ['How does a bot get 24 requests past a limit of 12 a second?', 'Как бот проводит 24 запроса при лимите 12 в секунду?'],
     before: ['Fixed', 'Фикс. окно'], after: ['Sliding', 'Скользящее'], metrics: [0, 1],
     takeaway: ['A fixed window resets at the boundary. A sliding window still counts requests from just before it.', 'На границе фиксированного окна счётчик обнуляется. Скользящее окно продолжает учитывать запросы за последнюю секунду.'],
   },

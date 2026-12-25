@@ -16,8 +16,8 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
 
   protected bad(run: Run) { return run.balance < 0 || run.silent > 0; }
   protected solved(run: Run) { return run.rule === 'atomic'; }
-  private ruleName(rule: Rule) { return rule === 'read' ? this.t('Check, then charge', 'Проверить, потом списать') : this.t('In one step', 'Одним действием'); }
-  private shareName(share: number) { return share === 100 ? this.t('all on the new service', 'все через новую службу') : share ? this.t('every fourth on the new service', 'каждая четвёртая через новую службу') : this.t('none on the new service', 'ни одной через новую службу'); }
+  private ruleName(rule: Rule) { return this.w.rules[rule]; }
+  private shareName(share: number) { return share === 100 ? this.t('all through the new service', 'все через новую службу') : share ? this.t('every fourth through the new service', 'каждая четвёртая через новую службу') : this.t('none through the new service', 'ни одной через новую службу'); }
   private quoted(name: string) { return this.t(`“${name}”`, `«${name}»`); }
   protected option(setting: 'rule' | 'share', s: Setup) { return setting === 'rule' ? this.quoted(this.ruleName(s.rule)) : this.t(`through the new service ${this.quoted(this.w.shares[s.share])}`, `через новую службу ${this.quoted(this.w.shares[s.share])}`); }
   protected change(setting: 'rule' | 'share', from: Setup, to: Setup) {
@@ -101,7 +101,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     const share = [25, 100, 0].find(share => !tried('atomic', share));
     if (share !== undefined) return [['share'], share === 25 ? this.t(' Now send every fourth purchase to the new service.', ' Теперь пустите через новую службу каждую четвёртую покупку.')
       : share ? this.t(' Now send all the purchases through the new service and compare.', ' Теперь пустите через новую службу все покупки и сравните.')
-      : this.t(' To compare, send none through the new service.', ' Для сравнения не пускайте через новую службу ни одной.')];
+      : this.t(' To compare, choose “None”.', ' Для сравнения выберите «Ни одной».')];
     return this.tried({ rule: 'read' }) ? [[], ''] : [['rule'], this.t(` To compare, try “${this.ruleName('read')}”.`, ` Для сравнения попробуйте «${this.ruleName('read')}».`)];
   }
   private advice(run: Run) { return this.plan(run)[1]; }
@@ -121,7 +121,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     return run ? what + this.t(`. Balance: ${this.money(run.balance)}, buyers without an answer: ${run.silent}`, `. Остаток: ${this.money(run.balance)}, без ответа: ${run.silent}`) : what;
   }
   protected cells(r: Run) {
-    return `<td>${this.ruleName(r.rule)}; ${this.t(`${this.w.shares[r.share].toLowerCase()} via the <span class="more">new </span>service`, `через <span class="more">новую </span>службу ${this.w.shares[r.share].toLowerCase()}`)}</td><td class="${r.paid > 1 ? 'bad' : 'good'}">${r.paid}</td>
+    return `<td>${this.ruleName(r.rule)}; ${this.t(`${this.w.shares[r.share].toLowerCase()} through the <span class="more">new </span>service`, `через <span class="more">новую </span>службу ${this.w.shares[r.share].toLowerCase()}`)}</td><td class="${r.paid > 1 ? 'bad' : 'good'}">${r.paid}</td>
       <td class="${r.balance < 0 ? 'bad' : 'good'}">${this.money(r.balance)}</td><td class="${r.silent ? 'slow' : ''}">${r.silent}</td>`;
   }
 

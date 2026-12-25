@@ -63,7 +63,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
 
   protected figures(prev: Run, run: Run): Figure[] {
     const [a, b] = [totals(prev), totals(run)], share = this.t(`${b.share} people in 100`, `${this.people(b.share)} из 100`);
-    return [[this.t('Errors', 'Ошибки'), a.errors, b.errors], [this.t('Pages that changed servers', 'Страниц сменили сервер'), prev.moved, run.moved],
+    return [[this.t('Errors', 'Ошибки'), a.errors, b.errors], [this.t('Pages that changed servers', 'Сменили сервер, страниц'), prev.moved, run.moved],
       [this.t('Peak at the database', 'Пик в базе'), a.peak, b.peak], [this.t('Busiest server', 'Самый занятый сервер'), a.share === b.share ? share : a.share, share]];
   }
 
@@ -97,7 +97,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     return what === 'all'
       ? prev.how === 'rest' ? this.t('The new server took a little from each of the others. The rest of the copies stayed where they were, so the database keeps up.', 'Новый сервер взял понемногу у каждого. Остальные копии остались на местах, и база справляется.')
         : this.t('More pages changed servers, but the database keeps up. And nobody has a big piece any more.', 'Сервер сменился у большего числа страниц, но база справляется. А большого куска больше нет ни у кого.')
-      : prev.how === 'rest' ? this.t(`The database keeps up now. But the popular page is still on just one server, number ${server}, and it cannot keep up.`, `База теперь справляется. Но популярная страница по-прежнему лежит только на одном сервере, номер ${server}, и он не успевает.`)
+      : prev.how === 'rest' ? this.t(`The database keeps up now. But the popular page is again on just one server, now server ${server}, and it cannot keep up.`, `База теперь справляется. Но популярная страница снова только на одном сервере, теперь это сервер ${server}, и он не успевает.`)
         : this.t(`Nobody has a big piece any more. But the popular page is still on just one server, number ${server}, and it cannot keep up.`, `Большого куска ни у кого нет. Но популярная страница по-прежнему лежит только на одном сервере, номер ${server}, и он не успевает.`);
   }
 
