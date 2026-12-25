@@ -20,7 +20,7 @@ export interface Run extends Setup {
 /** The columns of `series`: totals so far, except for the line and the part of it nobody waits for. */
 export enum Count { calls, sent, refused, line, stale, useful, wasted }
 export type Place = 'app' | 'site' | 'server';
-export interface Message { from: Place; to: Place; a: number; b: number; end: number; tone: 'ask' | 'ok' | 'lost' | 'no'; label: string }
+export interface Message { from: Place; to: Place; a: number; b: number; end: number; tone: 'ask' | 'ok' | 'lost' | 'no' | 'full'; label: string }
 export interface Scene {
   length: number; tail?: number;
   /** The scene shows the recording between these two moments. */
@@ -112,14 +112,21 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
     const came = CAME[story.index], last = Math.max(end(story), story.requests.at(-1)![0]) - came;
     // The answers that come at once would hide each other, so the messages get a minimum distance.
     let app = -Infinity, site = -Infinity;
-    const s = scene(came, came + last, 0, false);
+    // The last request may come when the server is about to wake up; the step ends while it is still frozen.
+    const until = came < run.heal ? Math.min(came + last, run.heal - 300) : came + last, s = scene(came, until, 0, false);
     story.calls.forEach((at, i) => fly(s, 'app', 'site', app = Math.max(at - came, app + 130), 'ask', String(i + 1), false, 300));
     story.requests.forEach(([at, , , , refused], i) => {
       site = Math.max(at - came + 300, site + 130);
       fly(s, 'site', 'server', site, 'ask', String(i + 1), false, 300);
-      if (refused) fly(s, 'server', 'site', site + 300, 'no', '!', false, 300);
+      if (refused) fly(s, 'server', 'site', site + 300, 'full', '✕', false, 300);
     });
     s.length = Math.max(last, site + 600) + extra;
+    return s;
+  };
+  /** The app itself gives up on the person's request, so the error appears right at it and stays. */
+  const failed = (story: Story) => {
+    const s = chain(story);
+    fly(s, 'site', 'app', Math.max(end(story) - CAME[story.index], run.who === 'both' ? s.length : 0), 'no', '!', true, 1);
     return s;
   };
 
@@ -160,15 +167,15 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
   const pauses = run.when === 'later' ? t(' Pauses only stretch this out.', ' Паузы это только растянули.') : '';
   const late = first.requests.filter(r => r[0] >= end(first) - 5).length;
   step(both ? t('Retries multiply', 'Повторы перемножились') : t(`${n} requests instead of one`, `${requests(n)} вместо одного`), both
-    ? t(`The site asks 4 times: the first try and 3 more. The app gives up on it and tries again, also 4 attempts in all. After ${sec(end(first) - CAME[first.index])} s the person sees an error, and the server has ${requests(n)} from them.`,
+    ? t(`The site asks 4 times: the first try and 3 more. The app gives up on it and tries again, also 4 attempts in all. After ${sec(end(first) - CAME[first.index])} s the person sees an error, and ${n} of their requests have reached the server.`,
       `Сайт спрашивает 4 раза: первый раз и ещё 3 повтора. Приложение не дожидается ответа и повторяет: у него тоже всего 4 попытки. Через ${sec(end(first) - CAME[first.index])} с человек видит ошибку, а серверу досталось ${requests(n)}.`) + pauses
     : t('After 1 s the app shows an error. The site does not know that and keeps asking the server, up to 4 times in all.', 'Через 1 с приложение показывает ошибку. Сайт об этом не знает и спрашивает сервер дальше, всего до 4 раз.')
-      + (late ? t(` Here the last ${late === 1 ? 'request was' : `${late} requests were`} for nobody.`, ` Здесь ответа на ${late === 1 ? 'последний запрос' : `последние ${late} запроса`} уже никто не ждал.`) : ''), chain(first));
+      + (late ? t(` Here the last ${late === 1 ? 'request was' : `${late} requests were`} for nobody.`, ` Здесь ответа на ${late === 1 ? 'последний запрос' : `последние ${late} запроса`} уже никто не ждал.`) : ''), failed(first));
   if (!seen.waste) waste();
   if (both) {
     const refused = after.requests.filter(r => r[4]).length, m = after.requests.length;
     step(t('The next person', 'Следующий человек'), t(`The server is back, but the line is full: ${PLACES} requests, 20 s of work. ${refused === m ? `All ${m} of this person’s requests are refused.` : `This person sends ${m} more requests: ${m - refused} ${m - refused === 1 ? 'gets' : 'get'} in line, ${refused} are refused.`} The same goes for the others, so the line stays full.`,
-      `Сервер уже ожил, но очередь полна: ${PLACES} запросов, 20 с работы. ${refused === m ? `Все ${m} запросов этого человека получают отказ.` : `От этого человека приходит ещё ${requests(m)}: ${m - refused} ${m - refused === 1 ? 'встаёт' : 'встают'} в очередь, ${refused} ${refused === 1 ? 'получает' : 'получают'} отказ.`} Так и с остальными, и очередь не убывает.`), chain(after));
+      `Сервер уже ожил, но очередь полна: ${PLACES} запросов, 20 с работы. ${refused === m ? `Все ${m} запросов этого человека получают отказ.` : `От этого человека приходит ещё ${requests(m)}: ${m - refused} ${m - refused === 1 ? 'встаёт' : 'встают'} в очередь, ${refused} ${refused === 1 ? 'получает' : 'получают'} отказ.`} Так и с остальными, и очередь не убывает.`), failed(after));
   } else {
     const full = Math.min(END, data.step * run.series[Count.line].findIndex((x, i) => x > PLACES - 5 && i * data.step > run.heal) + 1000);
     step(t('Still too many', 'Всё равно слишком много'), t(`14 people a second, up to 4 requests each: on average about ${load(run)} a second in this run. The server handles ${SPEED}. The line grows to ${PLACES} and stays there.`,

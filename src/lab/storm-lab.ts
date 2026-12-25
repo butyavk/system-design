@@ -2,7 +2,7 @@
 import { CAME, Count, END, PACE, PEOPLE, PLACES, SPEED, STEP, count, find, load, path, perPerson, plural, revival, walk, whole, words, type Message, type Place, type Run, type Scene, type Setup, type When, type Who } from './storm';
 import { LabShell, label, type Figure } from './shell';
 
-const COLOUR: Record<Message['tone'], string> = { ask: 'wait', ok: 'good', lost: 'bad', no: 'bad' };
+const COLOUR: Record<Message['tone'], string> = { ask: 'wait', ok: 'good', lost: 'bad', no: 'bad', full: 'bad' };
 /** One dot in a stream and one cell of the line stand for this many requests. */
 const GRAIN = 10;
 const WHO: Who[] = ['both', 'site', 'budget'];
@@ -183,6 +183,8 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     for (const [name, value] of Object.entries(n)) {
       const box = this.querySelector<HTMLElement>(`[data-counts] .${name}`)!;
       box.querySelector('b')!.textContent = String(value);
+      // Room for three digits, kept after the words so that the sign stays next to its number.
+      box.style.setProperty('--spare', String(3 - String(value).length));
       box.classList.toggle('zero', !value);
     }
   }
@@ -195,7 +197,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     this.crowd(t, over);
     this.$('crowd').classList.toggle('aside', !scene.over);
 
-    const W = wide ? 700 : flat ? this.lowWidth : 340, H = wide ? 196 : flat ? 198 : 236, boxW = wide ? 132 : 126, boxH = wide ? 108 : flat ? 50 : 62, boxY = wide ? 44 : 0;
+    const W = wide ? 700 : flat ? this.lowWidth : 340, H = wide ? 196 : flat ? 198 : 228, boxW = wide ? 132 : 126, boxH = wide ? 108 : flat ? 50 : 62, boxY = wide ? 44 : 0;
     const siteX = wide ? 236 : W - boxW, sx = wide ? 462 : 0, sy = wide ? 0 : flat ? 84 : 108, sw = W - sx, sh = H - sy, out: string[] = [];
     // Where the two roads begin and end, and a step aside from each: requests keep to one side, answers to the other.
     const roads = { app: [[boxW, boxY + boxH / 2], [siteX, boxY + boxH / 2], [0, 1]], server: wide ? [[siteX + boxW, boxY + boxH / 2], [sx, boxY + boxH / 2], [0, 1]] : [[siteX + boxW / 2 + 22, boxH], [siteX + boxW / 2 + 22, sy], [-1, 0]] };
@@ -239,7 +241,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     const amount = (road: 'app' | 'server', column: Count) => {
       const n = scene.flow ? rate(column) : road === 'app' ? sentBy('app', 'site') : sentBy('site', 'server'), hot = road === 'server' && (scene.flow ? n > SPEED && t >= run.freeze : n > 4);
       if (!scene.flow && !flying.length || n === 0 && !scene.flow) return;
-      const refusals = road === 'server' ? flying.filter(m => m.from === 'server' && m.tone === 'no' && m.a <= v).length : 0, refusal = this.t(`refused: ${refusals}`, `отказов: ${refusals}`);
+      const refusals = road === 'server' ? flying.filter(m => m.from === 'server' && m.tone === 'full' && m.a <= v).length : 0, refusal = this.t(`refused: ${refusals}`, `отказов: ${refusals}`);
       const unit = scene.flow ? this.t('per second', 'в секунду') : this.t(n === 1 ? 'request' : 'requests', plural(n, 'запрос', 'запроса', 'запросов')), colour = hot ? 'var(--bad)' : undefined;
       const [x, y] = spot(road, .5, 0);
       if (road === 'app' || wide) out.push(label(x, y - (wide ? 28 : flat ? 9 : 17), String(n), wide ? 24 : 18, colour, 700, 'middle'), label(x, y + (wide ? 44 : flat ? 29 : 31), unit, small, gray, 500, 'middle'));
@@ -294,7 +296,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     const old = ['bad', 'cell gone', wide ? this.t('no longer needed', 'уже никто не ждёт') : this.t('not needed', 'не ждут')], has = (tone: Message['tone']) => flying.some(m => m.tone === tone);
     // A step shows every request of one person; the dots of the whole recording stand for ten.
     const key = scene.flow ? [['wait', 'dot,cell', this.t(`${GRAIN} requests`, `${GRAIN} запросов`)], ['good', 'dot', this.t('answers', 'ответы')], ['bad', 'dot line', this.t(wide ? 'late answers' : 'late', wide ? 'ответы с опозданием' : 'опоздали')], old]
-      : [...has('ask') ? [['wait', '', this.t('one request', 'один запрос'), '1']] : [], ...has('ok') ? [['good', '', this.t('answer', 'ответ'), '✓']] : [], ...has('no') ? [['bad', '', this.t('error', 'ошибка'), '!']] : [],
+      : [...has('ask') ? [['wait', '', this.t('one request', 'один запрос'), '1']] : [], ...has('ok') ? [['good', '', this.t('answer', 'ответ'), '✓']] : [], ...has('full') ? [['bad', '', this.t('refused', 'отказ'), '✕']] : [], ...has('no') ? [['bad', '', this.t('error', 'ошибка'), '!']] : [],
         ...has('lost') ? [['bad', 'line', this.t('late answer', 'ответ опоздал'), '✕']] : [], ['wait', 'cell', wide ? this.t(`${GRAIN} requests in line`, `${GRAIN} запросов в очереди`) : this.t(`${GRAIN} in line`, `${GRAIN} в очереди`)], old];
     const html = key.map(([colour, shapes, name, sign]) => `<span>${shapes.split(',').map(shape => `<i class="${shape}" style="--c:var(--${colour})">${sign ?? ''}</i>`).join('')}${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;

@@ -130,11 +130,11 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   };
 
   const drawing = videos.flatMap(x => x.trips.filter(y => y.done));
-  /** The three places are plainly taken: nobody is coming or leaving. */
-  const steady = (at: number) => drawing.filter(y => y.at < at - 10 && y.back > at + 42).length === PLACES;
+  /** A video that leaves the queue now will find all three places taken, with their videos already there and not on the way. */
+  const steady = (leave: number) => drawing.filter(y => y.leave <= leave && y.back > leave + 42).length === PLACES;
 
   if (run.rule === 'all') {
-    const i = pick(x => x.came > 300 && !x.trips[0].done && x.trips.length === 2 && steady(x.trips[0].at)), x = videos[i].trips[0], few = find({ rule: 'all', workers: PLACES }), end = videos.at(-1)!.came;
+    const i = pick(x => x.came > 300 && !x.trips[0].done && x.trips.length === 2 && steady(x.trips[0].leave)), x = videos[i].trips[0], few = find({ rule: 'all', workers: PLACES }), end = videos.at(-1)!.came;
     refuse(i, t(`The worker learned that only after ${sec(x.back - x.at)} and brought the video back. There were ${run.busy} such trips for nothing.`,
       `Работник узнал об этом только через ${sec(x.back - x.at)} и вернул видео. Таких пустых походов было ${run.busy}.`),
       t('The artist draws only three at a time. The others hear “busy”.', 'Художник рисует только три сразу. Остальным он отвечает «занято».'));
@@ -144,7 +144,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   }
 
   if (run.workers > PLACES) {
-    const gone = (x: Video) => x.kind === 'dropped' && x.end - x.came > PATIENCE, clear = pick(x => gone(x) && steady(x.trips[0].at));
+    const gone = (x: Video) => x.kind === 'dropped' && x.end - x.came > PATIENCE, clear = pick(x => gone(x) && steady(x.trips[0].leave));
     const unlucky = run.rule === 'drop' ? clear < 0 ? pick(gone) : clear : videos.reduce((best, x, i) => x.end - x.came > videos[best].end - videos[best].came ? i : best, 0);
     const i = unlucky < 0 ? pick(x => x.kind === 'dropped') : unlucky, x = videos[i], last = x.trips.at(-1)!, misses = x.trips.filter(y => !y.done).length;
     const first = x.trips[0], there = first.leave + 42;

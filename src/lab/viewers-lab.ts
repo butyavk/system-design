@@ -138,7 +138,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     const left = wide ? 420 : 214, right = wide ? 172 : 93, x2 = W - right, pad = wide ? 13 : 8;
     const y = (n: number) => top + gapTop + (n - 1) * (boxH + gap), mid = (n: number) => y(n) + boxH / 2, H = y(3) + boxH;
     const lane = left + (wide ? 22 : 11);
-    const out: string[] = [], started = !!scene.length || this.step >= 0, now = scene.clock(v), down = scene.off <= v;
+    const out: string[] = [], titles: string[] = [], started = !!scene.length || this.step >= 0, now = scene.clock(v), down = scene.off <= v;
     const row = (viewer: Scene['viewers'][number]) => viewer.stays.findLast(s => s[0] <= v);
     const counts = [1, 2, 3].map(n => scene.viewers.filter(p => row(p)?.[1] === n).length);
 
@@ -159,9 +159,9 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
       const dead = n === SICK && down, tint = dead ? 'var(--bad)' : 'var(--sl-color-gray-4)';
       out.push(`<line x1="${left}" y1="${mid(n)}" x2="${x2}" y2="${mid(n)}" stroke="var(--sl-color-gray-${dead ? 5 : 4})" stroke-width="1.5" ${dead ? 'stroke-dasharray="3 6"' : ''}/>`,
         `<rect x="1" y="${y(n) + 1}" width="${left - 1}" height="${boxH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--sl-color-gray-4)"/>`,
-        label(pad, y(n) + (wide ? 20 : 15), wide ? this.t(`Players that remember server ${n}: ${counts[n - 1]}`, `Плееры, которые помнят узел ${n}: ${counts[n - 1]}`) : this.t(`Remember server ${n}: ${counts[n - 1]}`, `Помнят узел ${n}: ${counts[n - 1]}`), small, gray),
         `<rect x="${x2}" y="${y(n) + 1}" width="${right - 1}" height="${boxH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="${tint}" stroke-width="${dead ? 2 : 1}"/>`,
         label(x2 + pad, y(n) + (wide ? 24 : 18), this.t(`Server ${n}`, `Узел ${n}`), big, undefined, 650));
+      titles.push(label(pad, y(n) + (wide ? 20 : 15), wide ? this.t(`Players that remember server ${n}: ${counts[n - 1]}`, `Плееры, которые помнят узел ${n}: ${counts[n - 1]}`) : this.t(`Remember server ${n}: ${counts[n - 1]}`, `Помнят узел ${n}: ${counts[n - 1]}`), small, gray));
       const status = dead ? wide ? this.t('✕ is down', '✕ выключен') : this.t('✕ down', '✕ выключен') : this.t('works', 'работает');
       if (wide) out.push(label(x2 + pad + (this.ru ? 54 : 68), y(n) + 24, status, small, dead ? 'var(--bad)' : gray, dead ? 650 : 500));
       else out.push(label(x2 + pad, y(n) + 31, status, small, dead ? 'var(--bad)' : gray, dead ? 650 : 500));
@@ -194,6 +194,9 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
               : `<path d="M${cx - 2.6 * u} ${cy - 3.6 * u}l${6.4 * u} ${3.6 * u}l${-6.4 * u} ${3.6 * u}z" fill="${mark}"/>`);
     });
 
+    // Players on their way to another server pass under the titles, not over them.
+    out.push(`<g paint-order="stroke" stroke="var(--sl-color-gray-7)" stroke-width="6" stroke-linejoin="round">${titles.join('')}</g>`);
+
     for (const m of scene.messages) {
       if (v < m.a || v >= m.end) continue;
       const p = m.b > m.a ? Math.min(1, (v - m.a) / (m.b - m.a)) : 1, ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
@@ -220,9 +223,11 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     }
 
     const rest = now - OFF, time = !started ? '' : rest < 0 ? this.t(`${this.seconds(-rest)} to the shutdown`, `До выключения ${this.seconds(-rest)}`) : this.t(`${this.seconds(rest)} after the shutdown`, `После выключения ${this.seconds(rest)}`);
-    out.push(label(2, H + 20, time, small, gray));
+    // A phone screen is short, so the time goes into the box of the directory and leaves the space to the legend.
+    const brief = !started ? '' : rest < 0 ? this.t(`${this.seconds(-rest)} left`, `осталось ${this.seconds(-rest)}`) : this.t(`${this.seconds(rest)} ago`, `прошло ${this.seconds(rest)}`);
+    out.push(wide ? label(2, H + 20, time, small, gray) : label(W - pad, 34, brief, small, gray, 500, 'end'));
     const svg = this.$('scene');
-    svg.setAttribute('viewBox', `0 0 ${W} ${H + 27}`);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H + (wide ? 27 : 4)}`);
     svg.innerHTML = out.join('');
 
     // The other states are explained by the counts above the picture.

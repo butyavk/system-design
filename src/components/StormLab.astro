@@ -48,7 +48,7 @@ const kinds = [
 </SettingsLab>
 
 <style is:global>
-  storm-lab { --ratio: 700 / 222; --ratio-narrow: 340 / 262; }
+  storm-lab { --ratio: 700 / 222; --ratio-narrow: 340 / 254; }
   storm-lab .crowd { margin-bottom: .7rem; font-size: .9375rem; }
   storm-lab .counts { display: flex; flex-wrap: wrap; gap: .1rem 1.4rem; font-variant-numeric: tabular-nums; }
   storm-lab .counts .ok { --c: var(--good); }
@@ -56,7 +56,8 @@ const kinds = [
   storm-lab .counts .wait { --c: var(--wait); }
   storm-lab .counts i { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; margin-inline-end: .35rem; border-radius: 1rem; font: 700 .75rem/1 var(--sl-font); background: var(--c); color: var(--sl-color-black); }
   /* Always three digits wide: otherwise the row wraps back and forth as the numbers grow, and the picture jumps. */
-  storm-lab .counts b { display: inline-block; min-width: 3ch; font-size: 1.25rem; text-align: end; }
+  storm-lab .counts b, storm-lab .counts > span::after { font-size: 1.25rem; font-weight: 700; }
+  storm-lab .counts > span::after { content: ''; display: inline-block; width: calc(var(--spare, 2) * 1ch); }
   storm-lab .counts > span { white-space: nowrap; }
   storm-lab .counts .wrong:not(.zero) { color: var(--bad); }
   storm-lab .counts .zero { color: var(--sl-color-gray-3); }
@@ -72,20 +73,20 @@ const kinds = [
     storm-lab .duo .crowd { margin-bottom: .3rem; font-size: .8125rem; }
     storm-lab .duo .counts { justify-content: space-between; gap: 0 .2rem; }
     storm-lab .duo .counts i { margin-inline-end: .2rem; }
-    storm-lab .duo .counts b { font-size: 1rem; }
+    storm-lab .duo .counts b, storm-lab .duo .counts > span::after { font-size: 1rem; }
     storm-lab .duo .stage .key { margin: .2rem 0 0; gap: 0 .6rem; }
   }
   @container (max-width: 35rem) {
     storm-lab .crowd { margin-bottom: .4rem; font-size: .8125rem; }
     storm-lab .counts { justify-content: space-between; gap: 0 .4rem; }
     storm-lab .counts i { margin-inline-end: .2rem; }
-    storm-lab .counts b { font-size: 1.0625rem; }
+    storm-lab .counts b, storm-lab .counts > span::after { font-size: 1.0625rem; }
     storm-lab:not([data-ready]) [data-crowd] { aspect-ratio: 340 / 70; }
   }
   @container (max-width: 23.5rem) {
     storm-lab .counts { gap: 0 .15rem; }
     storm-lab .counts i { width: 1rem; height: 1rem; }
-    storm-lab .counts b { font-size: .9375rem; }
+    storm-lab .counts b, storm-lab .counts > span::after { font-size: .9375rem; }
   }
 </style>
 
