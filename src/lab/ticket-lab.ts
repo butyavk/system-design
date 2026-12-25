@@ -63,7 +63,7 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
 
   protected conclusion(run: Run) {
     const alone = !this.history.some(r => r.servers === 4 && r !== run);
-    return { title: !this.solved(run) ? this.t('Why it happened', 'Почему так вышло') : alone ? this.t('Exactly 20 tickets', 'Ровно 20 билетов') : this.t('Exactly 20 tickets, and just as fast', 'Ровно 20 билетов, и так же быстро'),
+    return { title: run.sold === SEATS && run.servers === 1 ? this.t('Why the count is right', 'Почему счёт сошёлся') : !this.solved(run) ? this.t('Why it happened', 'Почему так вышло') : alone ? this.t('Exactly 20 tickets', 'Ровно 20 билетов') : this.t('Exactly 20 tickets, and just as fast', 'Ровно 20 билетов, и так же быстро'),
       text: this.lesson(run) + this.advice(run) };
   }
 
@@ -111,13 +111,13 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
     const recheck = find({ rule: 'recheck', servers: 4 }).sold;
     return { right: choice === 'command', html: {
       again: this.t(`<b>Not quite.</b> The gap gets shorter but does not disappear, and sometimes both get booked. With “Ask twice, then write” there are ${recheck} tickets instead of 20.`, `<b>Не совсем.</b> Промежуток станет короче, но не исчезнет, и иногда запишутся оба. В варианте «Спросить дважды» выходит ${recheck} билетов вместо 20.`),
-      command: this.t('<b>Yes.</b> The database checks and writes by itself, and the second person is refused. If a booking is a new row, the database must also forbid duplicates (UNIQUE).', '<b>Верно.</b> База сама проверит и запишет, а второй получит отказ. Если запись создаётся новой строкой, нужен ещё запрет дублей (UNIQUE).'),
+      command: this.t('<b>Yes.</b> The database checks and writes by itself, and the second person is refused. If a booking is a new row, the database must also forbid duplicates.', '<b>Верно.</b> База сама проверит и запишет, а второй получит отказ. Если запись создаётся новой строкой, нужен ещё запрет дублей.'),
       single: this.t('<b>Not quite.</b> It helps only while the server takes people strictly one by one, and then everybody waits in one line.', '<b>Не совсем.</b> Поможет, только пока сервер берёт людей строго по одному, а тогда все ждут в одной очереди.'),
     }[choice]! + ' ' + this.t('The pattern is always the same: the program reads, thinks, then writes, and someone else gets in between.', 'Признак везде один: программа прочитала, подумала, записала, а в промежутке успел другой.') };
   }
 
   protected note(run?: Run) {
-    return run?.rule === 'recheck' && run.sold > SEATS ? this.t(' A new run gives a different number of extra tickets: ours had 3 to 12.', ' Новый прогон даст другое число лишних билетов: у нас выходило от 3 до 12.') : '';
+    return run?.rule === 'recheck' && run.sold > SEATS ? this.t(' A new run gives a different number of extra tickets: ours usually had 3 to 12.', ' Новый прогон даст другое число лишних билетов: у нас обычно выходило от 3 до 12.') : '';
   }
   protected sceneLabel(run?: Run) {
     return run ? this.t(`Servers and the database. Tickets issued: ${run.sold}, the counter says ${run.counter}`, `Серверы и база данных. Выдано билетов: ${run.sold}, в счётчике ${run.counter}`) : this.t('Servers and the database', 'Серверы и база данных');

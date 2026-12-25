@@ -64,10 +64,10 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     const more = run.servers > prev.servers;
     if (run.who === 'each') return prev.who === 'each' ? this.t('Every person without a page sends a request, so the number of servers changes nothing.', 'Запрос шлёт каждый, кому не досталось страницы, поэтому от числа серверов ничего не зависит.')
       : this.t('Now everyone who finds no fresh copy sends a request, and the database cannot keep up.', 'Теперь запрос шлёт каждый, кто не нашёл свежей копии, и база не справляется.');
-    if (run.who === 'server' && run.errors) return prev.who === 'server' ? this.t(`More servers, more identical requests. The database works on ${WORKERS}, and the other ${run.requests - WORKERS} wait too long.`, `Больше серверов — больше одинаковых запросов. ${WORKERS} база выполняет, остальные ${run.requests - WORKERS} ждут слишком долго.`)
-      : prev.who === 'each' ? this.t(`Far fewer requests, but still too many: the database works on ${WORKERS}, and the other ${run.requests - WORKERS} wait too long.`, `Запросов намного меньше, но и это много: ${WORKERS} база выполняет, остальные ${run.requests - WORKERS} ждут слишком долго.`)
+    if (run.who === 'server' && run.errors) return prev.who === 'server' ? this.t(`More servers, more identical requests. The database works on ${WORKERS}, and the other ${run.requests - WORKERS} wait too long.`, `Больше серверов — больше одинаковых запросов. База выполняет ${WORKERS}, остальные ${run.requests - WORKERS} ждут слишком долго.`)
+      : prev.who === 'each' ? this.t(`Far fewer requests, but still too many: the database works on ${WORKERS}, and the other ${run.requests - WORKERS} wait too long.`, `Запросов намного меньше, но и это много: база выполняет ${WORKERS}, остальные ${run.requests - WORKERS} ждут слишком долго.`)
       : this.t(`The servers no longer coordinate. Each sends its own request, and ${run.requests - WORKERS} of them wait too long.`, `Серверы больше не договариваются между собой. Каждый шлёт свой запрос, и ${run.requests - WORKERS} из них ждут слишком долго.`);
-    if (run.who === 'server') return prev.who === 'server' || prev.who === 'each' ? this.t(`Each server sends one request. ${run.requests} is exactly what the database can build at once.`, `Каждый сервер шлёт один запрос. ${run.requests} база как раз выполняет одновременно.`)
+    if (run.who === 'server') return prev.who === 'server' || prev.who === 'each' ? this.t(`Each server sends one request, and the database can build exactly ${WORKERS} pages at once.`, `Каждый сервер шлёт один запрос, а база как раз может собирать ${WORKERS} страницы сразу.`)
       : prev.who === 'one' ? this.t('People see no difference, but the database does the same work four times.', 'Люди разницы не заметят, но база делает одну и ту же работу четыре раза.')
       : this.t('The old copy is no longer shown, so people wait. And each server sends its own request.', 'Старую копию больше не показывают, и люди ждут. А каждый сервер шлёт свой запрос.');
     if (prev.who === run.who) return this.t(`There are ${more ? 'more' : 'fewer'} servers, but still one request: they all see the same flag in the cache.`, `Серверов ${more ? 'больше' : 'меньше'}, а запрос по-прежнему один: все видят одну метку в кэше.`);
@@ -214,7 +214,9 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     }
 
     const now = scene.clock(v), longest = Math.max(0, ...here.map(p => p.end <= v ? p.took : Math.min(p.took, now - p.came)));
-    out.push(label(2, H + 21, now < 0 ? this.t(`Expires in ${this.seconds(-now)}`, `Устареет через ${this.seconds(-now)}`) : now < 50 ? this.t('Has just expired', 'Только что устарела') : this.t(`Expired ${this.seconds(now)} ago`, `Устарела ${this.seconds(now)} назад`), small, gray),
+    // A fresh copy is already in the cache: the clock still counts from the moment the previous one expired.
+    const replaced = copy === 'fresh' && now >= 0, ago = this.seconds(now);
+    out.push(label(2, H + 21, replaced ? wide ? this.t(`The previous copy expired ${ago} ago`, `Прежняя копия устарела ${ago} назад`) : this.t(`Old copy expired ${ago} ago`, `Прежняя устарела ${ago} назад`) : now < 0 ? this.t(`Expires in ${this.seconds(-now)}`, `Устареет через ${this.seconds(-now)}`) : now < 50 ? this.t('Has just expired', 'Только что устарела') : this.t(`Expired ${this.seconds(now)} ago`, `Устарела ${this.seconds(now)} назад`), small, gray),
       label(W - 2, H + 21, this.t(`Longest wait: ${this.wait(longest)}`, `Дольше всех ждали: ${this.wait(longest)}`), small, gray, 500, 'end'));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 28}`);

@@ -55,6 +55,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     const late = run.lag === 'late', same = prev.rule === run.rule;
     if (run.rule === 'any') {
       if (same) return late ? this.t('Half of the reads go to copy 2, and it is now 3 s behind.', 'Половина чтений идёт на копию 2, а она теперь отстаёт на 3 с.') : this.t('Both copies catch up in 0.3 s again, so only the fastest reloads are too early.', 'Обе копии снова догоняют за 0,3 с, и старое имя видят только самые быстрые.');
+      if (!late && prev.rule === 'window' && prev.lag === 'late') return this.t('Both copies catch up in 0.3 s again, so fewer people see the old name, and the line is gone. But the server does not check the copy, so the fastest reloads are still too early.', 'Обе копии снова догоняют за 0,3 с, поэтому старое имя видят меньше людей, и очереди больше нет. Но копию сервер не проверяет, и самые быстрые всё ещё успевают раньше записи.');
       const queue = prev.rule === 'primary' ? this.t('The line is gone, but ', 'Очереди больше нет, но ') : '';
       const why = late ? this.t('half of the reads go to copy 2, and it is 3 s behind.', 'половина чтений идёт на копию 2, а она отстаёт на 3 с.') : this.t('the server does not check if the save has reached the copy.', 'сервер не проверяет, дошла ли запись до копии.');
       return queue ? queue + why : why[0].toUpperCase() + why.slice(1);
@@ -127,8 +128,8 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected note(run?: Run) {
-    if (run?.rule === 'any' && run.lag === 'usual') return this.t(' The number changes a little from one recording to another: we got 3 or 4 people.', ' От записи к записи число людей немного меняется: у нас выходило 3 или 4.');
-    return run?.rule === 'window' && run.lag === 'late' ? this.t(' The number changes a little from one recording to another: we got 10 or 11 people.', ' От записи к записи число людей немного меняется: у нас выходило 10 или 11.') : '';
+    if (run?.rule === 'any' && run.lag === 'usual') return this.t(' In a new run the number of people may change a little: we got 3 or 4.', ' В новом прогоне число людей может немного измениться: у нас выходило 3 или 4.');
+    return run?.rule === 'window' && run.lag === 'late' ? this.t(' In a new run the number of people may change a little: we got 10 or 11.', ' В новом прогоне число людей может немного измениться: у нас выходило 10 или 11.') : '';
   }
   protected sceneLabel(run?: Run) {
     return this.t('The site, the main database and its two copies', 'Сайт, главная база и две её копии') + (run ? this.t(`. Saw the old name: ${run.old} of ${PEOPLE}, pages from the main database: ${run.primary} of ${PAGES}`, `. Увидели старое имя: ${run.old} из ${PEOPLE}, страниц с главной: ${run.primary} из ${PAGES}`) : '');
@@ -162,11 +163,13 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
 
     // The saves travel to the copies along the right side.
     const track = (copy: number) => right + (copy === 1 ? (wide ? 15 : 13) : wide ? 36 : 32);
+    /** Each copy has its own way out, so two saves that leave together do not cover each other. */
+    const exit = (copy: number) => mid(0) + (copy === 1 ? 12 : -12);
     const route = (copy: number, p: number) => {
-      const x = track(copy), across = x - right, down = mid(copy) - mid(0), way = p * (2 * across + down);
-      return way < across ? [right + way, mid(0)] : way < across + down ? [x, mid(0) + way - across] : [x - (way - across - down), mid(copy)];
+      const x = track(copy), across = x - right, down = mid(copy) - exit(copy), way = p * (2 * across + down);
+      return way < across ? [right + way, exit(copy)] : way < across + down ? [x, exit(copy) + way - across] : [x - (way - across - down), mid(copy)];
     };
-    for (const copy of [1, 2]) out.push(`<path d="M${right} ${mid(0)}H${track(copy)}V${mid(copy)}H${right + 3}" fill="none" stroke="var(--sl-color-gray-5)" stroke-width="2"/>`);
+    for (const copy of [1, 2]) out.push(`<path d="M${right} ${exit(copy)}H${track(copy)}V${mid(copy)}H${right + 3}" fill="none" stroke="var(--sl-color-gray-5)" stroke-width="2"/>`);
 
     const head = now(scene.has, h => h.store === 0)!.n;
     const names = [this.t('Main database', 'Главная база'), this.t('Copy 1', 'Копия 1'), this.t('Copy 2', 'Копия 2')];
@@ -174,7 +177,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
       const y = s * (rowH + gap), n = now(scene.has, h => h.store === s)!.n, behind = head - n, pad = wide ? 12 : 8;
       const line = s ? 0 : scene.line.filter(q => q.a <= v && v < q.b).length;
       const reads = scene.reads?.filter(r => r.store === s && r.at <= v).length;
-      const under = line ? this.t(`in line: ${line}`, `в очереди: ${line}`) : behind ? this.t(`behind by ${behind}`, `отстаёт на ${behind}`) : '';
+      const under = line ? this.t(`in line: ${line}`, `в очереди: ${line}`) : behind ? this.t(`${behind} ${behind === 1 ? 'save' : 'saves'} missing`, `нет ${behind}\u00a0${behind % 10 === 1 && behind !== 11 ? 'записи' : 'записей'}`) : '';
       out.push(`<line x1="${x1}" x2="${x2}" y1="${mid(s)}" y2="${mid(s)}" stroke="var(--sl-color-gray-5)" stroke-width="2"/>
         <rect x="${dx}" y="${y + 1}" width="${dbW}" height="${rowH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="${under ? 'var(--wait)' : 'var(--sl-color-gray-4)'}" stroke-width="${under ? 2 : 1}"/>`,
         label(dx + pad, y + (wide ? 22 : 18), names[s], wide ? 15 : 12.5, undefined, 650),
@@ -219,6 +222,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     const key: [string, string, string, string?][] = [['✓', 'good', this.t('new name', 'новое имя')]];
     if (rule === 'any' || rule === 'window') key.push(['!', 'bad', this.t('old name', 'старое имя')]);
     if (rule === 'primary' || rule === 'window') key.push([this.t('0.9', '0,9'), 'wait', this.t('new name, but took 0.3 s or more', 'имя новое, но ждали от 0,3 с'), 'line']);
+    key.push(['…', 'none', this.t('waiting for the page', 'ждёт страницу'), 'line']);
     key.push(['5', 'wait', this.t('person 5 saves', 'человек 5 сохраняет')], ['5', 'ask', this.t('person 5 reloads', 'человек 5 обновляет'), 'line'], ['•', 'wait', this.t('a save goes to a copy', 'запись идёт на копию')]);
     if (!wide) key.push([this.t('#4', '№4'), 'none', this.t('last save in a database', 'последняя запись в базе'), 'bare']);
     if (rule === 'caught') key.push(['?', 'ask', this.t('do you have it?', 'запись уже есть?'), 'line']);

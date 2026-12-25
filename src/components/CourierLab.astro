@@ -24,7 +24,7 @@ const w = words(ru);
     `Запись настоящего прогона от ${date}: магазин и служба — две программы на одном компьютере, а сообщения между ними теряет посредник. Что потеряется, выбрано заранее и одинаково во всех запусках. Вторая попытка всегда доходит. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Couriers', 'Курьеров'), rest: t(` for ${HOMES} orders`, ` на ${HOMES} заказов`) },
-    { short: t('No courier', 'Никого'), long: t('Houses with no courier', 'Домов без курьера') },
+    { short: t('No courier', 'Без курьера'), long: t('Houses with no courier', 'Домов без курьера') },
     { short: t('Requests', 'Заявок') },
   ]}
   quiz={{
@@ -52,6 +52,9 @@ const w = words(ru);
   }
   @media (max-height: 30rem) and (min-width: 42rem) {
     courier-lab .duo .street { margin-bottom: .4rem; }
+    courier-lab .duo svg { max-height: 12rem; }
+    courier-lab .duo .homes { aspect-ratio: auto; }
+    courier-lab .duo .homes svg { max-height: 3.2rem; }
   }
   @container (max-width: 35rem) {
     courier-lab .setup .path code { display: inline; }

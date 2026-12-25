@@ -21,7 +21,8 @@ function question(slug: string) {
 <ul class="catalog not-content">
   {labs.map(({ id, data }) => {
     const slug = id.slice(prefix.length) as keyof typeof intros;
-    const title = data.sidebar?.label ?? data.title;
+    // The card and the page carry the same name; titles like “Lab: …” are too long for a card.
+    const title = /^(Lab|Лаб\S*):/.test(data.title) ? data.sidebar?.label ?? data.title : data.title;
     const preview = `${base}lab-previews/${slug}/${lang}`;
     return (
       <li>

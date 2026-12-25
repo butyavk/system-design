@@ -118,10 +118,24 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       this.span = innerWidth;
     });
     this.wide = this.roomy;
+    this.foldMenu();
     // Browsers may restore the chosen settings after the script has drawn the first picture.
     addEventListener('pageshow', () => { if (!this.playing && this.step < 0) this.changed(); });
     this.reset();
     this.update();
+  }
+
+  /** On a phone on its side the site menu opens from its button (lab.css); the theme itself allows that only on narrow screens. */
+  private foldMenu() {
+    const low = matchMedia('(max-height: 30rem) and (min-width: 50rem)'), wide = matchMedia('(min-width: 50em)');
+    const fold = () => {
+      const pane = document.getElementById('starlight__sidebar');
+      if (pane && wide.matches) pane.popover = low.matches ? 'auto' : null;
+    };
+    // The theme resets the same attribute on its own media event, so ours goes after it.
+    const later = () => setTimeout(fold);
+    for (const query of [low, wide]) query.addEventListener('change', later);
+    void customElements.whenDefined('sl-sidebar-pane').then(fold);
   }
 
   disconnectedCallback() { cancelAnimationFrame(this.frame); }
@@ -303,9 +317,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     if (prev !== earlier.at(-1)) parts.push(this.t(`Compared with ${this.runName(prev)}.`, `Сравниваем с ${this.runName(prev)}.`));
     else if (this.differs(prev, run).length > 1) parts.push(this.t('You changed two settings at once.', 'Изменили сразу две настройки.'));
     for (const [name, before, now] of this.figures(prev, run)) {
-      const value = `${before === now ? this.t(`still ${now}`, `${now}, как и было`) : `${before} → ${now}`}.`.replaceAll(' ', '\u00a0').replace('\u00a0как', this.low ? ' как' : '\u00a0как');
-      // A figure stays on one line; a long one may break inside its name, never inside the numbers.
-      parts.push(`${name.length + value.length > (this.low ? 32 : 40) ? name : name.replaceAll(' ', '\u00a0')}:\u00a0${value}`);
+      // The numbers stay on one line. Names are left to wrap: a glued line wider than a phone would break inside a word.
+      parts.push(`${name}: ${before === now ? this.t(`still ${now}`, `${now}, как и\u00a0было`) : `${before} → ${now}`.replaceAll(' ', '\u00a0')}.`);
     }
     parts.push(this.reason(prev, run));
     return parts.join(' ');
