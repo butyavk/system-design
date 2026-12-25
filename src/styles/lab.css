@@ -106,6 +106,38 @@ html:has(.settings-lab) { overflow-anchor: none; }
   .settings-lab .duo .stage { padding: .5rem; }
 }
 
+/* Before the first run the start button stays on the screen: next to the settings on a low screen, above the list of steps on a narrow one. */
+@media (max-height: 30rem) and (min-width: 40rem) {
+  .content-panel:has(+ .content-panel .settings-lab) { padding-block: .5rem .4rem; }
+  .content-panel:has(+ .content-panel .settings-lab) h1#_top { font-size: 1.5rem; }
+  .content-panel:has(.settings-lab) { padding-top: .7rem; }
+  .settings-lab.start { display: grid; grid-template-columns: minmax(0, 1fr) 22.5rem; gap: 0 1rem; align-items: start; }
+  .settings-lab.start > :not(.setup, .duo) { grid-column: 1 / -1; }
+  .settings-lab.start .story { margin-bottom: .6rem; }
+  .settings-lab.start .setup { grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  .settings-lab.start .options { flex-wrap: wrap; }
+  .settings-lab.start .setup label span { min-height: 2.75rem; padding: .3rem .6rem; font-size: .875rem; }
+  .settings-lab.start .path ol { flex-direction: column; gap: .3rem; }
+  .settings-lab.start .path li + li::before { content: none; }
+  .settings-lab.start .duo { display: block; margin: 0; }
+  .settings-lab.start .duo .guide { margin-bottom: .6rem; }
+}
+@media (max-width: 21rem) {
+  .content-panel:has(+ .content-panel .settings-lab) h1#_top { font-size: 1.375rem; }
+  .settings-lab.start .story { font-size: .9375rem; margin-bottom: .35rem; }
+  .settings-lab.start .guide { margin-top: .3rem; }
+  .settings-lab.start .setup label span { min-height: 2.5rem; padding-block: .2rem; }
+  .settings-lab.start .say { line-height: 1.35; }
+}
+@media (max-width: 23rem) {
+  .settings-lab.start { display: flex; flex-direction: column; }
+  .settings-lab.start :is(.setup, .duo) { display: contents; }
+  .settings-lab.start fieldset { margin-bottom: .45rem; }
+  .settings-lab.start .guide { order: 1; }
+  .settings-lab.start .path { order: 2; margin-bottom: .7rem; }
+  .settings-lab.start .stage { order: 3; }
+}
+
 @media (max-width: 42rem) {
   .content-panel:has(+ .content-panel .settings-lab) { padding-block: .6rem .5rem; }
   .content-panel:has(+ .content-panel .settings-lab) h1#_top { font-size: 1.5rem; }

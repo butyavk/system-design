@@ -95,10 +95,24 @@
 }
 /* The Russian site name is long: on narrow screens it wraps onto two lines instead of being cut off. */
 @media (max-width: 54rem) {
+  /* With large letters the longest word would not fit either: then the name drops out of sight, and the icon stays. */
   .site-title {
     white-space: normal;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    height: 3.45rem;
+    margin-block: calc((var(--sl-nav-height) - 3.45rem) / 2);
+    overflow: hidden;
+  }
+  /* Keeps the icon in the middle even when it is alone. */
+  .site-title::before {
+    content: '';
+    width: 0;
+    height: 3.45rem;
+    margin-inline-end: calc(-1 * var(--sl-nav-gap));
   }
   .site-title span {
+    flex: 1 0 5.7rem;
     font-size: var(--sl-text-base);
     line-height: 1.15;
     text-wrap: balance;

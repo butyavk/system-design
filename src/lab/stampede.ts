@@ -237,7 +237,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     run.jobs.slice(1).forEach(([person], i) => {
       const a = i * (run.servers === 4 ? 350 : 110);
       others.people[person].come = a;
-      others.messages.push({ server: byServer(run, person), to: 'db', out: true, a, b: a + F, end: a + F, tone: 'build', label: build });
+      others.messages.push({ server: byServer(run, person), to: 'db', out: true, a, b: a + F, end: a + F, tone: 'build', label: run.servers > 4 ? '?' : build });
       requested(person, a + F, others);
     });
     const last = run.jobs.at(-1)![0];

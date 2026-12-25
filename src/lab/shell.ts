@@ -345,6 +345,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     const invited = result && this.explained ? this.suggest(run!) : [];
     const guide = this.querySelector('.guide')!;
     guide.classList.toggle('fresh', !run || this.playing);
+    this.classList.toggle('start', !run && !this.playing);
     guide.classList.toggle('bad', result && !this.explained && this.bad(run!));
     for (const input of this.querySelectorAll<HTMLInputElement>('.setup input')) input.disabled = this.playing;
     for (const set of this.querySelectorAll<HTMLElement>('fieldset')) set.classList.toggle('invite', invited.includes(set.dataset.group!));

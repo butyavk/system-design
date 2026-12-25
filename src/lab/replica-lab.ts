@@ -46,7 +46,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
   /** How many times the servers asked the copies for their positions. */
   private checks(r: Run) { return r.people.flat().reduce((n, l) => n + (l.asked?.length ?? 0), 0); }
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
-    const checks: [string, number, number][] = this.checks(prev) || this.checks(run) ? [[this.t('Copy checks', 'Вопросов копиям'), this.checks(prev), this.checks(run)]] : [];
+    const checks: [string, number, number][] = this.checks(prev) || this.checks(run) ? [[this.t('Copy checks', 'Проверок копий'), this.checks(prev), this.checks(run)]] : [];
     return [[this.t('Saw the old name', 'Увидели старое имя'), prev.old, run.old], [this.t('Reads from the main database', 'Чтений с главной базы'), prev.primary, run.primary],
       [this.t('Slowest page', 'Самая долгая страница'), this.seconds(prev.longest), this.seconds(run.longest)], ...checks];
   }
@@ -93,7 +93,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     if (run.rule === 'window') return late ? this.t('One second was enough for a normal day. The copy fell 3 s behind, and the old name came back.', 'Секунды хватало для обычного дня. Копия отстала на 3 с, и старое имя вернулось.')
       : this.t('The copies need 0.3 s, and the server reads from the main database for a whole second. This works while they are less than 1 s behind. The cost: a line at the main database.', 'Копиям нужно 0,3 с, а сервер целую секунду читает с главной. Это работает, пока они отстают меньше чем на секунду. Цена: очередь у главной.');
     if (run.rule === 'primary') return this.t(`The main database always has the new name: it was written there. But all ${PAGES} reads go to one database, which serves them one at a time, while both copies sit idle. With spare capacity, a line would form only under a heavier load.`, `На главной базе новое имя есть сразу: его туда и записали. Но все ${PAGES} чтений идут в одну базу, она отдаёт их по одному, а копии простаивают. С запасом мощности очередь появилась бы только при большей нагрузке.`);
-    return this.t(`The server does not guess how long to wait. It asks the copies. The cost: ${this.checks(run)} quick checks for ${PAGES} pages. And if both copies fall behind, everyone reads from the main database again.`, `Сервер не гадает, сколько ждать, а спрашивает копии. Цена: ${this.checks(run)} коротких вопроса на ${PAGES} страниц. А если отстанут обе копии, все снова пойдут к главной.`);
+    return this.t(`The server does not guess how long to wait. It asks the copies. The cost: ${this.checks(run)} quick checks for ${PAGES} pages. And if both copies fall behind, everyone reads from the main database again.`, `Сервер не гадает, сколько ждать, а спрашивает копии. Цена: ${this.checks(run)} быстрые проверки на ${PAGES} страниц. А если отстанут обе копии, все снова пойдут к главной.`);
   }
 
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */
@@ -179,14 +179,15 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
       const y = s * (rowH + gap), n = now(scene.has, h => h.store === s)!.n, behind = head - n, pad = wide ? 12 : 8;
       const line = s ? 0 : scene.line.filter(q => q.a <= v && v < q.b).length;
       const reads = scene.reads?.filter(r => r.store === s && r.at <= v).length;
-      const under = line ? this.t(`in line: ${line}`, `в очереди: ${line}`) : behind ? this.t(`${behind} ${behind === 1 ? 'save' : 'saves'} missing`, `нет ${behind}\u00a0${behind % 10 === 1 && behind !== 11 ? 'записи' : 'записей'}`) : '';
+      const own = scene.person === undefined ? 0 : scene.person + 1, asked = s > 0 && own > 0 && head >= own, there = asked && n >= own;
+      const under = asked ? there ? this.t(`has save #${own}`, `запись №${own} есть`) : this.t(`no save #${own}`, `записи №${own} нет`) : line ? this.t(`in line: ${line}`, `в очереди: ${line}`) : behind ? this.t(`${behind} ${behind === 1 ? 'save' : 'saves'} missing`, `нет ${behind}\u00a0${behind % 10 === 1 && behind !== 11 ? 'записи' : 'записей'}`) : '';
       out.push(`<line x1="${x1}" x2="${x2}" y1="${mid(s)}" y2="${mid(s)}" stroke="var(--sl-color-gray-5)" stroke-width="2"/>
-        <rect x="${dx}" y="${y + 1}" width="${dbW}" height="${rowH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="${under ? 'var(--wait)' : 'var(--sl-color-gray-4)'}" stroke-width="${under ? 2 : 1}"/>`,
+        <rect x="${dx}" y="${y + 1}" width="${dbW}" height="${rowH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="${under && !there ? 'var(--wait)' : 'var(--sl-color-gray-4)'}" stroke-width="${under && !there ? 2 : 1}"/>`,
         label(dx + pad, y + (wide ? 22 : 18), names[s], wide ? 15 : 12.5, undefined, 650),
         reads === undefined ? '' : label(dx + pad, y + (wide ? 41 : 35), this.t(`reads: ${reads}`, `чтений: ${reads}`), small, undefined, 600),
-        under ? label(dx + pad, y + (wide ? 60 : 52), under, small, 'var(--wait)', 600) : '',
+        under ? label(dx + pad, y + (wide ? 60 : 52), under, small, there ? grey : 'var(--wait)', 600) : '',
         wide ? label(dx + dbW - pad, y + 22, this.t('last save', 'запись'), 13, grey, 500, 'end') : '',
-        label(dx + dbW - pad, y + (wide ? 57 : 37), n ? this.t(`#${n}`, `№${n}`) : '–', wide ? 30 : 18, behind ? 'var(--wait)' : undefined, 700, 'end'));
+        label(dx + dbW - pad, y + (wide ? 57 : 37), n ? this.t(`#${n}`, `№${n}`) : '–', wide ? 30 : 18, behind && !own ? 'var(--wait)' : undefined, 700, 'end'));
     }
 
     for (const m of scene.logs) {
@@ -196,24 +197,28 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     }
 
     const colour = { save: 'var(--wait)', read: 'var(--ask)', ask: 'var(--ask)', fresh: 'var(--good)', old: 'var(--bad)', none: 'var(--sl-color-gray-3)' };
-    const queue = scene.trips.filter(m => !m.store && m.out && m.tone === 'read' && m.a <= v && v <= m.end).sort((a, b) => a.b - b.b);
-    // The end of a long line does not fit: its last place shows whoever came last, or the person in the walk.
+    const queue = scene.trips.filter(m => !m.store && m.out && m.tone === 'read' && m.a <= v && v <= m.end).sort((a, b) => a.b - b.b || a.end - b.end);
     const space = wide ? 28 : 22, places = Math.floor((x2 - x1) / space), me = String((scene.person ?? -1) + 1);
+    // A long line does not fit: the first ones, how many more, and then whoever came last, or the person in the walk.
+    const mine = queue.findIndex(m => m.label === me), last = mine < 0 ? queue.length - 1 : mine, folded = Math.max(0, last - places + 2);
+    const more = `+${folded}`, moreW = Math.max(wide ? 26 : 22, more.length * small * .58 + 8), edge = x2 - 4.5 - (places - 2) * space;
+    if (folded) out.push(`<rect x="${edge - moreW}" y="${mid(0) - (wide ? 26.5 : 22.5)}" width="${moreW}" height="${wide ? 26 : 22}" rx="6" fill="none"/>${label(edge - moreW / 2, mid(0) - (wide ? 13.5 : 11.5) + small * .35, more, small, 'var(--ask)', 650, 'middle')}`);
     const top = (m: Scene['trips'][number]) => +(m.tone === 'save') + 2 * +(m.label === me);
     for (const m of [...scene.trips].sort((a, b) => top(a) - top(b))) {
-      if (v < m.a || v > m.end) continue;
+      const place = queue.indexOf(m);
+      if (v < m.a || v > m.end || folded && place > places - 3 && place !== last || mine >= 0 && place > Math.max(last, places - 1)) continue;
       const size = small, h = wide ? 26 : 22, w = Math.max(h, m.label.length * size * .58 + (scene.site ? 13 : 10));
       const p = Math.min(1, (v - m.a) / (m.b - m.a)), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
       const y = mid(m.store) + (m.out ? -1 : 1) * (h / 2 + .5);
-      const place = queue.indexOf(m), from = x1 + w / 2 + 2, to = x2 - w / 2 - 2 - Math.min(places - 1, Math.max(0, place)) * space;
+      const from = x1 + w / 2 + 2, to = folded && place === last ? edge - moreW - w / 2 : x2 - w / 2 - 2 - Math.max(0, place) * space;
       const x = m.out ? from + (to - from) * ease : x2 - w / 2 - 2 + (from - x2 + w / 2 + 2) * ease;
-      const quiet = m.tone === 'read' || m.tone === 'ask';
+      const quiet = m.tone === 'read' && !(scene.line.length && m.label === me) || m.tone === 'ask';
       out.push(`<g><rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${quiet ? 'var(--sl-color-black)' : colour[m.tone]}" stroke="${colour[m.tone]}" stroke-width="1.5" ${m.tone === 'ask' ? 'stroke-dasharray="4 3"' : ''}/>
         ${label(x, y + size * .35, m.label, size, quiet ? colour[m.tone] : 'var(--sl-color-black)', 620, 'middle')}</g>`);
     }
     if (scene.clock) {
       out.push(label(2, H + 22, this.t('Clock: ', 'Прошло: ') + this.seconds(scene.clock(v)), small, grey));
-      out.push(label(W - 2, H + 22, this.setup.rule === 'caught' ? this.t('Copy checks: ', 'Вопросов копиям: ') + scene.trips.filter(m => m.out && m.tone === 'ask' && m.b <= v).length
+      out.push(label(W - 2, H + 22, this.setup.rule === 'caught' ? this.t('Copy checks: ', 'Проверок копий: ') + scene.trips.filter(m => m.out && m.tone === 'ask' && m.b <= v).length
         : this.t(`Pages opened: ${opened.length} of ${PAGES}`, `Открыто страниц: ${opened.length} из ${PAGES}`), small, grey, 500, 'end'));
     }
     const svg = this.$('scene');

@@ -21,7 +21,7 @@ interface Props {
 const { tag: Tag, lang, story, about, settings, path, start, scene, caption, columns, quiz } = Astro.props;
 const t = (en: string, ru: string) => lang === 'ru' ? ru : en;
 ---
-<Tag class="settings-lab not-content" lang={lang}>
+<Tag class="settings-lab start not-content" lang={lang}>
   <p class="story">{story}</p>
   <form class="setup" autocomplete="off" aria-label={about}>
     {settings.map(({ name, legend, options }) => (

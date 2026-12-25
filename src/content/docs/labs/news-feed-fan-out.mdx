@@ -51,7 +51,7 @@ Follower count is a simplification. The *Feeding Frenzy* paper decides for each 
 | Copy all but celebrities | 1 | 168 (168–217) | 14 (13–30) | 0 | 95 |
 | Copy all but celebrities | 24 | 181 (164–211) | 157 (151–157) | 0 | 95 |
 
-“Your feed” is the slowest of 14 opens. If you follow 24 celebrities and feeds are built on open, more feeds fail: you keep refreshing a heavy feed and add to the load yourself. We threw out and repeated the runs where the load generator was 25 ms late or more.
+“Your feed” is the slowest successful open out of 14. With one celebrity and feeds built on open, 2 of the 14 failed. If you follow 24 celebrities and feeds are built on open, more feeds fail: you keep refreshing a heavy feed and add to the load yourself. We threw out and repeated the runs where the load generator was 25 ms late or more.
 
 **What we simplified.** Nobody else posts, so the queue drains quickly. In real life everyone who posted later would be stuck behind the celebrity. “You” are one of the last followers to get your friend’s copy. The store reads authors one by one; a production system would read them in parallel or in a batch.
 

@@ -79,8 +79,8 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
   /** A small difference that the changed setting does not explain. */
   private drift(prev: Run, run: Run) {
     if (prev.leave === run.leave && lost(run) && lost(prev) !== lost(run)) return run.dropped > prev.dropped
-      ? this.t(' The old copies had slightly more people inside, so they lost more.', ' В старых было чуть больше людей, вот и ошибок от них больше.')
-      : this.t(' The old copies had slightly fewer people inside, so they lost fewer.', ' В старых было чуть меньше людей, вот и ошибок от них меньше.');
+      ? this.t(' The old copies lost slightly more people, but that comes from the recording, not from the setting.', ' Старые копии потеряли чуть больше людей, но это от самой записи, а не от настройки.')
+      : this.t(' The old copies lost slightly fewer people, but that comes from the recording, not from the setting.', ' Старые копии потеряли чуть меньше людей, но это от самой записи, а не от настройки.');
     if (prev.start === run.start && this.seconds(prev.took) !== this.seconds(run.took)) return this.t(' The small difference in time is chance.', ' Небольшая разница во времени случайна.');
     return '';
   }

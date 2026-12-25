@@ -61,8 +61,11 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     const slowest = this.w.within(run.slowest);
     if (run.how === 'copy') return this.t(`Your feed opened quickly every time, but for ${this.w.delay(run.delay)} your friend’s post was not in it.`,
       `Лента каждый раз открывалась быстро, но ${this.w.delay(run.delay)} поста друга в ней не было.`);
-    if (run.how === 'open') return this.t(`Your friend’s post could be seen right away. But the store could not keep up: your feed took up to ${slowest} to open, and some people’s did not open at all.`,
-      `Пост друга можно было увидеть сразу. Но хранилище не справилось: ваша лента открывалась до ${slowest}, а кому-то не открылась совсем.`);
+    if (run.how === 'open') {
+      const yours = run.opens.filter(o => o[4]), failed = yours.filter(o => o[3]).length;
+      return this.t(`Your friend’s post could be seen right away. But the store could not keep up: your feed took up to ${slowest} to open, and ${failed ? `${failed} times out of ${yours.length} it` : 'some people’s'} did not open at all.`,
+        `Пост друга можно было увидеть сразу. Но хранилище не справилось: ваша лента открывалась до ${slowest}, а ${failed ? `${failed} раза из ${yours.length}` : 'кому-то'} не открылась совсем.`);
+    }
     return run.who === 'one' ? this.t(`Every feed opened, and yours never took longer than ${slowest}.`, `Все ленты открылись, ваша — не дольше чем за ${slowest}.`)
       : this.t(`Every feed opened, but yours took up to ${slowest}: the posts of 24 celebrities had to be added.`, `Все ленты открылись, но ваша открывалась до ${slowest}: в неё добавляли посты 24 знаменитостей.`);
   }

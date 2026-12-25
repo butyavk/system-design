@@ -255,7 +255,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       const x = (time: number) => F + (time - slow.arrived) * 4;
       for (const l of all) if (l.left > slow.arrived && l.arrived <= slow.left) {
         const came = x(l.arrived), mine = l === slow;
-        s.trips.push({ store: 0, out: true, a: mine || came > F ? came - F : came - F - 1, b: mine || came > F ? came : -1, end: x(l.left), label: String(run.people.findIndex(p => p.includes(l)) + 1), tone: 'read' });
+        s.trips.push({ store: 0, out: true, a: mine || came > F ? came - F : came - F - 1, b: mine || came > F ? came : came - F, end: x(l.left), label: String(run.people.findIndex(p => p.includes(l)) + 1), tone: 'read' });
         s.line.push({ a: mine || came > F ? came : -1, b: x(l.started) });
       }
       s.trips.push({ store: 0, out: false, a: x(slow.left), b: x(slow.left) + F, end: stay, label: t('new name', 'новое имя'), tone: 'fresh' });
