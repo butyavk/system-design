@@ -246,6 +246,6 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   step(t('The new second has begun', 'Началась новая секунда'), t(`The counter goes by the seconds on the clock, so it starts from zero. It no longer remembers the ${first} requests that have just come through.`,
     `Счёт идёт по секундам на часах и начинается с нуля. О ${first} запросах, которые прошли только что, счётчик уже не помнит.`), zero);
   step(t(`${sec(PACKS[1], 2)} s later`, `Ещё через ${sec(PACKS[1], 2)} с`), t(`The bot sends its second burst, and ${second} more get through. That is ${first + second} in ${sec(PACKS[1] - PACKS[0], 1)} s, although each second on the clock has only its ${LIMIT}.`,
-    `Бот шлёт вторую пачку, и проходят ещё ${second}. Всего ${first + second} за ${sec(PACKS[1] - PACKS[0], 1)} с, хотя в каждой секунде на часах честные ${LIMIT}.`), wave('bot', false));
+    `Бот шлёт вторую пачку, и проходят ещё ${second}. Всего ${first + second} за ${sec(PACKS[1] - PACKS[0], 1)} с, хотя в каждой секунде на часах ровно ${LIMIT}.`), wave('bot', false));
   return steps;
 }

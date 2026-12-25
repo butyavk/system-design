@@ -54,7 +54,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   protected figures(prev: Run, run: Run): Figure[] {
     const rows: Figure[] = [[this.t('Longest wait', 'Дольше всех ждали'), this.wait(prev.wait), this.wait(run.wait)],
       [this.t('Mixed-up statuses', 'Перепутано статусов'), prev.mixed, run.mixed], [this.t('Almost idle workers', 'Работников почти без дела'), this.idlers(prev), this.idlers(run)]];
-    if (prev.overtaken !== run.overtaken) rows.push([this.t('Orders overtaken by a newer one', 'Обогнанных заказов'), prev.overtaken, run.overtaken]);
+    if (prev.overtaken !== run.overtaken) rows.push([this.t('Orders overtaken by a newer one', 'Заказов, обогнанных более новыми'), prev.overtaken, run.overtaken]);
     // Between these two routes the wait hardly changes: the statuses are what the change was about.
     return prev.route !== 'store' && run.route !== 'store' ? [rows[1], rows[0], ...rows.slice(2)] : rows;
   }
@@ -72,7 +72,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     if (to === 'any') return from === 'store' ? this.t('The sale is spread over all the queues. But messages about one order go to different workers, and a later one can finish first.', 'Распродажа разошлась по всем очередям. Но сообщения одного заказа попадают к разным работникам, и более позднее могут обработать раньше.')
       : this.t('Messages about one order now go to different workers, and a later one can finish first.', 'Сообщения одного заказа теперь попадают к разным работникам, и более позднее могут обработать раньше.');
     return from === 'store' ? this.t('Orders from the sale are spread over all the queues, and messages about one order stay together.', 'Заказы распродажи разошлись по всем очередям, а сообщения одного заказа остались вместе.')
-      : this.t('All messages about one order now go through one queue, so they cannot overtake each other. But messages about several orders can pile up in one queue, so the longest wait grew slightly.', 'Все сообщения одного заказа теперь идут через одну очередь и не обгоняют друг друга. Но сообщения нескольких заказов могут скопиться в одной очереди, поэтому самое долгое ожидание немного выросло.');
+      : this.t('All messages about one order now go through one queue, so they stay in order. But messages about several orders can pile up in one queue, so the longest wait grew slightly.', 'Все сообщения одного заказа теперь идут через одну очередь, и их порядок сохраняется. Но сообщения нескольких заказов могут скопиться в одной очереди, поэтому самое долгое ожидание немного выросло.');
   }
 
   protected conclusion(run: Run) {
@@ -118,7 +118,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected note(run?: Run) {
-    return run?.route === 'any' ? this.t(' With other orders the number is different: 3 to 23 of the 80 orders had a mixed-up status.', ' С другими заказами число будет другим: статусы путались у 3–23 заказов из 80.') : '';
+    return run?.route === 'any' ? this.t(' With other sets of orders, 3 to 23 of the 80 had a mixed-up status.', ' С другими заказами статусы путались у 3–23 заказов из 80.') : '';
   }
   protected sceneLabel(run?: Run) {
     return run ? this.t(`Stores, queues and workers. Longest wait: ${this.wait(run.wait)}, mixed-up statuses: ${run.mixed}, idle workers: ${this.idlers(run)}`, `Магазины, очереди и работники. Дольше всех ждали ${this.wait(run.wait)}, перепутано статусов: ${run.mixed}, работников без дела: ${this.idlers(run)}`)

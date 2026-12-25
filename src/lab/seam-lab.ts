@@ -66,7 +66,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     if (prev.share !== run.share) parts.push(!run.share ? this.t('Nobody pays through the new service, so its freeze hurts nobody.', 'Через новую службу никто не платит, и её зависание никому не мешает.')
       : run.share > prev.share ? prev.share ? run.rule === 'atomic' ? this.t('But more purchases go through the new service, so its freeze hurts more people.', 'Но через новую службу идёт больше покупок, и её зависание задело больше людей.')
           : this.t('More purchases go through the new service, so its freeze hurts more people.', 'Через новую службу идёт больше покупок, и её зависание задело больше людей.')
-        : `${run.rule === 'atomic' ? this.t('But now', 'Но теперь') : prev.rule !== run.rule ? this.t('And', 'А') : this.t('Now', 'Теперь')} ${run.share === 100 ? this.t('all purchases go', 'все покупки идут') : this.t('some purchases go', 'часть покупок идёт')} ${this.t('through the new service, so its freeze hurts people.', 'через новую службу, и её зависание задело людей.')}`
+        : `${run.rule === 'atomic' ? prev.rule !== run.rule ? this.t('But', 'Но') : this.t('But now', 'Но теперь') : prev.rule !== run.rule ? this.t('And', 'А') : this.t('Now', 'Теперь')} ${run.share === 100 ? this.t('all purchases go', 'все покупки идут') : this.t('some purchases go', 'часть покупок идёт')} ${this.t('through the new service, so its freeze hurts people.', 'через новую службу, и её зависание задело людей.')}`
       : this.t('Fewer purchases go through the new service, so its freeze hurts fewer people.', 'Через новую службу идёт меньше покупок, и её зависание задело меньше людей.'));
     else if (run.silent && run.rule === 'atomic') parts.push(this.t('It does not help against a freeze.', 'От зависания это не спасает.'));
     return parts.join(' ');
@@ -176,7 +176,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     if (minus) out.push(label(c, wide ? 126 : 105, this.t('below zero', 'меньше нуля'), small, 'var(--bad)', 620, 'middle'));
     if (later) out.push(`<line x1="${x2 + 12}" x2="${W - 13}" y1="${H - (wide ? 86 : 72)}" y2="${H - (wide ? 86 : 72)}" stroke="var(--sl-color-gray-5)"/>`,
       label(c, H - (wide ? 64 : 54), this.t(wide ? 'Eight other accounts' : 'Other accounts', wide ? 'Восемь других счетов' : 'Другие счета'), small, gray, 500, 'middle'),
-      label(c, H - (wide ? 45 : 38), this.t(`${this.money(OPENING)} in each`, wide ? `на каждом было ${this.money(OPENING)}` : `было по ${this.money(OPENING)}`), small, gray, 500, 'middle'),
+      label(c, H - (wide ? 45 : 38), this.t(`had ${this.money(OPENING)} each`, wide ? `на каждом было ${this.money(OPENING)}` : `было по ${this.money(OPENING)}`), small, gray, 500, 'middle'),
       label(c, H - (wide ? 19 : 16), this.t(`charged: ${others}`, `списано: ${others}`), wide ? 17 : 15, undefined, 680, 'middle'));
 
     for (const m of scene.messages) {

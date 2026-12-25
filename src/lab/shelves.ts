@@ -219,7 +219,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   }
   if (how === 'rest' && run.what === 'all') {
     missing(t('The first person', 'Первый человек'), (page, server, wait) => t(`Someone opens page ${page}. Server ${server} does not have it, so it asks the database. The person waits ${wait} s: first in line at the server, then for the database, which takes 0.13 s. A copy stays on the server.`,
-      `Кто-то открывает страницу ${page}. Копии на сервере ${server} нет, и сервер идёт в базу. Человек ждёт ${wait} с: сначала в очереди на сервере, потом базу, ей нужно 0,13 с. Копия остаётся на сервере.`));
+      `Кто-то открывает страницу ${page}. Копии на сервере ${server} нет, и сервер идёт в базу. Человек ждёт ${wait} с: сначала своей очереди на сервере, потом ответа базы, ей нужно 0,13 с. Копия остаётся на сервере.`));
     flood();
   }
   if (how === 'rest' && run.what === 'same') flood();
