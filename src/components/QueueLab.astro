@@ -15,7 +15,7 @@ const kinds = [
 ];
 ---
 <SettingsLab tag="queue-lab" lang={lang}
-  story={t('People upload a video and wait one second for its thumbnail. Workers take videos from the queue to the artist, who draws three at a time. Videos come twice as fast as that.',
+  story={t('People upload a video and wait one second for its thumbnail. Workers take videos from the queue to the artist, who draws three at a time. Videos arrive twice as fast as the artist can draw.',
     'Люди загружают видео и ждут обложку одну секунду. Работники носят видео из очереди художнику, он рисует три сразу. Видео приходит вдвое больше, чем он успевает.')}
   about={t('How the queue works and how many workers there are', 'Как работает очередь и сколько работников')}
   settings={[
@@ -28,7 +28,7 @@ const kinds = [
   caption={t(`A recording of a real run made on ${date}: the queue, the artist and every worker are separate programs on one computer. Instead of drawing, the artist pauses for 0.12 s. Replaying shows the same recording.`,
     `Запись настоящего прогона от ${date}: очередь, художник и каждый работник — отдельные программы на одном компьютере. Вместо рисования художник делает паузу 0,12 с. Если запустить снова, покажем ту же запись.`)}
   columns={[
-    { short: t('In time', 'Вовремя'), long: t('Thumbnail within a second', 'Обложка за секунду') },
+    { short: t('In time', 'Вовремя'), long: t('Got it in time', 'Получили вовремя') },
     { short: t('For nothing', 'Зря'), long: t('Waited for nothing', 'Ждали зря') },
     { short: t('Refused', 'Отказ'), long: t('Refused at once', 'Отказали сразу') },
   ]}

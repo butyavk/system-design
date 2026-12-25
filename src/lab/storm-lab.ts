@@ -61,8 +61,8 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   protected outcome(run: Run) {
     const more = Math.round((END - run.heal) / 1000);
     return run.back === null
-      ? this.t(`We watched for ${more} s more, and nobody got an answer. The server received ${this.each(run)} requests per person on average.`,
-        `Мы ждали ещё ${more} с, и ответа не получил никто. На одного человека серверу пришло в среднем ${this.each(run)} запроса.`)
+      ? this.t(`We watched for ${more} s more, and nobody who came after the freeze got an answer. The server received ${this.each(run)} requests per person on average.`,
+        `Мы ждали ещё ${more} с, но из пришедших после сбоя ответа не получил никто. На одного человека серверу пришло в среднем ${this.each(run)} запроса.`)
       : this.t(`${PEOPLE - run.ok} people saw an error before that, then everyone got an answer. The server received ${this.each(run)} requests per person.`,
         `До этого ошибку увидели ${this.people(PEOPLE - run.ok)}, потом отвечали всем. На одного человека серверу пришло ${this.each(run)} запроса.`);
   }
@@ -91,7 +91,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
 
   protected conclusion(run: Run) {
     const title = run.back !== null ? this.t('It recovers on its own', 'Сервис заработал сам')
-      : run.when === 'later' ? this.t('Pauses did not help', 'Паузы не помогли') : run.who === 'both' ? this.t('Why it stays down', 'Почему сервис лежит') : this.t('Better, but not enough', 'Лучше, но мало');
+      : run.when === 'later' ? this.t('Pauses did not help', 'Паузы не помогли') : run.who === 'both' ? this.t('Why it stays down', 'Почему сервис лежит') : this.t('Retrying in one place is not enough', 'Одного места для повторов мало');
     return { title, text: this.lesson(run) + this.advice(run) };
   }
   private lesson(run: Run) {

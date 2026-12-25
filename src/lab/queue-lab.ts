@@ -33,7 +33,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     return this.t('Shown 3× slower. Watch the queue: after one second the person leaves, and their video becomes a red ring.', 'Замедлено в 3 раза. Следите за очередью: через секунду человек уходит, и его видео становится красным кольцом.');
   }
   protected hurrying() { return { title: this.t('Nobody uploads anymore', 'Новых видео больше нет'), text: this.t('The artist is working through what is left in the queue, so we sped this up.', 'Художник дорисовывает то, что осталось в очереди. Показываем быстрее.') }; }
-  protected question() { return this.t('How many people will get a thumbnail within a second?', 'Сколько людей получат обложку за секунду?'); }
+  protected question() { return this.t('How many people will get a thumbnail in time?', 'Сколько людей получат обложку вовремя?'); }
   protected resultTitle(run: Run) {
     const n = wasted(run);
     if (run.rule === 'all') return this.t(`${this.people(n)} waited for nothing`, `${this.people(n)} ${plural(n, 'ждал', 'ждали', 'ждали')} зря`);
@@ -52,17 +52,17 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     }
     if (run.workers === PLACES) return this.t(`Nobody waited for nothing: the slowest thumbnail took ${longest}.`, `Зря не ждал никто: самая долгая обложка была готова через ${longest}.`)
       + (run.rule === 'drop' ? this.t(' There was nothing to throw out.', ' Выбрасывать оказалось нечего.') : '');
-    return `${this.unlucky(run)} ${this.t(`${run.refused} were refused at once.`, `Ещё ${run.refused} сразу ${plural(run.refused, 'получил', 'получили', 'получили')} отказ.`)} ${busy}`;
+    return `${this.unlucky(run)} ${this.t(`${run.refused} were refused at once.`, `Ещё ${this.people(run.refused)} сразу ${plural(run.refused, 'получил', 'получили', 'получили')} отказ.`)} ${busy}`;
   }
   private unlucky(run: Run) {
     const { dropped, late } = run;
-    if (!dropped) return this.t('For them the queue took the video, but the thumbnail came too late.', 'У тех, кто ждал зря, видео взяли, но обложка опоздала.');
+    if (!dropped) return this.t(`For those ${late}, the queue took the video, but the thumbnail came too late.`, 'У тех, кто ждал зря, видео взяли, но обложка опоздала.');
     return this.t(`The queue threw out ${dropped} late ${dropped === 1 ? 'video' : 'videos'}.`, `Очередь выбросила ${dropped} ${plural(dropped, 'опоздавшее видео', 'опоздавших видео', 'опоздавших видео')}.`)
       + (late ? this.t(` ${late} more came out too late.`, ` Ещё ${late} ${plural(late, 'обложка', 'обложки', 'обложек')} ${plural(late, 'опоздала', 'опоздали', 'опоздали')}.`) : '');
   }
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
-    return [[this.t('Thumbnail within a second', 'Обложка за секунду'), prev.ok, run.ok], [this.t('Waited for nothing', 'Ждали зря'), wasted(prev), wasted(run)],
+    return [[this.t('Got it in time', 'Получили вовремя'), prev.ok, run.ok], [this.t('Waited for nothing', 'Ждали зря'), wasted(prev), wasted(run)],
       [this.t('Refused at once', 'Отказали сразу'), prev.refused, run.refused]];
   }
 
@@ -146,7 +146,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
 
   protected sceneLabel(run?: Run) {
     return run ? this.t(`The queue, the workers and the artist. Thumbnail within a second: ${run.ok}. Waited for nothing: ${wasted(run)}. Refused at once: ${run.refused}`,
-      `Очередь, работники и художник. Обложка за секунду: ${run.ok}. Ждали зря: ${wasted(run)}. Отказали сразу: ${run.refused}`)
+      `Очередь, работники и художник. Получили вовремя: ${run.ok}. Ждали зря: ${wasted(run)}. Отказали сразу: ${run.refused}`)
       : this.t('The queue, the workers and the artist', 'Очередь, работники и художник');
   }
   protected cells(r: Run) {
@@ -248,7 +248,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
       out.push(`<rect x="${cx - w / 2}" y="${cy - 11}" width="${w}" height="22" rx="11" fill="var(--${colour})"/>`, label(cx, cy + 4.6, String(text), size, 'var(--sl-color-black)', 650, 'middle'));
     }
 
-    out.push(label(2, H + 18, this.t(`${this.seconds(Math.max(0, Math.min(t, run.over)))} from the start`, `Прошло ${this.seconds(Math.max(0, Math.min(t, run.over)))}`), small, gray));
+    out.push(label(2, H + 18, this.t(`${this.seconds(Math.max(0, Math.min(t, run.over)))} from the start`, `С начала прошло ${this.seconds(Math.max(0, Math.min(t, run.over)))}`), small, gray));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 24}`);
     svg.innerHTML = out.join('');

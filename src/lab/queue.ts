@@ -109,7 +109,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
 
   if (run.rule === 'all' && run.workers === PLACES) {
     const first = pick(x => x.trips[0].leave - x.came < 20), a = videos[first];
-    step(t('At first there is no line', 'Сначала очереди нет'), t(`A worker takes the video to the artist right away, and the thumbnail is ready in ${sec(a.end - a.came)}.`,
+    step(t('At first the queue is short', 'Сначала очередь короткая'), t(`A worker takes the video to the artist right away, and the thumbnail is ready in ${sec(a.end - a.came)}.`,
       `Работник сразу несёт видео художнику, и через ${sec(a.end - a.came)} обложка готова.`), first, a.came - 5, a.end + 12);
     const p = pick(x => x.came > 1200), b = videos[p];
     step(t(`${sec(b.came, 1)} after the start`, `Прошло ${sec(b.came, 1)}`), t(`There are already ${line(b.came - 1)} videos ahead in the queue. It takes this one too, and the person waits.`,
@@ -158,8 +158,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     } else {
       step(t('Unlucky again and again', 'Снова и снова не везёт'), t(`This video came back to the queue ${times(misses)}. ${x.end - 15 - x.came > PATIENCE ? 'The second is over, and the person has left.' : 'The person waited all that time.'}`,
         `Это видео возвращалось в очередь ${times(misses)}. ${x.end - 15 - x.came > PATIENCE ? 'Секунда прошла, и человек ушёл.' : 'Всё это время человек ждал.'}`), i, there, x.end - 15, 4200);
-      step(t('Out of the queue', 'Вон из очереди'), t(`${sec(x.end - x.came)} have passed: too late to draw. The queue throws the video out, and the artist does not waste time on it. But the person still got nothing, and there are ${run.dropped} like that.`,
-        `Прошло ${sec(x.end - x.came)}, рисовать поздно. Очередь выбрасывает видео, и художник не тратит на него время. Но человек остался без обложки. Таких ${run.dropped}.`), i, x.end - 15, x.end + 60, 1500);
+      step(t('Out of the queue', 'Вон из очереди'), t(`The video has waited for ${sec(x.end - x.came)}: too late to draw. The queue throws the video out, and the artist does not waste time on it. But the person still got nothing, and there are ${run.dropped} like that.`,
+        `Видео ждёт уже ${sec(x.end - x.came)}, рисовать поздно. Очередь выбрасывает видео, и художник не тратит на него время. Но человек остался без обложки. Таких ${run.dropped}.`), i, x.end - 15, x.end + 60, 1500);
     }
     return steps;
   }

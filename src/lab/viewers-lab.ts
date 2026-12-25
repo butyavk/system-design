@@ -23,7 +23,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
   protected bad(run: Run) { return run.stopped > 0; }
   protected solved(run: Run) { return run.retry === 'spare'; }
   private time(memory: Memory) { return memory === 'long' ? this.t('9 s', '9 с') : this.t('1.2 s', '1,2 с'); }
-  private deed(retry: Retry) { return retry === 'same' ? this.t('asks again', 'спрашивает снова') : this.t('tries a spare server', 'пробует запасной узел'); }
+  private deed(retry: Retry) { return retry === 'same' ? this.t('asks the same server', 'спрашивает тот же узел') : this.t('tries a spare server', 'пробует запасной узел'); }
   protected option(setting: 'memory' | 'retry', s: Setup) { return setting === 'memory' ? this.t(`remembers for ${this.time(s.memory)}`, `помнит ${this.time(s.memory)}`) : this.deed(s.retry); }
   protected runName(r: Setup) { return this.t(`“${this.time(r.memory)}, ${this.deed(r.retry)}”`, `«${this.time(r.memory)}, ${this.deed(r.retry)}»`); }
   protected heading(r: Setup) { return this.t(`remembers for ${this.time(r.memory)}, ${this.deed(r.retry)}`, `помнит ${this.time(r.memory)}, ${this.deed(r.retry)}`); }
@@ -73,7 +73,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected conclusion(run: Run) {
-    const title = run.memory === 'long' && run.retry === 'same' ? this.t('Why it happened', 'Почему так вышло') : run.retry === 'same' ? this.t('Better, but not free', 'Стало лучше, но не даром')
+    const title = run.memory === 'long' && run.retry === 'same' ? this.t('Why it happened', 'Почему так вышло') : run.retry === 'same' ? this.t('A short memory helps, but it is not free', 'Короткая память помогает, но не даром')
       : run.memory === 'long' ? this.t('No pauses, but a spare has a price', 'Пауз нет, но у запасного есть цена') : this.t('It was the spare that helped', 'Помог именно запасной');
     return { title, text: this.lesson(run) + this.advice(run) };
   }
