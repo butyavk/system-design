@@ -92,12 +92,12 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
     if (run.servers === 1) {
       if (tried('read') && tried('recheck') && tried('atomic')) return '';
       if (tried(run.rule)) return this.t(' Now go back to 4 servers and choose another way to sell.', ' Теперь верните 4 сервера и выберите другой способ.');
-      return this.tried({ servers: 4 }) ? this.t(' Now go back to 4 servers.', ' Теперь верните 4 сервера.') : this.t(' Now switch on 4 servers.', ' Теперь включите 4 сервера.');
+      return this.tried({ servers: 4 }) ? this.t(' Now go back to 4 servers.', ' Теперь верните 4 сервера.') : this.t(' Now switch to 4 servers.', ' Теперь включите 4 сервера.');
     }
     if (!tried('read')) return this.t(` Now try “${this.ruleName('read')}” and compare.`, ` Теперь попробуйте «${this.ruleName('read')}» и сравните.`);
     if (!tried('atomic')) return this.t(' Now change one setting. What could help?', ' Теперь измените одну настройку. Что поможет?');
     const missed = [!tried('recheck') && this.t(`“${this.ruleName('recheck')}”`, `«${this.ruleName('recheck')}»`), !this.tried({ servers: 1 }) && this.w.servers(1)].filter(Boolean);
-    return missed.length ? this.t(` Also worth trying: ${missed.join(' and ')}.`, ` Попробуйте ещё: ${missed.join(' и ')}.`) : '';
+    return missed.length ? this.t(missed[1] ? ` Also worth trying, one at a time: ${missed.join(', then ')}.` : ` Also worth trying: ${missed[0]}.`, missed[1] ? ` Попробуйте ещё, по одной настройке: ${missed.join(', потом ')}.` : ` Попробуйте ещё: ${missed[0]}.`) : '';
   }
 
   protected suggest(run: Run): string[] {

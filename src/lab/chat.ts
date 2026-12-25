@@ -33,7 +33,7 @@ export function words(ru: boolean) {
   return {
     number: (yes: boolean) => yes ? t('Text and message number', 'Текст и номер сообщения') : t('Text only', 'Только текст'),
     ask: (yes: boolean) => yes ? t('Asks what it missed', 'Спрашивает, что пропустил') : t('Waits for new messages', 'Ждёт новых сообщений'),
-    short: (s: Setup) => `${s.number ? t('text and number', 'текст и номер') : t('text only', 'только текст')}, ${s.ask ? t('asks what it missed', 'спрашивает о пропущенном') : t('waits for new messages', 'ждёт новых сообщений')}`,
+    short: (s: Setup) => `${s.number ? t('text and number', 'текст и номер') : t('text only', 'только текст')}, ${s.ask ? t('asks what it missed', 'спрашивает, что пропустил') : t('waits for new messages', 'ждёт новых сообщений')}`,
     quote: (message: number) => t(`“${text(message, ru)}”`, `«${text(message, ru)}»`),
     hash: (message: number) => t(`#${number(message)}`, `№ ${number(message)}`),
     start: { title: t('What will your friend see?', 'Что увидит друг?'), button: t('Send the messages', 'Отправить сообщения'),

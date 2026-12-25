@@ -79,7 +79,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     const aside = swapped && prev.memory !== run.memory ? this.t(' Memory made no difference: nothing was sent twice.', ' Память тут ни при чём: повторов не было.') : '';
     if (run.way === 'note') {
       if (same) return run.memory ? this.t(`The helper crashes just as before and sends ${run.messages} messages instead of ${ORDERS}. But shipping recognises the order number and does not send a second package.`, `Помощник падает так же и шлёт ${run.messages} сообщений вместо ${ORDERS}. Но доставка узнаёт номер заказа и вторую посылку не отправляет.`)
-        : this.t(`The helper sends the same ${run.messages} messages. Shipping used to recognise the repeated ones, and now it sends a package for each.`, `Помощник шлёт те же ${run.messages} сообщений. Раньше доставка узнавала повторы, а теперь на каждое отправляет посылку.`);
+        : this.t(`The helper sends the same ${run.messages} messages. Shipping used to recognise the repeated ones, and now it sends a package for each.`, `Помощник шлёт те же ${run.messages} сообщений. Раньше доставка узнавала повторы, а теперь на каждое сообщение отправляет посылку.`);
       return (prev.way === 'save' ? this.t('The note was saved together with the order, so after the shop crashed, the helper still told shipping.', 'Заметка записана вместе с заказом, и после сбоя магазина по ней сообщил помощник.')
         : this.t('Shipping hears only about orders that are already saved, because the note is saved together with the order.', 'Доставка узнаёт только о записанных заказах: заметка попадает в базу вместе с заказом.'))
         + (run.memory ? this.t(' The helper crashed too and repeated itself three times, but shipping recognised the numbers.', ' Помощник тоже падал и трижды повторил сообщение, но доставка опознала повторы по номерам.')
@@ -139,7 +139,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
   protected note(run?: Run) {
     if (run?.way !== 'note') return '';
     const [from, to] = run.spread.wait.map(ms => fixed(ms, 2).replace('.', this.ru ? ',' : '.'));
-    return from === to ? '' : this.t(` Orders wait longest while the helper is down. That time changes a little from one run to the next: we got ${from} to ${to} s.`, ` Дольше всего заказы ждут, пока помощник лежит. От прогона к прогону это время немного меняется: у нас выходило от ${from} до ${to} с.`);
+    return from === to ? '' : this.t(` Orders wait longest while the helper is down. That time changes a little from one run to the next: we got ${from} to ${to} s.`, ` Дольше всего заказы ждут, пока помощник не работает. От прогона к прогону это время немного меняется: у нас выходило от ${from} до ${to} с.`);
   }
   protected sceneLabel(run?: Run) {
     return this.t('The shop, its database and shipping', 'Магазин, его база и доставка') + (run ? this.t(`. Orders in the database: ${run.orders}, packages: ${run.parcels}. Shipping was not told about: ${run.missing}, packages with no order: ${run.stray}, extra packages: ${run.extra}`,
@@ -287,7 +287,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     const { wide, scene } = this, { good, missing, stray, extra } = this.tally(s);
     const part = (cls: string, sign: string, words: string) => `<span class="${cls}"><i aria-hidden="true">${sign}</i>${words}</span>`;
     const html = part(good ? 'good' : 'good zero', '✓', this.t('one package: ', 'одна посылка: ') + (wide ? this.t(`${good} of ${ORDERS}`, `${good} из ${ORDERS}`) : good))
-      + (missing ? part('bad line', '–', (wide ? this.t('shipping was not told: ', 'доставка не знает: ') : this.t('not told: ', 'не знает: ')) + missing) : '')
+      + (missing ? part('bad line', '–', (wide ? this.t('shipping was not told: ', 'доставке не сообщили: ') : this.t('not told: ', this.low ? 'не знает: ' : 'не сообщили: ')) + missing) : '')
       + (stray ? part('bad', '!', this.t('no order: ', 'без заказа: ') + stray) : '')
       + (extra ? part('bad', '×2', this.t('shipped twice: ', 'уехали дважды: ') + extra) : '');
     const look = [wide, html, s.parcels, s.saved.length, s.shop, s.over, scene.focus].join('|');

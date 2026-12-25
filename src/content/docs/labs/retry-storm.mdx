@@ -116,7 +116,7 @@ The figures come from separate runs in the panel. “Calls per new request” is
 | 7. Everything together | after 5–10 s | — | up to 1 |
 | 8. Fast failure instead of a freeze | within the next 5 s | — | 14 |
 
-- **The circuit breaker** counts calls over the last second. When at least half of ten or more fail, it stops calling the server for 2 s and fails right away, then lets one trial call through. The client still retries, but the retries never reach the server.
+- **The circuit breaker** counts calls over the last second. When there are at least ten calls and half or more fail, it stops calling the server for 2 s and fails right away, then lets one trial call through. The client still retries, but the retries never reach the server.
 - **Deadlines and load shedding.** The server skips a request it cannot finish in time and refuses right away when ten are already waiting. Answers are not late in a short line, so the server survives aggressive retries.
 - **Fast failure.** For five seconds the server answers everything with a 503. There are just as many retries, but no line builds up, and the service recovers by itself. A slow failure is more dangerous: work piles up where nobody sees it.
 - In this run the budget brought the service back more slowly than at the top. In four more runs everyone got an answer after 15 to 30 s. The time depends on the length of the line and on how many people arrive meanwhile.

@@ -51,7 +51,7 @@ Follower count is a simplification. The *Feeding Frenzy* paper decides for each 
 | Copy all except celebrity posts | 1 | 168 (168–217) | 14 (13–30) | 0 | 95 |
 | Copy all except celebrity posts | 24 | 181 (164–211) | 157 (151–157) | 0 | 95 |
 
-“Your feed” is the slowest successful open out of 14. With one celebrity and feeds built on open, 2 of the 14 failed. If you follow 24 celebrities and feeds are built on open, more feeds fail: you keep refreshing a heavy feed and add to the load yourself. We threw out and repeated the runs where the load generator was 25 ms late or more.
+“Your feed” is the slowest successful open. You opened the feed 14 times in all. With one celebrity and feeds built on open, 2 of the 14 failed. If you follow 24 celebrities and feeds are built on open, more feeds fail: you keep refreshing a heavy feed and add to the load yourself. We threw out and repeated the runs where the load generator was 25 ms late or more.
 
 **What we simplified.** Nobody else posts, so the queue drains quickly. In real life everyone who posted later would be stuck behind the celebrity. “You” are one of the last followers to get your friend’s copy. The store reads authors one by one; a production system would read them in parallel or in a batch.
 
@@ -62,7 +62,7 @@ Follower count is a simplification. The *Feeding Frenzy* paper decides for each 
 <details>
 <summary>How to fix it in production</summary>
 
-- **Measure two different times.** How long a post takes to reach feeds, and how long a feed takes to open. Either one alone can look healthy while the other is broken. Also watch the age of the oldest post in the queue.
+- **Measure two separate durations.** How long a post takes to reach feeds, and how long a feed takes to open. Either one alone can look healthy while the other is broken. Also watch the age of the oldest post in the queue.
 - **Work out your own limit.** Take your largest account, divide its followers by your fan-out rate, and decide how long everyone else may wait.
 - **Look separately at people who follow many celebrities.** They are the ones who pay for the hybrid, and an average over all readers hides it.
 - **Keep celebrities’ posts in a cache.** Everyone reads them, so one copy serves all. But that key is hot: keep several replicas of it, or you will overload a single node.
@@ -127,7 +127,7 @@ The panel also lets you lose a cache node, copy posts only to active readers, an
 
 Without a cap, rebuilds take the same store slots as celebrities’ posts, so readers of the healthy node suffer too: over five runs their p99 rose from about 147 ms to 204–259 ms. The cap allows two rebuilds at a time and shares each one among everyone who asked for that feed. Whoever waits longer than 550 ms gets a feed without friends’ posts. The replica needed no rebuilds, but it doubles the entries in memory and adds a second write to every copy.
 
-**6. Delete a post after copying it.** Without cleanup, 504 readers saw the deleted post, the last one 11.98 s later. With a check on every open nobody saw it, but that took 588 checks, and open p99 rose from 0.7 to 7.7 ms. Cleanup through the queue took 2,400 removals and stood behind the new post’s fan-out: 323 readers still saw the deleted post, the last one after 7.93 s.
+**6. Delete a post after copying it.** Without cleanup, 504 readers saw the deleted post, the last one 11.98 s later. With a check on every open nobody saw it, but that took 588 checks, and open p99 rose from 0.7 to 7.7 ms. Cleanup through the queue took 2,400 removals and stood behind the new post’s fan-out: about 330 readers still saw the deleted post, the last one after 8–10 s.
 
 **Reading the charts.** Delivery runs from publication until the post is among the first eight in the feed. When feeds are built on open, it runs until the first open that shows the post. A fast refusal lowers p99, so read it together with the error count. The **Oldest pending** line is the age of the oldest ordinary post that has not reached everyone yet.
 

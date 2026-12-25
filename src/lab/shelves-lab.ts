@@ -118,7 +118,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     if (run.how === 'one') return this.t(`The size of a piece is a matter of chance. The fifth server took ${this.pages(run.moved)} and did nothing for server ${server}, which gets ${share} people in 100. This will not go away on its own: the errors go on as long as people come.`,
       `Размер куска — дело случая. Пятый сервер забрал ${this.pages(run.moved)} и ничем не помог серверу ${server}, куда идут ${this.people(share)} из 100. Само это не пройдёт: ошибки идут, пока приходят люди.`);
     return this.t(`The busiest server gets ${share} people in 100 and can handle ${SERVER_RATE}. The cost: the new server starts empty. ${waited} people waited, almost all of them for its first copies.`,
-      `К самому занятому серверу идут ${this.people(share)} из 100, а успевает он ${SERVER_RATE}. Цена: новый сервер начинает пустым. ${waited} ${plural(waited, 'человек ждал', 'человека ждали', 'человек ждали')}, почти все — пока он соберёт первые копии.`);
+      `К самому занятому серверу идут ${this.people(share)} из 100, а успевает он ${SERVER_RATE}. Цена: новый сервер начинает пустым. ${waited} ${plural(waited, 'человек ждал', 'человека ждали', 'человек ждали')}, почти все — пока он собирал первые копии.`);
   }
 
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */
@@ -256,10 +256,13 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       label(bx, wide ? 25 : 20, this.t('Database', 'База данных'), wide ? 15 : 13, undefined, 650),
       label(bx, wide ? 72 : 60, String(most), wide ? 42 : 36, hot ? 'var(--bad)' : undefined, 700));
     const per = [this.t(most === 1 ? 'request' : 'requests', plural(most, 'запрос', 'запроса', 'запросов')), early ? this.t(`in ${passed} s`, `за ${String(passed).replace('.', ',')} с`) : this.t('a second', 'в секунду')];
-    if (wide) out.push(label(bx + String(most).length * 25 + 8, 55, per[0], 14), label(bx + String(most).length * 25 + 8, 72, per[1], 14), label(bx, 95, early ? this.t(`limit for this time: ${limit}`, `предел за это время: ${limit}`) : this.t(`at the peak (limit: ${DB_RATE})`, `на пике (предел: ${DB_RATE})`), 13.5, gray));
-    else out.push(label(bx, 77, per[0], 12.5), label(bx, 92, per[1], 12.5), label(bx, 109, early ? this.t(`limit: ${limit}`, `предел: ${limit}`) : this.t(`peak, limit ${limit}`, `пик, предел ${limit}`), 12.5, gray));
+    // In the steps the number is still growing, although the result has already named the final one.
+    const first = early ? wide ? this.t('limit for', 'предел') : this.t(`limit: ${limit}`, `предел: ${limit}`) : this.step >= 0 ? this.t('peak so far', wide ? 'пик к этому моменту' : 'пик пока что') : this.t('at the peak', 'на пике');
+    const bound = early ? !wide ? '' : this.t(`this time: ${limit}`, `за это время: ${limit}`) : this.t(`limit: ${limit}`, `предел: ${limit}`);
+    if (wide) out.push(label(bx + String(most).length * 25 + 8, 55, per[0], 14), label(bx + String(most).length * 25 + 8, 72, per[1], 14), label(bx, 95, first, 13.5, gray), label(bx, 113, bound, 13.5, gray));
+    else out.push(label(bx, 77, per[0], 12.5), label(bx, 92, per[1], 12.5), label(bx, 109, first, 12.5, gray), label(bx, 123, bound, 12.5, gray));
     const box = wide ? 15 : 14.5, slot = (x: number, y: number, on: boolean) => out.push(`<rect x="${x}" y="${y}" width="${box - 2}" height="${box - 2}" rx="2.5" stroke="var(--${on ? 'wait' : 'sl-color-gray-4'})" fill="${on ? 'var(--wait)' : 'none'}"/>`);
-    const y1 = wide ? 122 : 128, y2 = wide ? 172 : 164;
+    const y1 = wide ? 137 : 140, y2 = wide ? 184 : 174;
     out.push(label(bx, y1, this.t('working on', 'в работе'), wide ? 13.5 : 12.5, gray), label(bx, y2, this.t('in line', 'в очереди'), wide ? 13.5 : 12.5, gray));
     for (let i = 0; i < WORKERS; i++) slot(bx + i * box, y1 + 6, i < working);
     for (let i = 0; i < QUEUE; i++) slot(bx + i % 6 * box, y2 + 6 + Math.floor(i / 6) * box, i < queued);
@@ -309,7 +312,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       ['?', 'wait', this.t('ask the database', 'запрос в базу')], ['✓', 'good', this.t('page', 'страница')], ['!', 'bad', this.t('refused', 'отказ')]];
     key.splice(2, 0, ['', 'wait', this.t('being fetched', 'за ней пошли в базу'), 'cell asked'], ['', 'good', this.t('being opened', 'её открывают'), 'cell lit']);
     if (scene.only !== undefined || stay) key.splice(2, 2, ['', 'none', this.t('old copy', 'старая копия'), scene.only !== undefined ? 'cell old' : 'cell past']);
-    else if (scene.join >= 0) key.splice(1, 0, ['', 'none', this.t('old copy, nobody looks for it now', 'старая копия, её больше не ищут'), 'cell past']);
+    else if (scene.join >= 0 && v < scene.length) key.splice(1, 0, ['', 'none', this.t('old copy, nobody looks for it now', 'старая копия, её больше не ищут'), 'cell past']);
     key.push(['', 'wait', this.t('people still waiting', 'люди ещё ждут'), 'still']);
     if (setup.what === 'same') key.unshift([String(HOT), 'good', this.t('popular page', 'популярная'), 'cell large']);
     const html = key.map(([sign, colour, name, shape]) => `<span><i class="${shape ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');

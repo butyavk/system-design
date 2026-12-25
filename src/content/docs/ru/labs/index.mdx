@@ -17,5 +17,5 @@ import LabCatalog from '~/components/LabCatalog.astro';
 ## Перед первым локальным запуском
 
 - На macOS и Linux подойдут Bash с Python 3.11 или новее либо Docker с Compose. На Windows используйте Docker или запускайте команды Bash в WSL.
-- Выполняйте команды из папки выбранной лабы. Если запускаете через Docker, команда `docker compose up --build --wait` дождётся готовности панели, а `docker compose down` остановит её. Для `./run.sh` используйте Ctrl+C.
+- Выполняйте команды из папки выбранной лабы. Если запускаете через Docker, команда `docker compose up --build --wait` дождётся готовности панели, а `docker compose down` остановит её. Лабу, запущенную через `./run.sh`, остановит Ctrl+C.
 - Если порт панели занят, задайте `PANEL_PORT`, например `PANEL_PORT=18090 ./run.sh` или `PANEL_PORT=18090 docker compose up --build --wait`. Затем откройте новый порт. Если у лабы «Восемь покупок на одни и те же 10 долларов» занят внутренний порт, используйте Docker.

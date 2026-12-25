@@ -53,7 +53,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     };
     const longest = slowest[0] < 10 && slowest[1] >= 10 ? this.t(`no more than ${this.w.within(slowest[1])}`, `не больше ${this.w.within(slowest[1])}`) : range(slowest, this.w.within);
     const parts = [run.how !== 'open' && this.t(`the friend’s post took ${range(delay, this.w.delay)}`, `пост друга шёл ${range(delay, this.w.delay)}`),
-      this.t(`the slowest opening of your feed took ${longest}`, `самое долгое открытие вашей ленты заняло ${longest}`),
+      this.t(`the slowest open of your feed took ${longest}`, `самое долгое открытие вашей ленты заняло ${longest}`),
       run.how === 'open' && this.t(`${range(failed, String)} feeds did not open`, `не открылось ${range(failed, String)} лент`)].filter(Boolean);
     return this.t(` We made this run ${REPEATS} times: ${parts.slice(0, -1).map(p => `${p}, `).join('')}${parts.length > 1 ? 'and ' : ''}${parts.at(-1)}.`, ` Этот прогон мы сделали ${REPEATS} раз: ${parts.join(', ')}.`);
   }
@@ -65,7 +65,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     if (run.how === 'open') {
       const yours = run.opens.filter(o => o[4]), failed = yours.filter(o => o[3]).length;
       return this.t(`Your friend’s post could be seen right away. But the store could not keep up: your feed took up to ${slowest} to open, and ${failed ? `${failed} times out of ${yours.length} it` : 'some people’s'} did not open at all.`,
-        `Пост друга можно было увидеть сразу. Но хранилище не справилось: на открытие вашей ленты уходило до ${slowest}, а ${failed ? `${failed} раза из ${yours.length}` : 'у некоторых других людей лента'} не открылась совсем.`);
+        `Пост друга можно было увидеть сразу. Но хранилище не справилось: на открытие вашей ленты уходило до ${slowest}, а ${failed ? `${failed} раза из ${yours.length} она` : 'у некоторых других людей лента'} не открылась совсем.`);
     }
     return run.who === 'one' ? this.t(`Every feed opened, and yours never took longer than ${slowest}.`, `Все ленты открылись, ваша — не дольше чем за ${slowest}.`)
       : this.t(`Every feed opened, but yours took up to ${slowest}: the posts of 24 celebrities had to be added.`, `Все ленты открылись, но на вашу уходило до ${slowest}: в неё добавляли посты 24 знаменитостей.`);
@@ -203,7 +203,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     const status = ahead ? this.t(`${wide ? 'ahead of your friend’s' : 'ahead of friend'}: ${number(stars)}`, `${wide ? 'перед постом друга' : 'до поста друга'}: ${number(stars)}`)
       : stars ? this.t(`celebrity’s: ${number(stars)}`, `знаменитости: ${number(stars)}`) : friends ? this.t(`your friend’s: ${friends}`, `друга: ${friends}`) : how === 'open' ? this.t('no copies are made', 'копий не делаем') : this.t('empty', 'пусто');
     group('queue', [frame('queue', ahead ? 'bad' : 'sl-color-gray-4', ahead, how === 'open'), label(pad, qy, this.t('Line of copies', 'Очередь копий'), head, how === 'open' ? gray : undefined, 650),
-      wide ? label(half - pad, qy, how === 'open' ? '' : this.t(`makes ${RATE} a second`, `делает ${RATE} в секунду`), 13.5, gray, 500, 'end') : how === 'open' ? '' : label(pad, qy + 16, this.t(`makes ${RATE} a second`, `${RATE} в секунду`), 12.5, gray),
+      wide ? label(half - pad, qy, how === 'open' ? '' : this.t(`${RATE} a second`, `${RATE} в секунду`), 13.5, gray, 500, 'end') : how === 'open' ? '' : label(pad, qy + 16, this.t(`${RATE} a second`, `${RATE} в секунду`), 12.5, gray),
       label(pad, qy + (wide ? 24 : how === 'open' ? 20 : 35), status, wide ? 15 : 13, ahead ? 'var(--bad)' : stars || friends ? undefined : gray, ahead ? 700 : 560), ...squares]);
 
     for (const [place, sign, colour, name, n] of [['star', STARS, 'ask', this.t('Celebrity', 'Знаменитость'), STAR], ['friend', HEART, 'good', this.t('Your friend', 'Ваш друг'), FRIEND]] as const) {
@@ -264,7 +264,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     };
     const there = scene.arrived <= v, written = scene.saved[1] <= v, waited = scene.waited(v);
     figure('friend', there ? this.t(wide ? 'Friend’s post took' : 'Post took', wide ? 'Пост друга шёл' : 'Пост шёл') : this.t(wide ? 'Friend’s post on its way' : 'Post on its way', wide ? 'Пост друга в пути' : 'Пост в пути'), there ? this.w.delay(run.delay) : written ? this.w.delay(waited) : '—', there ? run.delay > 1000 ? 'bad' : 'good' : waited > 1000 ? 'bad' : '');
-    figure('opened', over ? this.t('Slowest open', wide ? 'Самое долгое открытие' : 'Макс. открытие') : last?.look === 'lost' ? this.t('Your feed', 'Ваша лента') : this.t('Feed opened in', 'Лента открылась за'), over ? this.w.open(this.w.top(run.slowest)) : !last ? '—' : last.look === 'lost' ? this.t('failed', 'отказ') : this.w.open(last.took), !over && last?.look === 'lost' ? 'bad' : (over ? run.slowest : last?.took ?? 0) > 100 ? 'slow' : '');
+    figure('opened', over ? this.t('Slowest open', wide ? 'Самое долгое открытие' : 'Макс. открытие') : last?.look === 'lost' ? this.t('Your feed', 'Ваша лента') : this.t('Feed opened in', wide ? 'Лента открылась за' : 'Открылась за'), over ? this.w.open(this.w.top(run.slowest)) : !last ? '—' : last.look === 'lost' ? this.t('failed', 'отказ') : this.w.open(last.took), !over && last?.look === 'lost' ? 'bad' : (over ? run.slowest : last?.took ?? 0) > 100 ? 'slow' : '');
     figure('made', this.t('Copies made', 'Сделано копий'), number(made));
   }
 }

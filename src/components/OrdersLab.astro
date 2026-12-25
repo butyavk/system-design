@@ -26,7 +26,7 @@ const late = LATE * TICK / 1000;
   columns={[
     { short: t('Wait', 'Ждали'), long: t('Longest wait', 'Самое долгое ожидание') },
     { short: t('Mixed up', 'Перепутано'), long: t('Mixed-up statuses', 'Перепутано статусов') },
-    { short: t('Orders overtaken', 'Обогнал более новый'), long: t('Overtaken by a newer order', 'Обогнал более новый заказ') },
+    { short: t('Orders overtaken', 'Обогнали новые'), long: t('Overtaken by a newer order', 'Заказов обогнали более новые') },
     { short: t('Idle', 'Без дела'), long: t('Almost idle workers', 'Работников почти без дела') },
   ]}
   quiz={{
@@ -52,9 +52,9 @@ const late = LATE * TICK / 1000;
     </p>
     <div class="facts">
       <div class="numbers" data-numbers>
-        <span><b data-wait>{t('0.0 s', '0,0 с')}</b> {t('longest wait', 'самое долгое ожидание')}</span>
-        <span><b data-mixed>0</b> <span data-word>{t('mixed-up statuses', 'статусов перепутано')}</span></span>
-        <span><b data-idle>–</b> {t('workers almost idle', 'работников почти без дела')}</span>
+        <span><b data-wait>{t('0.0 s', '0,0 с')}</b> <span class="more">{t('longest wait', 'самое долгое ожидание')}</span><span class="less">{t('longest wait', 'дольше всех')}</span></span>
+        <span><b data-mixed>0</b> <span class="more" data-word>{t('mixed-up statuses', 'статусов перепутано')}</span><span class="less">{t('mixed up', 'перепутано')}</span></span>
+        <span><b data-idle>–</b> <span class="more">{t('workers almost idle', 'работников почти без дела')}</span><span class="less">{t('almost idle', 'почти без дела')}</span></span>
       </div>
       <div class="card" data-card hidden></div>
     </div>
@@ -76,7 +76,7 @@ const late = LATE * TICK / 1000;
   orders-lab .legend { display: flex; flex-wrap: wrap; gap: .1rem .9rem; margin: .4rem 0 .5rem; font-size: .8125rem; color: var(--sl-color-gray-3); }
   orders-lab .legend i { display: inline-block; width: 1.1rem; margin-inline-end: .3rem; vertical-align: -.1em; }
   orders-lab.settings-lab .key i { display: inline-block; min-width: 0; width: .75rem; height: .75rem; border-radius: 1rem; vertical-align: -.05rem; }
-  orders-lab.settings-lab .key i.own { min-width: .35rem; width: .35rem; height: .95rem; border-radius: 0; background: var(--sl-color-white); vertical-align: -.1rem; }
+  orders-lab.settings-lab .key i.own { min-width: 0; width: .55rem; height: .95rem; border-radius: 0; border: 1.5px solid var(--sl-color-white); vertical-align: -.1rem; }
   /* The numbers and the card share one place, so the picture does not jump between a run and its explanation. */
   orders-lab .facts { display: grid; }
   orders-lab .facts > * { grid-area: 1 / 1; }
@@ -85,26 +85,26 @@ const late = LATE * TICK / 1000;
   orders-lab .numbers b { font-size: 1.5rem; line-height: 1.2; }
   orders-lab .numbers .on b { color: var(--bad); }
   orders-lab .numbers .some b { color: var(--wait); }
-  orders-lab .card { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem 1.6rem; font-size: 1rem; }
+  orders-lab .card { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem 1.2rem; font-size: .9375rem; }
   orders-lab .card b { font-weight: 650; }
   orders-lab .card .past { color: var(--sl-color-gray-3); font-weight: 500; }
   orders-lab .card .right { color: var(--good); }
   orders-lab .card .wrong { color: var(--bad); }
   orders-lab .legend.calm span:has(.mixed), orders-lab .legend.quick span:has(.waits, .late) { display: none; }
   @media (forced-colors: active) { orders-lab .buyers i { forced-color-adjust: none; } }
+  /* Everything that changes here between the result and the steps keeps one height, so the picture stays where it was. */
+  @container (max-width: 45rem) { orders-lab .facts { min-height: 3.2rem; align-items: center; } }
   @container (max-width: 35rem) {
     orders-lab .buyers { margin-bottom: .45rem; font-size: .8125rem; }
     orders-lab .groups { gap: .7rem; }
     orders-lab .cells { gap: 2px; margin-top: .15rem; }
     orders-lab .buyers i { height: .6rem; border-radius: 2px; }
     orders-lab .legend { gap: 0 .7rem; margin: .25rem 0 .3rem; }
-    orders-lab .numbers.off { display: none; }
+    orders-lab .facts { min-height: 2.75rem; }
     @media (max-height: 640px) { orders-lab .buyers:has(.off) .legend { display: none; } }
-    orders-lab .buyers:has(.off) .facts { margin-top: .4rem; }
-    orders-lab .numbers { grid-template-columns: repeat(auto-fit, minmax(4.9rem, 1fr)); gap: .5rem; line-height: 1.2; }
+    orders-lab .numbers { gap: .4rem; line-height: 1.2; }
     orders-lab .numbers b { display: block; font-size: 1.25rem; }
-    orders-lab .card { font-size: .9375rem; line-height: 1.4; flex-direction: column; flex-wrap: nowrap; align-items: start; justify-content: start; }
-    orders-lab .card.two { min-height: calc(2.8em + .1rem); }
+    orders-lab .card { font-size: .875rem; line-height: 1.45; gap: 0; flex-direction: column; flex-wrap: nowrap; align-items: start; justify-content: start; }
   }
   @media (max-height: 480px) and (min-width: 640px) {
     orders-lab .duo .buyers { margin-bottom: .4rem; font-size: .8125rem; }
@@ -113,12 +113,10 @@ const late = LATE * TICK / 1000;
     orders-lab .duo .buyers:has(.off) .legend { display: flex; }
     orders-lab .duo .buyers > .groups > div > span { display: block; line-height: 1.1; }
     orders-lab .duo .cells { gap: 2px 3px; }
-    orders-lab .duo .facts { margin-top: .3rem; }
-    orders-lab .duo .numbers { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.15fr); gap: .4rem; line-height: 1.2; }
-    orders-lab .duo .numbers.off { display: none; }
-    orders-lab .duo .numbers b { display: inline; font-size: 1rem; }
-    orders-lab .duo .card { font-size: .875rem; flex-flow: row wrap; }
-    orders-lab .duo .card.two { min-height: 0; }
+    orders-lab .duo .facts { margin-top: .3rem; min-height: 2.6rem; }
+    orders-lab .duo .numbers { gap: .4rem; line-height: 1.2; }
+    orders-lab .duo .numbers b { display: block; font-size: 1.125rem; }
+    orders-lab .duo .card { font-size: .875rem; }
   }
 </style>
 

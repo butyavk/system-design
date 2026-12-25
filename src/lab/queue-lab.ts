@@ -73,7 +73,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
       if (open) return this.t('Nobody is refused any more, but the queue keeps growing. Those who come later do not get a thumbnail within a second.', 'Отказов больше нет, зато очередь всё время растёт. Кто пришёл позже, за секунду обложку уже не получает.')
         + (many && prev.workers === PLACES ? this.t(' Extra workers do not help: the artist still draws three at a time.', ' Лишние работники не помогают: художник рисует по-прежнему три сразу.') : '');
       return this.t('Now extra videos are refused at once, so the queue stays short and more people get a thumbnail in time.', 'Теперь лишним видео сразу отказывают. Очередь остаётся короткой, и вовремя обложку получает больше людей.')
-        + (many ? ` ${this.why(run)}` : prev.workers > PLACES ? this.t(' And three workers fit into three places: nobody hears “busy”.', ' А трём работникам места у художника хватает: «занято» никто не слышит.') : '');
+        + (many ? ` ${this.why(run).replace(/^And/, 'But').replace(/^И/, 'Но')}` : prev.workers > PLACES ? this.t(' And three workers fit into three places: nobody hears “busy”.', ' А трём работникам места у художника хватает: «занято» никто не слышит.') : '');
     }
     if (prev.workers !== run.workers) {
       const stuck = run.refused <= prev.refused ? this.why(run) : this.t('Some videos hear “busy” again and again. They come out too late and hold spots in the queue, so more people are refused.', 'Некоторые видео слышат «занято» раз за разом. Они опаздывают и держат места в очереди, поэтому отказов больше.');
@@ -141,7 +141,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     return { right: choice === 'stop', html: {
       couriers: this.t('<b>Not quite.</b> Couriers deliver what is ready, and there is still one oven. They will stand next to it and wait, like the extra workers here.', '<b>Не совсем.</b> Курьеры развозят готовое, а печь по-прежнему одна. Они будут стоять рядом с ней, как лишние работники в лабе.'),
       stop: this.t('<b>Yes.</b> Those who have ordered will get their pizza soon, and the rest will know right away and can go elsewhere. The cost is lost orders. If this happens every evening, it is time for a second oven.', '<b>Верно.</b> Кто успел заказать, скоро получит пиццу, а остальные сразу узнают и пойдут в другое место. Цена — потерянные заказы. Если так каждый вечер, пора ставить вторую печь.'),
-      all: this.t('<b>Not quite.</b> The oven will not bake faster, and the line will grow. Most people will wait for hours and learn only at the end how late their pizza is.', '<b>Не совсем.</b> Печь быстрее не станет, а очередь вырастет. Многие прождут несколько часов и только в конце узнают, как сильно опоздала пицца.'),
+      all: this.t('<b>Not quite.</b> The oven will not bake faster, and the line will grow. Many people will wait for hours and learn only at the end how late their pizza is.', '<b>Не совсем.</b> Печь быстрее не станет, а очередь вырастет. Многие прождут несколько часов и только в конце узнают, как сильно опоздала пицца.'),
     }[choice]! + ' ' + this.t('The lesson is the same: an early no is better than a late yes.', 'Вывод тот же: лучше сразу «нет», чем слишком позднее «да».') };
   }
 

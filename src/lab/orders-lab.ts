@@ -55,7 +55,8 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     const rows: Figure[] = [[this.t('Longest wait', 'Дольше всех ждали'), this.wait(prev.wait), this.wait(run.wait)],
       [this.t('Mixed-up statuses', 'Перепутано статусов'), prev.mixed, run.mixed], [this.t('Almost idle workers', 'Работников почти без дела'), this.idlers(prev), this.idlers(run)]];
     if (prev.overtaken !== run.overtaken) rows.push([this.t('Orders overtaken by a newer one', 'Новый заказ обогнал старый'), prev.overtaken, run.overtaken]);
-    return rows;
+    // Between these two routes the wait hardly changes: the statuses are what the change was about.
+    return prev.route !== 'store' && run.route !== 'store' ? [rows[1], rows[0], ...rows.slice(2)] : rows;
   }
 
   protected reason(prev: Run, run: Run) {
@@ -182,8 +183,8 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     let bottom = H;
     if (extra && wide) for (let i = QUEUES; i < workers; i++) {
       const y = top(i - QUEUES), x = workX + workW + 8;
-      out.push(`<rect x="${x}" y="${y + 1}" width="${W - x - 1}" height="${rowH - 2}" rx="9" fill="none" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 5"/>`,
-        label(x + pad, y + 21, this.t(`Worker ${i + 1}`, `Работник ${i + 1}`), 12.5, gray, 650), label(x + pad, y + 40, this.t('no queue', 'нет очереди'), 12.5, gray));
+      out.push(`<g opacity="${scene.focus ? .5 : 1}"><rect x="${x}" y="${y + 1}" width="${W - x - 1}" height="${rowH - 2}" rx="9" fill="none" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 5"/>`,
+        label(x + pad, y + 21, this.t(`Worker ${i + 1}`, `Работник ${i + 1}`), 12.5, gray, 650), label(x + pad, y + 40, this.t('no queue', 'нет очереди'), 12.5, gray), '</g>');
     } else if (extra) {
       // One line and no box: with eight workers the picture still has to fit on the screen of a phone.
       out.push(label(W - 2, H + 17, this.t('Workers 5–\u20608: no queue, nothing to do', 'Работники 5–\u20608: очереди нет, без дела'), 12.5, gray, 650, 'end'));
@@ -198,7 +199,9 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
       const named = m.label ? m.toWorker ? (queueX + queueW + workX) / 2 : (storeW + queueX) / 2 : 0, drift = m.label ? wide ? 6 : 3 : 0;
       const [x1, y1, x2] = m.toWorker ? [named ? named - drift : queueX + queueW, mid(m.queue), named ? named + drift : workX + 4] : [named ? named - drift : storeW, (m.sale ? 0 : half + gap) + half / 2, named ? named + drift : queueX + 4];
       const seen = m.label && m.end === m.b ? Math.min(1, p / .15, (1 - p) / .2) : 1;
-      const x = x1 + (x2 - x1) * k, y = y1 + (mid(m.queue) - y1) * k;
+      // On a phone it would cover the name of the worker: it stops at the edge and leaves the number of the queue in sight.
+      const near = named && m.toWorker && !wide;
+      const x = near ? workX - 2 - w / 2 - drift + 2 * drift * k : x1 + (x2 - x1) * k, y = near ? mid(m.queue) + 10 : y1 + (mid(m.queue) - y1) * k;
       if (m.label) out.push(`<g opacity="${seen}"><rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${colour}"/>${label(x, y + size * .35, m.label, size, 'var(--sl-color-black)', 620, 'middle')}</g>`);
       else out.push(`<circle cx="${x}" cy="${y}" r="${wide ? 6 : 5}" fill="${colour}" opacity="${walking ? .45 : 1}"/>`);
     }
@@ -208,7 +211,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${bottom + 28}`);
     svg.innerHTML = out.join('');
-    const own = scene.orders?.length === 1 ? `<span><i class="own"></i>${this.t(`messages of order ${scene.orders[0] + 1}`, `сообщения заказа ${scene.orders[0] + 1}`)}</span>` : '';
+    const [one, two] = scene.orders ?? [], own = one === undefined ? '' : `<span><i class="own" style="background:var(--${onSale(one) ? 'mark' : 'ask'})"></i>${two === undefined ? this.t(`outlined: order ${one + 1}`, `в рамке: заказ ${one + 1}`) : this.t(`outlined: orders ${one + 1} and ${two + 1}`, `в рамке: заказы ${one + 1} и ${two + 1}`)}</span>`;
     const html = [['mark', this.t('message from the sale', 'сообщение распродажи')], ['ask', this.t('from other stores', 'других магазинов')]].map(([colour, text]) => `<span><i style="--c:var(--${colour})"></i>${text}</span>`).join('') + own;
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
     this.crowd(now, busy);
@@ -254,12 +257,12 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     const card = this.$('card');
     this.$('numbers').classList.toggle('off', !!scene.orders);
     card.hidden = !scene.orders;
-    // Two orders take two lines on a phone: the place is kept from the first step.
-    card.classList.toggle('two', this.step >= 0 && this.steps.some(s => s.scene.orders?.length === 2));
     // Of two orders the picture must say which one was handled first: in the end both have the same status. The older one is the first of the two.
     const first = scene.orders?.length === 2 ? scene.orders.map(o => Math.min(Infinity, ...orders[o].shown.map(x => x.rank))) : [];
+    // On a phone each order has one line.
+    const done = this.wide ? 'обработан' : 'готов';
     const html = scene.orders?.map((order, n) => {
-      const soon = first[n] < first[1 - n], place = first[n] < Infinity ? `${n ? this.t('came second', 'пришёл вторым') : this.t('came first', 'пришёл первым')}, <b class="${soon ? 'right' : 'past'}">${soon ? this.t('handled first', 'обработан первым') : this.t('handled second', 'обработан вторым')}</b>` : '';
+      const soon = first[n] < first[1 - n], place = first[n] < Infinity ? `${n ? this.t('came second', 'пришёл вторым') : this.t('came first', 'пришёл первым')}, <b class="${soon ? 'right' : 'past'}">${soon ? this.t('handled first', `${done} первым`) : this.t('handled second', `${done} вторым`)}</b>` : '';
       const { shown } = orders[order], top = Math.max(-1, ...shown.map(x => x.step));
       const chips = shown.map((item, i) => {
         const back = item.step < Math.max(-1, ...shown.slice(0, i).map(x => x.step));
@@ -268,10 +271,10 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
       return `<span>${this.t(`Order ${order + 1}: `, `Заказ ${order + 1}: `)}${top < 0 ? this.t('no status yet', 'статуса ещё нет') : place || chips}</span>`;
     }).join('') ?? '';
     if (card.innerHTML !== html) card.innerHTML = html;
-    // In the steps the legend names only what this run has, so that it takes less room.
+    // The legend names only what this run has: it takes less room and has the same height in the run and in the steps.
     const run = this.find(this.setup), legend = this.$('legend');
-    legend.classList.toggle('calm', this.step >= 0 && !run.mixed);
-    legend.classList.toggle('quick', this.step >= 0 && !run.late);
+    legend.classList.toggle('calm', !run.mixed);
+    legend.classList.toggle('quick', !run.late);
   }
 }
 customElements.define('orders-lab', OrdersLab);

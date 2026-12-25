@@ -24,7 +24,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     return this.t(`“${name}”`, `«${name}»`);
   }
   private short(s: Setup) {
-    return `${s.start === 'now' ? this.t('new right after start', 'новая после запуска') : this.t('new when ready', 'новая после прогрева')}, ${s.leave === 'kill' ? this.t('old off at once', 'старую сразу') : this.t('old finishes', 'старая доделывает')}`;
+    return `${s.start === 'now' ? this.t('new right after start', 'новая после запуска') : this.t('new when ready', 'новая после прогрева')}, ${s.leave === 'kill' ? this.t('old off at once', 'старая уходит сразу') : this.t('old finishes', 'старая доделывает')}`;
   }
   protected runName(r: Setup) { return this.t(`“${this.short(r)}”`, `«${this.short(r)}»`); }
   protected heading(r: Setup) { return this.short(r); }
@@ -76,7 +76,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     if (waits) return polite ? this.t('Both causes are gone: the new copies warm up first, and the old ones finish their work.', 'Ушли обе причины: новые копии сначала прогреваются, а старые доделывают начатое.')
       : this.t('The new copies now warm up first, but the old ones are switched off while still serving people. One cause has replaced the other.', 'Новые копии теперь сначала прогреваются, зато старые выключают вместе с людьми. Одна причина сменила другую.');
     return polite ? this.t('The old copies now finish their work, but people come to the new ones too early. One cause has replaced the other.', 'Старые копии теперь доделывают начатое, зато люди приходят к новым слишком рано. Одна причина сменила другую.')
-      : this.t('Now both causes are at work: people come to cold copies, and the old ones are switched off while still needed.', 'Теперь работают обе причины: люди приходят к непрогретым копиям, а старые выключают, когда они ещё нужны.');
+      : this.t('Now both causes are at work: people come to cold copies, and the old ones are switched off while still needed.', 'Теперь действуют обе причины: люди приходят к непрогретым копиям, а старые выключают, когда они ещё нужны.');
   }
 
   /** A small difference the reader may wonder about. */
@@ -110,7 +110,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
       return this.tried(next) ? this.t(`Change this back to ${name}.`, `Верните ${name}.`) : this.t(`Now choose ${name}.`, `Теперь выберите ${name}.`);
     }
     const missed = this.missed(run);
-    return missed ? this.t(`To compare, change this back to ${this.option(missed, this.flip(run, missed))}.`, `Для сравнения верните ${this.option(missed, this.flip(run, missed))}.`) : '';
+    return missed ? this.t(`To compare, go back to ${this.option(missed, this.flip(run, missed))}.`, `Для сравнения верните ${this.option(missed, this.flip(run, missed))}.`) : '';
   }
   private flip(run: Setup, setting: 'start' | 'leave'): Setup {
     return setting === 'start' ? { start: run.start === 'now' ? 'ready' : 'now', leave: run.leave } : { start: run.start, leave: run.leave === 'kill' ? 'finish' : 'kill' };

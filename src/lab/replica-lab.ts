@@ -66,7 +66,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     }
     if (run.rule === 'window') {
       if (late) return same ? this.t('The main database covers only the first second, and copy 2 is 3 s behind.', 'Главная прикрывает только первую секунду, а копия 2 отстаёт на 3 с.')
-        : prev.rule === 'any' ? this.t('Right after the save the name is new. But there is now a line at the main database, and 1 s later the server goes back to the copies, where copy 2 is 3 s behind.', 'Сразу после сохранения имя новое, но у главной появилась очередь. А через секунду сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.')
+        : prev.rule === 'any' ? this.t('Right after the save the name is new. But there is now a line at the main database, and 1 s later the server goes back to the copies, where copy 2 is 3 s behind.', 'Сразу после сохранения имя новое, но у главной появилась очередь. Через секунду сервер снова идёт к копиям, но копия 2 отстаёт на 3 с.')
         : prev.rule === 'caught' ? this.t('For the first second only the main database answers, and a line builds up there. After that the server goes to the copies again, and copy 2 is 3 s behind.', 'Первую секунду теперь отвечает только главная, и у неё очередь. А потом сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.')
         : this.t('After 1 s the server goes to the copies again, and copy 2 is 3 s behind.', 'Через секунду сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.');
       return same ? this.t('The copies catch up in 0.3 s again, so one second is enough.', 'Копии снова догоняют за 0,3 с, и одной секунды хватает.')

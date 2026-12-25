@@ -114,6 +114,9 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
   .settings-lab .duo .stage > svg { max-width: 21.5rem; margin-inline: auto; }
   .settings-lab .duo .guide { flex-direction: column; justify-content: flex-start; margin: 0; min-height: 0; padding: .7rem; font-size: .9375rem; }
   .settings-lab .duo .buttons { width: 100%; display: flex; order: -1; }
+  /* The end of a long explanation may be under the edge, so the numbers stand before it. */
+  .settings-lab .duo .say { display: flex; flex-direction: column; }
+  .settings-lab .duo .say [data-text] { order: 1; }
   .settings-lab .duo .buttons button { flex: 1 1 auto; padding: .4rem .35rem; font-size: .875rem; }
   .settings-lab .duo .stage { padding: .5rem; }
   /* Code is for a big screen: on a phone it only frightens those who came for the idea. The numbers in these two labs are examples, not code. */
@@ -192,6 +195,11 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
   .settings-lab .more { display: none; }
   .settings-lab .less { display: inline; }
 }
+/* Next to a column of buttons the text would be squeezed into many short lines. */
+@container (min-width: 35.01rem) and (max-width: 42rem) {
+  .settings-lab .guide { flex-direction: column; align-items: stretch; gap: .7rem; }
+  .settings-lab .buttons { width: 100%; display: flex; }
+}
 @container (max-width: 35rem) {
   .settings-lab .say .deltas:not(.lead) { display: none; }
   .settings-lab .say .deltas { gap: 0 1rem; margin-top: .15rem; font-size: .875rem; line-height: 1.4; }
@@ -215,7 +223,7 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
   .settings-lab .guide.tight .say b { font-size: 1rem; margin-bottom: .05rem; }
   /* The texts have different heights and there is no room to spare, so the button goes above them: it stays under the finger. */
   .settings-lab.cramped:not(.choose) .guide { justify-content: flex-start; }
-  .settings-lab.cramped:not(.choose) .buttons { order: -1; }
+  .settings-lab:is(.cramped:not(.choose), .long) .buttons { order: -1; }
   .settings-lab .buttons { width: 100%; display: flex; flex-wrap: wrap; }
   .settings-lab .main { flex: 1; order: 2; padding-inline: .6rem; }
   .settings-lab .back { padding-inline: .7rem; font-size: .9375rem; }

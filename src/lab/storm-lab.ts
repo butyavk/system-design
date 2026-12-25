@@ -61,8 +61,8 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   protected outcome(run: Run) {
     const more = Math.round((END - run.heal) / 1000);
     return run.back === null
-      ? this.t(`We watched for ${more} s more, and nobody who came after the freeze got an answer. The server received ${this.each(run)} requests per person on average.`,
-        `Мы ждали ещё ${more} с, но из пришедших после сбоя ответа не получил никто. На одного человека серверу пришло в среднем ${this.each(run)} запроса.`)
+      ? this.t(`We watched for ${more} s more, and nobody who came after the freeze began got an answer. The server received ${this.each(run)} requests per person on average.`,
+        `Мы ждали ещё ${more} с, но из тех, кто пришёл после начала сбоя, ответа не получил никто. На одного человека серверу пришло в среднем ${this.each(run)} запроса.`)
       : this.t(`${PEOPLE - run.ok} people saw an error before that, then everyone got an answer. The server received ${this.each(run)} requests per person.`,
         `До этого ошибку увидели ${this.people(PEOPLE - run.ok)}, потом отвечали всем. На одного человека серверу пришло ${this.each(run)} запроса.`);
   }
@@ -88,7 +88,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     if (run.who === 'budget') return this.t(`There are hardly any retries now. While the line was shrinking, requests came in at ${few}.`, `Повторов почти не осталось. Пока очередь таяла, запросов приходило ${few}.`);
     if (run.who === 'both') return this.t(`Now both the app and the site retry, up to 4 × 4 = 16 requests per person. That is ${few}.`, `Теперь повторяют и приложение, и сайт: до 4 × 4 = 16 запросов на человека. Это ${few}.`) + early;
     return (prev.who === 'both' ? this.t(`Only the site retries: far fewer requests, but still too many, ${few}.`, `Повторяет только сайт. Запросов намного меньше, но всё ещё много: ${few}.`)
-      : this.t(`Without the “1 retry per 10 requests” rule, everyone who gets no answer costs the server up to 4 requests again. That is ${few}.`, `Без правила «1 повтор на 10 запросов» от каждого, кто не дождался, серверу снова приходит до 4 запросов. Это ${few}.`)) + early;
+      : this.t(`Without the “1 retry per 10 requests” rule, everyone who gets no answer costs the server up to 4 requests. That is ${few}.`, `Без правила «1 повтор на 10 запросов» от каждого, кто не дождался, серверу приходит до 4 запросов. Это ${few}.`)) + early;
   }
 
   protected conclusion(run: Run) {

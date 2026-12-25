@@ -308,7 +308,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     ? t(`${Server(B)} shows the old copy too. The flag is already there, so it does not go to the database.`,
       `${Server(B)} тоже показывает старую копию. Метка уже стоит, поэтому в базу он не идёт.`)
     : t(`${Server(B)} finds no copy either, but it sees the flag. It does not go to the database: it waits and keeps checking the cache.`,
-      `${Server(B)} тоже не находит копию, но видит метку. В базу он не идёт: ждёт и то и дело проверяет кэш.`), next, [B]);
+      `${Server(B)} тоже не находит копию, но видит метку. В базу он не идёт: ждёт и раз за разом проверяет кэш.`), next, [B]);
   const end = arrives();
   if (stale) {
     const fresh = run.people.findIndex(x => x[0] > run.filled), n = byServer(run, fresh);

@@ -191,7 +191,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   /** Something to compare, including a good result. */
   private get complete() { return this.runs.length > 1 && this.runs.some(r => this.solved(r)); }
   /** A phone on its side: the settings and the conclusion do not fit together. */
-  private get low() { return innerHeight <= 480 && innerWidth >= 640; }
+  protected get low() { return innerHeight <= 480 && innerWidth >= 640; }
 
   private reset() {
     this.scene = this.idle(this.find(this.setup));
@@ -429,7 +429,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     // What changed goes first: a phone may have room for one line only.
     const figures = this.figures(prev, run).sort((a, b) => +(a[1] === a[2]) - +(b[1] === b[2]));
     // “No” stands for something that never happened.
-    const size = (v: string | number) => /^(no|нет)$/.test(String(v)) ? Infinity : parseFloat(String(v).replace(/[^\d.,−-]/g, '').replace('−', '-').replace(',', '.')) || 0;
+    const size = (v: string | number) => /^(no|нет)$/.test(String(v)) ? Infinity : parseFloat(String(v).replace(/[^\d.,−-]/g, '').replace(this.ru ? '' : /,(?=\d{3}(?!\d))/g, '').replace('−', '-').replace(',', '.')) || 0;
     const [main, ...others] = figures.map(([name, before, now, more], i) => ({
       text: `${name}: ${before === now ? this.t(`still ${now}`, `${now}, как и\u00a0было`) : `${before} → ${now}`.replaceAll(' ', '\u00a0')}`,
       worse: more ? size(now) < size(before) : size(now) > size(before),
@@ -467,10 +467,10 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     const [panel, stage] = [...this.querySelectorAll<HTMLElement>('[data-figures]')];
     if (!this.tallest && !this.generous || panel.hidden || getComputedStyle(stage).display === 'none') return;
     // There may be room for one line only, and what got worse is the price the reader must not miss.
-    // The main number comes next: without it an improvement with a price looks like a plain loss.
+    // What it was paid for comes next, the main number if that is the one: without it an improvement with a price looks like a plain loss.
     for (const place of [panel, stage]) {
-      const [price, ...others] = place.querySelectorAll('.worse'), main = place.querySelector('.chief');
-      place.prepend(...new Set([price, main, ...others].filter(line => !!line)));
+      const [price, ...others] = place.querySelectorAll('.worse'), main = place.querySelector('.chief'), gain = place.querySelector('.chief.better') ?? place.querySelector('.better');
+      place.prepend(...new Set([price, gain, main, ...others].filter(line => !!line)));
     }
     const show = (n: number) => {
       [...panel.children].forEach((line, i) => { (line as HTMLElement).hidden = i >= n; });
@@ -478,9 +478,9 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       panel.classList.toggle('lead', n > 0);
       stage.hidden = n === stage.children.length;
     };
-    // One line of the price goes up even when it does not fit, and what it was paid for goes with it.
+    // One line of the price goes up even when it does not fit, and so does one line of what got better.
     let n = panel.children.length;
-    const least = !panel.querySelector('.worse') ? 0 : panel.querySelector('.chief.better') ? 2 : 1;
+    const least = +!!panel.querySelector('.worse') + +!!panel.querySelector('.better');
     for (show(n); !this.generous && n > least && guide.offsetHeight > this.tallest + 1;) show(--n);
     // The lines that must stay may be one too many for the picture: smaller letters make up for it.
     if (!this.generous && guide.offsetHeight > this.tallest + 1) guide.classList.add('tight');
@@ -493,6 +493,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     const invited = result && this.explained ? this.suggest(run!) : [];
     const guide = this.querySelector<HTMLElement>('.guide')!;
     guide.classList.toggle('fresh', !run || this.playing);
+    this.classList.remove('long');
     this.classList.toggle('start', !run && !this.playing);
     // The reader is at the settings: on a small phone the button stands right under them.
     this.classList.toggle('choose', !this.playing && !walking && (!settled || this.explained));
@@ -530,7 +531,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     }
     else if (walking) {
       const { title, text } = this.steps[this.step];
-      this.say({ title: title + this.t(`, step\u00a0${this.step + 1}\u00a0of\u00a0${this.steps.length}`, `, шаг\u00a0${this.step + 1}\u00a0из\u00a0${this.steps.length}`), text },
+      this.say({ title: this.steps.length < 2 ? title : title + this.t(`, step\u00a0${this.step + 1}\u00a0of\u00a0${this.steps.length}`, `, шаг\u00a0${this.step + 1}\u00a0из\u00a0${this.steps.length}`), text },
         this.step === this.steps.length - 1 ? this.t('See the conclusion', 'К выводу') : this.t('Next step', 'Дальше'));
     } else if (!run) this.say(this.start, button);
     else if (!settled) {
@@ -545,6 +546,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       this.say({ title: this.resultTitle(run), text }, this.bad(run) ? this.t('Show why', 'Показать почему') : this.t('How it works', 'Как это работает'), figures);
       this.raiseFigures(guide);
     } else this.say(this.conclusion(run), complete ? this.t('Compare the runs', 'Сравнить запуски') : this.low && !this.choosing ? this.t('Back to settings', 'К настройкам') : '');
+    // Below the settings a long conclusion in large letters may push its own buttons off the screen: then they go above it.
+    if (settled && !this.playing && !walking && this.explained) this.classList.toggle('long', guide.getBoundingClientRect().bottom - this.form.getBoundingClientRect().top > this.space);
   }
 
   private log() {

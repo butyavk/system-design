@@ -44,7 +44,7 @@ const local = ru ? (['rate-limiter', 'replication-lag', 'ticket-oversell', 'idem
 ---
 <section class="quick not-content" id={flowOnly || afterFilm ? 'experiment' : 'quick'} aria-labelledby="lab-question">
   <p class="eyebrow">{flowOnly ? tr('Recorded results', 'Итоги записи') : afterFilm ? tr('Recorded experiments · no installation','Записи опытов · без установки') : tr('Video walkthrough · no installation', 'Видеоразбор · без установки')}</p>
-  <h2 id="lab-question">{tr(...intro.question)}</h2>
+  <h2 id="lab-question">{tr(...(intro.film ?? intro.question))}</h2>
   <div id="summary">
     <table>
       <thead><tr><th>{tr('Measurement', 'Измерение')}</th><th>{tr(...intro.before)}</th><th>{tr(...intro.after)}</th></tr></thead>

@@ -162,7 +162,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     }
     step(name(B), t(`The helper has told shipping about order ${B} and crashes before it can cross the note out.`, `О заказе ${B} помощник сообщил, но тут же упал и не успел вычеркнуть заметку.`), at('order', B), down + 1, [B]);
     step(t('The helper is back', 'Помощник снова работает'), memory
-      ? t(`Note ${B} was still there, so the helper told shipping again. Shipping found number ${B} on its list and did not send a second package. Now the note is crossed out.`, `Заметка ${B} осталась, и он сообщил о заказе ещё раз. Доставка нашла номер ${B} в своём списке и вторую посылку не отправила. Теперь заметка вычеркнута.`)
+      ? t(`Note ${B} was still there, so the helper told shipping again. Shipping found number ${B} on its list and did not send a second package. Now the note is crossed out.`, `Заметка ${B} осталась, и помощник сообщил о заказе ещё раз. Доставка нашла номер ${B} в своём списке и вторую посылку не отправила. Теперь заметка вычеркнута.`)
       : t(`Note ${B} was still there, and nothing said that shipping had been told. The helper told it again, and a second package went out. Now the note is crossed out.`, `Заметка ${B} осталась, и нигде не было сказано, что доставка уже знает. Помощник сообщил ещё раз, и уехала вторая посылка. Теперь заметка вычеркнута.`),
       down + 1, at('marked', B) + 1, [B]);
     return steps;

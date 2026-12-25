@@ -67,10 +67,10 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
   }
 
   private lesson(run: Run) {
-    if (this.solved(run)) return this.t(`The number let the server recognise the repeat, and the question brought back what was missed. The cost: the server stores message numbers and history, and your friend’s phone makes one more request each time it reconnects.`,
-      'По номеру сервер узнал повтор, а вопрос вернул пропущенное. Цена: сервер хранит номера и переписку, а телефон друга при каждом возвращении в сеть делает ещё один запрос.');
+    if (this.solved(run)) return this.t(`The number let the server recognise the repeat, and asking brought back what was missed. The cost: the server stores message numbers and history, and your friend’s phone makes one more request each time it reconnects.`,
+      'По номеру сервер узнал повтор, а запрос вернул пропущенное. Цена: сервер хранит номера и переписку, а телефон друга при каждом возвращении в сеть делает ещё один запрос.');
     if (run.number) return this.t('The number only helps to recognise a repeat. The two missed messages are safe on the server, but nobody has asked for them.', 'Номер помогает только узнать повтор. Два пропущенных сообщения лежат на сервере целыми, но их никто не запросил.');
-    if (run.ask) return this.t('The question brings back what was missed but does not remove the copy: for the server these are two different messages.', 'Вопрос возвращает пропущенное, но копию не убирает: для сервера это два разных сообщения.');
+    if (run.ask) return this.t('Asking for what was missed brings it back but does not remove the copy: for the server these are two different messages.', 'Телефон друга запросил и получил пропущенное, но копия осталась: для сервера это два разных сообщения.');
     return this.t('These are two separate failures. The reply got lost, and the repeat became a second copy. Your friend was offline, and two messages stayed on the server.', 'Это два разных сбоя. Потерялся ответ, и повтор стал второй копией. Друг был без сети, и два сообщения остались на сервере.');
   }
 
@@ -100,7 +100,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
     return { right: choice === 'after', html: {
       new: this.t('<b>Not quite.</b> Emails that came while you were away stay on the server, like the two missed messages here.', '<b>Не совсем.</b> Письма, пришедшие за время похода, останутся на сервере, как два пропущенных сообщения здесь.'),
       all: this.t('<b>Not quite.</b> Nothing gets lost, but every email you already had will appear twice.', '<b>Не совсем.</b> Ничего не пропадёт, но все письма, которые уже были на телефоне, появятся второй раз.'),
-      after: this.t('<b>Yes.</b> The question brings back what you missed, and the numbers show which emails you already have.', '<b>Верно.</b> Вопрос вернёт пропущенное, а по номерам видно, какие письма уже есть.'),
+      after: this.t('<b>Yes.</b> Asking this way brings back what you missed, and the numbers show which emails you already have.', '<b>Верно.</b> Такой запрос вернёт пропущенное, а по номерам видно, какие письма уже есть.'),
     }[choice]! + ' ' + this.t('The pattern is always the same: when a connection breaks, something may come twice and something may not come at all. These are two problems, and each needs its own fix.', 'Признак везде один: когда рвётся связь, что-то может прийти дважды, а что-то не прийти совсем. Это две разные беды, и лечить их надо по отдельности.') };
   }
 
@@ -169,7 +169,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
     const cut = (x: number, slot: number) => `<circle cx="${x}" cy="${y(slot)}" r="${wide ? 9 : 8}" fill="var(--sl-color-black)" stroke="var(--bad)" stroke-width="1.5"/>` + label(x, y(slot) + 4.5, '✕', 12.5, 'var(--bad)', 700, 'middle');
     s.lines.forEach((l, i) => {
       const o = faded(i);
-      out.push(`<g opacity="${o}">${mine(l, i)}</g><g opacity="${blind ? .2 : o}">${stored(l, i)}${theirs(l, i)}${l.lost ? cut(gap(0), i) : ''}${l.friend === 'missed' || l.friend === 'late' ? cut(gap(1), i) : ''}</g>`);
+      out.push(`<g opacity="${o}">${mine(l, i)}</g><g opacity="${blind ? .2 : o}">${stored(l, i)}${theirs(l, i)}${l.lost ? cut(gap(0), i) : ''}${l.friend === 'missed' || l.friend === 'late' ? cut(gap(1) + (wide ? 0 : 3), i) : ''}</g>`);
     });
     out.push(`<g opacity="${blind ? .2 : 1}">${label(mid(1), H - 11, this.t(`requests: ${s.requests}`, `запросов: ${s.requests}`), size, grey, 500, 'middle')}</g>`);
 

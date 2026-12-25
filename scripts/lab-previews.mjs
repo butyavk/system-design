@@ -27,12 +27,12 @@ const stories = {
   'cache-stampede': {
     icons: ['clients', 'cache', 'database'],
     nodes: ['Clients|Клиенты', 'Cache|Кэш', 'Database|База'],
-    beats: [scenes['cache-stampede'].expiry[2], 'Requests arrive at once|Запросы идут разом'],
+    beats: ['The saved copy expires|Запись устаревает', 'Requests arrive at once|Запросы идут разом'],
     effect: 'burst',
   },
   'dual-write-outbox': {
-    icons: ['orders', 'stream', 'box'],
-    nodes: ['Shop|Магазин', 'Message|Сообщение', 'Shipping|Доставка'],
+    icons: ['orders', 'database', 'box'],
+    nodes: ['Shop|Магазин', 'Database|База', 'Shipping|Доставка'],
     beats: ['The order is saved|Заказ записан', 'The shop crashes|Магазин упал'],
     effect: 'gap',
   },
@@ -96,12 +96,12 @@ const stories = {
   },
   'kubernetes-rollout': {
     icons: ['clients', 'gateway', 'worker'],
-    nodes: ['Clients|Клиенты', 'Service|Сервис', 'Pods|Копии'],
-    beats: ['Three pods serve traffic|Работают три копии', 'Replace one pod|Заменяем одну копию'],
+    nodes: ['Clients|Клиенты', 'Service|Сервис', 'Copies|Копии'],
+    beats: ['Three copies serve people|Работают три копии', 'Replace one copy|Заменяем одну копию'],
   },
   'load-balancing': {
     icons: ['clients', 'gateway', 'service'],
-    nodes: ['People|Люди', 'Balancer|Балансир', 'Servers|Серверы'],
+    nodes: ['People|Люди', 'Dispatcher|Диспетчер', 'Servers|Серверы'],
     beats: ['Three servers share traffic|Запросы идут на три сервера', 'One server slows down|Один сервер замедляется'],
     effect: 'queue',
   },
@@ -172,7 +172,7 @@ async function draw({ paths, labels, beats, effect, fps, seconds }) {
   // Follow the request, then show a retry, a blocked send or a growing queue.
   const path = {
     retry: [0, 1, 0, 1],
-    gap: [0, 1, 1, 1],
+    gap: [0, 1, 0, 0],
     queue: [0, 1, 2, 1],
     burst: [0, 1, 0, 2],
   }[effect] ?? [0, 1, 2, 2];
@@ -206,6 +206,8 @@ async function draw({ paths, labels, beats, effect, fps, seconds }) {
         box(x + 18, 175, 6, 30, 3, '#ff9183');
         continue;
       }
+      // The one who has stopped sends nothing, and before that only the first step is done.
+      if (effect === 'gap' && (second || edge === 1)) continue;
       const congested = second && edge === 0 && effect === 'queue';
       const count = congested || (second && effect === 'burst') ? 3 : 1;
       for (let k = 0; k < count; k++) {

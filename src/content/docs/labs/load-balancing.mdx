@@ -1,6 +1,6 @@
 ---
 title: 'One server is sick, but people keep going there'
-description: 'Why a slow server still gets a third of the people, while a broken one looks free and gets more than half. See what changes when you count people and skip a server after five errors. All numbers come from real runs.'
+description: 'Why a slow server still gets a third of the people when they are sent in turn, while a broken one gets more than half when they go where it is least busy. See what changes when you count people and skip a server after five errors. All numbers come from real runs.'
 tableOfContents: false
 sidebar:
   order: 13
@@ -42,7 +42,7 @@ In short: a load balancer (the “dispatcher” in the lab) picks a server by wh
 
 **What is on the screen.** Who came when, where they went and how long they waited all come from the run. A message in the run takes about a millisecond, so its trip is stretched, and after the fifth error the playback pauses for a second.
 
-**Repeats.** We repeated every combination 12 times. The number of people without the page changed in only one of them: “Where the fewest people are” with a broken server gave 82 to 86, and 88 to 92 people went to server 3. In the others it was the same every time as on the screen. The longest wait changed by less than 60 ms. People arrive at the same moments in all these runs. Two other schedules led to the same conclusions. With “Each server in turn”, 32–34 people got no page when the server was slow and 44–45 when it was broken. Counting people with a broken server gave 79–83, skipping it gave 5. The cost of skipping does depend on the schedule: there the longest wait was about 0.3 s, not 0.4 s. We threw a run away if the test itself sent a request 10 ms late or more.
+**Repeats.** We repeated every combination 12 times. The number of people without the page changed in only one of them: “Where the fewest people are” with a broken server gave 82 to 86, and 88 to 92 people went to server 3. In the others it was the same every time as on the screen. The longest wait changed by less than 60 ms. People arrive at the same moments in all these runs. Two other schedules (seeds 2 and 3) led to the same conclusions. With “Each server in turn”, 32–34 people got no page when the server was slow and 44–45 when it was broken. Counting people with a broken server gave 79–83, skipping it gave 5. The cost of skipping does depend on the schedule: there the longest wait was about 0.3 s, not 0.4 s. We threw a run away if the test itself sent a request 10 ms late or more.
 
 </details>
 
@@ -61,7 +61,7 @@ In short: a load balancer (the “dispatcher” in the lab) picks a server by wh
 <details>
 <summary>Why the usual response time shows nothing</summary>
 
-In the detailed recording below, a slow server under round robin left 363 of 1,795 requests without a reply. That is 20%. The median stayed at 43 ms the whole time, because two requests in three went to fast servers. A dashboard with only the median would show a healthy service. The trouble is visible in the timeout count, in the mean (294 ms) and in p99, which hit the 1,000 ms timeout.
+In the detailed recording below, a slow server under round robin left 363 of 1,795 requests without a reply. That is 20%. The median for the whole run was 43 ms, and second by second it never went above 70 ms while requests were still coming in, because two requests in three went to fast servers. A dashboard with only the median would show a healthy service. The trouble is visible in the timeout count, in the mean (294 ms) and in p99, which hit the 1,000 ms timeout.
 
 Tail latency matters more than it looks. A page that calls ten servers waits for the slowest one. If each call has a 1% chance to be slow, and calls are independent, about one page in ten is slow (1 − 0.99¹⁰). [Dean and Barroso](https://cacm.acm.org/research/the-tail-at-scale/) do the same maths for 100 servers: 63% of requests are slow. Real calls often share a cause, so treat this as a rough estimate.
 

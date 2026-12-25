@@ -74,7 +74,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     if (prev.who === run.who) return this.t(`There are ${more ? 'more' : 'fewer'} servers, but still one request: they all see the same flag in the cache.`, `Серверов ${more ? 'больше' : 'меньше'}, а запрос по-прежнему один: все видят одну метку в кэше.`);
     if (run.who === 'one') return prev.who === 'old' ? this.t('The old copy is no longer shown, so people wait for the new one.', 'Старую копию больше не показывают, и люди ждут новую.')
       : prev.errors ? this.t('Only the server that set the flag first goes to the database. The others wait for its page.', 'В базу идёт только тот сервер, который первым поставил метку. Остальные ждут его страницу.')
-      : this.t('People see no difference, but the database does the work once and is free for other pages.', 'Люди разницы не заметят, но база делает работу один раз и свободна для других страниц.');
+      : this.t('People see no difference, but the database does the work once and is free for other pages.', 'Люди разницы не заметят, зато база делает работу один раз и свободна для других страниц.');
     return prev.who === 'one' ? this.t('Still one request, but nobody waits for it: people get the old copy.', 'Запрос по-прежнему один, но его никто не ждёт: людям показывают старую копию.')
       : this.t('One server gets the new page, and meanwhile everyone gets the old copy.', 'За новой страницей идёт один сервер, а всем пока показывают старую копию.');
   }
@@ -222,7 +222,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     // A fresh copy is already in the cache: the clock still counts from the moment the previous one expired.
     const replaced = copy === 'fresh' && now >= 0, ago = this.seconds(now);
     out.push(label(2, H + 21, replaced ? wide ? this.t(`The previous copy expired ${ago} ago`, `Прежняя копия устарела ${ago} назад`) : this.t(`Old copy expired ${ago} ago`, `Прежняя устарела ${ago} назад`) : now < 0 ? this.t(`Expires in ${this.seconds(-now)}`, `Устареет через ${this.seconds(-now)}`) : now < 50 ? this.t('Has just expired', 'Только что устарела') : this.t(`Expired ${this.seconds(now)} ago`, `Устарела ${this.seconds(now)} назад`), small, gray),
-      label(W - 2, H + 21, waiting.length && longest < 50 ? this.t('Waiting for under 0.1 s', 'Ждут меньше 0,1 с') : this.t(`Longest wait: ${this.wait(longest)}`, wide ? `Дольше всех ждали: ${this.wait(longest)}` : longest < 50 ? 'Никто не ждал' : `Ждали до ${this.wait(longest)}`), small, gray, 500, 'end'));
+      label(W - 2, H + 21, waiting.length && longest < 50 ? this.t('Waiting for under 0.1 s', 'Ждут меньше 0,1 с') : this.t(`Longest wait: ${this.wait(longest)}`, wide ? `Самое долгое ожидание: ${this.wait(longest)}` : longest < 50 ? 'Никто не ждал' : `Ждали до ${this.wait(longest)}`), small, gray, 500, 'end'));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 28}`);
     svg.innerHTML = out.join('');

@@ -158,10 +158,11 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
 
     const own = at('old'), taken = at('service'), waits = here.filter(b => b.home === 'service' && b.end > v).length;
     const none = this.t('no purchases', 'покупок нет'), inside = (n: number) => this.t(`purchases: ${n}`, `покупок: ${n}`);
-    box('old', this.t('Old program', 'Старая программа'), own.length ? inside(own.length) : waits ? this.t(`awaiting reply: ${waits}`, `ждёт службу: ${waits}`) : none, waits && !own.length ? 'var(--wait)' : gray, own);
+    const dealt = (home: Home) => here.filter(b => b.home === home && b.gone <= v).length, done = (n: number) => this.t(`handled: ${n}`, `обработала: ${n}`), away = dealt('service');
+    box('old', this.t('Old program', 'Старая программа'), own.length ? inside(own.length) : waits ? this.t(`awaiting reply: ${waits}`, `ждёт службу: ${waits}`) : dealt('old') ? done(dealt('old')) : away ? this.t(`passed on: ${away}`, `передала: ${away}`) : none, waits && !own.length ? 'var(--wait)' : gray, own);
     const tardy = here.filter(b => b.kind === 'silent' && b.gone <= v).length;
     box('service', this.t('New service', 'Новая служба'), frozen ? taken.length ? this.t(`frozen, holds ${taken.length}`, wide ? `зависла, держит покупок: ${taken.length}` : `зависла, держит ${taken.length}`) : this.t('frozen', 'зависла')
-      : taken.length ? inside(taken.length) : tardy ? this.t(`charged late: ${tardy}`, wide ? `списала с опозданием: ${tardy}` : `списала поздно: ${tardy}`) : none, frozen || tardy && !taken.length ? 'var(--bad)' : gray, taken);
+      : taken.length ? inside(taken.length) : tardy ? this.t(`charged late: ${tardy}`, wide ? `списала с опозданием: ${tardy}` : `списала поздно: ${tardy}`) : away ? done(away) : none, frozen || tardy && !taken.length ? 'var(--bad)' : gray, taken);
 
     const ax = wide ? 34 : 22, busy = setup.share > 0, ink = busy ? 'var(--sl-color-gray-3)' : 'var(--sl-color-gray-4)';
     out.push(`<path d="M${ax} ${boxH + 2}v${gap - 5}m-5 -6l5 6l5 -6" fill="none" stroke="${ink}" stroke-width="1.75"${busy ? '' : ' stroke-dasharray="3 4"'}/>`,
@@ -174,8 +175,9 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
       label(c, wide ? 104 : 86, this.money(left), wide ? 40 : 32, minus ? 'var(--bad)' : undefined, 700, 'middle'));
     if (minus) out.push(label(c, wide ? 126 : 105, this.t('below zero', 'меньше нуля'), small, 'var(--bad)', 620, 'middle'));
     if (later) out.push(`<line x1="${x2 + 12}" x2="${W - 13}" y1="${H - (wide ? 86 : 72)}" y2="${H - (wide ? 86 : 72)}" stroke="var(--sl-color-gray-5)"/>`,
-      label(c, H - (wide ? 62 : 50), this.t(wide ? 'Eight other accounts' : 'Other accounts', wide ? 'Восемь других счетов' : 'Другие счета'), small, gray, 500, 'middle'),
-      label(c, H - (wide ? 38 : 28), this.t(`charged: ${others}`, `списано: ${others}`), wide ? 17 : 15, undefined, 680, 'middle'));
+      label(c, H - (wide ? 64 : 54), this.t(wide ? 'Eight other accounts' : 'Other accounts', wide ? 'Восемь других счетов' : 'Другие счета'), small, gray, 500, 'middle'),
+      label(c, H - (wide ? 45 : 38), this.t(`${this.money(OPENING)} in each`, wide ? `на каждом было ${this.money(OPENING)}` : `было по ${this.money(OPENING)}`), small, gray, 500, 'middle'),
+      label(c, H - (wide ? 19 : 16), this.t(`charged: ${others}`, `списано: ${others}`), wide ? 17 : 15, undefined, 680, 'middle'));
 
     for (const m of scene.messages) {
       if (v < m.a || v > m.end) continue;

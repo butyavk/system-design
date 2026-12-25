@@ -4,6 +4,8 @@ import type recordings from './lab-recordings.json';
 type Pair = [string, string];
 interface Intro {
   question: Pair;
+  /** The walkthrough tells another story than the lab at the top of the page. */
+  film?: Pair;
   before: Pair;
   after: Pair;
   takeaway: Pair;
@@ -48,7 +50,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['Splitting one key across four partitions cuts lag, but orders from the store can now arrive out of sequence.', 'Четыре партиции обрабатывают заказы параллельно. Отставание сокращается, но порядок заказов магазина может нарушиться.'],
   },
   'kubernetes-rollout': {
-    question: ['Will users see errors while three copies are replaced?', 'Увидят ли пользователи ошибки, пока заменяют три копии сервиса?'],
+    question: ['Will users see errors while three copies of the service are replaced?', 'Увидят ли пользователи ошибки, пока заменяют три копии сервиса?'],
     before: ['No probes', 'Без проверок'], after: ['Probes + drain', 'Проверки + drain'], metrics: [0, 1, 2],
     takeaway: ['Readiness keeps cold pods out of the Service, and preStop plus a graceful drain let old pods finish their requests. The rollout takes longer, but no request fails.', 'Readiness не пускает непрогретые копии в Service, а preStop и плавное завершение дают старым копиям доработать запросы. Выкатка длится дольше, но ни один запрос не падает.'],
   },
@@ -68,7 +70,8 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['A full bounded queue rejects new work early. Fewer jobs get in, but admitted jobs finish sooner.', 'Заполненная очередь с лимитом сразу отклоняет новые задачи. Принятых задач меньше, зато они завершаются быстрее.'],
   },
   'rate-limiter': {
-    question: ['How does a bot get 24 requests past a limit of 12 a second?', 'Как бот проводит 24 запроса при лимите 12 в секунду?'],
+    question: ['How does a bot get 48 requests past a limit of 12 a second?', 'Как бот протаскивает 48 запросов мимо лимита 12 в секунду?'],
+    film: ['How does a bot get 24 requests past a limit of 12 a second?', 'Как бот протаскивает 24 запроса мимо лимита 12 в секунду?'],
     before: ['Fixed', 'Фикс. окно'], after: ['Sliding', 'Скользящее'], metrics: [0, 1],
     takeaway: ['A fixed window resets at the boundary. A sliding window still counts requests from just before it.', 'На границе фиксированного окна счётчик обнуляется. Скользящее окно продолжает учитывать запросы за последнюю секунду.'],
   },
@@ -83,12 +86,13 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['Each retry competes with new requests. A retry budget frees capacity for recovery, though some callers fail sooner.', 'Повторы конкурируют с новыми запросами. Бюджет повторов освобождает ресурсы для восстановления, хотя часть клиентов раньше получает отказ.'],
   },
   'seam-lab': {
-    question: ['Can eight purchases spend the same balance?', 'Могут ли восемь покупок потратить одни и те же деньги?'],
+    question: ['Can the same money be spent eight times?', 'Можно ли восемь раз потратить одни и те же деньги?'],
     before: ['Atomic', 'Атомарно'], after: ['Split', 'Раздельно'], metrics: [0, 2],
     takeaway: ['Separate checks can all see the original balance. Checking and deducting in one operation prevents overspending.', 'При раздельной проверке несколько запросов видят один и тот же остаток. Проверка и списание за одну операцию защищают от перерасхода.'],
   },
   'video-premiere-cdn': {
     question: ['Whose video freezes when one of three servers goes down?', 'У кого встанет видео, если выключится один узел из трёх?'],
+    film: ['What happens at a premiere when the edge caches are empty?', 'Что будет на премьере, если кэши узлов пустые?'],
     before: ['Cold cache', 'Холодный кэш'], after: ['Coalesced', 'Объединение'], metrics: [0, 2, 3],
     takeaway: ['Sharing one in-flight fetch per segment on each edge node keeps simultaneous viewers from flooding the origin.', 'На каждом узле зрители делят одну загрузку сегмента. На исходный сервер приходит меньше одновременных запросов.'],
   },

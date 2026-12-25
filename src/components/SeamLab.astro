@@ -34,7 +34,7 @@ const chips = (from: number) => Array.from({ length: COUNT }, (_, i) => from + i
     options: [
       ['twice', t('Check the balance twice', 'Проверить остаток дважды')],
       ['move', t('Move the check to a separate server', 'Перенести проверку на отдельный сервер')],
-      ['one', t('Check and charge in one step', 'Проверять и списывать одним действием')],
+      ['one', t('Let the bank refuse if the money is gone at the moment of the charge', 'Пусть банк откажет, если в момент списания денег уже нет')],
     ],
   }}>
   <div class="buyers">

@@ -56,7 +56,7 @@ TOPOLOGY = dict(nodes=[
     node("dns", "dns", "DNS resolver", "Резолвер DNS", 0, 0),
     node("edge", "cdn", "Edge caches", "Кэши узлов CDN", 1, 1,
          gauge("hit", "Cache hits in the last second, %", "Попадания в кэш за секунду, %", 100)),
-    node("shield", "cache", "Shield cache", "Промежуточный кэш", 2, 0,
+    node("shield", "cache", "Shield cache", "Промежуточ\u00adный кэш", 2, 0,
          gauge("waiting", "Pending edge requests", "Запросов от узлов в ожидании", None, "number")),
     node("origin", "store", "Origin", "Источник", 3, 1,
          gauge("active", "Transfers in flight", "Активные передачи", c.SLOTS, "slots"),

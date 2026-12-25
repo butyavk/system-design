@@ -112,8 +112,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     step(t('At first the queue is short', 'Сначала очередь короткая'), t(`A worker takes the video to the artist right away, and the thumbnail is ready in ${sec(a.end - a.came)}.`,
       `Работник сразу несёт видео художнику, и через ${sec(a.end - a.came)} обложка готова.`), first, a.came - 5, a.end + 12);
     const p = pick(x => x.came > 1200), b = videos[p];
-    step(t(`${sec(b.came, 1)} after the start`, `Прошло ${sec(b.came, 1)}`), t(`There are already ${line(b.came - 1)} videos ahead in the queue. It takes this one too, and the person waits.`,
-      `Перед этим видео в очереди уже ${line(b.came - 1)}. Она берёт и его, и человек остаётся ждать.`), p, b.came - 5, b.came + 12, 1200);
+    step(t('A later video', 'Другое видео'), t(`It came ${sec(b.came, 1)} after the start, with ${line(b.came - 1)} videos already ahead of it. The queue takes it too, and the person waits.`,
+      `Оно пришло через ${sec(b.came, 1)} после начала, и перед ним в очереди уже ${line(b.came - 1)}. Очередь берёт и его, а человек остаётся ждать.`), p, b.came - 5, b.came + 12, 1200);
     const gone = b.came + PATIENCE + 30, ahead = videos.filter((x, i) => i < p && waiting(x, gone)).length;
     step(t('The person’s second is over', 'Секунда человека прошла'), t(`${ahead} videos are still ahead of this one. The person leaves, but the video stays in the queue.`,
       `Перед его видео ещё ${ahead}. Человек уходит, а видео остаётся в очереди.`), p, b.came + 12, gone, 3000);

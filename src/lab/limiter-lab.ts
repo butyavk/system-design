@@ -71,8 +71,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       clock: this.t(`One counter now sees everything the bot sends. But it starts from zero with the new second, so two bursts of ${LIMIT} got through. The app needed ${APP} within one second and got ${LIMIT}.`,
         `Один счётчик видит все запросы бота. Но с новой секундой он начинает с нуля, и прошли две пачки по ${LIMIT}. Приложению нужно было ${APP} за одну секунду, а дали ${LIMIT}.`),
       last: this.t('One counter now sees everything that came in the last second through any gate. The app has its own count, but the same limit.', 'Один счётчик видит всё, что пришло за последнюю секунду через любой вход. У приложения свой счёт, но лимит тот же.'),
-      reserve: prev.how === 'reserve' ? this.t(`The bot now has one reserve of ${RESERVE} for all the gates instead of four reserves. The app needs exactly ${APP}.`, `Теперь у бота не четыре запаса, а один на все входы: ${RESERVE} запросов. Приложению как раз столько и нужно.`)
-        : this.t(`One counter now covers all the gates and gives each client a reserve of ${RESERVE}. The app needs exactly ${APP}.`, `Счётчик теперь один на все входы и даёт каждому клиенту запас в ${RESERVE} запросов. Приложению как раз столько и нужно.`),
+      reserve: prev.how === 'reserve' ? this.t(`The bot now has one reserve of ${RESERVE} for all the gates instead of four, plus ${run.bot - RESERVE} that refilled. The app needs exactly ${APP}.`, `Теперь у бота не четыре запаса, а один на все входы: ${RESERVE} запросов, и ещё ${run.bot - RESERVE} успел накопиться. Приложению нужно как раз ${APP}.`)
+        : this.t(`One counter now covers all the gates and gives each client a reserve of ${RESERVE}. The bot also got ${run.bot - RESERVE} that refilled. The app needs exactly ${APP}.`, `Счётчик теперь один на все входы и даёт каждому клиенту запас в ${RESERVE} запросов. У бота ещё ${run.bot - RESERVE} успел накопиться. Приложению нужно как раз ${APP}.`),
     }[run.how];
     if (run.how === 'clock') return prev.how === 'last' ? this.t(`The counter starts from zero at each new second, and the bot gets ${LIMIT} more.`, `С новой секундой счётчик начинает с нуля, и бот получает ещё ${LIMIT}.`)
       : this.t(`There is no reserve now, just ${LIMIT} in each second on the clock. The bot caught two seconds, the app only one.`, `Запаса больше нет, есть по ${LIMIT} в каждую секунду на часах. Бот попал в две секунды, а приложение в одну.`);
@@ -246,7 +246,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       if (v < m.a || v > m.end) continue;
       const size = wide ? 14 : 12.5, h = wide ? 26 : 22, w = m.label ? Math.max(h, m.label.length * size * .58 + 14) : 0;
       const p = (v - m.a) / (m.b - m.a), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2, [x0, y0, x1, y1] = side(m.from, m.to, w);
-      const x = x0 + (x1 - x0) * ease, y = y0 + (y1 - y0) * ease, colour = m.no ? 'var(--bad)' : COLOUR[m.who];
+      const x = x0 + (x1 - x0) * ease, y = Math.max(m.label ? h / 2 + 1 : 0, y0 + (y1 - y0) * ease), colour = m.no ? 'var(--bad)' : COLOUR[m.who];
       if (m.label) {
         const px = Math.min(W - w / 2 - 1, Math.max(w / 2 + 1, x)), ask = m.label.endsWith('?');
         out.push(`<rect x="${px - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${ask ? 'var(--sl-color-black)' : colour}" stroke="${colour}" stroke-width="1.5"/>`);
@@ -283,7 +283,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       if (!known.length) continue;
       // On the other side the number would stand under the change of seconds or under the line of the clock.
       const before = t !== PACKS[1];
-      const n = known.filter(a => a.passed).length, h = tall * pack.length / (BOT / 2), full = tall * n / (BOT / 2), left = x(t) - bar / 2;
+      const n = known.filter(a => a.passed).length, h = tall * pack.length / (BOT / 2), full = n && Math.max(3, tall * n / (BOT / 2)), left = x(t) - bar / 2;
       out.push(`<rect x="${left}" y="${base - h}" width="${bar}" height="${h}" fill="none" stroke="${COLOUR[who]}" stroke-dasharray="2 2"/><rect x="${left}" y="${base - full}" width="${bar}" height="${full}" fill="${COLOUR[who]}"/>`,
         label(before ? left - 6 : left + bar + (wide ? 11 : 6), base - 5, String(n), wide ? 17 : 15, 'var(--sl-color-white)', 700, before ? 'end' : 'start'));
     }
