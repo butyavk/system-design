@@ -84,7 +84,7 @@ export function path({ how, who }: Setup, ru: boolean, before: Setup = { how, wh
   const list = ({ how, who }: Setup): string[][] => {
     const save = [t('A new post: save it once', 'Новый пост: сохранить один раз'), 'INSERT post'];
     const ready = [t('A feed is opened: show the ready one', 'Открыли ленту: показать готовую'), 'get feed'];
-    if (how === 'copy') return [save, [t('Put a copy for every follower in line', 'Поставить в очередь копию для каждого подписчика'), 'enqueue copies'], ready];
+    if (how === 'copy') return [save, [t('Put a copy for every follower in line', 'Поставить в очередь копию каждому'), 'enqueue copies'], ready];
     if (how === 'open') return [save, [t(`A feed is opened: read the posts of all ${authors(who)} authors you follow`, `Открыли ленту: прочитать посты всех ${authors(who)} авторов, на кого вы подписаны`), `SELECT … × ${authors(who)}`]];
     return [save, [t(`Fewer than ${LIMIT} followers: put the copies in line`, `Подписчиков меньше ${LIMIT}: поставить копии в очередь`), 'enqueue copies'], [t('A feed is opened: take the ready one', 'Открыли ленту: взять готовую'), 'get feed'],
       [who === 'one' ? t('Add the posts of the celebrity you follow', 'Добавить посты знаменитости') : t('Add the posts of the 24 celebrities you follow', 'Добавить посты 24 знаменитостей'), `SELECT … × ${celebrities(who)}`]];

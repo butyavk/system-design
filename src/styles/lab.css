@@ -102,7 +102,7 @@ html:has(.settings-lab) { overflow-anchor: none; }
   .settings-lab .duo .stage > svg { max-width: 21.5rem; margin-inline: auto; }
   .settings-lab .duo .guide { flex-direction: column; margin: 0; min-height: 0; padding: .7rem; font-size: .9375rem; }
   .settings-lab .duo .buttons { width: 100%; display: flex; order: -1; }
-  .settings-lab .duo .buttons button { flex: 1 1 auto; padding: .4rem .5rem; }
+  .settings-lab .duo .buttons button { flex: 1 1 auto; padding: .4rem .35rem; font-size: .875rem; }
   .settings-lab .duo .stage { padding: .5rem; }
 }
 
