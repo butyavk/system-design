@@ -279,6 +279,8 @@ async function siteCase(browser, lang, width, reduced, keyShots) {
     }
     const response = await page.goto(new URL(path, base).href);
     assert.ok(response.ok(), `site page: HTTP ${response.status()}`);
+    // On the pages built around settings the player lives in a folded section.
+    await page.evaluate(() => document.querySelector('lab-flow-view').closest('details')?.setAttribute('open', ''));
     const shell = page.locator('lab-flow-view');
     const flow = shell.locator('.lab-flow');
     await shell.scrollIntoViewIfNeeded();
