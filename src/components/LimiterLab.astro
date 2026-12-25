@@ -28,8 +28,8 @@ const kinds = [
   path={{ title: t('What a gate does with each request', 'Что вход делает с каждым запросом'), html: path({ how: 'clock', where: 'own' }, ru) }}
   start={w.start}
   scene={t('People, the bot and the app, four gates and the server', 'Люди, бот и приложение, четыре входа и сервер')}
-  caption={t(`A recording of a real run made on ${date}: the gates, the counter and the server are separate programs on one computer, and one answer takes ${sec(PAGE)} s. Replaying shows the same recording.`,
-    `Запись настоящего прогона от ${date}: входы, счётчик и сервер — отдельные программы на одном компьютере, а на ответ уходит ${sec(PAGE)} с. Если запустить снова, покажем ту же запись.`)}
+  caption={t(`A recording of a real run made on ${date}: the gates, the counter and the server are separate programs on one computer, and one answer takes ${sec(PAGE)} s. We added ${sec(4)} s to every trip to the shared counter to stand in for a network. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: входы, счётчик и сервер — отдельные программы на одном компьютере, а на ответ уходит ${sec(PAGE)} с. К каждому обращению к общему счётчику мы добавили ${sec(4)} с вместо сети. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Bot', 'Бот'), long: t('Bot requests let in', 'Прошло от бота') },
     { short: t('App', 'Прил.'), long: t(`Answers to the app, of ${APP}`, `Ответов приложению, из ${APP}`) },
