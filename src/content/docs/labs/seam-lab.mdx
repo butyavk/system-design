@@ -38,7 +38,7 @@ If 0 rows changed, there was not enough money, and the purchase is declined. SQL
 
 **“No answer” does not mean “not charged”.** The old program waits 2 s for the service, and the service is frozen for 3 s. All that time the operating system keeps accepting connections and requests, so the service finds them when it wakes up and carries them out. In the recording, everyone who got no answer was charged. Then we sent each of those requests again with the same key: the answer was a success, and there was no second charge.
 
-**The share is the blast radius.** 0, 2 or 8 purchases out of 8 went through the service, and exactly those got no answer. Usually the share is picked by a hash of the user, so that one person does not jump between versions. Here we split purchases, not people, to show both programs competing for one account.
+**The share is the blast radius.** 0, 2 or 8 purchases out of 8 went through the service, and exactly those got no answer. We picked the purchase keys so that a quarter is exactly 2 of 8; with random keys it would only be about a quarter. Usually the share is picked by a hash of the user, so that one person does not jump between versions. Here we split purchases, not people, to show both programs competing for one account.
 
 **What we count.** “Went through” and “Balance” describe the eight purchases from one account. “No answer” describes the second eight: they are different people, each with their own $10 account, so they do not race each other. The groups are separate to keep the effects of the race and the freeze apart.
 

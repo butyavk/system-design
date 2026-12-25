@@ -276,8 +276,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
         `40 человек из 100 открывают страницу ${HOT}. Она на сервере ${server}, как и до подключения пятого. Все они идут туда и встают в очередь.`)
       : t(`40 people in 100 open page ${HOT}. Its place on the scale now belongs to server ${server}. They used to crowd at server ${old}, and now they all come here.`,
         `40 человек из 100 открывают страницу ${HOT}. Её место на шкале теперь у сервера ${server}. Раньше все они шли на сервер ${old}, а теперь идут сюда.`), s);
-    crowded(t('One server for everyone', 'Один сервер на всех'), n => t(`Together with the other pages, server ${n} gets ${sum.share} people in 100 and can handle ${SERVER_RATE}. The line is full, so the next person gets an error. No other server has this page.`,
-      `Вместе с остальными страницами к серверу ${n} идут ${sum.share} ${plural(sum.share, 'человек', 'человека', 'человек')} из 100, а успевает он ${SERVER_RATE}. Очередь полна, и следующий получает ошибку. На других серверах этой страницы нет.`));
+    crowded(t('One server for everyone', 'Один сервер на всех'), n => t(`Together with the other pages, server ${n} gets ${sum.share} people in 100 and can handle ${SERVER_RATE}. The line is full, so the next person gets an error. Nobody looks for this page on the other servers.`,
+      `Вместе с остальными страницами к серверу ${n} идут ${sum.share} ${plural(sum.share, 'человек', 'человека', 'человек')} из 100, а успевает он ${SERVER_RATE}. Очередь полна, и следующий получает ошибку. На других серверах эту страницу не ищут.`));
   }
   return steps;
 }
