@@ -214,7 +214,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   if (how === 'rest' && !brief) {
     const all = run.what === 'all';
     step(all ? t('The same with the others', 'То же с остальными') : t('The fifth server joins', 'Подключили пятый сервер'), (all ? '' : t('The page number used to be divided by 4, now it is by 5. ', 'Номер страницы делили на 4, теперь на 5. ')) + t(`${moved} of ${PAGES} pages changed servers. The copies are still on the old servers, where nobody looks any more, and the new places are empty.`,
-      `Сервер сменился у ${moved} страниц из ${PAGES}. Копии остались на старых, где их больше не ищут, а на новых местах пусто.`), joining(), 2100);
+      `Сервер сменился у ${moved} страниц из ${PAGES}. Копии остались на старых серверах, где их больше не ищут, а на новых местах пусто.`), joining(), 2100);
   }
   if (how === 'rest' && run.what === 'all') {
     missing(t('The first person', 'Первый человек'), (page, server, wait) => t(`Someone opens page ${page}. Server ${server} does not have it, so it asks the database. The person waits ${wait} s: first in line at the server, then for the database, which takes 0.13 s. A copy stays on the server.`,
