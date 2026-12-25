@@ -1,0 +1,236 @@
+/** The rolling update lab: its texts and picture. */
+import { OLD, PEOPLE, REPEATS, WARMUP, find, idle, lost, path, plural, walk, whole, words, type Leave, type Run, type Scene, type Setup, type Start, type Tone } from './rollout';
+import { LabShell, label } from './shell';
+
+const COLOUR: Record<Tone, string> = { ask: 'none', check: 'ask', ok: 'good', cold: 'wait', lost: 'bad' };
+const SIGN: Record<Tone, string> = { ask: '', check: '?', ok: '✓', cold: '!', lost: '✕' };
+
+class RolloutLab extends LabShell<Setup, Run, Scene> {
+  protected readonly settings: ('start' | 'leave')[] = ['start', 'leave'];
+  protected parse(v: Record<string, string>) { return { start: v.start as Start, leave: v.leave as Leave }; }
+  protected find(setup: Setup) { return find(setup); }
+  private get w() { return words(this.ru); }
+  protected whole(run: Run) { return whole(run); }
+  protected idle(run: Run) { return idle(run); }
+  protected walk(run: Run) {
+    return walk(run, this.ru, { start: this.walked.some(r => r.start === run.start), leave: this.walked.some(r => r.leave === run.leave) });
+  }
+  protected path(setup: Setup, before?: Setup) { return path(setup, this.ru, before); }
+
+  protected bad(run: Run) { return run.errors > 0; }
+  protected solved(run: Run) { return !run.errors; }
+  protected option(setting: 'start' | 'leave', s: Setup) {
+    const name = setting === 'start' ? this.w.start[s.start] : this.w.leave[s.leave];
+    return this.t(`“${name}”`, `«${name}»`);
+  }
+  private short(s: Setup) {
+    return `${s.start === 'now' ? this.t('new at once', 'новая сразу') : this.t('new when ready', 'новая после прогрева')}, ${s.leave === 'kill' ? this.t('old switched off', 'старую выключаем') : this.t('old finishes', 'старая доделывает')}`;
+  }
+  protected runName(r: Setup) { return this.t(`“${this.short(r)}”`, `«${this.short(r)}»`); }
+  protected heading(r: Setup) { return this.short(r); }
+  private people(n: number) { return this.t(`${n} ${n === 1 ? 'person' : 'people'}`, `${n} ${plural(n, 'человек', 'человека', 'человек')}`); }
+
+  protected get start() { return this.w.go; }
+  protected running(run: Run) {
+    return this.t('Shown about 2.5× slower. ', 'Замедлено примерно в 2,5 раза. ') + (run.start === 'now' ? this.t('Watch where the dispatcher sends people while the new copies warm up.', 'Следите, куда диспетчер шлёт людей, пока новые копии прогреваются.')
+      : run.leave === 'kill' ? this.t('Watch the people inside an old copy when it is switched off.', 'Следите, что станет с людьми, когда выключат старую копию.')
+        : this.t('Watch when an old copy leaves.', 'Следите, когда уходит старая копия.'));
+  }
+  protected hurrying(run: Run) {
+    return { title: this.t('Only new copies are left', 'Остались только новые копии'), text: run.errors ? this.t('They are warm now, and there are no more errors, so we sped this up.', 'Они прогрелись, ошибок больше нет. Показываем быстрее.')
+      : this.t('Everything goes on as before, so we sped this up.', 'Дальше всё идёт как обычно. Показываем быстрее.') };
+  }
+  protected question() { return this.t('How many errors will be left, and how long will the update take?', 'Сколько останется ошибок и сколько продлится обновление?'); }
+  protected resultTitle(run: Run) {
+    return run.errors ? this.t(`${this.people(run.errors)} got an error`, `${this.people(run.errors)} ${plural(run.errors, 'получил', 'получили', 'получили')} ошибку`) : this.t('Not a single error', 'Ни одной ошибки');
+  }
+  protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
+
+  protected outcome(run: Run) {
+    if (run.start === 'now') return run.leave === 'kill'
+      ? this.t(`${this.people(run.cold)} came to new copies that had not warmed up. ${lost(run)} more were lost by old copies: these were switched off while still needed.`, `${this.people(run.cold)} ${plural(run.cold, 'пришёл', 'пришли', 'пришли')} к новым копиям, а те ещё не прогрелись. Ещё ${lost(run)} потеряли старые копии: их выключили, не дав закончить.`)
+      : this.t('The old copies let nobody down. All the errors come from the new ones: people were sent to them before they had warmed up.', 'Старые копии никого не подвели. Все ошибки от новых: людей к ним слали, пока те ещё прогревались.');
+    return run.leave === 'kill'
+      ? this.t('The new copies had warmed up before anyone came to them. All the errors come from the old ones: they were switched off while still needed.', 'Новые копии встретили людей прогретыми. Все ошибки от старых: их выключили, не дав закончить.')
+      : this.t(`All ${PEOPLE} people got an answer. The update took ${this.seconds(run.took)}, and at least one extra copy was running all that time.`, `Ответ получили все ${PEOPLE} человек. Обновление заняло ${this.seconds(run.took)}, и всё это время работала хотя бы одна лишняя копия.`);
+  }
+
+  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
+    const rows: [string, string | number, string | number][] = [[this.t('Errors', 'Ошибки'), prev.errors, run.errors],
+      [this.t('From new copies', 'От новых копий'), prev.cold, run.cold], [this.t('From old copies', 'От старых'), lost(prev), lost(run)],
+      [this.t('Update', 'Обновление'), this.seconds(prev.took), this.seconds(run.took)]];
+    return rows.filter(([, a, b]) => a !== 0 || b !== 0);
+  }
+
+  protected reason(prev: Run, run: Run) {
+    const waits = run.start === 'ready', polite = run.leave === 'finish';
+    if (prev.leave === run.leave) return waits
+      ? this.t('Now people come to a new copy only after it has warmed up. But the copies wait for each other, and that takes longer.', 'Теперь к новой копии идут, только когда она прогрелась. Зато копии ждут друг друга, и это дольше.') + this.drift(prev, run)
+      : this.t('The update no longer waits for the new copies to warm up. It is faster, but people come to them too early.', 'Обновление больше не ждёт, пока новые копии прогреются. Это быстрее, но люди приходят к ним слишком рано.') + this.drift(prev, run);
+    if (prev.start === run.start) return (polite
+      ? this.t('An old copy now stays on until it has answered everyone who came to it.', 'Теперь старая копия выключается, только когда ответит всем, кто к ней пришёл.')
+      : this.t('Now the old copies are switched off together with the people they are serving.', 'Теперь старые копии выключают вместе с людьми, которым они отвечают.')) + this.drift(prev, run);
+    if (waits) return polite ? this.t('Both causes are gone: the new copies warm up first, and the old ones finish their work.', 'Ушли обе причины: новые копии сначала прогреваются, а старые доделывают начатое.')
+      : this.t('The new copies now warm up first, but the old ones are switched off with people inside. One cause has replaced the other.', 'Новые копии теперь сначала прогреваются, зато старые выключают вместе с людьми. Одна причина сменила другую.');
+    return polite ? this.t('The old copies now finish their work, but people come to the new ones too early. One cause has replaced the other.', 'Старые копии теперь доделывают начатое, зато люди приходят к новым слишком рано. Одна причина сменила другую.')
+      : this.t('Now both causes are at work: people come to cold copies, and the old ones are switched off while still needed.', 'Теперь работают обе причины: люди приходят к непрогретым копиям, а старые выключают, не дав закончить.');
+  }
+
+  /** A small difference that the changed setting does not explain. */
+  private drift(prev: Run, run: Run) {
+    if (prev.leave === run.leave && lost(run) && lost(prev) !== lost(run)) return run.dropped > prev.dropped
+      ? this.t(' The old copies had slightly more people inside, so they lost more.', ' В старых было чуть больше людей, вот и ошибок от них больше.')
+      : this.t(' The old copies had slightly fewer people inside, so they lost fewer.', ' В старых было чуть меньше людей, вот и ошибок от них меньше.');
+    if (prev.start === run.start && this.seconds(prev.took) !== this.seconds(run.took)) return this.t(' The small difference in time is chance.', ' Небольшая разница во времени случайна.');
+    return '';
+  }
+
+  protected conclusion(run: Run) {
+    const title = run.start === 'now' && run.leave === 'kill' ? this.t('Two causes, not one', 'Причин две, а не одна') : run.errors ? this.t('Half the job', 'Половина дела') : this.t('No errors, but it takes longer', 'Ошибок нет, но это дольше');
+    return { title, text: `${this.lesson(run)} ${this.advice(run)}`.trim() };
+  }
+
+  private lesson(run: Run) {
+    if (run.start === 'now' && run.leave === 'kill') return this.t('Both versions work fine. The errors come from the swap itself: people are sent to a new copy too early, and an old one is switched off too early.',
+      'Обе версии исправны. Ошибки даёт сама замена: к новой копии людей пускают слишком рано, а старую слишком рано выключают.');
+    if (run.start === 'now') return this.t('The old copies leave properly. But a program that has started is not yet a program that can answer.', 'Старые копии уходят аккуратно. Но «запустилась» ещё не значит «может отвечать».');
+    if (run.leave === 'kill') return this.t('The new copies start work on time. But an old one still has people inside, and more are on the way.', 'Новые копии вступают в работу вовремя. Но у старой остаются люди, и к ней ещё идут новые.');
+    const fast = find({ start: 'now', leave: run.leave }).took;
+    return this.t(`The price is time: ${this.seconds(run.took)} instead of ${this.seconds(fast)}. The three new copies warm up one after another, ${this.seconds(WARMUP)} each, and there has to be room for extra copies.`,
+      `Цена — время: ${this.seconds(run.took)} вместо ${this.seconds(fast)}. Три новые копии прогреваются по очереди, каждая ${this.seconds(WARMUP)}, и всё это время нужно место для лишних копий.`);
+  }
+
+  /** One change at a time from the current setup, so that the reader can tell what made the difference. */
+  private advice(run: Run) {
+    if (run.start === 'now' && run.leave === 'kill') return this.t('Change one setting. Which errors will go away?', 'Измените одну настройку. Какие ошибки уйдут?');
+    if (run.errors) {
+      const setting = run.start === 'now' ? 'start' : 'leave', next = this.flip(run, setting), name = this.option(setting, next);
+      return this.tried(next) ? this.t(`Change this back to ${name}.`, `Верните ${name}.`) : this.t(`Now choose ${name}.`, `Теперь выберите ${name}.`);
+    }
+    const missed = this.missed(run);
+    return missed ? this.t(`To compare, change this back to ${this.option(missed, this.flip(run, missed))}.`, `Для сравнения верните ${this.option(missed, this.flip(run, missed))}.`) : '';
+  }
+  private flip(run: Setup, setting: 'start' | 'leave'): Setup {
+    return setting === 'start' ? { start: run.start === 'now' ? 'ready' : 'now', leave: run.leave } : { start: run.start, leave: run.leave === 'kill' ? 'finish' : 'kill' };
+  }
+  /** A setting whose single change from here has not been tried. */
+  private missed(run: Run) { return this.settings.find(s => !this.tried(this.flip(run, s))); }
+  protected suggest(run: Run): string[] {
+    if (!run.errors) return [this.missed(run)].filter(x => x !== undefined);
+    if (run.start === 'now' && run.leave === 'kill') return this.settings;
+    return [run.start === 'now' ? 'start' : 'leave'];
+  }
+
+  protected reply(choice: string) {
+    return { right: choice === 'both', html: {
+      wait: this.t('<b>Only half of it.</b> The new barista will be ready, but the unfinished order is still left behind, along with the guest who was waiting for it.', '<b>Только половина.</b> Новый бариста встретит гостей готовым, но недоделанный заказ всё равно бросят, и гость останется без кофе.'),
+      both: this.t('<b>Yes.</b> Guests go to the new barista only when the machine is hot, and the old one leaves after the last order. The price: for a while you pay for two.', '<b>Верно.</b> К новому гости идут, когда машина уже горячая, а старый уходит после последнего заказа. Цена: какое-то время платите двоим.'),
+      night: this.t('<b>Not quite.</b> Fewer guests will notice, but each of those who come at that moment will still be left without coffee.', '<b>Не совсем.</b> Пострадает меньше гостей, но те, кто придёт в эту минуту, всё равно останутся без кофе.'),
+    }[choice]! + ' ' + this.t('When one replaces another, check both ends: is the new one ready, and has the old one finished?', 'Когда один сменяет другого, проверяйте оба конца: готов ли новый и закончил ли старый.') };
+  }
+
+  protected note(run?: Run) {
+    if (!run?.errors) return '';
+    const [from, to] = run.spread.errors;
+    return from === to ? '' : this.t(` The number of errors changes a little from one recording to the next: in ${REPEATS} runs we got ${from} to ${to}.`, ` От записи к записи число ошибок немного меняется: за ${REPEATS} прогонов выходило от ${from} до ${to}.`);
+  }
+  protected sceneLabel(run?: Run) {
+    return run ? this.t(`The dispatcher, three old copies and three new ones. Errors from new copies: ${run.cold}, from old copies: ${lost(run)}, the update took ${this.seconds(run.took)}`,
+      `Диспетчер, три старые копии и три новые. Ошибок от новых копий: ${run.cold}, от старых: ${lost(run)}, обновление заняло ${this.seconds(run.took)}`)
+      : this.t('The dispatcher, three old copies and three new ones', 'Диспетчер, три старые копии и три новые');
+  }
+  protected cells(r: Run) {
+    const name = this.short(r), cell = (n: number) => `<td class="${n ? 'bad' : 'good'}">${n}</td>`;
+    return `<td>${name[0].toUpperCase()}${name.slice(1)}</td>${cell(r.errors)}${cell(r.cold)}${cell(lost(r))}<td class="${r.took > 1000 ? 'slow' : ''}">${this.seconds(r.took)}</td>`;
+  }
+
+  private readonly sideways = matchMedia('(max-height: 30rem) and (min-width: 42rem)');
+
+  protected draw() {
+    const { scene, at: v, wide } = this, out: string[] = [];
+    const gray = 'var(--sl-color-gray-3)', line = 'var(--sl-color-gray-4)', small = wide ? 14 : 12.5;
+    const W = wide ? 700 : 340, gap = wide ? 16 : 7, boxW = (W - 2 * gap) / 3, boxH = wide ? 74 : 61, tight = this.sideways.matches, lane = tight ? 27 : wide ? 46 : 37, deskH = wide ? 38 : tight ? 26 : 31;
+    const deskY = boxH + lane, newY = deskY + deskH + lane, H = newY + boxH, pad = wide ? 13 : 8;
+    const inside = (i: number) => scene.people.filter(p => p.copy === i && p.there <= v && p.left > v).length;
+    const wrong = (i: number) => scene.people.filter(p => p.copy === i && p.kind !== 'ok' && p.left <= v).length;
+    const now = scene.clock(v), listed = scene.copies.filter(c => c.added <= v && c.removed > v).length;
+
+    scene.copies.forEach((copy, i) => {
+      const old = i < OLD, x = i % OLD * (boxW + gap), y = old ? 0 : newY, cx = x + boxW / 2;
+      const there = copy.from <= v, dead = copy.dead <= v, cold = there && copy.warm > v, leaving = copy.stop <= v && !dead;
+      const sends = copy.added <= v && copy.removed > v, wasted = sends && (dead || cold);
+      const colour = dead ? sends ? 'bad' : 'none' : cold || leaving ? 'wait' : there ? 'good' : 'none';
+      const fade = scene.focus && !scene.focus.includes(i) ? .4 : 1, y1 = old ? deskY : deskY + deskH, y2 = old ? boxH : newY;
+      if (sends) {
+        const tip = old ? 7 : -7, c = wasted ? 'var(--bad)' : line;
+        out.push(`<g opacity="${fade}" stroke="${c}" fill="none" stroke-width="${wasted ? 2 : 1.5}"><path d="M${cx} ${y1}V${y2 + tip / 3.5}" ${wasted ? 'stroke-dasharray="4 4"' : ''}/><path d="M${cx - 5} ${y2 + tip}L${cx} ${y2 + tip / 7}L${cx + 5} ${y2 + tip}"/></g>`);
+      }
+      const n = inside(i), errors = wrong(i), number = i % OLD + 1;
+      const name = old ? this.t(`Old copy ${number}`, `Старая ${number}`) : this.t(`New copy ${number}`, `Новая ${number}`);
+      const state = !there ? this.t('not started', 'не запущена') : dead ? this.t('✕ switched off', '✕ выключена')
+        : cold ? this.t('warming up', 'прогревается') : leaving && !n ? this.t('leaving', 'уходит') : leaving ? this.t(wide ? `leaving, finishing: ${n}` : `finishing: ${n}`, wide ? `уходит, доделывает: ${n}` : `доделывает: ${n}`)
+          : !sends && !old ? this.t('✓ ready', '✓ готова') : this.t(`✓ serving: ${n}`, `✓ в работе: ${n}`);
+      out.push(`<g opacity="${fade}"><rect x="${x + 1}" y="${y + 1}" width="${boxW - 2}" height="${boxH - 2}" rx="9" fill="${there && !dead ? 'var(--sl-color-gray-7)' : 'none'}" stroke="var(--${colour === 'none' ? 'sl-color-gray-4' : colour})" stroke-width="${there ? 1.75 : 1}" ${there && !dead ? '' : 'stroke-dasharray="5 4"'}/>`,
+        label(x + pad, y + (wide ? 24 : 19), name, wide ? 15 : 13, there && !dead ? undefined : gray, 650),
+        label(x + pad, y + (wide ? 43 : 35), state, small, `var(--${colour === 'none' ? 'sl-color-gray-3' : colour})`, 600));
+      if (errors) out.push(label(x + pad, y + (wide ? 61 : 50), this.t(`errors: ${errors}`, `ошибок: ${errors}`), small, 'var(--bad)', 680));
+      if (cold) {
+        const k = Math.max(0, Math.min(1, (now - (this.pod(i)?.started ?? 0)) / WARMUP)), w = boxW - 2 * pad, by = y + boxH - (wide ? 8 : 6);
+        out.push(`<rect x="${x + pad}" y="${by}" width="${w}" height="3" rx="1.5" fill="var(--sl-color-gray-5)"/><rect x="${x + pad}" y="${by}" width="${w * k}" height="3" rx="1.5" fill="var(--wait)"/>`);
+      }
+      out.push('</g>');
+    });
+
+    const total = scene.copies.filter(c => c.from <= v && c.dead > v).length;
+    out.push(`<rect x="1" y="${deskY}" width="${W - 2}" height="${deskH}" rx="9" fill="var(--sl-color-gray-7)" stroke="${line}"/>`,
+      label(pad, deskY + deskH / 2 + 5, this.t('Dispatcher', 'Диспетчер'), wide ? 15 : 13, undefined, 650),
+      label(W - pad, deskY + deskH / 2 + 5, this.t(`sends people to ${listed} ${listed === 1 ? 'copy' : 'copies'}`, `шлёт людей к ${listed} ${plural(listed, 'копии', 'копиям', 'копиям')}`), small, gray, 500, 'end'));
+
+    for (const m of scene.messages) {
+      if (v < m.a || v > m.end) continue;
+      const p = Math.min(1, (v - m.a) / (m.b - m.a)), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2, k = m.out ? ease : 1 - ease;
+      const old = m.copy < OLD, colour = `var(--${COLOUR[m.tone]})`, size = wide ? 14 : 12.5, h = wide ? 24 : 21;
+      const cx = m.copy % OLD * (boxW + gap) + boxW / 2, room = m.label ? h / 2 + 1 : wide ? 8 : 7;
+      const y1 = old ? deskY - room : deskY + deskH + room, y2 = old ? boxH + room : newY - room, y = y1 + (y2 - y1) * k;
+      const quiet = m.tone === 'ask' || m.tone === 'check';
+      if (m.label) {
+        const w = Math.max(h, m.label.length * size * .58 + 16);
+        out.push(`<rect x="${cx - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${quiet ? 'var(--sl-color-black)' : colour}" stroke="${colour}" stroke-width="1.5"/>`,
+          label(cx, y + size * .35, m.label, size, quiet ? 'var(--sl-color-white)' : 'var(--sl-color-black)', 620, 'middle'));
+        continue;
+      }
+      const x = cx + (m.out ? -1 : 1) * (wide ? 17 : 15);
+      out.push(m.out ? `<circle cx="${x}" cy="${y}" r="${wide ? 5 : 4.5}" fill="var(--sl-color-gray-2)"/>`
+        : `<circle cx="${x}" cy="${y}" r="${wide ? 8 : 7.5}" fill="${colour}"/>${label(x, y + 4, SIGN[m.tone], 11.5, 'var(--sl-color-black)', 750, 'middle')}`);
+    }
+
+    const done = scene.report <= v, before = now < 0;
+    out.push(label(2, H + 21, before ? this.t(`The update starts in ${this.seconds(-now)}`, `До обновления ${this.seconds(-now)}`) : done ? this.t(`✓ Reported done in ${this.seconds(this.took)}`, `✓ Обновлено за ${this.seconds(this.took)}`)
+      : this.t(`Updating for ${this.seconds(now)}`, `Обновляется ${this.seconds(now)}`), small, done ? 'var(--good)' : gray, done ? 620 : 500),
+    label(W - 2, H + 21, this.t(`Copies running: ${total}`, `Копий работает: ${total}`), small, total > OLD ? 'var(--wait)' : gray, total > OLD ? 620 : 500, 'end'));
+    const svg = this.$('scene');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H + 28}`);
+    svg.innerHTML = out.join('');
+
+    // The replies have the same signs as the counters above the picture.
+    const key: [string, string, string, string?][] = [['', 'none', this.t('a person on the way', 'человек в пути'), 'dot'], ['', 'bad', this.t('sent in vain', 'шлёт зря'), 'dash']];
+    const html = key.map(([sign, colour, name, kind]) => `<span><i class="${kind ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
+    if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
+    this.$('key').classList.toggle('off', this.step >= 0);
+
+    const here = scene.people.filter(p => p.come <= v), ended = here.filter(p => p.end <= v);
+    const groups = { ok: ended.filter(p => p.kind === 'ok').length, cold: ended.filter(p => p.kind === 'cold').length, lost: ended.filter(p => p.kind === 'dropped' || p.kind === 'refused').length };
+    for (const [name, n] of Object.entries(groups)) {
+      this.querySelector<HTMLElement>(`[data-bar] .${name}`)!.style.width = `${100 * n / PEOPLE}%`;
+      const number = this.querySelector<HTMLElement>(`[data-counts] .${name}`)!;
+      number.querySelector('b')!.textContent = String(n);
+      number.classList.toggle('zero', !n);
+    }
+    this.$('came').textContent = this.t(`People so far: ${here.length} of ${PEOPLE}`, `Пришло людей: ${here.length} из ${PEOPLE}`);
+  }
+  private get took() { return this.shown.took; }
+  private pod(i: number) { return this.shown.pods[i]; }
+  /** The run whose scene is on the screen. */
+  private get shown() { return find(this.setup); }
+}
+customElements.define('rollout-lab', RolloutLab);

@@ -51,6 +51,18 @@ With the panel running, run `.venv/bin/python -u check_rollout.py --panel http:/
 or, in Docker, `docker compose exec lab .venv/bin/python -u check_rollout.py`. It runs every preset,
 checks the outcome each one teaches and checks that a second Run is refused while one is active.
 
+## Record the web lab
+
+```sh
+python3 record_lab.py      # writes flow/lab.json
+python3 record_lab.py 5    # 5 runs of each combination, only prints the spread
+```
+
+The lab on the site replays a separate run: 450 people, an update after half a second, and four
+combinations of two settings (a readiness probe or none; an instant exit or `preStop` plus a graceful
+drain). The script repeats each combination 15 times and keeps the most typical run. It needs Python 3.11
+or newer and no packages. On a busy computer it throws away the runs where it was late itself.
+
 ### Trace a request
 
 Open **Trace a request** in the panel header. Pick a failed request or a pod's life and step

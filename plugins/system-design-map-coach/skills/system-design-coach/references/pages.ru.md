@@ -106,7 +106,7 @@
 - [Лабораторная: повторы и доставка сообщений после переподключения](https://butyavk.github.io/system-design/ru/labs/chat-delivery/)
 - [Продажа билетов на концерт](https://butyavk.github.io/system-design/ru/labs/ticket-oversell/)
 - [Один заказ, два курьера](https://butyavk.github.io/system-design/ru/labs/idempotent-provider/)
-- [Лаба: Kubernetes, выкатка под нагрузкой](https://butyavk.github.io/system-design/ru/labs/kubernetes-rollout/)
+- [Обе версии исправны, а при обновлении сыплются ошибки](https://butyavk.github.io/system-design/ru/labs/kubernetes-rollout/)
 - [Один сервер болеет, а ему всё шлют](https://butyavk.github.io/system-design/ru/labs/load-balancing/)
 
 ## ood

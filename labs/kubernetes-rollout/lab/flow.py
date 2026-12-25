@@ -36,29 +36,29 @@ def edge(edge_id, start, end, en, ru):
 def pod_label(name):
     number = name.split("-")[1]
     version = "v1" if int(number) <= c.REPLICAS else "v2"
-    return [f"Pod {number} · {version}", f"Под {number} · {version}"]
+    return [f"Pod {number} · {version}", f"Копия {number} · {version}"]
 
 
 TOPOLOGY = {
-    "groups": {POD_BOX: [f"Pods: {c.REPLICAS} replicas, v1 → v2", f"Поды: {c.REPLICAS} реплики, v1 → v2"]},
+    "groups": {POD_BOX: [f"Pods: {c.REPLICAS} replicas, v1 → v2", f"Копии сервиса (pod): {c.REPLICAS}, v1 → v2"]},
     "nodes": [
         node("clients", "clients", "Clients", "Клиенты", 0),
         node("service", "gateway", "Service", "Сервис (Service)", 1,
              gauges=[gauge("endpoints", "Endpoints listed", "Адресов в списке"),
                      gauge("ready", "Can answer", "Могут ответить")]),
-        node(POD_BOX, "service", "Pods", "Поды", 2),
+        node(POD_BOX, "service", "Pods", "Копии", 2),
         *(node(name, "service", *pod_label(name), 2, group=POD_BOX,
                gauges=[gauge("inflight", "In flight", "В работе"),
                        gauge("mem", "Memory, MiB", "Память, МиБ")])
           for name in c.PODS),
         node("controller", "worker", "Controller: kubelet + Deployment", "Контроллер: kubelet и Deployment", 1, 1,
-             gauges=[gauge("updated", "New pods available", "Новых подов доступно",
+             gauges=[gauge("updated", "New pods available", "Новых копий доступно",
                            style="slots", max=c.REPLICAS),
                      gauge("restarts", "Restarts", "Перезапуски")]),
     ],
     "edges": [
         edge("ingress", "clients", "service", "Requests", "Запросы"),
-        edge("route", "service", POD_BOX, "Routed requests", "Запросы к подам"),
+        edge("route", "service", POD_BOX, "Routed requests", "Запросы к копиям"),
         edge("probes", "controller", POD_BOX, "Probes and signals", "Проверки и сигналы"),
         edge("endpoints", "controller", "service", "Endpoint updates", "Изменения списка адресов"),
     ],
@@ -73,29 +73,29 @@ VOCAB = {
     # User requests
     "send": vocab("A client sends a request to the Service.", "Клиент отправляет запрос в Service."),
     "route": vocab("The Service picks pod {pod} from its endpoint list.",
-                   "Service выбирает под {pod} из списка адресов."),
+                   "Service выбирает pod {pod} из списка адресов."),
     "no-endpoints": vocab("The Service has no endpoints and answers 503.",
                           "В списке Service нет адресов, он отвечает 503.", tone="bad"),
-    "served": vocab("The pod answers in {ms} ms.", "Под отвечает за {ms} мс."),
+    "served": vocab("The pod answers in {ms} ms.", "Pod отвечает за {ms} мс."),
     "cold": vocab("The pod is still warming up and answers 503.",
-                  "Под ещё прогревается и отвечает 503.", tone="bad"),
+                  "Pod ещё прогревается и отвечает 503.", tone="bad"),
     "refused": vocab("Nobody listens on this pod any more: connection refused.",
-                     "Этот под уже не слушает: соединение отклонено.", tone="bad"),
+                     "Этот pod уже не слушает: соединение отклонено.", tone="bad"),
     "dropped": vocab("The pod process exits with the request still in flight. The connection breaks.",
-                     "Процесс пода завершается, не ответив. Соединение обрывается.", tone="bad"),
+                     "Процесс pod завершается, не ответив. Соединение обрывается.", tone="bad"),
     "oom": vocab("The pod is OOMKilled with the request in flight. The connection breaks.",
-                 "Под убит за превышение памяти (OOMKilled), не ответив. Соединение обрывается.", tone="bad"),
+                 "Pod убит за превышение памяти (OOMKilled), не ответив. Соединение обрывается.", tone="bad"),
     "timeout": vocab("No answer within the client timeout.", "Ответа нет за время ожидания клиента.", tone="bad"),
     "ok": vocab("The client gets 200 OK.", "Клиент получает 200 OK.", tone="good"),
     "failed": vocab("The client gets an error.", "Клиент получает ошибку.", tone="bad"),
     # Pod lifecycle, written by the controller
     "create": vocab("The Deployment creates the pod with the new version.",
-                    "Deployment создаёт под с новой версией."),
+                    "Deployment создаёт pod с новой версией."),
     "started": vocab("The container process is up and listening.", "Процесс контейнера запущен и слушает порт."),
     "ready-running": vocab("No readiness probe: a running container counts as ready at once.",
                            "Readiness-проверки нет: запущенный контейнер сразу считается готовым."),
     "probe-fail": vocab("Readiness probe failed: the pod is not ready.",
-                        "Readiness-проверка не прошла: под не готов.", tone="warn"),
+                        "Readiness-проверка не прошла: pod не готов.", tone="warn"),
     "ready-probe": vocab("Readiness probe passed after {fails} failed checks.",
                          "Readiness-проверка прошла после {fails} неудачных.", tone="good"),
     "endpoint-add": vocab("The Service proxies now send traffic here ({endpoints} endpoints).",
@@ -103,7 +103,7 @@ VOCAB = {
     "endpoint-remove": vocab("The Service proxies stop sending traffic here ({endpoints} endpoints).",
                              "Прокси Service больше не шлют сюда трафик (адресов: {endpoints})."),
     "terminate": vocab("The Deployment deletes the old pod. Removal from the endpoints starts now.",
-                       "Deployment удаляет старый под. Удаление из списка адресов начинается сейчас."),
+                       "Deployment удаляет старый pod. Удаление из списка адресов начинается сейчас."),
     "prestop": vocab("preStop hook: wait {wait} ms before SIGTERM.",
                      "Хук preStop: ждать {wait} мс до SIGTERM."),
     "sigterm": vocab("SIGTERM with {inflight} {inflight|request|requests} in flight.",
@@ -129,10 +129,10 @@ VOCAB = {
     "restart": vocab("The kubelet starts the container again: restart {restarts}.",
                      "kubelet снова запускает контейнер: перезапуск № {restarts}."),
     "available-now": vocab("No minReadySeconds: the pod counts as available at once.",
-                           "minReadySeconds не задан: под сразу считается доступным."),
+                           "minReadySeconds не задан: pod сразу считается доступным."),
     "available": vocab("Ready for {hold} ms: the pod counts as available.",
-                       "Готов уже {hold} мс: под считается доступным.", tone="good"),
-    "stalled": vocab("The run ends with the pod still not available.", "Опыт закончился, а под так и не стал доступным.",
+                       "Готов уже {hold} мс: pod считается доступным.", tone="good"),
+    "stalled": vocab("The run ends with the pod still not available.", "Опыт закончился, а pod так и не стал доступным.",
                      tone="bad"),
 }
 
@@ -148,7 +148,7 @@ METRICS = [
     metric("min_ready", "Fewest endpoints that could answer", "Минимум адресов, способных ответить", "higher"),
     metric("rollout_s", "Rollout time, s", "Время выкатки, с", "lower"),
     metric("restarts", "Container restarts", "Перезапуски контейнеров", "lower"),
-    metric("updated", "New-version pods available", "Доступных подов новой версии", "higher"),
+    metric("updated", "New-version pods available", "Доступных копий новой версии", "higher"),
 ]
 
 
@@ -167,35 +167,35 @@ def questions(by_id):
                  ["The new version is applied now. Will users see errors during the update?",
                   "Новая версия применяется сейчас. Увидят ли пользователи ошибки во время обновления?"],
                  ["Yes, some requests fail", "Да, часть запросов упадёт"],
-                 ["No, Kubernetes swaps pods safely by default", "Нет, Kubernetes по умолчанию меняет поды безопасно"],
+                 ["No, Kubernetes swaps pods safely by default", "Нет, Kubernetes по умолчанию меняет копии безопасно"],
                  "yes", dict(metric="failed", op=">", value=0),
                  ["{failed} requests failed: {cold} hit pods that were still warming up, "
                   "{refused} reached pods that had already exited, {dropped} were cut off in flight.",
-                  "Неудачных запросов: {failed}. {cold} попали на поды, которые ещё прогревались, "
+                  "Неудачных запросов: {failed}. {cold} попали на копии, которые ещё прогревались, "
                   "{refused} пришли на уже завершившиеся, {dropped} оборвались на середине."],
                  then="graceful"),
         question("errors-graceful", "graceful",
                  ["Same update with readiness probes, a preStop wait and a graceful drain. Will users see errors?",
                   "То же обновление с readiness-проверкой, ожиданием в preStop и плавным завершением. Будут ли ошибки?"],
-                 ["Yes, a pod swap always loses something", "Да, замена подов всегда что-то теряет"],
+                 ["Yes, a pod swap always loses something", "Да, замена копий всегда что-то теряет"],
                  ["No, no request should fail", "Нет, ни один запрос не должен упасть"],
                  "no", dict(metric="failed", op="==", value=0),
                  ["{failed} failed requests out of {sent}. New pods joined only when ready; old pods left the "
                   "Service before SIGTERM.",
-                  "Неудачных запросов: {failed} из {sent}. Новые поды вошли в Service только готовыми, "
+                  "Неудачных запросов: {failed} из {sent}. Новые копии вошли в Service только готовыми, "
                   "старые покинули его до SIGTERM."]),
         question("oom-finish", "low-limit",
                  ["The new version needs more memory than its limit under load. Will it finish rolling out?",
                   "Новой версии под нагрузкой нужно больше памяти, чем её лимит. Завершится ли выкатка?"],
                  ["Yes, after a few restarts", "Да, после нескольких перезапусков"],
-                 ["No, it stalls with the old pods serving", "Нет, она застрянет, а работать будут старые поды"],
+                 ["No, it stalls with the old pods serving", "Нет, она застрянет, а работать будут старые копии"],
                  "no", dict(metric="updated", op="==", value=0),
                  ["{updated} new pods became available. The new pod was OOMKilled {crashes} {crashes|time|times} "
                   "and restarted {restarts} {restarts|time|times}: the first time at once, then after a growing "
                   "back-off. The old pods kept serving, so only {failed} of {sent} requests failed.",
-                  "Доступных новых подов: {updated}. Новый под убивали за память {crashes} {crashes|раз|раза|раз}, "
+                  "Доступных новых копий: {updated}. Новый pod убивали за память {crashes} {crashes|раз|раза|раз}, "
                   "перезапускали {restarts} {restarts|раз|раза|раз}: первый раз сразу, потом со всё более долгой "
-                  "паузой. Старые поды продолжали работать, поэтому неудачных запросов всего {failed} из {sent}."]),
+                  "паузой. Старые копии продолжали работать, поэтому неудачных запросов всего {failed} из {sent}."]),
     ]
     before, after = by_id.get("no-probes"), by_id.get("graceful")
     if before and after and "rollout_s" in before["totals"]:
@@ -203,11 +203,11 @@ def questions(by_id):
             "slower-graceful", "graceful",
             ["Will the rollout take longer with the safe settings than without probes in run A?",
              "Будет ли выкатка с безопасными настройками дольше, чем без проверок в опыте A?"],
-            ["Yes, each new pod must warm up and stay ready first", "Да, каждый новый под должен прогреться и побыть готовым"],
+            ["Yes, each new pod must warm up and stay ready first", "Да, каждый новый pod должен прогреться и побыть готовым"],
             ["No, the probes run in parallel and cost nothing", "Нет, проверки идут параллельно и ничего не стоят"],
             "yes", dict(metric="rollout_s", op=">", value=before["totals"]["rollout_s"]),
             ["{rollout_s} s instead of {before.rollout_s} s: the update waits for every new pod.",
-             "{rollout_s} с вместо {before.rollout_s} с: обновление ждёт каждый новый под."]))
+             "{rollout_s} с вместо {before.rollout_s} с: обновление ждёт каждый новый pod."]))
     return [q for q in result if q["run"] in by_id]
 
 
@@ -356,12 +356,12 @@ class FlowRun:
         ok = result == "ok"
         events.append(dict(t=done, type="ok" if ok else "failed", at="service", to="clients", end=True))
         summaries = {
-            "ok": [f"Answered by pod {number} in {done - sent} ms", f"Ответил под {number} за {done - sent} мс"],
-            "cold": [f"503 from pod {number}: still warming up", f"503 от пода {number}: ещё прогревается"],
-            "refused": [f"Pod {number} had exited: connection refused", f"Под {number} уже завершился: соединение отклонено"],
-            "dropped": [f"Cut off when pod {number} exited", f"Оборван при завершении пода {number}"],
-            "oom": [f"Cut off when pod {number} was OOMKilled", f"Оборван, когда под {number} убили за память"],
-            "timeout": [f"No answer from pod {number}", f"Под {number} не ответил"],
+            "ok": [f"Answered by pod {number} in {done - sent} ms", f"Ответил pod {number} за {done - sent} мс"],
+            "cold": [f"503 from pod {number}: still warming up", f"503 от pod {number}: ещё прогревается"],
+            "refused": [f"Pod {number} had exited: connection refused", f"Pod {number} уже завершился: соединение отклонено"],
+            "dropped": [f"Cut off when pod {number} exited", f"Оборван при завершении pod {number}"],
+            "oom": [f"Cut off when pod {number} was OOMKilled", f"Оборван, когда pod {number} убили за память"],
+            "timeout": [f"No answer from pod {number}", f"Pod {number} не ответил"],
             "no-endpoints": ["No endpoints in the Service", "В Service нет адресов"],
         }
         return dict(id=str(serial), pair=f"req-{serial}", label=[f"Request {serial}", f"Запрос {serial}"],
@@ -405,14 +405,14 @@ class FlowRun:
             events[-1]["end"] = True
         if pod.version == "v1":
             bad = pod.counts["dropped"] + pod.counts["refused"]
-            label = [f"Pod {number} (v1) shuts down", f"Под {number} (v1) завершается"]
+            label = [f"Pod {number} (v1) shuts down", f"Pod {number} (v1) завершается"]
             outcome = "dropped" if bad else "ok"
             summary = ([f"{pod.counts['dropped']} cut off, {pod.counts['refused']} refused after exit",
                         f"Оборвано: {pod.counts['dropped']}, отклонено после выхода: {pod.counts['refused']}"] if bad
                        else [f"Left the Service, finished {pod.at_term} in flight after SIGTERM, exited cleanly",
                              f"Вышел из Service, после SIGTERM доработал запросов: {pod.at_term}, завершился чисто"])
         else:
-            label = [f"Pod {number} (v2) starts", f"Под {number} (v2) запускается"]
+            label = [f"Pod {number} (v2) starts", f"Pod {number} (v2) запускается"]
             if pod.crashes:
                 outcome = "error"
                 why = (["OOMKilled", "Убит за память"] if pod.last_crash == "oom"
@@ -464,7 +464,7 @@ class FlowRun:
                     ["Not ready, but receiving traffic", "Не готов, но получает трафик"],
                     [f"Pod {number} is in the Service while it warms up: {{{name}.cold}} "
                      f"{{{name}.cold|request|requests}} got 503.",
-                     f"Под {number} уже в Service, хотя ещё прогревается: {{{name}.cold}} "
+                     f"Pod {number} уже в Service, хотя ещё прогревается: {{{name}.cold}} "
                      f"{{{name}.cold|запрос получил|запроса получили|запросов получили}} 503."],
                     at=after(cold[-1]))
             lost = failures(name, {"dropped", "refused"})
@@ -474,7 +474,7 @@ class FlowRun:
                     [f"SIGTERM came before the Service let go of pod {number}. "
                      f"{{{name}.dropped}} {{{name}.dropped|request was|requests were}} cut off and "
                      f"{{{name}.refused}} refused.",
-                     f"SIGTERM пришёл раньше, чем Service отпустил под {number}. "
+                     f"SIGTERM пришёл раньше, чем Service отпустил pod {number}. "
                      f"{{{name}.dropped|Оборван|Оборвано|Оборвано}} {{{name}.dropped}} "
                      f"{{{name}.dropped|запрос|запроса|запросов}}, отклонено ещё {{{name}.refused}}."],
                     at=after(lost[-1]))
@@ -483,7 +483,7 @@ class FlowRun:
                     ["Out of the Service before SIGTERM", "Вне Service до SIGTERM"],
                     [f"Pod {number} left the endpoints first. SIGTERM found {{{name}.at_term}} "
                      f"{{{name}.at_term|request|requests}} in flight; the app finished {{{name}.at_term|it|them}}, and none failed.",
-                     f"Под {number} сначала вышел из списка адресов. При SIGTERM в работе было "
+                     f"Pod {number} сначала вышел из списка адресов. При SIGTERM в работе было "
                      f"{{{name}.at_term}} {{{name}.at_term|запрос|запроса|запросов}}; приложение "
                      f"{{{name}.at_term|его|их|их}} доделало, ни один не упал."], at=after(events["exit"]))
             if (pod.version == "v2" and not cold and not pod.restarts and "endpoint-add" in events
@@ -492,7 +492,7 @@ class FlowRun:
                     ["Joins only when ready", "Входит только готовым"],
                     [f"Pod {number} warmed up outside the Service: {{{name}.probe_fails}} readiness "
                      f"{{{name}.probe_fails|probe|probes}} failed before it got traffic.",
-                     f"Под {number} прогрелся вне Service: до первого запроса не "
+                     f"Pod {number} прогрелся вне Service: до первого запроса не "
                      f"{{{name}.probe_fails|прошла|прошли|прошли}} {{{name}.probe_fails}} "
                      f"{{{name}.probe_fails|readiness-проверка|readiness-проверки|readiness-проверок}}."])
             for index, (t, kind, data) in enumerate(e for e in pod.events if e[1] == "oomkilled"):
@@ -500,15 +500,15 @@ class FlowRun:
                     ["OOMKilled", "Убит за память (OOMKilled)"],
                     [f"Pod {number} reached {{{name}.oom_mem}} MiB against a {{limit}} MiB limit and was "
                      f"killed at once. Crashes so far: {{{name}.crashes}}.",
-                     f"Под {number} дошёл до {{{name}.oom_mem}} МиБ при лимите {{limit}} МиБ и сразу убит. "
+                     f"Pod {number} дошёл до {{{name}.oom_mem}} МиБ при лимите {{limit}} МиБ и сразу убит. "
                      f"Падений пока: {{{name}.crashes}}."], at=after(t))
         oom = [t for p in cluster.pods.values() for t, kind, _ in p.events if kind == "oomkilled"]
         if oom and cluster.complete_at is None:
             add("old-serve", "service", "good", min(oom), end,
-                ["Old pods keep serving", "Старые поды продолжают работать"],
+                ["Old pods keep serving", "Старые копии продолжают работать"],
                 ["maxUnavailable is 0, so no old pod leaves until a new one is available. "
                  "{ready} endpoints still answer.",
-                 "maxUnavailable равен 0: старый под не уйдёт, пока новый не станет доступным. "
+                 "maxUnavailable равен 0: старый pod не уйдёт, пока новый не станет доступным. "
                  "Отвечают адресов: {ready}."], at=end)
         if cluster.deadline_at is not None:
             add("deadline", "controller", "bad", cluster.deadline_at, end,
@@ -516,7 +516,7 @@ class FlowRun:
                 ["No progress for the progress deadline ({deadline_s} s in real time): "
                  "the Deployment reports ProgressDeadlineExceeded and keeps the old pods.",
                  "Прогресса нет дольше крайнего срока ({deadline_s} с в реальном времени): "
-                 "Deployment сообщает ProgressDeadlineExceeded и оставляет старые поды."], at=end)
+                 "Deployment сообщает ProgressDeadlineExceeded и оставляет старые копии."], at=end)
         return sorted(found, key=lambda cause: (cause["from"], cause["id"]))
 
     def export(self, serials=(), live=False):

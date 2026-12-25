@@ -93,8 +93,8 @@ const stories = {
   },
   'kubernetes-rollout': {
     icons: ['clients', 'gateway', 'worker'],
-    nodes: ['Clients|Клиенты', 'Service|Сервис', 'Pods|Поды'],
-    beats: ['Three pods serve traffic|Работают три пода', 'Replace one pod|Заменяем один под'],
+    nodes: ['Clients|Клиенты', 'Service|Сервис', 'Pods|Копии'],
+    beats: ['Three pods serve traffic|Работают три копии', 'Replace one pod|Заменяем одну копию'],
   },
   'load-balancing': {
     icons: ['clients', 'gateway', 'service'],

@@ -1,0 +1,87 @@
+---
+import { PEOPLE, RECORDED, path, words } from '../lab/rollout';
+import SettingsLab from './SettingsLab.astro';
+
+interface Props { lang: 'en' | 'ru' }
+const { lang } = Astro.props;
+const ru = lang === 'ru';
+const t = (en: string, russian: string) => ru ? russian : en;
+const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
+const w = words(ru);
+const kinds = [
+  ['ok', '✓', t('got an answer', 'получили ответ')],
+  ['cold', '!', t('new not ready', 'новая не готова')],
+  ['lost', '✕', t('old switched off', 'старая выключена')],
+];
+---
+<SettingsLab tag="rollout-lab" lang={lang}
+  story={t('A site runs on three copies of a program, and a dispatcher sends each visitor to one of them. It’s time for a new version. A new copy takes 1.5 s to warm up, and visitors keep coming.',
+    'Сайт работает на трёх копиях программы, а диспетчер раздаёт им людей. Ставим новую версию. Новая копия прогревается 1,5 с, а люди продолжают заходить.')}
+  about={t('How the site is updated', 'Как обновляется сайт')}
+  settings={[
+    { name: 'start', legend: t('When a new copy gets visitors', 'Когда новая копия начинает принимать людей'), options: (['now', 'ready'] as const).map(x => [x, w.start[x]]) },
+    { name: 'leave', legend: t('How an old copy leaves', 'Как уходит старая'), options: (['kill', 'finish'] as const).map(x => [x, w.leave[x]]) },
+  ]}
+  path={{ title: t('How each copy is replaced', 'Как меняется каждая копия'), html: path({ start: 'now', leave: 'kill' }, ru) }}
+  start={w.go}
+  scene={t('The dispatcher, three old copies and three new ones', 'Диспетчер, три старые копии и три новые')}
+  caption={t(`A recording of a real run made on ${date}. Every copy is a separate program on one computer, and a small model of Kubernetes replaces them. Most visits take 0.1 s, every eleventh takes 1.5 s. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}. Каждая копия — отдельная программа на одном компьютере, а меняет их небольшая модель Kubernetes. Обычно ответ занимает 0,1 с, а у каждого одиннадцатого 1,5 с. Если запустить снова, покажем ту же запись.`)}
+  columns={[
+    { short: t('Errors', 'Ошибок') },
+    { short: t('New', 'Новые'), long: t('From new copies', 'От новых копий') },
+    { short: t('Old', 'Старые'), long: t('From old copies', 'От старых копий') },
+    { short: t('Update', 'Время'), long: t('Update took', 'Обновление заняло') },
+  ]}
+  quiz={{
+    question: t('Shift change at a coffee shop. The new barista is still turning the machine on, and the old one has already left with an order half made. What would you change?',
+      'В кафе меняется смена. Новый бариста ещё включает машину, а старый уже ушёл и бросил недоделанный заказ. Что поправить?'),
+    options: [
+      ['wait', t('Send guests to the new barista only when the machine is hot', 'Пускать гостей к новому, только когда машина нагрелась')],
+      ['both', t('The same, and let the old one finish the last order before leaving', 'То же самое, и пусть старый сначала доделает последний заказ')],
+      ['night', t('Change shifts when there are few guests', 'Меняться, когда гостей мало')],
+    ],
+  }}>
+  <div class="crowd">
+    <span data-came>{t(`People so far: 0 of ${PEOPLE}`, `Пришло людей: 0 из ${PEOPLE}`)}</span>
+    <div class="bar" data-bar aria-hidden="true">{kinds.map(([name]) => <i class={name}></i>)}</div>
+    <div class="counts" data-counts>{kinds.map(([name, sign, text]) => <span class={`${name} zero`}><i aria-hidden="true">{sign}</i><b>0</b> {text}</span>)}</div>
+  </div>
+</SettingsLab>
+
+<style is:global>
+  rollout-lab { --ratio: 700 / 306; --ratio-narrow: 340 / 255; }
+  rollout-lab .crowd { margin-bottom: .8rem; font-size: .9375rem; --c: var(--good); }
+  rollout-lab .bar { display: flex; height: .9rem; margin: .35rem 0 .45rem; border-radius: .3rem; overflow: hidden; box-shadow: inset 0 0 0 1px var(--sl-color-gray-4); }
+  rollout-lab .bar i { flex: none; background: var(--c); }
+  rollout-lab .crowd .cold { --c: var(--wait); }
+  rollout-lab .crowd .lost { --c: var(--bad); }
+  rollout-lab .bar .cold { background: repeating-linear-gradient(90deg, var(--c) 0 5px, color-mix(in srgb, var(--c) 60%, var(--sl-color-bg)) 5px 7px); }
+  rollout-lab .bar .lost { background: repeating-linear-gradient(135deg, var(--c) 0 4px, color-mix(in srgb, var(--c) 55%, var(--sl-color-bg)) 4px 6px); }
+  rollout-lab .counts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1rem; font-variant-numeric: tabular-nums; }
+  rollout-lab .counts i { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; margin-inline-end: .35rem; border-radius: 1rem; font: 700 .75rem/1 var(--sl-font); background: var(--c); color: var(--sl-color-black); }
+  rollout-lab .counts b { font-size: 1.125rem; }
+  rollout-lab .counts :is(.cold, .lost):not(.zero) { color: var(--c); }
+  rollout-lab .counts .zero { color: var(--sl-color-gray-3); }
+  rollout-lab .key i.dot { min-width: .7rem; width: .7rem; height: .7rem; }
+  rollout-lab .key i.dash { min-width: 1.4rem; height: 0; border-top: 2px dashed var(--c); border-radius: 0; background: none; vertical-align: middle; }
+  @media (forced-colors: active) {
+    rollout-lab .bar i { forced-color-adjust: none; }
+  }
+  @media (max-height: 30rem) and (min-width: 42rem) {
+    rollout-lab .duo .crowd { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 .6rem; margin-bottom: .3rem; font-size: .8125rem; }
+    rollout-lab .duo .counts { grid-column: 1 / -1; }
+    rollout-lab .duo .bar { margin: 0; }
+    rollout-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
+  }
+  @container (max-width: 35rem) {
+    rollout-lab .crowd { margin-bottom: .45rem; font-size: .8125rem; }
+    rollout-lab .bar { height: .75rem; margin: .2rem 0 .25rem; }
+    rollout-lab .counts { display: grid; grid-template-columns: auto auto; gap: 0 .6rem; }
+    rollout-lab .counts b { font-size: 1rem; }
+  }
+</style>
+
+<script>
+  import '../lab/rollout-lab';
+</script>

@@ -132,13 +132,13 @@ const words = {
   reset: tr('Stop and reset', 'Остановить и сбросить'),
   experiments: tr('Experiments', 'Опыты'),
   hint: tr('Run starts three v1 pods, waits until they are warm, then sends 60 requests/s. The new version is applied at 2 s. Each run lasts 14 s.',
-           'Запуск поднимает три пода v1, ждёт их прогрева и подаёт 60 запросов/с. Новая версия применяется на 2 с. Каждый опыт длится 14 с.'),
+           'Запуск поднимает три копии v1, ждёт их прогрева и подаёт 60 запросов/с. Новая версия применяется на 2 с. Каждый опыт длится 14 с.'),
   switches: tr('Custom settings', 'Свои настройки'),
   runCustom: tr('Run with these settings', 'Запустить с этими настройками'),
   model: tr('A model, not a cluster', 'Модель, а не кластер'),
   modelText: tr('Each pod is a real HTTP process. A Python controller plays the kubelet, the Deployment and the Service: it starts and stops pods, probes them, keeps the endpoint list, sends SIGTERM and SIGKILL and kills a pod that goes over its memory limit. Time runs 10 times faster than in the YAML below.',
-                'Каждый под — настоящий HTTP-процесс. Контроллер на Python играет роль kubelet, Deployment и Service: запускает и останавливает поды, проверяет их, ведёт список адресов, шлёт SIGTERM и SIGKILL и убивает под, вышедший за лимит памяти. Время идёт в 10 раз быстрее, чем в YAML ниже.'),
-  podsTitle: tr('Pods now', 'Поды сейчас'),
+                'Каждый pod — настоящий HTTP-процесс. Контроллер на Python играет роль kubelet, Deployment и Service: запускает и останавливает копии, проверяет их, ведёт список адресов, шлёт SIGTERM и SIGKILL и убивает pod, вышедший за лимит памяти. Время идёт в 10 раз быстрее, чем в YAML ниже.'),
+  podsTitle: tr('Pods now', 'Копии сейчас'),
   chartTitle: tr('Service endpoints and failed requests', 'Адреса Service и неудачные запросы'),
   axis: tr('Seconds from the start of traffic. The dashed line marks the new version.',
            'Секунды от начала трафика. Пунктир — применение новой версии.'),
@@ -150,9 +150,9 @@ document.querySelectorAll('[data-i]').forEach(e => { e.textContent = words[e.dat
 
 const presets = [
   ['no-probes', tr('A. No probes, instant exit', 'A. Без проверок, мгновенный выход'),
-   tr('New pods get traffic while cold; old pods die on SIGTERM.', 'Новые поды получают трафик холодными, старые умирают по SIGTERM.')],
+   tr('New pods get traffic while cold; old pods die on SIGTERM.', 'Новые копии получают трафик холодными, старые умирают по SIGTERM.')],
   ['graceful', tr('B. Readiness + preStop + graceful drain', 'B. Readiness, preStop и плавное завершение'),
-   tr('Pods join when ready and leave the Service before SIGTERM.', 'Поды входят готовыми и покидают Service до SIGTERM.')],
+   tr('Pods join when ready and leave the Service before SIGTERM.', 'Копии входят готовыми и покидают Service до SIGTERM.')],
   ['low-limit', tr('C. Memory limit too low', 'C. Слишком низкий лимит памяти'),
    tr('The new version needs more memory under load than its 140 MiB limit.', 'Новой версии под нагрузкой нужно больше памяти, чем лимит 140 МиБ.')],
 ];
@@ -202,7 +202,7 @@ const messages = {
   rollout: () => tr('The Deployment gets the new version v2', 'Deployment получил новую версию v2'),
   complete: () => tr('Rollout complete', 'Выкатка завершена'),
   deadline: () => tr('ProgressDeadlineExceeded: the rollout is stuck', 'ProgressDeadlineExceeded: выкатка застряла'),
-  create: () => tr('pod created', 'под создан'),
+  create: () => tr('pod created', 'pod создан'),
   started: () => tr('container started', 'контейнер запущен'),
   'probe-fail': d => tr('readiness probe failed', 'readiness-проверка не прошла'),
   ready: d => d.probe ? tr('readiness probe passed', 'readiness-проверка прошла') : tr('ready without a probe', 'готов без проверки'),
@@ -267,7 +267,7 @@ function render(state) {
   const now = state.samples.at(-1)?.t ?? 0;
   const phase = {
     idle: tr('No run yet. Choose an experiment.', 'Опыта ещё не было. Выберите опыт.'),
-    starting: tr('Starting three v1 pods and waiting for them to warm up…', 'Запускаем три пода v1 и ждём прогрева…'),
+    starting: tr('Starting three v1 pods and waiting for them to warm up…', 'Запускаем три копии v1 и ждём прогрева…'),
     running: tr('Running · ', 'Идёт · ') + (now / 1000).toFixed(1) + tr(' s', ' с'),
     complete: tr('Finished', 'Завершено'),
     error: tr('Failed', 'Ошибка'),
@@ -287,7 +287,7 @@ function render(state) {
     [t.sent ?? '—', tr('Requests answered or failed', 'Запросов завершено')],
     [t.rollout_s !== undefined ? t.rollout_s + tr(' s', ' с') : (state.rolled ? tr('not yet', 'ещё нет') : '—'), tr('Rollout time', 'Время выкатки')],
     [t.restarts ?? '—', tr('Container restarts', 'Перезапуски контейнеров')],
-    [t.updated !== undefined ? t.updated + '/' + state.replicas : '—', tr('New pods available', 'Новых подов доступно')],
+    [t.updated !== undefined ? t.updated + '/' + state.replicas : '—', tr('New pods available', 'Новых копий доступно')],
   ];
   document.querySelector('#tiles').innerHTML = tiles.map(([n, l]) => '<div class="tile"><div class="n">' + n + '</div><div class="l">' + l + '</div></div>').join('');
   const pods = document.querySelector('#pods');
@@ -301,7 +301,7 @@ function render(state) {
     const lines = p.inflight === undefined ? [tr('not created', 'не создан')]
       : [tr('in flight ', 'в работе ') + p.inflight, (p.mem ? p.mem : '—') + ' / ' + state.limit + tr(' MiB', ' МиБ'), tr('restarts ', 'перезапуски ') + (p.restarts ?? 0)];
     card.innerHTML = '<b></b>' + lines.map(() => '<div></div>').join('');
-    card.querySelector('b').textContent = tr('Pod ', 'Под ') + i + ' · ' + version;
+    card.querySelector('b').textContent = tr('Pod ', 'Pod ') + i + ' · ' + version;
     card.querySelectorAll('div').forEach((div, k) => { div.textContent = lines[k]; });
     pods.append(card);
   }
@@ -316,7 +316,7 @@ function render(state) {
       li.innerHTML = '<span class="t"></span><span></span><span class="m"></span>';
       const [time, pod, message] = li.children;
       time.textContent = (row.t / 1000).toFixed(2) + tr(' s', ' с');
-      pod.textContent = row.pod ? tr('pod ', 'под ') + row.pod.split('-')[1] : '';
+      pod.textContent = row.pod ? tr('pod ', 'pod ') + row.pod.split('-')[1] : '';
       message.textContent = messages[row.kind] ? messages[row.kind](row.data) : row.kind;
       document.querySelector('#log').append(li);
     }

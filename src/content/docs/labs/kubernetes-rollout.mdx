@@ -1,6 +1,7 @@
 ---
-title: 'Lab: Kubernetes, a rolling update under load'
-description: 'Replace three pods with a new version while traffic flows. See why requests fail without probes and a graceful shutdown, and how a low memory limit stalls the rollout.'
+title: 'Both versions work, but the update causes errors'
+description: 'Why replacing three healthy copies of a site causes 98 errors, which half each of two settings fixes, and what it costs. All numbers come from real runs.'
+tableOfContents: false
 sidebar:
   order: 13
   label: 'Kubernetes rollout'
@@ -9,85 +10,128 @@ sidebar:
     variant: tip
 ---
 
+import RolloutLab from '~/components/RolloutLab.astro';
 import LabFlow from '~/components/LabFlow.astro';
-import LabQuick from '~/components/LabQuick.astro';
-import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-Three pods serve steady traffic behind a Service. You apply a new version, and the Deployment replaces the pods one by one. Do users notice? It depends on four settings that are easy to leave out: a readiness probe, a `preStop` wait, a graceful shutdown in the app and a memory limit that fits the new version.
+<div id="quick">
+  <RolloutLab lang="en" />
+</div>
 
-<Aside type="caution" title="This is a model of Kubernetes, not a cluster">
-There is no Docker, kind or k3s here. Each pod is a real HTTP process. A Python controller plays the kubelet, the Deployment and the Service: it starts and stops the pod processes, probes them over HTTP, keeps the Service endpoint list, sends SIGTERM and then SIGKILL after the grace period, and kills a pod whose reported memory goes over its limit. Time runs 10 times faster than in the YAML shown for each run.
-</Aside>
+## For engineers
 
-## Goal
+<details>
+<summary>Why it happens and how the options differ</summary>
 
-- Explain what a readiness probe changes during a rollout, and why a liveness probe does not help here.
-- Walk through pod termination and say why removal from the endpoints races SIGTERM.
-- Tell memory requests from limits and recognise a rollout that is stuck on OOMKilled pods.
+In short: an update has two moments when a request goes to the wrong place. A new copy (pod) already gets traffic but cannot answer yet. An old one no longer answers but still gets traffic. These are two different failures, and each needs its own fix.
 
-## Run it
+**“Right after it starts”** means there is no readiness probe. Kubernetes then treats the copy as ready as soon as its container runs: [a probe that isn’t set counts as passed](https://kubernetes.io/docs/concepts/workloads/pods/probes/). In the recording the new copies joined the endpoint list 0.35–0.5 s into the update but warmed up only at 1.6–1.7 s. Everyone who reached them before that got a `503`: 71 people.
 
-The code is in [the lab folder](https://github.com/butyavk/system-design/tree/main/labs/kubernetes-rollout). No accounts or keys are needed.
+**“Once it says it is ready”** is a `readinessProbe`. The copy is asked for `/ready` every 0.2 s and stays out of the endpoint list until the first `200`. The pace changes too: an old copy is removed only when a new one is ready. So the update takes 5.2 s instead of 0.2 s: three warm-ups of 1.5 s, plus starting and probing.
 
-<Tabs>
-<TabItem label="Python 3.11+">
-```sh
-git clone https://github.com/butyavk/system-design.git
-cd system-design/labs/kubernetes-rollout
-./run.sh
+**“Switch it off at once”** is a program that exits on SIGTERM without finishing anything. Each old copy drops the requests it was working on: 9 across the three. The news that a copy is gone takes 0.3 s to reach whatever routes the traffic, and in that time 18 more people came to copies that were already off.
+
+**“Let it finish its work”** is two measures together. A 1 s `preStop` pause holds SIGTERM back so the news can spread. Then, on SIGTERM, the program stops accepting new requests, finishes the ones it has and exits. The pause alone is not enough: every eleventh request here takes 1.5 s and would not finish in time. Finishing alone is not enough either: people keep coming for 0.3 s after SIGTERM, and the copy no longer accepts them. We tried each half together with the readiness probe: the pause alone left 5–6 errors, finishing alone left 17–18.
+
+**Why the update was reported done so fast without a probe.** A Deployment counts ready copies. A new one counts as ready immediately, so an old one is removed immediately, and the whole update takes 0.2 s. For more than a second after that report, nobody could answer visitors.
+
+**What the “dispatcher” is.** The picture shows one, but in Kubernetes the job is split. The kubelet checks readiness, the Deployment decides what to replace next, and a Service routes requests through kube-proxy or another proxy.
+
+**What we count.** “From new copies” are `503` replies. “From old copies” are dropped requests and refused connections. “Update took” is the time until the Deployment counted three ready new copies and no old ones. Old copies may still be finishing requests at that point.
+
+**Extra copies.** Kubernetes [does not count terminating pods](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/), so `maxSurge: 1` does not mean “at most four processes”. When new copies skip the wait and old ones finish their work, all six run at the same time.
+
+**What we simplified.** This is a model built from real processes, not a cluster. Times are about 10 times shorter: the pause is 1 s here and 10 s in the YAML on this page. News about endpoints always takes 0.3 s, while in a cluster it varies from node to node. Nobody retries, although real proxies and clients hide some of these errors by retrying. And not every program exits on SIGTERM: if it is the first process in its container and does not handle the signal, [the kernel ignores it](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html). The copy then keeps working until the grace period ends (30 s by default) and is cut off by SIGKILL.
+
+**What is on the screen.** Who came when, which copy they reached and what they got all come from the run. A message in the run takes about a millisecond, so its trip is stretched.
+
+We repeated each of the four combinations 15 times. With only one setting changed, all errors came from the other half every time: 68–72 from new copies, or 30–36 from old ones. With both, there were never any. With neither, we got 96 to 99 errors.
+
+</details>
+
+<details>
+<summary>How to fix it in production</summary>
+
+```yaml title="deployment.yaml"
+spec:
+  strategy:
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  template:
+    spec:
+      terminationGracePeriodSeconds: 30   # covers the preStop pause and the drain
+      containers:
+      - name: api
+        readinessProbe:
+          httpGet: {path: /ready, port: 8080}
+          periodSeconds: 2
+        lifecycle:
+          preStop:
+            sleep: {seconds: 10}
 ```
-The launcher creates a virtual environment, installs FastAPI and Uvicorn, prints `Control panel:` with the address and opens the panel at `http://localhost:8204`. Stop it with Ctrl+C. Set `NO_OPEN=1` to skip opening the browser.
-</TabItem>
-<TabItem label="Docker">
-```sh
-git clone https://github.com/butyavk/system-design.git
-cd system-design/labs/kubernetes-rollout
-docker compose up --build --wait
-```
 
-The command returns once the panel answers its health check. Stop with `docker compose down`.
-</TabItem>
-</Tabs>
+- Return `200` from `/ready` only when the copy can really serve a request: the cache is loaded and the connections are open.
+- Make the `preStop` pause longer than endpoint changes take to spread in your cluster. The built-in `sleep` action is on by default since Kubernetes 1.30. On older versions use `exec: {command: ["sleep", "10"]}` if the image has a `sleep` binary.
+- The program itself has to handle SIGTERM: take nothing new, finish what it has, exit. YAML cannot do that for it.
+- `terminationGracePeriodSeconds` covers both the pause and the drain. When it runs out, SIGKILL arrives.
+- Too slow? Raise `maxSurge` so that several new copies warm up at once. You pay for speed with spare room in the cluster.
+- `minReadySeconds` makes a new copy stay ready for a while before an old one is removed. It is slower still, but it catches a version that crashes right after it starts.
+- Watch the rollout with `kubectl rollout status`, and alert on restarts and `ProgressDeadlineExceeded`. Kubernetes does not roll back on its own: run `kubectl rollout undo` or let your deployment tool do it.
+- Add a PodDisruptionBudget for node maintenance. Long-lived connections (WebSockets, gRPC streams) need more than a timer: the server has to ask clients to reconnect.
 
-Open [the local panel](http://localhost:8204/?lang=en), choose an experiment and press **Run**. If you set another `PANEL_PORT`, use that port.
+[Load balancers](/traffic/load-balancers/) and [availability patterns](/fundamentals/availability-patterns/) cover health checks in front of any fleet. [Service discovery and mesh](/architecture/service-discovery-and-mesh/) covers endpoint lists and the shutdown order. [Resilience patterns](/reliability/resilience-patterns/) covers retries, which hide some of these errors and add load.
+
+</details>
+
+<details>
+<summary>Interview questions</summary>
+
+How do you update a service on Kubernetes without failing a single request? Say what goes into the YAML, what the program itself must do, and what it costs you.
+
+Four more to check yourself:
+
+1. Which errors does a readiness probe remove on its own, and which remain?
+2. Proxies learn about endpoint changes within 3 s. How long should the `preStop` pause be, and what limits it from above?
+3. Why does a liveness probe help with neither of the two failures?
+4. A container is OOMKilled only at peak traffic. Would a higher memory request help? A higher limit?
+
+</details>
+
+<details>
+<summary>How Kubernetes checks and stops a copy</summary>
+
+A **readiness probe** answers one question: should this copy get traffic right now? While it fails, the copy stays out of the endpoint list, but nobody restarts it. A **liveness probe** answers another: is the process stuck for good? After several failures in a row (`failureThreshold`), the kubelet restarts the container.
+
+A strict liveness probe is dangerous under load. A busy copy answers slowly, the probe times out, the kubelet restarts the container, and its traffic moves to the others, which slow down too. Keep it cheap, give it a generous timeout, and don’t call the database from it. For slow starts there is `startupProbe`.
+
+**When a copy is deleted, two things start at the same time:**
+
+1. Its endpoint is marked as terminating and not ready. The proxy on each node learns about that a little later and stops sending new requests there.
+2. The kubelet runs `preStop` and only then sends SIGTERM to the container.
+
+Nothing makes the first finish before the second. So a `preStop` pause gives the proxies time but guarantees nothing.
+
+A container that fails its liveness probe is stopped the same way: `preStop`, SIGTERM, grace period. A container that goes over its memory limit is not: the kernel kills the process with no `preStop` and no SIGTERM.
+
+</details>
+
+<details>
+<summary>Detailed recordings and the path of a request</summary>
+
+<div id="recordings">
+
+This is a separate run: 14 seconds, 840 requests, and an update that starts at 2 s. With no probes and an instant exit, 101 of 840 requests failed, and the rollout took 0.2 s. With probes and a graceful shutdown nothing failed, and the rollout took 8.1 s. There a new copy also had to stay ready for a second (`minReadySeconds`), so it took longer than in the lab above.
+
+</div>
 
 ### Trace a request
 
-Pick a request or a pod's life and step through it. Compare the same request in the run without probes and in the run with them.
+Pick a request or the life of one copy and step through it. Compare the same request in the run without probes and in the run with them.
 
-<div id="quick">
-  <LabFlow slug="kubernetes-rollout" />
-</div>
-
-| Process | Listens on | Role |
-|---|---|---|
-| Panel and controller | port 8204 | Experiments, charts, the traffic generator, and the model of the kubelet, Deployment and Service |
-| Pods 1–3 (v1) and 4–6 (v2) | one Unix socket each | HTTP servers with `/work`, `/ready`, `/healthz` and `/stats` |
-
-## What you see
-
-Each run starts three v1 pods and waits until they are warm. Then clients send 60 requests a second through the Service for 14 seconds. A warm pod answers in 100 ms, but every 11th request is a slow report that takes 1.5 s. At 2 s the new version v2 is applied. With `maxSurge: 1` and `maxUnavailable: 0`, the Deployment adds one new pod, waits until it counts as available, removes one old pod, and repeats.
-
-- A new pod needs 1.5 s to load its data. Before that, `/work` answers 503.
-- The Service routes round robin over its endpoint list. A change to that list reaches the Service proxies 300 ms later, like kube-proxy catching up.
-- On the diagram, the **Service** shows how many endpoints it lists and how many of them can actually answer. Each pod shows requests in flight and memory. The **controller** shows new pods that count as available and container restarts.
-- Select a pod's life in the request list to read the controller's events for it: probes, endpoint changes, SIGTERM, OOMKilled and restarts.
-
-## The three runs
-
-The figures come from the recording on this page. Your local run will differ slightly.
-
-<details>
-<summary>Compare the recorded results for A and B</summary>
-
-<LabQuick slug="kubernetes-rollout" />
-</details>
+<LabFlow slug="kubernetes-rollout" />
 
 ### A. No probes, instant exit
 
-*Predict.* Will users see errors during the update?
-
-*Watch.* Without a readiness probe, a running container counts as ready, so each new pod enters the Service while it is still warming up. Without `preStop`, old pods get SIGTERM at the same moment their removal from the endpoints starts, and the app exits at once. The rollout finished in 0.2 s, and 101 of 840 requests failed: 69 got 503 from cold pods, 18 were refused by pods that had already exited, and 14 were cut off in flight. For a while no endpoint in the Service could answer.
+Of the 101 failures, 69 were `503` replies from cold copies, 18 were refused by copies that had already exited, and 14 were cut off halfway. For a while no endpoint in the Service could answer.
 
 <details>
 <summary>The same settings as a Deployment</summary>
@@ -124,11 +168,9 @@ spec:
 
 </details>
 
-### B. Readiness, preStop and a graceful drain
+### B. Readiness, preStop and a graceful shutdown
 
-*Predict.* Will any request fail now? Will the rollout take longer?
-
-*Watch.* A new pod stays out of the Service until `/ready` answers 200, and it must stay ready for `minReadySeconds` before the Deployment removes an old pod. An old pod leaves the endpoints first. Its `preStop` wait gives the proxies time to stop sending it traffic, and only then does SIGTERM arrive. The old pods still had 2, 1 and 1 slow requests in flight at SIGTERM; the app finished them and exited. No request failed, and the Service never had fewer than three endpoints that could answer. The price is time: the rollout took 8.1 s instead of 0.2 s.
+When SIGTERM came, the old copies still had 2, 1 and 1 slow requests in progress. The app finished them and exited. The Service never had fewer than three endpoints that could answer.
 
 <details>
 <summary>The same settings as a Deployment</summary>
@@ -177,19 +219,16 @@ spec:
         # The app finishes requests in flight on SIGTERM, then exits.
 ```
 
-The built-in `sleep` action is available by default since Kubernetes 1.30. On older clusters, use `exec: {command: ["sleep", "10"]}` with a `sleep` binary in the image.
+</details>
 
 </details>
 
-### C. Memory limit too low
+<details>
+<summary>When the new version runs out of memory</summary>
 
-*Predict.* Will the new version finish rolling out?
+This is experiment C in the panel: the same settings as B, but with a 140 MiB memory limit. The old version fits. The new one reached 142 MiB under load, and the controller killed it as OOMKilled. The container was restarted at once after the first crash and after a growing pause after the next ones (CrashLoopBackOff). Each time it warmed up, became ready, got traffic and died again: 4 crashes, 3 restarts, and the run ended during the last pause.
 
-*Watch.* The settings are the same as in B, but the limit is 140 MiB. v1 fits under it. v2 keeps a larger in-memory cache and reached 142 MiB under load, so the controller killed it as OOMKilled: at once, without `preStop` or SIGTERM. The kubelet restarted the container at once after the first crash and after a growing back-off after the next ones (CrashLoopBackOff: 1 s, 2 s, 4 s here, 10 s, 20 s, 40 s in real time). Each time it warmed up, passed its readiness probe, got traffic and was killed again. The new pod crashed 4 times and restarted 3 times: the run ended while the last back-off was still running. 0 of 3 new pods became available. Because `maxUnavailable` is 0, no old pod was removed, and the three v1 pods kept serving.
-
-Only 24 of 840 requests failed, all on the new pod: 4 were in flight when it was killed, 16 were refused while the dead container was still listed in the endpoints, and 4 got 503 from the restarted container before it warmed up again.
-
-Each time the new pod became ready, the Deployment counted that as progress, so this short recording never reached `progressDeadlineSeconds`. In a cluster the back-off keeps growing up to five minutes. Once the pod stays down longer than the deadline, the Deployment reports `ProgressDeadlineExceeded`. Even then it keeps the old pods: Kubernetes does not roll back on its own.
+No new copy ever became available. But `maxUnavailable` is 0, so no old copy was removed, and the site kept working. Of 840 requests, 24 failed: 4 were in progress when the container died, 16 arrived while the dead container was still in the endpoint list, and 4 got a `503` while it was warming up again.
 
 <details>
 <summary>The same settings as a Deployment</summary>
@@ -242,58 +281,59 @@ spec:
 
 </details>
 
-## Readiness and liveness
+**Requests and limits**
 
-A **readiness probe** answers one question: should this pod receive traffic now? While it fails, the pod stays out of the Service endpoints and is not restarted. A **liveness probe** answers a different question: is the process stuck beyond repair? After `failureThreshold` failures, the kubelet kills and restarts the container. Only readiness affects traffic, which is why run A fails even though the pods are alive.
+- **Requests** are for the scheduler: it puts a copy where that much CPU and memory is not yet promised to others. On a busy node the CPU request also sets the share of CPU time.
+- **A CPU limit** throttles: the container slows down but survives. **A memory limit** usually ends in OOMKilled. In a cluster that does not have to happen the very moment the limit is crossed; in the model it does.
+- The pause between restarts grows: 10 s, 20 s, 40 s and so on, up to five minutes. It resets after ten minutes without a crash. In the model it is 1, 2 and 4 s.
+- With no progress for `progressDeadlineSeconds`, the Deployment reports `ProgressDeadlineExceeded` and leaves everything as it is. This short recording never got there: each time the copy became ready, it counted as progress.
+- Measure memory under real load, and recheck the limit when a new version changes caches, buffers or libraries.
 
-An aggressive liveness probe is dangerous under load. If its timeout is short and the pod is busy, the probe times out on a slow but healthy pod. The kubelet restarts it, the pod has to warm up again, and its traffic moves to the remaining pods, which slow down too. A probe that cannot tell "slow" from "dead" turns a load spike into a restart cascade. Keep liveness checks cheap and local, give them generous timeouts, and do not check dependencies such as the database there. For slow starts, use a `startupProbe` instead of a long initial delay on liveness.
+</details>
 
-## The termination sequence
+<details id="run-it">
+<summary>Run it yourself</summary>
 
-When a pod is deleted, two things start in parallel:
+The code is in [the lab folder](https://github.com/butyavk/system-design/tree/main/labs/kubernetes-rollout). You need no accounts, no keys and no Kubernetes.
 
-1. The EndpointSlice controller marks the pod's endpoint as terminating and not ready. The endpoint may stay in the EndpointSlice with `ready: false` while the pod shuts down. Every node's proxy (kube-proxy or a service mesh) learns about the change a little later and stops sending new requests there.
-2. The kubelet runs the `preStop` hook. SIGTERM goes to the container only after `preStop` has finished.
+<Tabs>
+<TabItem label="Python 3.11+">
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/kubernetes-rollout
+./run.sh
+```
+The script creates a virtual environment, installs FastAPI and Uvicorn, and opens the panel at `http://localhost:8204`. Stop it with Ctrl+C. Set `NO_OPEN=1` to skip opening the browser.
+</TabItem>
+<TabItem label="Docker">
+```sh
+git clone https://github.com/butyavk/system-design.git
+cd system-design/labs/kubernetes-rollout
+docker compose up --build --wait
+```
 
-Nothing makes step 1 finish before step 2. Without `preStop`, SIGTERM comes at once. If the app then exits at once, requests already in flight are cut off, and new ones keep arriving until the proxies catch up. They then fail with connection refused. That is run A. A `preStop` sleep of a few seconds delays SIGTERM and gives the proxies time to catch up, but it does not guarantee that they have: make it longer than the propagation you see in your cluster. Handling SIGTERM by finishing the requests in flight closes the remaining gap; in run B every old pod finished its slow requests after SIGTERM. `terminationGracePeriodSeconds` covers both the `preStop` time and the drain. When it runs out, the kubelet sends SIGKILL.
+Stop it with `docker compose down`.
+</TabItem>
+</Tabs>
 
-A container killed by its liveness probe goes through the same `preStop`, SIGTERM and grace period. A container stopped by the kernel for going over its memory limit does not: the out-of-memory killer ends the process with no `preStop` and no SIGTERM.
+Open [the local panel](http://localhost:8204/?lang=en), choose an experiment and press **Run**. If you set another `PANEL_PORT`, use that port. Besides experiments A, B and C, you can switch each setting on and off there.
 
-## Requests and limits
+The experiment on this page is recorded by `python3 record_lab.py`. It needs only Python 3.11 or newer, no packages. The script runs each combination 15 times and saves the run with the median number of errors to `flow/lab.json`. `python3 record_lab.py 5` runs each one 5 times and prints the spread without saving anything.
 
-- **Requests** are for scheduling. The scheduler places a pod only on a node that has the requested CPU and memory unreserved. When containers on a busy node compete for CPU, the CPU request sets each one's relative share of CPU time.
-- **Limits** are enforced at run time. CPU over its limit is **throttled**: the container waits and gets slower, but survives. The memory limit is enforced reactively. When the container goes over it, the kernel's out-of-memory killer usually stops a process in it, and the container is reported as OOMKilled. The kill is not guaranteed to happen the moment usage crosses the limit, and on cgroup v2 the MemoryQoS feature can slow allocations down near the limit first. In this model the kill is instant and certain, which is a simplification.
-- After a crash, the kubelet restarts the container at once. If it keeps crashing, each next start waits longer: 10 s, 20 s, 40 s and so on, up to five minutes (CrashLoopBackOff). After ten minutes of running without a crash the delay resets. The restart count grows only when the container actually starts again. The model caps the delay at 8 model seconds (80 s in a cluster) and never resets it; for a run this short that changes nothing.
-- Measure memory under real load before you set a limit, and recheck it when a new version changes caches, buffers or libraries. Run C shows a limit that fit the old version and not the new one.
+**What is inside.** Each copy is an HTTP server on its own Unix socket with `/work`, `/ready`, `/healthz` and `/stats`. A Python controller plays the kubelet, the Deployment and the Service: it starts and stops the processes, probes them over HTTP, keeps the endpoint list, and sends SIGTERM and then SIGKILL after the grace period. Requests are routed round robin. Memory is a number the copy reports, not a cgroup measurement. There is no CPU model and no scheduler.
 
-## Interview and production angle
+</details>
 
-- "How do you deploy with zero downtime on Kubernetes?" Readiness probe, `preStop` sleep longer than endpoint propagation, graceful SIGTERM handling within the grace period, `maxUnavailable: 0` with a surge, and enough replicas. Add a PodDisruptionBudget for node drains.
-- Long-lived connections such as WebSockets or gRPC streams need more than a drain timer. The server must tell clients to reconnect elsewhere.
-- Watch a rollout with `kubectl rollout status`. Alert on restarts, OOMKilled reasons and `ProgressDeadlineExceeded`. Roll back with `kubectl rollout undo`, or let your deployment tool do it.
-- The safe settings cost time. Each new pod has to warm up and stay ready, so a large fleet rolls out slowly. Raise `maxSurge` to go faster if the cluster has spare capacity.
+<details>
+<summary>Sources</summary>
 
-## Check yourself
+- Kubernetes documentation, [Termination of Pods](https://kubernetes.io/docs/concepts/workloads/pods/pod-termination/): the shutdown order, SIGTERM, SIGKILL and endpoints.
+- [Liveness, Readiness, and Startup Probes](https://kubernetes.io/docs/concepts/workloads/pods/probes/): what each probe changes and what happens without one.
+- [Container Lifecycle Hooks](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/): `preStop` finishes before SIGTERM and counts toward the grace period.
+- [Deployments](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/): `maxSurge`, `maxUnavailable`, `minReadySeconds` and the progress deadline.
+- [EndpointSlices](https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/): the `ready`, `serving` and `terminating` conditions.
+- [Resource Management for Pods and Containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/): requests and limits.
+- [Pod Lifecycle: restart policy](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#restart-policy): pauses between restarts.
+- Linux, [pid_namespaces(7)](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html): why the first process in a container may not notice SIGTERM.
 
-1. In run A, which failures would a readiness probe alone prevent, and which would remain?
-2. The proxies take up to 3 s to learn about endpoint changes. How long should the `preStop` sleep be, and what limits it from above?
-3. A pod is OOMKilled only at peak traffic. Would raising its memory request help? What about its limit?
-
-## Limits of the model
-
-The controller is one process that stands in for the API server, the Deployment and ReplicaSet controllers, the endpoint controller, the kubelet and kube-proxy. Endpoint propagation is a fixed delay, while in a cluster it varies by node. Memory is the value a pod reports, not a cgroup measurement, and a pod over its limit is killed at the next check without fail. There is no CPU model or scheduler. The CPU figures in the YAML are for illustration only. Pods talk HTTP over Unix sockets instead of pod IPs. Times are shortened 10 times.
-
-## How this maps to the rest of the site
-
-- [Availability patterns](/fundamentals/availability-patterns/) explains liveness and readiness checks and why load-balancer checks should stay local.
-- [Service discovery and mesh](/architecture/service-discovery-and-mesh/) covers endpoints, registries and the graceful-shutdown order.
-- [Load balancers](/traffic/load-balancers/) covers health checks and connection draining in front of any fleet.
-- [Resilience patterns](/reliability/resilience-patterns/) covers timeouts and retries that hide some of these errors and add load.
-
-## Further reading
-
-- Kubernetes documentation, [Pod lifecycle: termination of pods](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination) and [container restarts](https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#restart-policy).
-- Kubernetes documentation, [Configure liveness, readiness and startup probes](https://kubernetes.io/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes/).
-- Kubernetes documentation, [Deployments: rolling update and progress deadline](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/).
-- Kubernetes documentation, [Resource management for pods and containers](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/).
-- Kubernetes documentation, [Container lifecycle hooks](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/).
+</details>
