@@ -45,8 +45,8 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
 
   protected get start() { return this.w.start; }
   protected running(run: Run) {
-    return run.way === 'note' ? this.t(`Slowed down ${SLOWER} times. Watch the notes in the database: what happens to them after a crash?`, `Замедлено втрое. Следите за заметками в базе: что с ними после сбоя?`)
-      : this.t(`Slowed down ${SLOWER} times. Watch what the shop doesn’t get to do before it crashes.`, 'Замедлено втрое. Следите, чего магазин не успевает перед сбоем.');
+    return run.way === 'note' ? this.t(`Shown ${SLOWER}× slower. Watch the notes in the database: what happens to them after a crash?`, `Замедлено втрое. Следите за заметками в базе: что с ними после сбоя?`)
+      : this.t(`Shown ${SLOWER}× slower. Watch what the shop doesn’t get to do before it crashes.`, 'Замедлено втрое. Следите, чего магазин не успевает перед сбоем.');
   }
   protected hurrying(run: Run) { return { title: this.heading(run), text: this.running(run) }; }
   protected question() { return this.t('Will every order get exactly one package now?', 'Выйдет ли теперь на каждый заказ ровно одна посылка?'); }
@@ -78,7 +78,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
         : this.t(`The helper sends the same ${run.messages} messages. Shipping used to recognise the repeated ones, and now it sends a package for each.`, `Помощник шлёт те же ${run.messages} сообщений. Раньше доставка узнавала повторы, а теперь на каждое отправляет посылку.`);
       return (prev.way === 'save' ? this.t('The note was saved together with the order, so after the shop crashed, the helper still told shipping.', 'Заметка записана вместе с заказом, и после сбоя магазина по ней сообщил помощник.')
         : this.t('Shipping hears only about orders that are already saved, because the note is saved together with the order.', 'Доставка узнаёт только о записанных заказах: заметка попадает в базу вместе с заказом.'))
-        + (run.memory ? this.t(' The helper crashed too and repeated itself three times, but shipping recognised the numbers.', ' Помощник тоже падал и трижды повторил сообщение, но доставка узнала номера.')
+        + (run.memory ? this.t(' The helper crashed too and repeated itself three times, but shipping recognised the numbers.', ' Помощник тоже падал и трижды повторил сообщение, но доставка опознала повторы по номерам.')
           : this.t(' But the helper crashed too: three times it told shipping, did not cross out the note, and told it again.', ' Но падал и помощник: трижды сообщил, не успел вычеркнуть заметку и сообщил ещё раз.'));
     }
     if (same) return !run.memory ? this.t('Shipping no longer remembers, but that did not help before either: nothing was sent twice.', 'Памяти больше нет, но она и раньше не помогала: повторов здесь не было.')
@@ -114,7 +114,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     if (!tried({ way: 'note', memory: true })) return run.way === 'note' ? [this.t(' Now let shipping remember past messages.', ' Теперь пусть доставка помнит прошлые сообщения.'), ['memory']]
       : run.memory ? [this.t(' Now bring the note back.', ' Теперь верните заметку.'), ['way']] : [this.t(' Now bring the note back and let shipping remember.', ' Теперь верните заметку, и пусть доставка помнит сообщения.'), ['way', 'memory']];
     if (!tried({ way: 'note', memory: false })) return run.way === 'note' ? [this.t(' Now check whether the memory is really needed: turn it off.', ' Проверьте, нужна ли тут память: выключите её.'), ['memory']]
-      : [this.t(' Now check the note when shipping doesn’t remember.', ' Проверьте ещё заметку, когда доставка не помнит.'), run.memory ? ['way', 'memory'] : ['way']];
+      : [this.t(` Now try “${this.w.ways.note}” when shipping doesn’t remember.`, ` Теперь попробуйте ${this.quote(this.w.ways.note)}, когда доставка не помнит.`), run.memory ? ['way', 'memory'] : ['way']];
     if (!this.runs.some(r => r.way !== 'note' && r.memory)) return [this.t(' Would memory alone be enough, without the note? Try it.', ' А хватит ли одной памяти, без заметки? Проверьте.'), run.memory ? ['way'] : run.way === 'note' ? ['way', 'memory'] : ['memory']];
     if (!tried({ way: 'tell' })) return [this.t(` To compare, try “${this.w.ways.tell}”.`, ` Для сравнения попробуйте ${this.quote(this.w.ways.tell)}.`), ['way']];
     if (!tried({ way: 'save' })) return [this.t(` To compare, try “${this.w.ways.save}”.`, ` Для сравнения попробуйте ${this.quote(this.w.ways.save)}.`), ['way']];

@@ -51,7 +51,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
       ? this.t(`${this.people(run.cold)} came to new copies that had not warmed up. ${lost(run)} more were lost by old copies: these were switched off while still needed.`, `${this.people(run.cold)} ${plural(run.cold, 'пришёл', 'пришли', 'пришли')} к новым копиям, а те ещё не прогрелись. Ещё ${lost(run)} ${plural(lost(run), 'ошибку', 'ошибки', 'ошибок')} дали старые копии: их выключили, не дав закончить.`)
       : this.t('The old copies let nobody down. All the errors come from the new ones: people were sent to them before they had warmed up.', 'Старые копии никого не подвели. Все ошибки от новых: людей к ним слали, пока те ещё прогревались.');
     return run.leave === 'kill'
-      ? this.t('The new copies had warmed up before anyone came to them. All the errors come from the old ones: they were switched off while still needed.', 'Новые копии встретили людей прогретыми. Все ошибки от старых: их выключили, не дав закончить.')
+      ? this.t('The new copies had warmed up before anyone came to them. All the errors come from the old ones: they were switched off while still needed.', 'К приходу людей новые копии уже прогрелись. Все ошибки от старых: их выключили, не дав закончить.')
       : this.t(`All ${PEOPLE} people got an answer. The update took ${this.seconds(run.took)}, and at least one extra copy was running all that time.`, `Ответ получили все ${PEOPLE} человек. Обновление заняло ${this.seconds(run.took)}, и всё это время работала хотя бы одна лишняя копия.`);
   }
 
@@ -71,16 +71,16 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
       ? this.t('An old copy now stays on until it has answered everyone who came to it.', 'Теперь старая копия выключается, только когда ответит всем, кто к ней пришёл.')
       : this.t('Now the old copies are switched off together with the people they are serving.', 'Теперь старые копии выключают вместе с людьми, которым они отвечают.')) + this.drift(prev, run);
     if (waits) return polite ? this.t('Both causes are gone: the new copies warm up first, and the old ones finish their work.', 'Ушли обе причины: новые копии сначала прогреваются, а старые доделывают начатое.')
-      : this.t('The new copies now warm up first, but the old ones are switched off with people inside. One cause has replaced the other.', 'Новые копии теперь сначала прогреваются, зато старые выключают вместе с людьми. Одна причина сменила другую.');
+      : this.t('The new copies now warm up first, but the old ones are switched off while still serving people. One cause has replaced the other.', 'Новые копии теперь сначала прогреваются, зато старые выключают вместе с людьми. Одна причина сменила другую.');
     return polite ? this.t('The old copies now finish their work, but people come to the new ones too early. One cause has replaced the other.', 'Старые копии теперь доделывают начатое, зато люди приходят к новым слишком рано. Одна причина сменила другую.')
       : this.t('Now both causes are at work: people come to cold copies, and the old ones are switched off while still needed.', 'Теперь работают обе причины: люди приходят к непрогретым копиям, а старые выключают, не дав закончить.');
   }
 
-  /** A small difference that the changed setting does not explain. */
+  /** A small difference the reader may wonder about. */
   private drift(prev: Run, run: Run) {
     if (prev.leave === run.leave && lost(run) && lost(prev) !== lost(run)) return run.dropped > prev.dropped
-      ? this.t(' The old copies lost slightly more people, but that comes from the recording, not from the setting.', ' Старые копии потеряли чуть больше людей, но это от самой записи, а не от настройки.')
-      : this.t(' The old copies lost slightly fewer people, but that comes from the recording, not from the setting.', ' Старые копии потеряли чуть меньше людей, но это от самой записи, а не от настройки.');
+      ? this.t(' The old copies lost slightly more people: they worked longer before the switch and had time to fill up.', ' Старые копии потеряли чуть больше людей: до замены они проработали дольше и успели заполниться.')
+      : this.t(' The old copies lost slightly fewer people: they were replaced sooner and had no time to fill up.', ' Старые копии потеряли чуть меньше людей: их заменили раньше, и они не успели заполниться.');
     if (prev.start === run.start && this.seconds(prev.took) !== this.seconds(run.took)) return this.t(' The small difference in time is chance.', ' Небольшая разница во времени случайна.');
     return '';
   }

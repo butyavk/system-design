@@ -75,14 +75,14 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
       if (run.rule === 'fewest') return broke
         ? this.t('People pile up at a slow server, and it looks busy. A broken one lets them go at once and looks free.', 'У медленного сервера люди скапливаются, и он выглядит занятым. Сломанный отпускает их сразу и выглядит свободным.')
         : this.t('The broken server let people go at once and looked free. At the slow one they pile up, and the dispatcher sends fewer people there.', 'Сломанный сервер отпускал людей сразу и выглядел свободным. У медленного они скапливаются, и диспетчер шлёт туда меньше людей.');
-      return broke ? this.t('Now server 3 returns errors, and after five in a row the dispatcher skips it. The other two do the work of three.', 'Теперь сервер 3 выдаёт ошибки, и после пятой подряд диспетчер его пропускает. Двое других работают за троих.')
+      return broke ? this.t('Now server 3 returns errors, and after five in a row the dispatcher skips it. The other two do the work of three.', 'Теперь сервер 3 выдаёт ошибки, и после пятой подряд диспетчер его пропускает. Два других работают за троих.')
         : this.t('Slow answers are not errors, so the dispatcher does not skip server 3. It only sends fewer people there than to the others.', 'Медленный ответ — не ошибка, поэтому сервер 3 не пропускают. Просто людей туда идёт меньше, чем к другим.');
     }
     if (run.ill === 'slow') {
       if (run.rule === 'turn') return this.t('The dispatcher no longer looks at how many people are waiting. Every third person goes to the slow server, and the line there only grows.', 'Диспетчер больше не смотрит, сколько людей где ждёт. К медленному идёт каждый третий, и очередь там только растёт.');
       if (prev.rule === 'turn') return this.why(run);
       return run.rule === 'skip' ? this.t('Skipping changed nothing: server 3 is slow, but it returns no errors, and the dispatcher skips a server only because of errors.', 'Пропуск ничего не изменил: сервер 3 медленный, но ошибок не выдаёт, а диспетчер обходит сервер только из-за ошибок.')
-        : this.t('Without skipping it is the same: a slow server returns no errors, so there was no reason to skip it.', 'Без пропуска то же самое: медленный сервер ошибок не выдаёт, и обходить его было незачем.');
+        : this.t('Without skipping it is the same: a slow server returns no errors, so there was no reason to skip it.', 'Без пропуска то же самое: медленный сервер ошибок не выдаёт, и пропускать его было незачем.');
     }
     if (run.rule === 'turn') return prev.rule === 'fewest'
       ? this.t('Fewer errors, but only because the dispatcher no longer looks for a free server. It still does nothing about the errors.', 'Ошибок меньше, но лишь потому, что диспетчер больше не ищет, где свободно. На ошибки он по-прежнему не реагирует.')
@@ -90,7 +90,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
     if (run.rule === 'fewest') return prev.rule === 'turn'
       ? this.t('It got worse. A broken server lets people go at once, so it almost always looks free, and the dispatcher sends even more people there.', 'Стало хуже. Сломанный сервер сразу отпускает людей, почти всегда выглядит свободным, и диспетчер шлёт туда ещё больше.')
       : this.t('The dispatcher no longer counts errors. The broken server almost always looks free and gets more people than the other two together.', 'Диспетчер больше не считает ошибки. Сломанный сервер почти всегда выглядит свободным и получает больше людей, чем два других вместе.');
-    return this.t('After five errors in a row the dispatcher stopped sending people to server 3. The other two do the work of three, so the wait there is longer.', 'После пяти ошибок подряд диспетчер перестал слать людей к серверу 3. Двое других работают за троих, и ждать приходится дольше.');
+    return this.t('After five errors in a row the dispatcher stopped sending people to server 3. The other two do the work of three, so the wait there is longer.', 'После пяти ошибок подряд диспетчер перестал слать людей к серверу 3. Два других работают за троих, и ждать приходится дольше.');
   }
 
   protected conclusion(run: Run) {

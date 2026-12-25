@@ -241,7 +241,7 @@
       ["Missing orders", "Пропавшие заказы"],
       ["Duplicates delivered", "Доставлено дублей"],
       ["Duplicates applied", "Применено дублей"],
-      ["Extra shipments", "Лишние отгрузки"]
+      ["Extra shipments", "Лишние отправления"]
     ],
     "runs": {
       "gap": [

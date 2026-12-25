@@ -89,7 +89,7 @@ In [event streaming](/async/event-streaming/), the offset is the consumer’s po
 
 This is another experiment, with 44 orders and more kinds of failures: rollbacks in the database, a one-second broker outage, lost replies, and crashes of the relay and of shipping.
 
-When the service wrote to the database first and published after that, shipping never heard about 7 of the 44 orders. With an outbox no event was lost, but repeats led to 12 extra shipments: 49 for 37 saved orders. When shipping remembers event IDs, the same 12 repeats arrive and there are no extra shipments. There are 37 saved orders, not 44, because 7 writes were rolled back, and those have no events either.
+When the service wrote to the database first and published after that, shipping never heard about 7 of the 44 orders. With an outbox no event was lost, but repeats led to 12 extra shipments: 49 for 37 saved orders. When shipping remembers event IDs, 13 repeats arrive in its recording, and there are no extra shipments. There are 37 saved orders, not 44, because 7 writes were rolled back, and those have no events either.
 
 </div>
 

@@ -197,7 +197,7 @@ export function walk(run: Run, ru: boolean, seen: { start: boolean; leave: boole
     }
     if (!seen.start) step(t('The new copy is not ready', 'Новая копия не готова'), t(`Now the dispatcher sends people to the new copy too. But it needs ${sec(WARMUP)} to warm up, and until then everyone gets an error.`,
       `Теперь диспетчер шлёт людей и к новой копии. Но ей нужно ${sec(WARMUP)}, чтобы прогреться, и до тех пор каждый получает ошибку.`), visit(first('cold')), [OLD]);
-    step(t('Reported as done', '«Обновление завершено»'), t(`All three were replaced in ${sec(run.took)}, and the system reported success. In fact nobody could answer for another second or so. ${run.errors} errors: ${run.cold} from the new copies, ${lost(run)} from the old ones.`,
+    step(t('Reported as done', '«Обновление завершено»'), t(`All three were replaced in ${sec(run.took)}, and the system reported success. In fact nobody could answer for more than another second. ${run.errors} errors: ${run.cold} from the new copies, ${lost(run)} from the old ones.`,
       `Все три копии заменили за ${sec(run.took)}, и система отчиталась об успехе. А отвечать людям ещё больше секунды было некому. Итого ${run.errors} ${plural(run.errors, 'ошибка', 'ошибки', 'ошибок')}: ${run.cold} от новых копий, ${lost(run)} от старых.`), film(run, 330, 1900, 2.5, 260));
     return steps;
   }

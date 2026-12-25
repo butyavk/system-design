@@ -65,7 +65,7 @@ export function words(ru: boolean) {
   return {
     number,
     how: { copy: t('Copy it to every follower', 'Копируем каждому'), open: t('Collect posts on open', 'Собираем при открытии'),
-      mix: t('Copy all but celebrities', 'Копируем всех, кроме знаменитостей') } as Record<How, string>,
+      mix: t('Copy all except celebrity posts', 'Копируем всё, кроме постов знаменитостей') } as Record<How, string>,
     who: { one: t('1\u00a0celebrity', '1\u00a0знаменитость'), many: t('24 celebrities', '24 знаменитости') } as Record<Who, string>,
     start: { title: t('When will you see your friend’s post?', 'Когда вы увидите пост друга?'), button: t('Publish both posts', 'Опубликовать посты'),
       text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
@@ -198,7 +198,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     fly(end, 'ready', 'you', 2 * F, 'friend', t('it is here', 'пост здесь'), true);
     mine(run).forEach((o, i) => { if (i < at && o[0] < sees[0]) end.cells[i].at = -1; });
     end.cells[at].at = 3 * F;
-    step(t(`${w.delay(run.delay)} later`, `Прошло ${w.delay(run.delay)}`), t(`The service made all ${w.number(STAR)} of the celebrity’s copies and only then got to your friend’s. Now the post is in your feed.`,
+    step(t(`${w.delay(run.delay)} after the post`, `Через ${w.delay(run.delay)} после поста`), t(`The service made all ${w.number(STAR)} of the celebrity’s copies and only then got to your friend’s. Now the post is in your feed.`,
       `Сервис сделал все ${w.number(STAR)} копий знаменитости и только потом дошёл до друга. Теперь его пост есть в вашей ленте.`), end, ['ready', 'queue']);
     return steps;
   }

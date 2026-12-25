@@ -27,7 +27,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
   protected get start() { return this.w.start; }
   protected running(run: Run) {
     const times = Math.round(this.scene.length / run.ms);
-    return this.t(`Slowed down about ${times} times. Watch where the connection breaks and what your friend gets.`, `Замедлено примерно в ${times} раз. Следите, где рвётся связь и что получает друг.`);
+    return this.t(`Shown about ${times}× slower. Watch where the connection breaks and what your friend gets.`, `Замедлено примерно в ${times} раз. Следите, где рвётся связь и что получает друг.`);
   }
   protected hurrying(run: Run) { return { title: this.heading(run), text: this.running(run) }; }
   protected question() { return this.t('What will your friend see now?', 'Что друг увидит теперь?'); }
@@ -98,7 +98,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
 
   protected reply(choice: string) {
     return { right: choice === 'after', html: {
-      new: this.t('<b>Not quite.</b> Letters that came while you were away stay on the server, like the two missed messages here.', '<b>Не совсем.</b> Письма, пришедшие за время похода, останутся на сервере, как два пропущенных сообщения здесь.'),
+      new: this.t('<b>Not quite.</b> Emails that came while you were away stay on the server, like the two missed messages here.', '<b>Не совсем.</b> Письма, пришедшие за время похода, останутся на сервере, как два пропущенных сообщения здесь.'),
       all: this.t('<b>Not quite.</b> Nothing gets lost, but every email you already had will appear twice.', '<b>Не совсем.</b> Ничего не пропадёт, но все письма, которые уже были на телефоне, появятся второй раз.'),
       after: this.t('<b>Yes.</b> The question brings back what you missed, and the numbers show which emails you already have.', '<b>Верно.</b> Вопрос вернёт пропущенное, а по номерам видно, какие письма уже есть.'),
     }[choice]! + ' ' + this.t('The pattern is always the same: when a connection breaks, something may come twice and something may not come at all. These are two problems, and each needs its own fix.', 'Признак везде один: когда рвётся связь, что-то может прийти дважды, а что-то не прийти совсем. Это две разные беды, и лечить их надо по отдельности.') };

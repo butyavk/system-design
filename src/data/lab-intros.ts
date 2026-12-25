@@ -35,7 +35,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
   'dual-write-outbox': {
     question: ['How can a saved order never reach shipping?', 'Почему доставка может не узнать о записанном заказе?'],
     before: ['Two writes', 'Две записи'], after: ['Outbox + ID', 'Outbox + ID'], metrics: [0, 1, 3], alternative: 2,
-    takeaway: ['Saving the event with the order prevents gaps. Checking its ID protects against a second shipment on redelivery.', 'Событие сохраняется вместе с заказом и не теряется при сбое. Проверка ID защищает от повторной отгрузки.'],
+    takeaway: ['Saving the event with the order prevents gaps. Checking its ID protects against a second shipment on redelivery.', 'Событие сохраняется вместе с заказом и не теряется при сбое. Проверка ID защищает от повторной отправки.'],
   },
   'idempotent-provider': {
     question: ['Why can one order bring two couriers?', 'Почему на один заказ могут приехать два курьера?'],
@@ -58,7 +58,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['Round robin keeps sending every third request to the slow backend, so its line grows until requests time out. Counting unfinished requests steers traffic away from it.', 'Круговой обход продолжает слать каждый третий запрос на медленный бэкенд, и очередь там растёт до тайм-аутов. Подсчёт незавершённых запросов уводит трафик от него.'],
   },
   'news-feed-fan-out': {
-    question: ['Why can a celebrity post delay a friend’s update?', 'Почему пост знаменитости задерживает новость от друга?'],
+    question: ['Why can a celebrity post delay a friend’s update?', 'Почему пост знаменитости задерживает пост друга?'],
     before: ['On write', 'При записи'], after: ['Hybrid', 'Гибрид'], metrics: [0, 1],
     takeaway: ['Merging celebrity posts when readers open the feed frees workers for ordinary posts. Opening the feed takes longer.', 'Если добавлять посты знаменитостей при чтении, воркеры быстрее разносят обычные посты. Сама лента открывается медленнее.'],
   },
