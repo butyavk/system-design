@@ -51,7 +51,7 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
   protected reason(prev: Run, run: Run) {
     const extra = run.sold - SEATS;
     if (run.servers === 1) return prev.servers === 1 ? this.t('There is only one server, so the way it sells does not change the number of tickets.', 'Сервер один, поэтому способ на число билетов не влияет.')
-      : this.t('One server serves all 60 people one at a time.', 'Один сервер обслуживает всех 60 по очереди.');
+      : this.t(`One server serves all 60 people one at a time: ${this.seconds(run.ms)} instead of ${this.seconds(prev.ms)}.`, `Один сервер обслуживает всех 60 по очереди: ${this.seconds(run.ms)} вместо ${this.seconds(prev.ms)}.`);
     if (run.rule === 'atomic') return prev.rule === 'atomic' ? this.t('Four servers prepare orders at the same time, and the count stays right.', 'Четыре сервера готовят заказы одновременно, а счёт остаётся верным.')
       : prev.servers === 1 ? this.t('It is faster because of four servers, and the count is right because of one command.', 'Быстрее стало из-за четырёх серверов, а счёт верен благодаря одной команде.')
       : this.t('The database checks and writes in one command, so the number cannot go out of date.', 'База проверяет и записывает одной командой, и число не успевает устареть.');

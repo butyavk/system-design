@@ -384,7 +384,9 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     else if (this.differs(prev, run).length > 1) parts.push(this.t('You changed two settings at once.', 'Изменили сразу две настройки.'));
     parts.push(this.reason(prev, run));
     // The numbers stay on one line. Names are left to wrap: a glued line wider than a phone would break inside a word.
-    return [parts.join(' '), this.figures(prev, run).map(([name, before, now]) =>
+    // What changed goes first: a phone may have room for one line only.
+    const figures = this.figures(prev, run).sort((a, b) => +(a[1] === a[2]) - +(b[1] === b[2]));
+    return [parts.join(' '), figures.map(([name, before, now]) =>
       `${name}: ${before === now ? this.t(`still ${now}`, `${now}, как и\u00a0было`) : `${before} → ${now}`.replaceAll(' ', '\u00a0')}`)];
   }
 
@@ -401,10 +403,25 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     for (const place of this.querySelectorAll<HTMLElement>('[data-figures]')) {
       place.replaceChildren(...figures.map(line => Object.assign(document.createElement('span'), { textContent: line })));
       place.hidden = !figures.length;
+      place.classList.remove('lead');
     }
     const button = this.$('main') as HTMLButtonElement;
     button.hidden = !main;
     button.textContent = main;
+  }
+
+  /** On a phone the numbers are under the picture, below the edge. Those that fit into the free lines of the panel move up there. */
+  private raiseFigures(guide: HTMLElement) {
+    const [panel, stage] = [...this.querySelectorAll<HTMLElement>('[data-figures]')];
+    if (!this.tallest || panel.hidden || getComputedStyle(stage).display === 'none') return;
+    const show = (n: number) => {
+      [...panel.children].forEach((line, i) => { (line as HTMLElement).hidden = i >= n; });
+      [...stage.children].forEach((line, i) => { (line as HTMLElement).hidden = i < n; });
+      panel.classList.toggle('lead', n > 0);
+      stage.hidden = n === stage.children.length;
+    };
+    let n = panel.children.length;
+    for (show(n); n && guide.offsetHeight > this.tallest + 1;) show(--n);
   }
 
   private update() {
@@ -453,6 +470,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       const first = !this.history.some(r => !this.same(r, run));
       const [text, figures] = this.repeat ? [`${this.again()} ${this.outcome(run)}`] : first ? [this.outcome(run)] : this.compare(run);
       this.say({ title: this.resultTitle(run), text }, this.bad(run) ? this.t('Show why', 'Показать почему') : this.t('How it works', 'Как это работает'), figures);
+      this.raiseFigures(guide);
     } else this.say(this.conclusion(run), complete ? this.t('Compare the runs', 'Сравнить запуски') : this.low ? this.t('Back to settings', 'К настройкам') : '');
   }
 

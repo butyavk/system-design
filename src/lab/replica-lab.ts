@@ -79,7 +79,8 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
       : prev.old ? this.t('The name is read from the same place it was written to. But now all reads go to one database, and almost all wait in line.', 'Имя читают оттуда же, куда записали. Но теперь все чтения идут в одну базу, и почти все ждут в очереди.')
       : this.t('Now reads go to the main database all the time, not just for one second, and the line is longer.', 'Теперь к главной идут всё время, а не одну секунду, и очередь длиннее.');
     if (same) return late ? this.t('Copy 2 does not have the saves, so the server skips it. Copy 1 does almost all the work.', 'На копии 2 нужных записей нет, и сервер её обходит. Почти всю работу делает копия 1.') : this.t('Both copies catch up quickly, so the server can read from either of them again.', 'Обе копии быстро догоняют, и читать снова можно с любой.');
-    return prev.rule === 'primary' ? this.t('The copies serve most of the pages again, and the line is gone.', 'Большую часть страниц снова отдают копии, и очередь исчезла.')
+    return prev.rule === 'primary' ? late ? this.t('Copy 1 serves most of the pages, the server skips copy 2 because it is behind, and the line is gone.', 'Большую часть страниц отдаёт копия 1, отставшую копию 2 сервер обходит, и очередь исчезла.')
+        : this.t('The copies serve most of the pages again, and the line is gone.', 'Большую часть страниц снова отдают копии, и очередь исчезла.')
       : prev.rule === 'any' ? this.t('The server first asks both copies if they have the save. If neither has it, the main database answers.', 'Сервер сначала спрашивает обе копии, есть ли у них запись. Если нигде нет, отвечает главная.')
       : this.t('The server does not count seconds. It asks both copies if they have the save.', 'Сервер не отсчитывает секунду, а спрашивает обе копии, есть ли у них запись.');
   }

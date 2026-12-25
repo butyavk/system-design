@@ -62,9 +62,9 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
-    const [a, b] = [totals(prev), totals(run)];
+    const [a, b] = [totals(prev), totals(run)], share = this.t(`${b.share} people in 100`, `${this.people(b.share)} из 100`);
     return [[this.t('Errors', 'Ошибки'), a.errors, b.errors], [this.t('Pages that changed servers', 'Страниц сменили сервер'), prev.moved, run.moved],
-      [this.t('Peak at the database', 'Пик в базе'), a.peak, b.peak], [this.t('Busiest server', 'Самый занятый сервер'), a.share, this.t(`${b.share} people in 100`, `${this.people(b.share)} из 100`)]];
+      [this.t('Peak at the database', 'Пик в базе'), a.peak, b.peak], [this.t('Busiest server', 'Самый занятый сервер'), a.share === b.share ? share : a.share, share]];
   }
 
   protected reason(prev: Run, run: Run) {

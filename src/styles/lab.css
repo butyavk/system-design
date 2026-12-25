@@ -184,7 +184,8 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
   .settings-lab .less { display: inline; }
 }
 @container (max-width: 35rem) {
-  .settings-lab .say .deltas { display: none; }
+  .settings-lab .say .deltas:not(.lead) { display: none; }
+  .settings-lab .say .deltas { gap: 0 1rem; margin-top: .15rem; font-size: .875rem; line-height: 1.4; }
   .settings-lab .stage .deltas { display: flex; gap: 0 1rem; margin: .4rem 0 .3rem; font-size: .875rem; line-height: 1.4; color: var(--sl-color-white); }
   /* Large letters need the whole width even on a phone on its side. */
   .settings-lab .duo { display: block; }
