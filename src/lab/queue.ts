@@ -65,7 +65,7 @@ export function words(ru: boolean) {
   const t = (en: string, russian: string) => ru ? russian : en;
   return {
     rule: { all: t('Takes everything', 'Берёт всё'), limit: t(`Takes up to ${LIMIT}, refuses the rest`, `Берёт до ${LIMIT}, остальным отказ`),
-      drop: t('Same, and throws out late ones', 'То же, и выбрасывает опоздавшие') } as Record<Rule, string>,
+      drop: t('Same, and throws out late ones', 'То же, но опоздавшие выбрасывает') } as Record<Rule, string>,
     start: { title: t('Who will get a thumbnail in time?', 'Кто получит обложку вовремя?'), button: t('Start the uploads', 'Начать загрузку'),
       text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
   };
@@ -138,7 +138,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     refuse(i, t(`The worker learned that only after ${sec(x.back - x.at)} and brought the video back. There were ${run.busy} such trips for nothing.`,
       `Работник узнал об этом только через ${sec(x.back - x.at)} и вернул видео. Таких пустых походов было ${run.busy}.`),
       t('The artist draws only three at a time. The others hear “busy”.', 'Художник рисует только три сразу. Остальным он отвечает «занято».'));
-    step(t('No more thumbnails than with three', 'Обложек не больше'), t(`In the first 3 seconds the artist drew ${drawn(run, end)} thumbnails. With three workers it is ${drawn(run, end) === drawn(few, end) ? 'exactly the same' : drawn(few, end)}.`,
+    step(t('No more thumbnails than with three', 'Обложек не больше, чем с тремя'), t(`In the first 3 seconds the artist drew ${drawn(run, end)} thumbnails. With three workers it is ${drawn(run, end) === drawn(few, end) ? 'exactly the same' : drawn(few, end)}.`,
       `За первые 3 секунды художник нарисовал ${drawn(run, end)} ${plural(drawn(run, end), 'обложку', 'обложки', 'обложек')}. С тремя работниками выходит ${drawn(run, end) === drawn(few, end) ? 'ровно столько же' : drawn(few, end)}.`), undefined, end - 900, end);
     return steps;
   }
@@ -171,7 +171,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   step(t('No room', 'Мест нет'), brief ? t(`All ${LIMIT} spots are taken, so this video is refused at once. The person does not wait and can try again later.`,
     `Все ${LIMIT} мест заняты, и это видео сразу получает отказ. Человек не ждёт и может попробовать позже.`) : t(`The next one comes ${sec(b.came - a.came)} later and is refused at once. The person does not wait and can try again later.`,
     `Следующее пришло через ${sec(b.came - a.came)} и сразу получило отказ. Человек не ждёт и может попробовать позже.`), taker + 1, b.came - 5, b.came + 60, 1500);
-  if (run.rule === 'limit') step(t('The one that got in', 'А то, что взяли'), t(`Its thumbnail is ready ${sec(a.end - a.came)} after the upload. The queue is short, so it moves fast.`,
+  if (run.rule === 'limit') step(t('The one that got in', 'Видео, которое взяли'), t(`Its thumbnail is ready ${sec(a.end - a.came)} after the upload. The queue is short, so it moves fast.`,
     `Обложка для него готова через ${sec(a.end - a.came)} после загрузки. Очередь короткая и проходит быстро.`), taker, a.trips[0].leave - 60, a.end + 12);
   else {
     const slow = videos.reduce((best, x, i) => x.kind === 'ok' && x.trips[0].leave - x.came > videos[best].trips[0].leave - videos[best].came ? i : best, taker), x = videos[slow];

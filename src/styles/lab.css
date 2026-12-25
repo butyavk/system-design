@@ -230,6 +230,7 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
 @container (max-width: 21.5rem) {
   .settings-lab .stage { margin-inline: -1rem; border-inline: 0; border-radius: 0; padding-inline: .25rem; }
   .settings-lab .stage > :not(svg) { margin-inline: .75rem; }
+  .settings-lab .setup label span { padding-inline: .15rem; }
   /* Both buttons on one line each: a second line would move the picture. */
   .settings-lab .buttons button { font-size: .9375rem; padding-inline: .3rem; }
   .settings-lab .buttons .back { font-size: .875rem; padding-inline: .5rem; }

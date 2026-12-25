@@ -28,7 +28,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['The server recognises the message ID and returns the existing row. Two attempts produce one message.', 'Сервер узнаёт ID сообщения и возвращает номер существующей записи. Две попытки дают одно сообщение.'],
   },
   'consistent-hashing': {
-    question: ['How many pages change servers when a fifth one joins?', 'Сколько страниц сменят сервер, когда подключат пятый?'],
+    question: ['How many pages change servers when a fifth server joins?', 'Сколько страниц сменят сервер, когда подключат пятый?'],
     before: ['Modulo', 'Остаток'], after: ['Ring', 'Кольцо'], metrics: [0, 1], alternative: 2,
     takeaway: ['With 128 tokens per node, the ring moves only keys claimed by the new node. Changing the divisor reshuffles most keys.', 'На кольце со 128 токенами на узел переезжают только ключи нового узла. Смена делителя перераспределяет большинство ключей.'],
   },
@@ -78,7 +78,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['The write position tells the client which replicas are behind. Reading from the primary avoids stale results at the cost of extra load.', 'Позиция записи показывает, успела ли реплика применить изменение. Чтение с основного узла даёт свежие данные и повышает нагрузку на него.'],
   },
   'retry-storm': {
-    question: ['The server was repaired. Why is the service still down?', 'Сервер починили. Почему сервис всё лежит?'],
+    question: ['The server is back. Why is the service still down?', 'Сервер ожил. Почему сервис всё лежит?'],
     before: ['Retries', 'Повторы'], after: ['Budget', 'Бюджет'], metrics: [0, 1, 3],
     takeaway: ['Each retry competes with new requests. A retry budget frees capacity for recovery, though some callers fail sooner.', 'Повторы конкурируют с новыми запросами. Бюджет повторов освобождает ресурсы для восстановления, хотя часть клиентов раньше получает отказ.'],
   },

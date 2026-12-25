@@ -74,7 +74,7 @@ const t = (en: string, ru: string) => lang === 'ru' ? ru : en;
   </div>
 
   <form class="quiz" data-quiz autocomplete="off" hidden>
-    <h2>{t('Where else does this happen?', 'Где ещё бывает та же ошибка?')}</h2>
+    <h2>{t('Where else does this happen?', 'Где ещё так бывает?')}</h2>
     <p id="lab-quiz">{quiz.question}</p>
     <div role="radiogroup" aria-labelledby="lab-quiz">
       {quiz.options.map(([value, label]) => <label><input type="radio" name="quiz" value={value} /><span>{label}</span></label>)}

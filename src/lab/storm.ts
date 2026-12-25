@@ -48,7 +48,7 @@ export const count = (run: Run, column: Count, t: number) => {
   const x = Math.min(run.series[column].length - 1, Math.max(0, t / data.step)), i = Math.floor(x), all = run.series[column];
   return all[i] + (x > i ? (all[i + 1] - all[i]) * (x - i) : 0);
 };
-/** Requests a second, retries included, that reach the server after the repair: until the line is gone, or until the end if it never is. */
+/** Requests a second, retries included, that reach the server once it is back: until the line is gone, or until the end if it never is. */
 export const load = (run: Run) => {
   const until = run.back ?? END;
   return Math.round((count(run, Count.sent, until) - count(run, Count.sent, run.heal)) / (until - run.heal) * 1000);
@@ -142,7 +142,7 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
     const good = chain(back!), n = back!.requests.length;
     good.messages.push({ from: 'server', to: 'site', a: good.length, b: good.length + F, end: good.length + F, tone: 'ok', label: '✓' });
     fly(good, 'site', 'app', good.length + F, 'ok', '✓', true);
-    step(t(`${revival(run)} s after the repair`, `Прошло ${revival(run)} с после починки`), (n > 1
+    step(t(`${revival(run)} s after the server came back`, `Сервер ожил ${revival(run)} с назад`), (n > 1
       ? t(`This person's first request did not make it in 0.5 s, but there was a retry to spare, and it worked. `, 'Первый запрос этого человека не уложился в 0,5 с, но повтор нашёлся, и он успел. ')
       : t('The line is short again, and this person gets an answer in time. ', 'Очередь снова короткая, и этот человек успевает получить ответ. '))
       + t('From here on, everyone gets an answer.', 'С этого момента отвечают всем.'), good);
@@ -161,14 +161,14 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
   const late = first.requests.filter(r => r[0] >= end(first) - 5).length;
   step(both ? t('Retries multiply', 'Повторы перемножились') : t(`${n} requests instead of one`, `${requests(n)} вместо одного`), both
     ? t(`The site asks 4 times. The app gives up on it and tries again, also 4 attempts in all. After ${sec(end(first) - CAME[first.index])} s the person sees an error, and the server has ${requests(n)} from them.`,
-      `Сайт спрашивает 4 раза. Приложение его не дожидается и повторяет: всего тоже 4 попытки. Через ${sec(end(first) - CAME[first.index])} с человек видит ошибку, а серверу досталось ${requests(n)}.`) + pauses
+      `Сайт спрашивает 4 раза. Приложение не дожидается ответа и повторяет: у него тоже всего 4 попытки. Через ${sec(end(first) - CAME[first.index])} с человек видит ошибку, а серверу досталось ${requests(n)}.`) + pauses
     : t('After 1 s the app shows an error. The site does not know that and keeps asking the server, up to 4 times in all.', 'Через 1 с приложение показывает ошибку. Сайт об этом не знает и спрашивает сервер дальше, всего до 4 раз.')
       + (late ? t(` Here the last ${late === 1 ? 'request was' : `${late} requests were`} for nobody.`, ` Здесь ответа на ${late === 1 ? 'последний запрос' : `последние ${late} запроса`} уже никто не ждал.`) : ''), chain(first));
   if (!seen.waste) waste();
   if (both) {
     const refused = after.requests.filter(r => r[4]).length, m = after.requests.length;
-    step(t('The next person', 'Следующий человек'), t(`They come after the repair, but the line is full: ${PLACES} requests, 20 s of work. ${refused === m ? `All ${m} of their requests are refused.` : `${m} more requests: ${m - refused} ${m - refused === 1 ? 'gets' : 'get'} in line, ${refused} are refused.`} The same goes for the others, so the line stays full.`,
-      `Сервер уже ожил, но очередь полна: ${PLACES} запросов, 20 с работы. ${refused === m ? `Все ${m} запросов этого человека получают отказ.` : `От этого человека ещё ${m}: ${m - refused} в очередь, ${refused} получают отказ.`} Так и с остальными, и очередь не убывает.`), chain(after));
+    step(t('The next person', 'Следующий человек'), t(`The server is back, but the line is full: ${PLACES} requests, 20 s of work. ${refused === m ? `All ${m} of this person’s requests are refused.` : `This person sends ${m} more requests: ${m - refused} ${m - refused === 1 ? 'gets' : 'get'} in line, ${refused} are refused.`} The same goes for the others, so the line stays full.`,
+      `Сервер уже ожил, но очередь полна: ${PLACES} запросов, 20 с работы. ${refused === m ? `Все ${m} запросов этого человека получают отказ.` : `От этого человека приходит ещё ${requests(m)}: ${m - refused} ${m - refused === 1 ? 'встаёт' : 'встают'} в очередь, ${refused} ${refused === 1 ? 'получает' : 'получают'} отказ.`} Так и с остальными, и очередь не убывает.`), chain(after));
   } else {
     const full = Math.min(END, data.step * run.series[Count.line].findIndex((x, i) => x > PLACES - 5 && i * data.step > run.heal) + 1000);
     step(t('Still too many', 'Всё равно слишком много'), t(`14 people a second, up to 4 requests each: on average about ${load(run)} a second in this run. The server handles ${SPEED}. The line grows to ${PLACES} and stays there.`,

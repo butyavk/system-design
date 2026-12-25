@@ -48,7 +48,7 @@ The server works on two requests at a time, 0.1 s each, so it handles 20 a secon
 
 **What is on the screen.** Who came when, how it ended and how many requests were where all come from the run. A dot or a cell stands for 10 requests. The last people came in the 65th second, and we let them wait for their answer or error.
 
-**Repeats.** We ran every combination 8 more times. People come at the same moments, but the length of the freeze and the order of requests vary a little. The outcome was the same every time. Without the retry budget, 153 to 158 of 899 people got an answer, and the service never recovered. With the budget, 560 to 576 people did, and the service was back 18 to 19 s after the repair. Pauses changed neither. With other arrival times the recovery would take more or less time. We threw out and repeated the runs in which the computer itself could not keep up.
+**Repeats.** We ran every combination 8 more times. People come at the same moments, but the length of the freeze and the order of requests vary a little. The outcome was the same every time. Without the retry budget, 153 to 158 of 899 people got an answer, and the service never recovered. With the budget, 560 to 576 people did, and the service was back 18 to 19 s after the server. Pauses changed neither. With other arrival times the recovery would take more or less time. We threw out and repeated the runs in which the computer itself could not keep up.
 
 </details>
 

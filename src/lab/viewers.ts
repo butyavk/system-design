@@ -236,7 +236,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     step(t('The server has just gone down', 'Узел только что выключился'), t(`Server 1 does not answer. The player goes straight to server ${spare[2]} and gets the same piece of video there. It still had ${sec(knock[4])} of video in reserve, so the viewer noticed nothing.`,
       `Узел 1 не отвечает. Плеер сразу идёт к узлу ${spare[2]} и получает тот же кусок видео там. В запасе было ещё ${sec(knock[4])} видео, и зритель ничего не заметил.`), [[knock[0], 0], [knock[1], 2 * F], [spare[1], 4 * F]]);
     const [, two, three] = load(run, gone);
-    step(t('The same for everybody', 'Так у всех'), t(`${run.knocks} players went to server 1 once each and moved to the spare. In ${sec(gone - OFF)} servers 2 and 3 went from 20 viewers each to ${two} and ${three}. They need that much room in advance.`,
+    step(t(`The same for all ${run.knocks} players`, `Так у всех ${run.knocks} плееров`), t(`${run.knocks} players went to server 1 once each and moved to the spare. In ${sec(gone - OFF)} servers 2 and 3 went from 20 viewers each to ${two} and ${three}. They need that much room in advance.`,
       `${run.knocks} ${plural(run.knocks, 'плеер', 'плеера', 'плееров')} по одному разу обратились к узлу 1 и ушли к запасному. За ${sec(gone - OFF)} у узлов 2 и 3 стало ${two} и ${three} зрителей вместо 20. Место для них нужно держать заранее.`),
       [[spare[1], 0], [gone + 100, (gone + 100 - spare[1]) * 1.6]], true);
     return steps;
