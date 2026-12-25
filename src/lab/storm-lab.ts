@@ -183,7 +183,9 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   protected draw() {
     const { scene, at: v, wide, flat } = this, run = this.run_, gray = 'var(--sl-color-gray-3)', small = wide ? 13.5 : 12.5, head = wide ? 15 : 13.5;
     const part = scene.length ? Math.min(1, v / scene.length) : 1, t = scene.from + (scene.to - scene.from) * part, ended = !!scene.over && v >= scene.length;
-    this.crowd(t, ended);
+    // A service that never recovered is still at work at the end of the recording, so the last people are still waiting.
+    const over = ended && run.back !== null;
+    this.crowd(t, over);
 
     const W = wide ? 700 : flat ? this.lowWidth : 340, H = wide ? 196 : flat ? 198 : 236, boxW = wide ? 132 : 126, boxH = wide ? 108 : flat ? 50 : 62, boxY = wide ? 44 : 0;
     const siteX = wide ? 236 : W - boxW, sx = wide ? 462 : 0, sy = wide ? 0 : flat ? 84 : 108, sw = W - sx, sh = H - sy, out: string[] = [];
@@ -217,7 +219,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       stream(dots.wasted, 'server', true, 0, 'bad', true);
     }
 
-    const people = ended ? 0 : CAME.filter((came, i) => came <= t && came + Math.abs(run.took[i]) > t).length;
+    const people = over ? 0 : CAME.filter((came, i) => came <= t && came + Math.abs(run.took[i]) > t).length;
     const box = (x: number, name: string, lines: [string, string?][]) => out.push(`<rect x="${x + 1}" y="${boxY + 1}" width="${boxW - 2}" height="${boxH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--sl-color-gray-4)"/>`,
       label(x + boxW / 2, boxY + (wide ? 32 : flat ? 16 : 20), name, head, undefined, 650, 'middle'), ...lines.map(([s, colour], i) => label(x + boxW / 2, boxY + (wide ? 60 : flat ? 31 : 38) + i * (wide ? 21 : flat ? 14 : 16), s, small, colour ?? gray, colour ? 620 : 500, 'middle')));
     const upTo = this.t('up to 3 retries', 'до 3 повторов');

@@ -232,6 +232,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     const key: [string, string, string, string?][] = [['✓', 'good', this.t('new name', 'новое имя')]];
     if (rule === 'any' || rule === 'window') key.push(['!', 'bad', this.t('old name', 'старое имя')]);
     if (rule === 'primary' || rule === 'window') key.push([this.t('0.9', '0,9'), 'wait', this.t('new name, but took 0.3 s or more', 'имя новое, но ждали от 0,3 с'), 'line']);
+    if (rule === 'primary' || rule === 'window') key.push(['+N', 'ask', this.t('N more in line', 'ещё N в очереди'), 'bare']);
     key.push(['…', 'none', this.t('waiting for the page', 'ждёт страницу'), 'line']);
     key.push(['5', 'wait', this.t('person 5 saves', 'человек 5 сохраняет')], ['5', 'ask', this.t('person 5 reloads', 'человек 5 обновляет'), 'line'], ['•', 'wait', this.t('a save goes to a copy', 'запись идёт на копию')]);
     if (!wide) key.push([this.t('#4', '№4'), 'none', this.t('last save in a database', 'последняя запись в базе'), 'bare']);

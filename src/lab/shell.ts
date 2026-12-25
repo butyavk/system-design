@@ -119,12 +119,14 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       if (this.roomy !== this.wide) { this.wide = this.roomy; this.draw(); }
     })).observe(this.querySelector('.stage')!);
     new IntersectionObserver(([e]) => { if (innerWidth === this.span) this.seenNow = e.intersectionRatio > .3; }, { threshold: [0, .3, .6] }).observe(this.$('scene'));
+    // The header with the button that closes the menu may be far above a turned screen.
+    matchMedia('(orientation: portrait)').addEventListener('change', () => document.querySelector<HTMLElement>('#starlight__sidebar:popover-open')?.hidePopover());
     addEventListener('resize', () => {
       if (innerWidth === this.span) return;
-      if (this.step >= 0) this.measure();
+      const busy = this.playing || this.step >= 0 || this.settled && !this.explained;
+      if (busy) this.reserve();
       else Object.assign(this, { tallest: 0, tight: false });
       this.update();
-      const busy = this.playing || this.step >= 0 || this.settled && !this.explained;
       if (busy && this.seenNow) this.toStage(true);
       this.span = innerWidth;
     });
@@ -220,30 +222,25 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private explain() {
     this.steps = this.walk(this.last!);
     this.switched = performance.now();
-    this.measure();
+    if (!this.tallest) this.reserve();
     this.toStage();
     this.show(0);
   }
 
-  /** The buttons and the picture must stay in place from step to step, so the panel takes the height of the longest text at once. */
-  private measure() {
-    const step = this.step;
-    this.fit(() => this.steps.map((_, i) => { this.step = i; this.update(); return this.querySelector<HTMLElement>('.guide')!.offsetHeight; }));
-    this.step = step;
-  }
-
-  /** The same for a run and its result, which is known before the show. */
+  /**
+   * The buttons and the picture must stay in place from the start of a run to its last step, so the panel takes the height
+   * of the longest text at once: the result and the steps are known before the show.
+   */
   private reserve() {
-    const { history, playing, explained } = this;
-    this.fit(() => {
-      if (!this.settled) this.history = [...history, this.find(this.setup)];
-      this.playing = this.explained = false;
+    const { history, playing, explained, steps, step } = this, guide = this.querySelector<HTMLElement>('.guide')!;
+    if (!this.settled) this.history = [...history, this.find(this.setup)];
+    const walk = this.walk(this.last!), views = [{ playing: true, step: -1 }, { playing: false, step: -1 }, ...walk.map((_, i) => ({ playing: false, step: i }))];
+    this.fit(() => views.map(view => {
+      Object.assign(this, { explained: false, steps: walk, ...view });
       this.update();
-      const height = this.querySelector<HTMLElement>('.guide')!.offsetHeight;
-      Object.assign(this, { history, playing, explained });
-      this.update();
-      return [this.querySelector<HTMLElement>('.guide')!.offsetHeight, height];
-    });
+      return guide.offsetHeight;
+    }));
+    Object.assign(this, { history, playing, explained, steps, step });
   }
 
   private fit(measure: () => number[]) {

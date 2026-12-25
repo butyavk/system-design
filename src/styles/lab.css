@@ -13,7 +13,7 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
 .settings-lab legend { font-size: .875rem; color: var(--sl-color-gray-3); padding: 0; margin-bottom: .35rem; }
 .settings-lab .options { display: flex; border: 1px solid var(--sl-color-gray-4); border-radius: .6rem; overflow: hidden; width: fit-content; }
 .settings-lab label { cursor: pointer; margin: 0; }
-.settings-lab .options label { flex: 1 1 auto; box-shadow: 0 0 0 .5px var(--sl-color-gray-4); }
+.settings-lab .options label { flex: 1 1 auto; min-width: 2.75rem; box-shadow: 0 0 0 .5px var(--sl-color-gray-4); }
 .settings-lab input { position: absolute; opacity: 0; pointer-events: none; }
 .settings-lab label span { display: grid; place-items: center; height: 100%; min-height: 3.25rem; padding: .35rem .8rem; font-size: .9375rem; font-weight: 560; text-align: center; text-wrap: balance; line-height: 1.25; }
 .settings-lab input:checked + span { background: var(--sl-color-accent); color: var(--sl-color-black); }
@@ -109,6 +109,8 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
   .settings-lab .duo .buttons { width: 100%; display: flex; order: -1; }
   .settings-lab .duo .buttons button { flex: 1 1 auto; padding: .4rem .35rem; font-size: .875rem; }
   .settings-lab .duo .stage { padding: .5rem; }
+  /* Code is for a big screen: on a phone it only frightens those who came for the idea. The numbers in these two labs are examples, not code. */
+  .settings-lab:not(chat-lab, courier-lab) .path code { display: none; }
 }
 
 /* In a column the arrows between the steps are not needed, and a narrow one shows numbers instead. */

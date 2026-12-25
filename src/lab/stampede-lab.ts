@@ -152,11 +152,11 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     const came = scene.jobs.filter(j => j.at <= v).length, turned = scene.jobs.filter(j => j.at <= v && j.refused).length;
     const useless = scene.jobs.filter(j => !j.refused && j.at <= v && j.left <= v).length;
 
-    // A dashed line shows whose answer a server is waiting for.
+    // A dashed line shows whose answer a server is waiting for. It starts where the cards end: under another card it would look like that server's line.
     for (let s = 0; s < servers; s++) {
-      const [x, y] = corner(s), db = scene.jobs.some(j => j.server === s && j.at <= v && j.done > v && j.left > v && !j.refused);
+      const y = corner(s)[1], db = scene.jobs.some(j => j.server === s && j.at <= v && j.done > v && j.left > v && !j.refused);
       if (!db && !(who === 'one' && mark >= 0 && mark !== s && waiting.some(p => p.server === s))) continue;
-      out.push(`<line x1="${x + boxW / 2}" y1="${y + boxH / 2}" x2="${x2}" y2="${db ? dbY + dbH / 2 : cacheH / 2}" stroke="var(--wait)" stroke-width="1.5" stroke-dasharray="4 5" opacity="${scene.focus && !scene.focus.includes(s) ? .3 : .65}"/>`);
+      out.push(`<line x1="${left}" y1="${y + boxH / 2}" x2="${x2}" y2="${db ? dbY + dbH / 2 : cacheH / 2}" stroke="var(--wait)" stroke-width="1.5" stroke-dasharray="4 5" opacity="${scene.focus && !scene.focus.includes(s) ? .3 : .65}"/>`);
     }
 
     for (let s = 0; s < servers; s++) {
@@ -203,10 +203,10 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     for (const m of scene.messages) {
       if (v < m.a || v > m.end) continue;
       const p = Math.min(1, (v - m.a) / (m.b - m.a)), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
-      const [cx, cy] = corner(m.server), ty = m.to === 'cache' ? cacheH / 2 : dbY + dbH / 2;
+      const cy = corner(m.server)[1], ty = m.to === 'cache' ? cacheH / 2 : dbY + dbH / 2;
       const colour = `var(--${COLOUR[m.tone]})`, size = wide ? 14 : 12.5, h = wide ? 26 : 22;
       const w = m.label ? Math.max(h, m.label.length * size * .58 + 16) : 0;
-      const from = many && !m.label ? cx + boxW / 2 : cx + boxW + w / 2 + 3, to = x2 - w / 2 - 3, sy = cy + boxH / 2 + (lanes ? m.out ? -7 : 7 : 0);
+      const from = left + (m.label ? w / 2 + 3 : wide ? 13 : 11), to = x2 - w / 2 - 3, sy = cy + boxH / 2 + (lanes ? m.out ? -7 : 7 : 0);
       const k = m.out ? ease : 1 - ease, x = from + (to - from) * k, y = sy + (ty + (lanes ? m.out ? -9 : 9 : 0) - sy) * k;
       const quiet = m.tone === 'ask' || m.tone === 'none' || m.tone === 'old';
       if (m.label) out.push(`<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${quiet ? 'var(--sl-color-black)' : colour}" stroke="${colour}" stroke-width="1.5"/>`,

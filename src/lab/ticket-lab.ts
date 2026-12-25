@@ -167,7 +167,7 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
     const colour = { ask: 'var(--ask)', answer: 'var(--ask)', write: 'var(--wait)', ticket: 'var(--good)', extra: 'var(--bad)', full: 'var(--sl-color-gray-3)' };
     for (const m of scene.messages) {
       if (v < m.a || v > m.end) continue;
-      const size = wide ? 14 : m.label.length > 10 ? 10.5 : 12, h = wide ? 26 : 22, w = Math.max(h, m.label.length * size * .58 + (scene.lanes ? 10 : 16));
+      const size = wide ? 14 : m.label.length > 10 ? 11.5 : 12, h = wide ? 26 : 22, w = Math.max(h, m.label.length * size * .58 + (scene.lanes || m.label.length > 10 ? 10 : 16));
       const p = Math.min(1, (v - m.a) / (m.b - m.a)), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
       const y = mid(m.server) + (scene.lanes ? (m.out ? -1 : 1) * (h / 2 + .5) : 0);
       const from = x1 + w / 2 + 2, to = x2 - w / 2 - 2;
