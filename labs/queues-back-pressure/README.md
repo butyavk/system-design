@@ -42,3 +42,13 @@ From the repository root, run `PANEL_PORT=18194 python3 labs/queues-back-pressur
 To use an existing idle panel, pass `--panel http://127.0.0.1:18194`. The recorder updates the
 canonical JSON and its identical public copy. During a run, `GET /api/flow?run=bounded`
 shows the live trace for that preset.
+
+## Record the web lab
+
+```sh
+python3 record_lab.py         # runs every combination 11 times, writes the middle run to flow/lab.json
+python3 record_lab.py 5       # runs every combination 5 times and only prints the spread
+python3 record_lab.py 5 2     # the same with another arrival schedule (seed 2)
+```
+
+The lab on the site replays a separate run: 150 videos arrive in 3 seconds, twice as many as the renderer can handle, and a person waits for one second. The script runs three kinds of queue (no limit, up to 10 unfinished jobs, the same with an 880 ms deadline) with three and nine workers. The broker, the renderer and every worker are separate processes; the script sends jobs to the broker directly, without the HTTP API. It needs Python 3.11 or newer and no packages. It repeats a run in which it or the renderer was 15 ms late or more, so run it on a quiet machine.

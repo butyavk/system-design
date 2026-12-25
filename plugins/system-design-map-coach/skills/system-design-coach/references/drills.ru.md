@@ -161,7 +161,7 @@
 
 Пункты: порядок внутри чата; номер выдаёт сервис; приложения сортируют по нему; без глобального порядка
 
-Подробнее: [Проектируем онлайн-чат](https://butyavk.github.io/system-design/ru/ood/online-chat/) · [Стили API помимо REST](https://butyavk.github.io/system-design/ru/communication/api-styles/) · [Сообщение пришло дважды или не пришло](https://butyavk.github.io/system-design/ru/labs/chat-delivery/) · [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
+Подробнее: [Проектируем онлайн-чат](https://butyavk.github.io/system-design/ru/ood/online-chat/) · [Стили API помимо REST](https://butyavk.github.io/system-design/ru/communication/api-styles/) · [Сообщение пришло дважды или не пришло](https://butyavk.github.io/system-design/ru/labs/chat-delivery/) · [Очередь берёт всё, а люди ждут зря](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
 
 ## Лента новостей (`feed`)
 
@@ -225,7 +225,7 @@
 
 Пункты: витрина; только id постов; правда — посты и подписки; можно пересобрать
 
-Подробнее: [Проектируем ленту и поиск Twitter](https://butyavk.github.io/system-design/ru/practice/twitter-timeline/) · [Потоковая передача событий и журналы](https://butyavk.github.io/system-design/ru/async/event-streaming/) · [Работников добавили, а заказы стоят](https://butyavk.github.io/system-design/ru/labs/kafka-partitions/) · [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/) · [Пост друга застрял](https://butyavk.github.io/system-design/ru/labs/news-feed-fan-out/)
+Подробнее: [Проектируем ленту и поиск Twitter](https://butyavk.github.io/system-design/ru/practice/twitter-timeline/) · [Потоковая передача событий и журналы](https://butyavk.github.io/system-design/ru/async/event-streaming/) · [Работников добавили, а заказы стоят](https://butyavk.github.io/system-design/ru/labs/kafka-partitions/) · [Очередь берёт всё, а люди ждут зря](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/) · [Пост друга застрял](https://butyavk.github.io/system-design/ru/labs/news-feed-fan-out/)
 
 ## Такси (`ride`)
 
@@ -353,7 +353,7 @@
 
 Пункты: адаптивный битрейт; фрагменты по несколько секунд; быстрый старт, без остановок; цена: хранение
 
-Подробнее: [Сети доставки контента (CDN)](https://butyavk.github.io/system-design/ru/traffic/cdn/) · [Объектное хранилище](https://butyavk.github.io/system-design/ru/data/object-storage/) · [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/) · [Лаба: видеопремьера, узлы CDN, щит источника и переключение через DNS](https://butyavk.github.io/system-design/ru/labs/video-premiere-cdn/)
+Подробнее: [Сети доставки контента (CDN)](https://butyavk.github.io/system-design/ru/traffic/cdn/) · [Объектное хранилище](https://butyavk.github.io/system-design/ru/data/object-storage/) · [Очередь берёт всё, а люди ждут зря](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/) · [Лаба: видеопремьера, узлы CDN, щит источника и переключение через DNS](https://butyavk.github.io/system-design/ru/labs/video-premiere-cdn/)
 
 ## Вывод денег (`payout`)
 
@@ -413,7 +413,7 @@
 
 Пункты: «неизвестно», а не «не прошло»; деньги в резерве; статус по нашему reference id; без слепого повтора
 
-Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Проектируем трекер личных финансов (Mint.com)](https://butyavk.github.io/system-design/ru/practice/personal-finance-mint/) · [Восемь покупок на одни и те же 10 долларов](https://butyavk.github.io/system-design/ru/labs/seam-lab/) · [Заказ есть, а доставка о нём не знает](https://butyavk.github.io/system-design/ru/labs/dual-write-outbox/) · [Один заказ, два курьера](https://butyavk.github.io/system-design/ru/labs/idempotent-provider/) · [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
+Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Проектируем трекер личных финансов (Mint.com)](https://butyavk.github.io/system-design/ru/practice/personal-finance-mint/) · [Восемь покупок на одни и те же 10 долларов](https://butyavk.github.io/system-design/ru/labs/seam-lab/) · [Заказ есть, а доставка о нём не знает](https://butyavk.github.io/system-design/ru/labs/dual-write-outbox/) · [Один заказ, два курьера](https://butyavk.github.io/system-design/ru/labs/idempotent-provider/) · [Очередь берёт всё, а люди ждут зря](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
 
 ## Бронирование у партнёра (`booking`)
 
@@ -498,4 +498,4 @@
 
 Пункты: ежедневно по reference id; в обе стороны; вебхуки с дедупом по id события; алерт владельцу
 
-Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Стратегии кэширования](https://butyavk.github.io/system-design/ru/caching/cache-strategies/) · [Ограничение частоты запросов](https://butyavk.github.io/system-design/ru/reliability/rate-limiting/) · [Восемь покупок на одни и те же 10 долларов](https://butyavk.github.io/system-design/ru/labs/seam-lab/) · [Сервер починили, а сервис всё лежит](https://butyavk.github.io/system-design/ru/labs/retry-storm/) · [Всем нужна одна страница](https://butyavk.github.io/system-design/ru/labs/cache-stampede/) · [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/) · [Лимит есть, а бот проходит мимо](https://butyavk.github.io/system-design/ru/labs/rate-limiter/) · [Продажа билетов на концерт](https://butyavk.github.io/system-design/ru/labs/ticket-oversell/) · [Один заказ, два курьера](https://butyavk.github.io/system-design/ru/labs/idempotent-provider/)
+Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Стратегии кэширования](https://butyavk.github.io/system-design/ru/caching/cache-strategies/) · [Ограничение частоты запросов](https://butyavk.github.io/system-design/ru/reliability/rate-limiting/) · [Восемь покупок на одни и те же 10 долларов](https://butyavk.github.io/system-design/ru/labs/seam-lab/) · [Сервер починили, а сервис всё лежит](https://butyavk.github.io/system-design/ru/labs/retry-storm/) · [Всем нужна одна страница](https://butyavk.github.io/system-design/ru/labs/cache-stampede/) · [Очередь берёт всё, а люди ждут зря](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/) · [Лимит есть, а бот проходит мимо](https://butyavk.github.io/system-design/ru/labs/rate-limiter/) · [Продажа билетов на концерт](https://butyavk.github.io/system-design/ru/labs/ticket-oversell/) · [Один заказ, два курьера](https://butyavk.github.io/system-design/ru/labs/idempotent-provider/)

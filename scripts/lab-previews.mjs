@@ -43,7 +43,8 @@ const stories = {
   },
   'queues-back-pressure': {
     icons: ['orders', 'queue', 'worker'],
-    beats: [scenes['queues-back-pressure'].unbounded[2], 'Three workers|Три воркера'],
+    nodes: ['Videos|Видео', 'Queue|Очередь', 'Workers|Работники'],
+    beats: ['Too many videos at once|Видео слишком много', 'The queue takes them all|Очередь берёт всё'],
     effect: 'queue',
   },
   'news-feed-fan-out': {

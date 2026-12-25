@@ -97,7 +97,7 @@
 - [Всем нужна одна страница](https://butyavk.github.io/system-design/ru/labs/cache-stampede/)
 - [Заказ есть, а доставка о нём не знает](https://butyavk.github.io/system-design/ru/labs/dual-write-outbox/)
 - [Имя сохранили, а на странице старое](https://butyavk.github.io/system-design/ru/labs/replication-lag/)
-- [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
+- [Очередь берёт всё, а люди ждут зря](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
 - [Пост друга застрял](https://butyavk.github.io/system-design/ru/labs/news-feed-fan-out/)
 - [Лимит есть, а бот проходит мимо](https://butyavk.github.io/system-design/ru/labs/rate-limiter/)
 - [Лаба: видеопремьера, узлы CDN, щит источника и переключение через DNS](https://butyavk.github.io/system-design/ru/labs/video-premiere-cdn/)

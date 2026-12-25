@@ -63,7 +63,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['Merging celebrity posts when readers open the feed frees workers for ordinary posts. Opening the feed takes longer.', 'Если добавлять посты знаменитостей при чтении, воркеры быстрее разносят обычные посты. Сама лента открывается медленнее.'],
   },
   'queues-back-pressure': {
-    question: ['What does accepting every job cost during a burst?', 'Чем обернётся приём всех задач во время всплеска?'],
+    question: ['The queue never says no. So why do most people wait for nothing?', 'Очередь никому не отказывает. Почему большинство ждёт зря?'],
     before: ['No limit', 'Без лимита'], after: ['Limited', 'С лимитом'], metrics: [0, 2, 3],
     takeaway: ['A full bounded queue rejects new work early. Fewer jobs get in, but admitted jobs finish sooner.', 'Заполненная очередь с лимитом сразу отклоняет новые задачи. Принятых задач меньше, зато они завершаются быстрее.'],
   },

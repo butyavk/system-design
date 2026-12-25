@@ -27,7 +27,7 @@ class Broker:
         self.overload_attempts = 0
         self.recovery = None
         self.paused = False
-        self.trace = BrokerTrace()
+        self.trace = BrokerTrace(config.get("record"))
 
     def submit(self, job, kind, group, now):
         limit = self.config["limit"]
@@ -169,6 +169,7 @@ class Renderer:
         self.errors = 0
         self.writes = Counter()
         self.poison_ms = 0
+        self.calls = []  # filled only when the config asks for a full record
 
     async def dispatch(self, request):
         if request["op"] == "ping":
@@ -176,11 +177,14 @@ class Renderer:
         if request["op"] == "stats":
             return dict(errors=self.errors, writes=sum(self.writes.values()),
                         duplicates=sum(n - 1 for n in self.writes.values()), poison_ms=self.poison_ms)
-        row = request["row"]
+        if request["op"] == "calls":
+            return self.calls
+        row, came = request["row"], time.monotonic()
         # Excess calls tie up workers before returning an error.
         if self.active >= CAPACITY:
             await asyncio.sleep(.22)
             self.errors += 1
+            self.record(row, came, "overload")
             return "overload"
         self.active += 1
         try:
@@ -198,9 +202,14 @@ class Renderer:
             # The check and effect are atomic in this single event loop.
             if not self.config["idempotent"] or not self.writes[job]:
                 self.writes[job] += 1
+            self.record(row, came, "ok")
             return "ok"
         finally:
             self.active -= 1
+
+    def record(self, row, came, result):
+        if self.config.get("record"):
+            self.calls.append((row["job"], row["deliveries"], came, time.monotonic(), result))
 
 
 async def worker(directory):

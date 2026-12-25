@@ -9,13 +9,14 @@ def watched(job):
 
 
 class BrokerTrace:
-    def __init__(self):
+    def __init__(self, every=False):
+        self.every = every
         self.jobs = {}
         self.leased = 0
         self.returned = 0
 
     def event(self, job, now, kind, **data):
-        if watched(job):
+        if self.every or watched(job):
             events = self.jobs.setdefault(job, [])
             if len(events) < 80:
                 events.append((now, kind, data))

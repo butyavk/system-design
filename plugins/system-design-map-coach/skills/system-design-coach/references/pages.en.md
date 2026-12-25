@@ -97,7 +97,7 @@ Every page with its address. Link to these when you explain or assign reading.
 - [Everyone wants the same page](https://butyavk.github.io/system-design/labs/cache-stampede/)
 - [The order is saved, but shipping never heard about it](https://butyavk.github.io/system-design/labs/dual-write-outbox/)
 - [Saved, but the page shows the old name](https://butyavk.github.io/system-design/labs/replication-lag/)
-- [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
+- [The queue never says no, so people wait](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
 - [Your friend’s post is stuck](https://butyavk.github.io/system-design/labs/news-feed-fan-out/)
 - [There’s a limit, but the bot gets past it](https://butyavk.github.io/system-design/labs/rate-limiter/)
 - [Lab: A video premiere, CDN edges, an origin shield and DNS failover](https://butyavk.github.io/system-design/labs/video-premiere-cdn/)

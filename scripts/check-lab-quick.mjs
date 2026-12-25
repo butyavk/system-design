@@ -12,7 +12,7 @@ const browser = await engine.launch();
 const failures = [];
 try {
   // These labs have settings and a live scene of their own instead of the shared player.
-  const own = ['ticket-oversell.json', 'idempotent-provider.json', 'replication-lag.json', 'consistent-hashing.json', 'kafka-partitions.json', 'rate-limiter.json', 'seam-lab.json', 'load-balancing.json', 'dual-write-outbox.json', 'news-feed-fan-out.json', 'kubernetes-rollout.json', 'chat-delivery.json', 'retry-storm.json'];
+  const own = ['ticket-oversell.json', 'idempotent-provider.json', 'replication-lag.json', 'consistent-hashing.json', 'kafka-partitions.json', 'rate-limiter.json', 'seam-lab.json', 'load-balancing.json', 'dual-write-outbox.json', 'news-feed-fan-out.json', 'kubernetes-rollout.json', 'chat-delivery.json', 'retry-storm.json', 'queues-back-pressure.json'];
   const labs = readdirSync('labs/guide/scenarios').filter(name => name.endsWith('.json') && !own.includes(name));
   for (const locale of ['ru', 'en']) {
     const page = await browser.newPage({

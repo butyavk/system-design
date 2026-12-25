@@ -1,0 +1,93 @@
+---
+import { PEOPLE, RECORDED, path, words } from '../lab/queue';
+import SettingsLab from './SettingsLab.astro';
+
+interface Props { lang: 'en' | 'ru' }
+const { lang } = Astro.props;
+const ru = lang === 'ru';
+const t = (en: string, russian: string) => ru ? russian : en;
+const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
+const w = words(ru);
+const kinds = [
+  ['now', '✓', '', t('in time', 'вовремя'), t(', within a second', ', за секунду')],
+  ['vain', '!', t('waited ', ''), t('for nothing', 'ждали зря'), ''],
+  ['no', '✕', '', t('refused', 'отказ'), t(' at once', ' сразу')],
+];
+---
+<SettingsLab tag="queue-lab" lang={lang}
+  story={t('People upload a video and wait one second for its thumbnail. Workers take videos from the queue to the artist, who draws three at a time. Videos come twice as fast as that.',
+    'Люди загружают видео и ждут обложку одну секунду. Работники носят видео из очереди художнику, он рисует три сразу. Видео приходит вдвое больше, чем он успевает.')}
+  about={t('How the queue works and how many workers there are', 'Как работает очередь и сколько работников')}
+  settings={[
+    { name: 'rule', legend: t('What the queue does', 'Что делает очередь'), options: (['all', 'limit', 'drop'] as const).map(x => [x, w.rule[x]]) },
+    { name: 'workers', legend: t('How many workers', 'Сколько работников'), options: [['3', '3'], ['9', '9']] },
+  ]}
+  path={{ title: t('What happens to each video', 'Что происходит с каждым видео'), html: path({ rule: 'all', workers: 3 }, ru) }}
+  start={w.start}
+  scene={t('The queue, the workers and the artist', 'Очередь, работники и художник')}
+  caption={t(`A recording of a real run made on ${date}: the queue, the artist and every worker are separate programs on one computer. Instead of drawing, the artist pauses for 0.12 s. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: очередь, художник и каждый работник — отдельные программы на одном компьютере. Вместо рисования художник делает паузу 0,12 с. Если запустить снова, покажем ту же запись.`)}
+  columns={[
+    { short: t('In time', 'Вовремя'), long: t('Thumbnail within a second', 'Обложка за секунду') },
+    { short: t('For nothing', 'Зря'), long: t('Waited for nothing', 'Ждали зря') },
+    { short: t('Refused', 'Отказ'), long: t('Refused at once', 'Отказали сразу') },
+  ]}
+  quiz={{
+    question: t('A pizza place has one oven. Tonight there are three times more orders than it can bake. What should the owner do right now?',
+      'В пиццерии одна печь. Сегодня вечером заказов втрое больше, чем она печёт. Что лучше сделать прямо сейчас?'),
+    options: [
+      ['couriers', t('Hire more couriers', 'Нанять ещё курьеров')],
+      ['all', t('Take every order so that nobody is turned away', 'Взять все заказы, чтобы никому не отказывать')],
+      ['stop', t('Stop taking new orders for half an hour and say so', 'Честно закрыть приём заказов на полчаса')],
+    ],
+  }}>
+  <div class="crowd">
+    <span data-came>{t(`Videos uploaded: 0 of ${PEOPLE}`, `Загружено видео: 0 из ${PEOPLE}`)}</span>
+    <div class="bar" data-bar aria-hidden="true">{['now', 'vain', 'no', 'wait'].map(name => <i class={name}></i>)}</div>
+    <div class="counts" data-counts>{kinds.map(([name, sign, before, text, rest]) => <span class={`${name} zero`}><i aria-hidden="true">{sign}</i><b>0</b> <span class="more">{before}</span>{text}<span class="more">{rest}</span></span>)}</div>
+  </div>
+</SettingsLab>
+
+<style is:global>
+  queue-lab { --ratio: 700 / 242; --ratio-narrow: 340 / 262; }
+  queue-lab .crowd { margin-bottom: .8rem; font-size: .9375rem; --c: var(--good); }
+  queue-lab .bar { display: flex; height: .9rem; margin: .35rem 0 .45rem; border-radius: .3rem; overflow: hidden; box-shadow: inset 0 0 0 1px var(--sl-color-gray-4); }
+  queue-lab .bar i { flex: none; background: var(--c); }
+  queue-lab .vain { --c: var(--bad); }
+  queue-lab .no { --c: var(--wait); }
+  queue-lab .bar .no { background: repeating-linear-gradient(90deg, var(--c) 0 5px, color-mix(in srgb, var(--c) 60%, var(--sl-color-bg)) 5px 7px); }
+  queue-lab .bar .vain { background: repeating-linear-gradient(135deg, var(--c) 0 4px, color-mix(in srgb, var(--c) 55%, var(--sl-color-bg)) 4px 6px); }
+  queue-lab .bar .wait { background: none; border-block: 2px dashed var(--ask); }
+  queue-lab .counts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1rem; font-variant-numeric: tabular-nums; }
+  queue-lab .counts i { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; margin-inline-end: .35rem; border-radius: 1rem; font: 700 .75rem/1 var(--sl-font); background: var(--c); color: var(--sl-color-black); }
+  queue-lab .counts b { font-size: 1.125rem; }
+  queue-lab .counts .vain:not(.zero) { color: var(--bad); }
+  queue-lab .counts .zero { color: var(--sl-color-gray-3); }
+  queue-lab .counts .zero i { background: none; box-shadow: inset 0 0 0 1.5px currentColor; color: inherit; }
+  queue-lab .key i.dot, queue-lab .key i.ring { min-width: .7rem; width: .7rem; height: .7rem; }
+  queue-lab .key i.ring { background: none; border: 2px solid var(--c); }
+  @media (forced-colors: active) {
+    queue-lab .bar i { forced-color-adjust: none; }
+  }
+  @media (max-height: 30rem) and (min-width: 40rem) {
+    queue-lab .duo .crowd { margin-bottom: .4rem; font-size: .8125rem; }
+    queue-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
+  }
+  @container (max-width: 35rem) {
+    queue-lab .crowd { margin-bottom: .45rem; font-size: .8125rem; }
+    queue-lab .bar { height: .75rem; margin: .2rem 0 .25rem; }
+    queue-lab .counts { gap: 0 .4rem; }
+    queue-lab .counts > span { white-space: nowrap; }
+    queue-lab .counts i { margin-inline-end: .2rem; }
+    queue-lab .counts b { font-size: .9375rem; }
+  }
+  @container (max-width: 21rem) {
+    queue-lab .counts { gap: 0 .15rem; }
+    queue-lab .counts i { width: 1rem; height: 1rem; }
+    queue-lab .counts b { font-size: .875rem; }
+  }
+</style>
+
+<script>
+  import '../lab/queue-lab';
+</script>
