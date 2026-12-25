@@ -58,6 +58,11 @@ class Store(Service):
         self.deleted = set()
         self.slots = asyncio.Semaphore(c.READ_SLOTS)
         self.pending = self.reads = self.errors = self.rebuild_reads = self.status_reads = 0
+        # Only the recorder of the web lab asks for a log.
+        self.log = [] if settings.get("log") else None
+
+    async def jobs(self):
+        return self.log
 
     async def post(self, author):
         post = (self.next_id, author, time.monotonic())
@@ -71,6 +76,9 @@ class Store(Service):
 
     async def read(self, authors, ids=None, rebuild=False):
         reads = 1 if ids is not None else len(authors)
+        job = [time.monotonic(), None, None, reads]
+        if self.log is not None:
+            self.log.append(job)
         if self.pending >= 12:
             self.errors += 1
             return None
@@ -84,7 +92,9 @@ class Store(Service):
                 self.reads += reads
                 self.rebuild_reads += reads if rebuild else 0
                 self.status_reads += reads if ids is not None else 0
+                job[1] = time.monotonic()
                 await asyncio.sleep(reads * c.READ_SECONDS)
+                job[2] = time.monotonic()
                 if epoch != self.epoch:
                     return None
                 if ids is not None:
@@ -169,6 +179,7 @@ class Worker(Service):
         self.peak = 0
         self.shard_writes = Counter()
         self.paths = {}
+        self.log = [] if settings.get("log") else None
         self.task = asyncio.create_task(self.work())
 
     async def enqueue(self, users, post, remove=False, probe=None, trace_user=None):
@@ -211,6 +222,8 @@ class Worker(Service):
                     self.shard_writes["replica-back"] += take
                     self.copies += take
                 self.depth -= take
+                if self.log is not None:
+                    self.log.append((time.monotonic(), post[1], take))
                 if remove:
                     self.removals += take
                 else:
@@ -242,6 +255,9 @@ class Worker(Service):
         return dict(depth=self.depth, peak=self.peak, inserts=self.inserts, removals=self.removals,
                     copies=self.copies,
                     oldest_ordinary=round(oldest_ordinary, 1))
+
+    async def batches(self):
+        return self.log
 
     async def flow_stats(self):
         return dict(**self.queue_stats(), writes=self.shard_writes, paths=self.paths)

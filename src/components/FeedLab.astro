@@ -1,0 +1,89 @@
+---
+import { CELLS, FRIEND, OPENS, RECORDED, STAR, path, words } from '../lab/feed';
+import SettingsLab from './SettingsLab.astro';
+
+interface Props { lang: 'en' | 'ru' }
+const { lang } = Astro.props;
+const ru = lang === 'ru';
+const t = (en: string, russian: string) => ru ? russian : en;
+const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
+const w = words(ru);
+---
+<SettingsLab tag="feed-lab" lang={lang}
+  story={t(`A celebrity with ${w.number(STAR)} followers and your friend with ${FRIEND} publish posts almost at the same moment. You are waiting for your friend’s post and keep refreshing your feed.`,
+    `Знаменитость, у которой ${w.number(STAR)} подписчиков, и ваш друг, у которого их ${FRIEND}, почти одновременно публикуют посты. Вы ждёте пост друга и обновляете ленту.`)}
+  about={t('How the feed works', 'Как устроена лента')}
+  settings={[
+    { name: 'how', legend: t('How a post gets into followers’ feeds', 'Как пост попадает в ленты подписчиков'), options: (['copy', 'open', 'mix'] as const).map(x => [x, w.how[x]]) },
+    { name: 'who', legend: t('Who you follow besides friends', 'На кого подписаны, кроме друзей'), options: (['one', 'many'] as const).map(x => [x, w.who[x]]) },
+  ]}
+  path={{ title: t('What the service does', 'Что делает сервис'), html: path({ how: 'copy', who: 'one' }, ru) }}
+  start={w.start}
+  scene={t('The line of copies, the ready feeds and the post store', 'Очередь копий, готовые ленты и хранилище постов')}
+  caption={t(`A recording of a real run made on ${date}: the line, the feeds and the store are separate programs on one computer, and their work is a pause. All people together open ${OPENS} feeds a second. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: очередь, ленты и хранилище — отдельные программы на одном компьютере, а их работа — пауза. Все люди вместе открывают ${OPENS} ленты в секунду. Если запустить снова, покажем ту же запись.`)}
+  columns={[
+    { short: t('Friend’s post', 'Пост друга'), long: t('Friend’s post took', 'Пост друга шёл') },
+    { short: t('Feed', 'Лента'), long: t('Slowest open of your feed', 'Ваша лента открывалась до') },
+    { short: t('Failed', 'Отказов'), long: t('Feeds that did not open', 'Не открылось лент') },
+    { short: t('Copies', 'Копий'), long: t('Copies made', 'Сделано копий') },
+  ]}
+  quiz={{
+    question: t('A school emails announcements: one to a class of 25, another to all 3,000 parents. The class email waits until all 3,000 have gone out. What should the school do?',
+      'Школа рассылает объявления: одно классу на 25 человек, другое всем 3000 родителям. Письмо классу ждёт, пока уйдут все 3000. Что сделать?'),
+    options: [
+      ['faster', t('Add a second mail server to the same line', 'Поставить второй почтовый сервер на ту же очередь')],
+      ['none', t('Send no emails at all: put everything on the school site', 'Не слать писем совсем: пусть всё читают на сайте школы')],
+      ['site', t('Email the class, and put the announcement for everyone on the school site', 'Классу слать письма, а общие объявления вешать на сайт школы')],
+    ],
+  }}>
+  <div class="feed">
+    <p>{t('You refresh your feed every half a second', 'Вы обновляете ленту каждые полсекунды')}</p>
+    <div class="cells" data-cells aria-hidden="true">{Array.from({ length: CELLS }, () => <i></i>)}</div>
+    <div class="figures"><div data-friend><span>{t('Post on its way', 'Пост в пути')}</span><b>—</b></div><div data-opened><span>{t('Feed opened in', 'Лента открылась')}</span><b>—</b></div><div data-made><span>{t('Copies made', 'Сделано копий')}</span><b>0</b></div></div>
+  </div>
+</SettingsLab>
+
+<style is:global>
+  feed-lab { --ratio: 700 / 294; --ratio-narrow: 340 / 260; }
+  feed-lab .feed { margin-bottom: .35rem; font-size: .9375rem; }
+  feed-lab .feed p { margin: 0; }
+  feed-lab .cells { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .25rem; margin: .35rem 0 .5rem; }
+  feed-lab .cells i { display: grid; place-items: center; height: 1.5rem; border-radius: .3rem; font: 700 .875rem/1 var(--sl-font); box-shadow: inset 0 0 0 1px var(--sl-color-gray-4); color: var(--sl-color-black); }
+  feed-lab .cells .yes { background: var(--good); box-shadow: none; }
+  feed-lab .cells .no { color: var(--wait); box-shadow: inset 0 0 0 1.5px var(--wait); }
+  feed-lab .cells .lost { background: var(--bad); box-shadow: none; }
+  feed-lab .figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; font-variant-numeric: tabular-nums; }
+  feed-lab .figures span { display: block; font-size: .875rem; color: var(--sl-color-gray-3); }
+  feed-lab .figures b { display: block; font-size: 1.5rem; line-height: 1.2; }
+  feed-lab .figures .bad b { color: var(--bad); }
+  feed-lab .figures .good b { color: var(--good); }
+  feed-lab .figures .slow b { color: var(--wait); }
+  feed-lab .key i.pack { min-width: .8rem; width: .8rem; height: .8rem; border-radius: .15rem; vertical-align: -.1rem; }
+  feed-lab .key i.dot { min-width: .7rem; width: .7rem; height: .7rem; }
+  @media (forced-colors: active) {
+    feed-lab .cells i, feed-lab .key i { forced-color-adjust: none; }
+  }
+  @media (max-height: 30rem) and (min-width: 42rem) {
+    feed-lab .duo .feed { margin-bottom: .2rem; font-size: .8125rem; }
+    feed-lab .duo .cells { margin: 0 0 .2rem; }
+    feed-lab .duo .cells i { height: 1.1rem; }
+    feed-lab .duo .feed p { display: none; }
+    feed-lab .duo .figures span { font-size: .75rem; line-height: 1.2; }
+    feed-lab .duo .figures b { font-size: 1rem; line-height: 1.15; }
+    feed-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
+  }
+  @container (max-width: 35rem) {
+    feed-lab .feed { margin-bottom: .3rem; font-size: .8125rem; }
+    feed-lab .cells { gap: .15rem; margin: .2rem 0 .3rem; }
+    feed-lab .cells i { height: 1.25rem; font-size: .8125rem; border-radius: .25rem; }
+    feed-lab .figures { gap: .4rem; }
+    feed-lab .figures span { font-size: .78125rem; line-height: 1.25; }
+    feed-lab .figures b { font-size: 1.25rem; }
+    feed-lab.settings-lab .options label { flex-basis: 40%; }
+  }
+</style>
+
+<script>
+  import '../lab/feed-lab';
+</script>

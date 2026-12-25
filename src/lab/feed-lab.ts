@@ -1,0 +1,259 @@
+/** The lab about a friend's post behind a celebrity's: its texts and picture. */
+import { ALL, CELLS, FRIEND, LIMIT, LINE, RATE, REPEATS, SLOTS, STAR, authors, celebrities, find, path, plural, rush, walk, words, type How, type Place, type Run, type Scene, type Setup, type Tone, type Who } from './feed';
+import { LabShell, label } from './shell';
+
+const HOWS: How[] = ['copy', 'open', 'mix'];
+const COLOUR: Record<Tone, string> = { star: 'ask', friend: 'good', ask: 'none', feed: 'none', no: 'bad' };
+/** How many copies one square of the line stands for. */
+const PACK = 40;
+
+class FeedLab extends LabShell<Setup, Run, Scene> {
+  protected readonly settings: ('how' | 'who')[] = ['how', 'who'];
+  protected parse(v: Record<string, string>) { return { how: v.how as How, who: v.who as Who }; }
+  protected find(setup: Setup) { return find(setup); }
+  private get w() { return words(this.ru); }
+  protected whole(run: Run) { return rush(run); }
+  protected idle(run: Run): Scene {
+    const all = rush(run);
+    return { ...all, messages: [], saved: [Infinity, Infinity], queued: [Infinity, Infinity], batches: [], jobs: [], cells: [], arrived: Infinity };
+  }
+  protected walk(run: Run) { return walk(run, this.ru, this.walked.some(r => r.how === run.how && r !== run)); }
+  protected path(setup: Setup, before?: Setup) { return path(setup, this.ru, before); }
+
+  /** The friend's post is late or some feeds do not open. */
+  protected bad(run: Run) { return run.how !== 'mix'; }
+  protected solved(run: Run) { return run.how === 'mix'; }
+  private name(how: How) { return this.t(`“${this.w.how[how]}”`, `«${this.w.how[how]}»`); }
+  private stars(who: Who) { return this.w.who[who]; }
+  protected option(setting: 'how' | 'who', s: Setup) { return setting === 'how' ? this.name(s.how) : this.stars(s.who); }
+  protected runName(r: Setup) { return `${this.name(r.how)}, ${this.stars(r.who)}`; }
+  private feeds(n: number) { return this.t(`${n} ${n === 1 ? 'feed' : 'feeds'}`, `${n} ${plural(n, 'лента', 'ленты', 'лент')}`); }
+
+  protected get start() { return this.w.start; }
+  protected running(run: Run) {
+    return run.how === 'copy' ? this.t('In real time. Watch the line of copies and your feed.', 'В реальном времени. Следите за очередью копий и своей лентой.')
+      : run.how === 'open' ? this.t('In real time. Watch the post store and your feed.', 'В реальном времени. Следите за хранилищем постов и своей лентой.')
+      : this.t('In real time. Watch the line of copies, the store and your feed.', 'В реальном времени. Следите за очередью копий, хранилищем и своей лентой.');
+  }
+  protected hurrying() {
+    return { title: this.t('Your friend’s post is in the feed', 'Пост друга уже в ленте'), text: this.t('From here on it is more of the same, so we sped this up.', 'Дальше всё то же самое. Показываем быстрее.') };
+  }
+  protected question() { return this.t('When will your friend’s post arrive, and how fast will the feed open?', 'Когда дойдёт пост друга и быстро ли откроется лента?'); }
+  protected resultTitle(run: Run) {
+    if (run.how === 'copy') return this.t(`Your friend’s post took ${this.w.delay(run.delay)} to arrive`, `Пост друга шёл ${this.w.delay(run.delay)}`);
+    if (run.how === 'open') return this.t(`${run.failed} of ${ALL} feeds did not open`, `Не ${plural(run.failed, 'открылась', 'открылись', 'открылось')} ${this.feeds(run.failed)} из ${ALL}`);
+    return this.t(`Your friend’s post arrived in ${this.w.delay(run.delay)}`, `Пост друга дошёл за ${this.w.delay(run.delay)}`);
+  }
+  protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
+  protected note(run?: Run) {
+    if (!run) return '';
+    const { spread: { delay, slowest, failed } } = run, range = ([a, b]: number[], show: (n: number) => string) => {
+      const [x, y] = [show(a), show(b)];
+      return x === y ? this.t(`${x} every time`, `каждый раз ${x}`) : this.t(`from ${x} to ${y}`, `от ${x} до ${y}`);
+    };
+    const parts = [run.how !== 'open' && this.t(`the friend’s post took ${range(delay, this.w.delay)}`, `пост друга шёл ${range(delay, this.w.delay)}`),
+      this.t(`your slowest feed took ${range(slowest, this.w.within)}`, `самое долгое открытие вашей ленты — ${range(slowest, this.w.within)}`),
+      run.how === 'open' && this.t(`${range(failed, String)} feeds did not open`, `не открылось лент: ${range(failed, String)}`)].filter(Boolean);
+    return this.t(` We made this run ${REPEATS} times: ${parts.join(', ')}.`, ` Этот прогон мы сделали ${REPEATS} раз: ${parts.join(', ')}.`);
+  }
+
+  protected outcome(run: Run) {
+    const slowest = this.w.within(run.slowest);
+    if (run.how === 'copy') return this.t(`Your feed opened quickly every time, but for ${this.w.delay(run.delay)} your friend’s post was not in it.`,
+      `Лента каждый раз открывалась быстро, но ${this.w.delay(run.delay)} поста друга в ней не было.`);
+    if (run.how === 'open') return this.t(`Your friend’s post could be seen right away. But the store could not keep up: your feed took up to ${slowest} to open, and some people’s did not open at all.`,
+      `Пост друга можно было увидеть сразу. Но хранилище не справилось: ваша лента открывалась до ${slowest}, а кому-то не открылась совсем.`);
+    return run.who === 'one' ? this.t(`Every feed opened, and yours never took longer than ${slowest}.`, `Все ленты открылись, ваша — не дольше чем за ${slowest}.`)
+      : this.t(`Every feed opened, but yours took up to ${slowest}: the posts of 24 celebrities had to be added.`, `Все ленты открылись, но ваша открывалась до ${slowest}: в неё добавляли посты 24 знаменитостей.`);
+  }
+
+  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
+    const { delay, open, number } = this.w;
+    return [[this.t('Friend’s post took', 'Пост друга шёл'), delay(prev.delay), delay(run.delay)], [this.t('Slowest open of your feed', 'Ваша лента, самое долгое открытие'), open(prev.slowest), open(run.slowest)],
+      [this.t('Feeds that did not open', 'Не открылось лент'), prev.failed, run.failed], [this.t('Copies', 'Копий'), number(prev.copies), number(run.copies)]];
+  }
+
+  protected reason(prev: Run, run: Run) {
+    const { how, who } = run, n = authors(who), star = this.w.number(STAR);
+    if (prev.how === how) {
+      if (how === 'copy') return this.t('There is one line for everybody, so it does not matter who you follow: your friend’s post is behind the same copies.', 'Очередь одна на всех, и неважно, на кого подписаны вы: пост друга стоит за теми же копиями.')
+        + (this.w.delay(prev.delay) === this.w.delay(run.delay) ? '' : this.t(' The small difference is chance: every run is slightly different.', ' Небольшая разница случайна: прогоны чуть отличаются.'));
+      if (how === 'open') return who === 'many' ? this.t(`Now the store reads the posts of ${n} authors for your feed instead of ${authors(prev.who)}. You refresh often, so there are more failures too.`, `Теперь для вашей ленты хранилище читает посты ${n} авторов вместо ${authors(prev.who)}. Вы обновляете её часто, поэтому и отказов стало больше.`)
+        : this.t(`Now the store reads the posts of ${n} authors for your feed instead of ${authors(prev.who)}. But the other people’s feeds are the same, so it is still overloaded.`, `Теперь для вашей ленты хранилище читает посты ${n} авторов вместо ${authors(prev.who)}. Но у остальных людей ленты прежние, и оно по-прежнему перегружено.`);
+      return who === 'many' ? this.t('Your friend is not kept waiting. But for each open the store now looks up 24 celebrities instead of one.', 'Друг по-прежнему не ждёт. Но при каждом открытии хранилище ищет посты 24 знаменитостей, а не одной.')
+        : this.t('Your friend is not kept waiting. And for each open the store now looks up one celebrity instead of 24.', 'Друг по-прежнему не ждёт. А при каждом открытии хранилище ищет посты одной знаменитости, а не 24.');
+    }
+    if (how === 'copy') return prev.how === 'open' ? this.t(`Feeds are ready in advance again, so they open quickly. But your friend’s copy waits for ${star} others.`, `Ленты снова готовы заранее и открываются быстро. Но копия друга ждёт, пока сделают ${star} чужих.`)
+      : this.t(`The celebrity’s post is copied again, and ${star} copies got in line ahead of your friend’s. The feed opens a little faster, because nothing has to be added to it.`, `Пост знаменитости снова копируем, и ${star} копий встали в очередь перед другом. Зато в ленту ничего не нужно добавлять, и открывается она чуть быстрее.`);
+    if (how === 'open') return prev.how === 'copy' ? this.t('There are no copies, so nothing waits in line. But now the store builds every feed anew each time, and it cannot keep up.', 'Копий нет, и ждать их не нужно. Но теперь хранилище при каждом открытии собирает ленту заново и не успевает.')
+      : this.t('There are no copies at all, so your friend’s post is there right away. But that saved only a moment, and now the store reads the posts of all the authors, not only of celebrities, and cannot keep up.', 'Копий больше нет, и пост друга виден сразу. Но выиграли на этом мгновение, а хранилище теперь читает посты всех авторов, а не только знаменитостей, и не успевает.');
+    const add = who === 'many' ? this.t(' The posts of 24 celebrities are added when you open the feed, and that takes time.', ' Посты 24 знаменитостей добавляются, когда вы открываете ленту, и на это уходит время.') : this.t(' It is added when you open the feed, and that is quick.', ' Его добавляют, когда вы открываете ленту, и это быстро.');
+    return prev.how === 'copy' ? this.t('The celebrity’s post no longer goes into the line, so your friend has nobody to wait for.', 'Пост знаменитости больше не встаёт в очередь, и другу некого ждать.') + add
+      : this.t('Friends’ posts are ready in advance. The copies took a moment, but now the store looks up only celebrities, and it keeps up.', 'Посты друзей готовы заранее. На копии ушло немного времени, зато хранилище ищет только знаменитостей и успевает.')
+      + (who === 'many' ? this.t(' But there are 24 of them, and that still takes time.', ' Но их 24, и на это всё равно уходит время.') : '');
+  }
+
+  protected conclusion(run: Run) {
+    const title = run.how === 'copy' ? this.t('Why it happened', 'Почему так вышло') : run.how === 'open' ? this.t('Half a solution', 'Это половина решения')
+      : run.who === 'one' ? this.t('Your friend does not wait, and feeds open', 'Друг не ждёт, и ленты открываются') : this.t('This speed has a price', 'У скорости есть цена');
+    return { title, text: `${this.lesson(run)} ${this.advice(run)}`.trim() };
+  }
+
+  private lesson(run: Run) {
+    const wait = Math.round(STAR / RATE);
+    if (run.how === 'copy') return this.t(`The service makes ${RATE} copies a second, so one celebrity’s post keeps it busy for about ${wait} s. Everybody who posts after that waits.`,
+      `Сервис делает ${RATE} копий в секунду, и один пост знаменитости занимает его примерно на ${wait} с. Все, кто написал позже, ждут.`);
+    if (run.how === 'open') return this.t('Your friend does not wait, but readers do. The same feeds are collected again on every open, and there are far more opens than new posts.',
+      'Друг не ждёт, зато ждут читатели. Одни и те же ленты собираются заново при каждом открытии, а открывают их намного чаще, чем пишут посты.');
+    const limit = this.t(`You decide who counts as a celebrity. Followers divided by copies per second is how long everybody else will wait: ${LIMIT}\u00a0/\u00a0${RATE} is about 1 s.`,
+      `Кто знаменитость, решаете вы. Поделите подписчиков на число копий в секунду, и узнаете, сколько будут ждать остальные: ${LIMIT}\u00a0/\u00a0${RATE} — это около 1 с.`);
+    if (run.who === 'one') return limit;
+    const one = find({ how: 'mix', who: 'one' });
+    return this.t(`The store looks up 24 celebrities on every open. That is why your feed takes up to ${this.w.open(run.slowest)}, and with one celebrity it takes up to ${this.w.open(one.slowest)}. The more of them you follow, the longer it takes.`,
+      `При каждом открытии хранилище ищет посты 24 знаменитостей. Поэтому лента открывается до ${this.w.open(run.slowest)}, а с одной знаменитостью — до ${this.w.open(one.slowest)}. Чем больше таких подписок, тем дольше.`);
+  }
+
+  /** One change at a time from the current setup, so that the reader can tell what made the difference. */
+  private get untried() { return HOWS.filter(how => !this.tried({ how })); }
+  private get other(): Who | undefined { return (['many', 'one'] as const).find(who => !this.tried({ how: 'mix', who })); }
+  private advice(run: Run) {
+    const { untried, other } = this;
+    if (run.how === 'mix') {
+      if (other) return other === 'many' ? this.t('Now follow 24 celebrities: this option has a price.', 'Теперь подпишитесь на 24 знаменитости: у этого способа есть цена.') : this.t('Now compare it with 1\u00a0celebrity.', 'Теперь сравните с 1\u00a0знаменитостью.');
+      return untried.length ? this.t(`To compare, try ${this.name(untried[0])}.`, `Для сравнения попробуйте ${this.name(untried[0])}.`) : '';
+    }
+    if (untried.length === 2) return this.t('Now change how posts get into feeds. What could help?', 'Теперь измените, как пост попадает в ленты. Что поможет?');
+    return untried.length ? untried[0] === 'mix' ? this.t(`Now try ${this.name('mix')}.`, `Теперь попробуйте ${this.name('mix')}.`) : this.t(`To compare, try ${this.name(untried[0])}.`, `Для сравнения попробуйте ${this.name(untried[0])}.`) : '';
+  }
+  /** The settings the conclusion talks about. */
+  protected suggest(run: Run) { return run.how === 'mix' && this.other ? ['who'] : this.untried.length ? ['how'] : []; }
+
+  protected reply(choice: string) {
+    return { right: choice === 'site', html: {
+      faster: this.t('<b>Not quite.</b> The line will be half as long, but the class will still wait for all 3,000 parents, and next year there will be more of them.', '<b>Не совсем.</b> Очередь станет вдвое короче, но класс всё равно ждёт, пока уйдут письма всем 3000 родителям.'),
+      none: this.t('<b>Not quite.</b> Nobody waits in line now. But parents of the 25 will only learn the news when they happen to look, and in the morning everyone opens the site at once.', '<b>Не совсем.</b> Очереди больше нет. Но теперь и 25 родителей узнают новость, только если сами зайдут, а утром на сайт приходят все разом.'),
+      site: this.t('<b>Yes.</b> The short job no longer stands behind the long one. The price: a parent sees the school-wide news only after opening the site. A separate line for big mailings would also help the class, but all 3,000 emails would still have to be sent.', '<b>Верно.</b> Короткая работа больше не стоит за длинной. Цена: общее объявление увидит только тот, кто зашёл на сайт. Помогла бы и отдельная очередь для больших рассылок, но все 3000 писем всё равно пришлось бы отправить.'),
+    }[choice]! + ' ' + this.t('The pattern is always the same: small jobs and a huge one share a single line.', 'Признак везде один: мелкие дела и одно огромное стоят в общей очереди.') };
+  }
+
+  protected sceneLabel(run?: Run) {
+    const names = this.t('The line of copies, the ready feeds and the post store', 'Очередь копий, готовые ленты и хранилище постов');
+    return run ? `${names}. ${this.t(`Friend’s post took: ${this.w.delay(run.delay)}, copies made: ${this.w.number(run.copies)}, feeds that did not open: ${run.failed}`, `Пост друга шёл: ${this.w.delay(run.delay)}, сделано копий: ${this.w.number(run.copies)}, не открылось лент: ${run.failed}`)}` : names;
+  }
+  protected cells(r: Run) {
+    return `<td>${this.w.how[r.how]}, ${this.stars(r.who)}</td><td class="${r.delay > 1000 ? 'bad' : 'good'}">${this.w.delay(r.delay)}</td><td class="${r.slowest > 100 ? 'slow' : ''}">${this.w.open(r.slowest).replace('<', '&lt;')}</td>
+      <td class="${r.failed ? 'bad' : 'good'}">${r.failed}</td><td>${this.w.number(r.copies)}</td>`;
+  }
+
+  protected draw() {
+    const { scene, at: v, wide, setup } = this, run = this.find(setup), { how } = setup, { number } = this.w;
+    const gray = 'var(--sl-color-gray-3)', size = wide ? 14 : 12.5, head = wide ? 15 : 13;
+    const W = wide ? 700 : 340, gap = wide ? 26 : 14, half = (W - gap) / 2, pad = wide ? 13 : 8;
+    const lane = wide ? 44 : 34, h1 = wide ? 98 : 84, y2 = lane + h1 + lane, h2 = wide ? 108 : 108, H = y2 + h2, x2 = half + gap;
+    const author = (h2 - (wide ? 10 : 8)) / 2;
+    const box: Record<Place, [x: number, y: number, w: number, h: number]> = { you: [0, 0, W, 0], ready: [0, lane, half, h1], store: [x2, lane, half, h1], queue: [0, y2, half, h2],
+      star: [x2, y2, half, author], friend: [x2, y2 + h2 - author, half, author] };
+    const out: string[] = [], dim = (...p: Place[]) => scene.focus && !p.some(x => scene.focus!.includes(x)) ? .35 : 1;
+    const frame = (place: Place, stroke: string, bold = false, off = false) => {
+      const [x, y, w, h] = box[place];
+      return `<rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${stroke})" stroke-width="${bold ? 2 : 1}" ${off ? 'stroke-dasharray="5 5"' : ''}/>`;
+    };
+    const group = (place: Place, parts: string[]) => out.push(`<g opacity="${dim(place)}">${parts.join('')}</g>`);
+    const sum = (friend: boolean, when: 'left' | 'landed') => scene.batches.reduce((n, b) => n + (b.friend === friend && b[when] <= v ? b.copies : 0), 0);
+    const [stars, friends] = [scene.queued[0] <= v ? STAR - sum(false, 'left') : 0, scene.queued[1] <= v ? FRIEND - sum(true, 'left') : 0], made = sum(false, 'landed') + sum(true, 'landed');
+    const [HEART, STARS] = ['♥︎', '★'];
+
+    // Feeds that are ready before anybody opens them.
+    const line = (x: number, y: number, sign: string, colour: string, text: string, weight = 560) => label(x, y, sign, size, `var(--${colour})`, 700) + label(x + (wide ? 21 : 17), y, text, size, undefined, weight);
+    const [rx, ry] = [pad, lane + (wide ? 25 : 20)];
+    group('ready', [frame('ready', 'sl-color-gray-4', false, how === 'open'), label(rx, ry, this.t('Ready feeds', 'Готовые ленты'), head, how === 'open' ? gray : undefined, 650),
+      ...how === 'open' ? [label(rx, ry + (wide ? 24 : 20), this.t('we do not keep any', 'в этом способе их нет'), size, gray)]
+      : [line(rx, ry + (wide ? 25 : 22), HEART, 'good', this.t(`friend’s: ${sum(true, 'landed')} of ${FRIEND}`, `друга: ${sum(true, 'landed')} из ${FRIEND}`)),
+        line(rx, ry + (wide ? 48 : 41), STARS, 'ask', how === 'copy' ? this.t(`${wide ? 'celebrity’s: ' : ''}${number(sum(false, 'landed'))} of ${number(STAR)}`, `${wide ? 'знаменитости: ' : ''}${number(sum(false, 'landed'))} из ${number(STAR)}`) : this.t('not copied', 'не копируем'))]]);
+
+    const jobs = scene.jobs.filter(j => j.at <= v), working = jobs.filter(j => j.start <= v && j.done > v).length, queued = jobs.filter(j => !j.refused && j.start > v).length, refused = jobs.filter(j => j.refused).length;
+    const sx = x2 + pad, cell = wide ? 15 : 10.5, cx = sx + (wide ? 78 : 62);
+    const slot = (x: number, y: number, on: boolean) => `<rect x="${x}" y="${y}" width="${cell - 2}" height="${cell - 2}" rx="2.5" stroke="var(--${on ? 'wait' : 'sl-color-gray-4'})" fill="${on ? 'var(--wait)' : 'none'}"/>`;
+    const row = (y: number, name: string, n: number, on: number) => label(sx, y + cell - 3, name, wide ? 13.5 : 12.5, gray) + Array.from({ length: n }, (_, i) => slot(cx + i * cell, y, i < on)).join('');
+    const posts = `${scene.saved[0] <= v ? `<tspan fill="var(--ask)">${STARS}</tspan> ` : ''}${scene.saved[1] <= v ? `<tspan fill="var(--good)">${HEART}</tspan>` : ''}`;
+    group('store', [frame('store', refused ? 'bad' : 'sl-color-gray-4', refused > 0), label(sx, ry, this.t('Post store', wide ? 'Хранилище постов' : 'Хранилище'), head, undefined, 650),
+      `<text x="${x2 + half - pad}" y="${ry}" font-size="${head}" font-weight="700" text-anchor="end">${posts}</text>`,
+      ...how === 'copy' ? [label(sx, ry + (wide ? 24 : 20), this.t('feeds do not need it', 'для лент не нужно'), size, gray)]
+      : [row(ry + (wide ? 10 : 10), this.t('reading', 'читает'), SLOTS, working), row(ry + (wide ? 30 : 27), this.t('waiting', 'ждут'), LINE, queued)],
+      refused ? label(sx, lane + h1 - (wide ? 10 : 7), this.t(`refused: ${refused}`, `отказов: ${refused}`), size, 'var(--bad)', 650) : '']);
+
+    // The line of copies: the head of it is on the left, one square is a pack of copies.
+    const qy = y2 + (wide ? 25 : 20), cols = wide ? 21 : 16, step = (half - 2 * pad) / cols, ahead = friends > 0 && stars > 0;
+    const packs = [Math.ceil(stars / PACK), Math.ceil(friends / PACK)], squares: string[] = [];
+    for (let i = 0; i < packs[0] + packs[1]; i++) {
+      const own = i >= packs[0], x = pad + i % cols * step, y = qy + (wide ? 36 : 45) + Math.floor(i / cols) * step, s = step - (wide ? 3 : 2);
+      squares.push(own ? `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${s / 2}" fill="var(--good)"/>` : `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="2" fill="var(--ask)"/>`);
+    }
+    const status = ahead ? this.t(`${wide ? 'ahead of your friend’s' : 'ahead of friend'}: ${number(stars)}`, `${wide ? 'впереди друга' : 'перед другом'}: ${number(stars)}`)
+      : stars ? this.t(`celebrity’s: ${number(stars)}`, `знаменитости: ${number(stars)}`) : friends ? this.t(`your friend’s: ${friends}`, `друга: ${friends}`) : how === 'open' ? this.t('no copies are made', 'копий не делаем') : this.t('empty', 'пусто');
+    group('queue', [frame('queue', ahead ? 'bad' : 'sl-color-gray-4', ahead, how === 'open'), label(pad, qy, this.t('Line of copies', 'Очередь копий'), head, how === 'open' ? gray : undefined, 650),
+      wide ? label(half - pad, qy, how === 'open' ? '' : this.t(`makes ${RATE} a second`, `делает ${RATE} в секунду`), 13.5, gray, 500, 'end') : how === 'open' ? '' : label(pad, qy + 16, this.t(`makes ${RATE} a second`, `${RATE} в секунду`), 12.5, gray),
+      label(pad, qy + (wide ? 24 : how === 'open' ? 20 : 35), status, wide ? 15 : 13, ahead ? 'var(--bad)' : stars || friends ? undefined : gray, ahead ? 700 : 560), ...squares]);
+
+    for (const [place, sign, colour, name, n] of [['star', STARS, 'ask', this.t('Celebrity', 'Знаменитость'), STAR], ['friend', HEART, 'good', this.t('Your friend', 'Ваш друг'), FRIEND]] as const) {
+      const [x, y] = box[place];
+      group(place, [frame(place, 'sl-color-gray-4'), label(x + pad, y + (wide ? 21 : 23), sign, size, `var(--${colour})`, 700), label(x + pad + (wide ? 21 : 17), y + (wide ? 21 : 23), name, head, undefined, 650),
+        label(x + pad, y + (wide ? 41 : 43), this.t(`${number(n)} followers`, `${number(n)} ${plural(n, 'подписчик', 'подписчика', 'подписчиков')}`), size, gray)]);
+    }
+
+    // Where a message leaves and where it arrives.
+    const along = (p: Place, spot: number) => box[p][0] + 22 + spot * (box[p][2] - 44);
+    const centre = (p: Place) => { const [x, y, w, h] = box[p]; return [x + w / 2, y + h / 2]; };
+    const ways = (m: Scene['messages'][number], w: number): [number, number, number, number] => {
+      if (m.from === 'you' || m.to === 'you') {
+        const place = m.from === 'you' ? m.to : m.from, down = m.from === 'you', x = m.label || m.spot === undefined ? centre(place)[0] : along(place, m.spot);
+        const [top, bottom] = w ? [12, lane - (wide ? 4 : 2)] : [3, lane - 5];
+        return down ? [x, top, x, bottom] : [x, bottom, x, top];
+      }
+      const [x, y] = m.from === 'queue' && m.spot !== undefined ? [along('queue', m.spot), 0] : centre(m.from);
+      if (m.from === 'queue') return [x, y2 - (w ? 0 : 6), x, lane + h1 + (w ? 8 : 6)];
+      if (m.to === 'store') return [x + half * .3, y2 + (m.from === 'friend' ? author + 20 : 8), x + half * .3, lane + h1 + 4];
+      return [x2 + (w ? w / 2 - (wide ? 20 : 30) : 4), y, half - (w ? w / 2 - 14 : 6), y];
+    };
+    for (const m of scene.messages) {
+      if (v < m.a || v > m.end) continue;
+      const p = Math.min(1, (v - m.a) / (m.b - m.a)), k = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
+      const s = wide ? 14 : 12.5, h = wide ? 26 : 22, text = m.label ?? (m.mine ? this.t('you', 'вы') : ''), w = text ? text.length * s * .58 + 16 : 0;
+      const [x1, y1, x2, y3] = ways(m, w), x = x1 + (x2 - x1) * k, y = y1 + (y3 - y1) * k, colour = `var(--${m.mine && m.tone !== 'no' ? 'sl-color-accent' : COLOUR[m.tone]})`, hollow = m.tone === 'ask' && !m.mine;
+      if (text) out.push(`<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${hollow ? 'var(--sl-color-bg)' : colour}" stroke="${hollow ? colour : 'var(--sl-color-bg)'}" stroke-width="1.5"/>`, label(x, y + s * .35, text, s, hollow ? 'var(--sl-color-gray-1)' : 'var(--sl-color-black)', 620, 'middle'));
+      else if (m.tone === 'no') out.push(`<circle cx="${x}" cy="${y}" r="${wide ? 9 : 7.5}" fill="${colour}"/>`, label(x, y + 4.5, '!', 12.5, 'var(--sl-color-black)', 700, 'middle'));
+      else if (m.tone === 'star' || m.tone === 'friend') out.push(m.tone === 'star' ? `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" rx="2" fill="${colour}"/>` : `<circle cx="${x}" cy="${y}" r="5.5" fill="${colour}"/>`);
+      else out.push(`<circle cx="${x}" cy="${y}" r="${wide ? 4 : 3.5}" fill="${hollow ? 'var(--sl-color-bg)' : colour}" stroke="${colour}" stroke-width="1.75"/>`);
+    }
+    const svg = this.$('scene');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = out.join('');
+
+    const key: [string, string, string, string?][] = [['✓', 'good', this.t(wide ? 'friend’s post is there' : 'post is there', wide ? 'пост друга есть' : 'пост есть')], ['–', 'wait', this.t(wide ? 'no friend’s post' : 'no post', wide ? 'поста друга нет' : 'поста нет'), 'line']];
+    if (how === 'open') key.push(['!', 'bad', this.t('did not open', 'не открылась')]);
+    if (how === 'copy') key.push(['', 'ask', this.t(`${PACK} copies`, `${PACK} копий`), 'pack']);
+    if (wide) key.push(['', 'none', this.t('other people open their feeds', 'другие люди открывают ленты'), 'dot line']);
+    const html = key.map(([sign, colour, name, shape]) => `<span><i class="${shape ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
+    if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
+    this.$('key').classList.toggle('off', this.step >= 0);
+
+    // Our reader's feed: every cell is one open, half a second apart.
+    const opened = scene.cells.filter(c => c.at <= v), last = opened.at(-1), over = this.step < 0 && scene.length > 0 && v >= scene.length && opened.length === CELLS;
+    this.querySelectorAll('[data-cells] i').forEach((cell, i) => {
+      const c = scene.cells[i], look = c && c.at <= v ? c.look : '';
+      if (cell.className === look) return;
+      cell.className = look;
+      cell.textContent = { yes: '✓', no: '–', lost: '!', '': '' }[look];
+    });
+    const figure = (name: string, title: string, value: string, tone = '') => {
+      const el = this.$(name);
+      el.className = tone;
+      el.innerHTML = `<span>${title}</span><b>${value.replace('<', '&lt;')}</b>`;
+    };
+    const there = scene.arrived <= v, written = scene.saved[1] <= v, waited = scene.waited(v);
+    figure('friend', there ? this.t(wide ? 'Friend’s post took' : 'Post took', wide ? 'Пост друга шёл' : 'Пост шёл') : this.t(wide ? 'Friend’s post on its way' : 'Post on its way', wide ? 'Пост друга в пути' : 'Пост в пути'), there ? this.w.delay(run.delay) : written ? this.w.delay(waited) : '—', there ? run.delay > 1000 ? 'bad' : 'good' : waited > 1000 ? 'bad' : '');
+    figure('opened', over ? this.t('Slowest open', wide ? 'Лента, не дольше' : 'Дольше всего') : this.t('Feed opened in', 'Лента открылась'), over ? this.w.open(run.slowest) : !last ? '—' : last.look === 'lost' ? this.t('failed', 'отказ') : this.w.open(last.took), !over && last?.look === 'lost' ? 'bad' : (over ? run.slowest : last?.took ?? 0) > 100 ? 'slow' : '');
+    figure('made', this.t('Copies made', 'Сделано копий'), number(made));
+  }
+}
+customElements.define('feed-lab', FeedLab);

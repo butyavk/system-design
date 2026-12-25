@@ -20,4 +20,6 @@ With the panel running, use `python3 check_feed.py` to run all presets and print
 
 From the repository root, run `python3 labs/news-feed-fan-out/record_flow.py` to re-record both flow comparisons and update the public copy. The recorder starts a headless panel on `PANEL_PORT` (18195 by default). Use `--panel http://127.0.0.1:8195` to record from an idle panel with the same code.
 
+The lab at the top of the site page uses `flow/lab.json`: one post by a celebrity and one by a friend, 42 feed opens a second, three ways to deliver posts, and a reader who follows either 1 or 24 celebrities. These are real processes, so the numbers move a little from run to run. `python3 record_lab.py` runs every combination 11 times and saves the first run and the spread. `python3 record_lab.py 3` repeats every combination 3 times and only prints the numbers. Record on an idle machine with Python 3.11 or later.
+
 See the [guided lab](https://butyavk.github.io/system-design/labs/news-feed-fan-out/) for predictions, actual measurements and explanations.
