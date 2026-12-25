@@ -136,7 +136,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
     out.push(`<g opacity="${blind ? .22 : 1}">`, box(dx, deskW, wrong && !blind), label(dc, 23, this.t('Delivery service', 'Служба доставки'), wide ? 15 : 12.5, undefined, 650, 'middle'),
       label(dc, wide ? 43 : 38, s.desk, wide ? 14 : 12.5, undefined, 500, 'middle'),
       lines(dc, labelY, fit('Couriers|sent', 'Выехало|курьеров')), label(dc, numberY, String(s.couriers), 38, wrong ? 'var(--bad)' : undefined, 700, 'middle'));
-    if (wrong) out.push(lines(dc, wide ? 131 : 133, fit(`unknown to|the shop: ${s.missed.length}`, `магазин не|знает о ${s.missed.length}`), 'var(--bad)', 600));
+    if (wrong) out.push(lines(dc, wide ? 131 : 133, fit(`unknown to|the shop: ${s.missed.length}`, `неизвестно|магазину: ${s.missed.length}`), 'var(--bad)', 600));
     const listY = wide ? 154 : 170, cols = wide ? 6 : 4, cw = (deskW - 8) / cols, rh = wide ? 17 : 16;
     if (!keyed) out.push(lines(dc, listY + 12, this.t(wide ? 'The requests have|no numbers' : 'No numbers in|the requests', wide ? 'Номеров|в заявках нет' : 'Номеров|в заявках нет')));
     else {
@@ -178,8 +178,8 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
 
     const one = s.homes.filter(Boolean).length, two = s.homes.filter(n => n > 1).length, none = s.homes.filter((n, i) => !n && s.done[i]).length;
     const text = (wide ? this.t(`A courier is going to ${one} of ${HOMES} houses`, `Курьер едет в ${this.homes(one)} из ${HOMES}`) : this.t(`Courier coming: ${one} of ${HOMES}`, `Курьер едет: ${one} из ${HOMES}`))
-      + (two ? `. <span class="over">${wide ? this.t(`Two couriers: ${this.homes(two)}`, `Сразу двое: ${this.homes(two)}`) : this.t(`Two couriers: ${two}`, `Двое: ${two}`)}</span>` : '')
-      + (none ? `. <span class="over">${wide ? this.t(`No courier: ${this.homes(none)}`, `Никто: ${this.homes(none)}`) : this.t(`No courier: ${none}`, `Никто: ${none}`)}</span>` : '');
+      + (two ? `. <span class="over">${wide ? this.t(`Two couriers: ${this.homes(two)}`, `По два курьера: ${this.homes(two)}`) : this.t(`Two couriers: ${two}`, `Двое: ${two}`)}</span>` : '')
+      + (none ? `. <span class="over">${wide ? this.t(`No courier: ${this.homes(none)}`, `Без курьера: ${this.homes(none)}`) : this.t(`No courier: ${none}`, `Без курьера: ${none}`)}</span>` : '');
     if (this.$('street').innerHTML !== text) this.$('street').innerHTML = text;
     const look = [wide, s.homes, s.done, scene.focus, s.house].join();
     if (this.look !== look) {

@@ -53,7 +53,7 @@ const chips = (from: number) => Array.from({ length: COUNT }, (_, i) => from + i
   seam-lab .buyers .bad { color: var(--bad); font-weight: 650; }
   seam-lab .buyers .slow { color: var(--wait); font-weight: 650; }
   seam-lab .buyers .off { color: var(--sl-color-gray-3); }
-  seam-lab .chips { display: grid; grid-template-columns: repeat(8, 1fr); gap: .35rem; margin: .25rem 0 .55rem; }
+  seam-lab .chips { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .35rem; margin: .25rem 0 .55rem; }
   seam-lab .chips i { display: flex; justify-content: center; align-items: center; gap: .3rem; height: 1.7rem; border: 1.5px solid var(--sl-color-gray-5); border-radius: .4rem; font: 500 .8125rem/1 var(--sl-font); color: var(--sl-color-gray-3); }
   seam-lab .chips b { font-weight: 750; font-size: .9375rem; }
   seam-lab .chips i b:empty { display: none; }
@@ -73,7 +73,8 @@ const chips = (from: number) => Array.from({ length: COUNT }, (_, i) => from + i
     seam-lab .buyers { margin-bottom: .45rem; font-size: .875rem; }
     seam-lab .buyers p b { font-size: 1rem; }
     seam-lab .chips { gap: .2rem; margin: .15rem 0 .3rem; }
-    seam-lab .chips i { height: 1.45rem; gap: .2rem; }
+    seam-lab .chips i { height: 1.45rem; gap: min(.2rem, .8cqi); font-size: min(.8125rem, 3.9cqi); }
+    seam-lab .chips b { font-size: min(.9375rem, 4.4cqi); }
   }
 </style>
 

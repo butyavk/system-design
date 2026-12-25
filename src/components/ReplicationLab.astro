@@ -20,8 +20,8 @@ const w = words(ru);
   path={{ title: t('What a server does when a person reloads the page', 'Что сервер делает, когда человек обновляет страницу'), html: path('any', ru) }}
   start={w.start}
   scene={t('The site, the main database and its two copies', 'Сайт, главная база и две её копии')}
-  caption={t(`A recording of a real run made on ${date}: the servers and databases are separate processes on one computer. We chose the delay of the copies, and that the main database serves one page at a time and a copy up to four. Replaying shows the same recording.`,
-    `Запись настоящего прогона от ${date}: серверы и базы — отдельные процессы на одном компьютере. Отставание копий мы задали сами, и то, что главная готовит по одной странице, а копия до четырёх, тоже. Если запустить снова, покажем ту же запись.`)}
+  caption={t(`A recording of a real run made on ${date}: the servers and databases are separate processes on one computer. We set the delay of the copies ourselves. We also set how many pages a database serves at once: one for the main database, up to four for a copy. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: серверы и базы — отдельные процессы на одном компьютере. Мы сами задали отставание копий и число страниц, которые база готовит сразу: главная одну, копия до четырёх. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Old name', 'Старое имя'), long: t(`Saw the old name, of ${PEOPLE}`, `Увидели старое имя, из ${PEOPLE}`) },
     { short: t('Main DB reads', 'С главной'), long: t('Reads from the main database', 'Чтений с главной базы') },

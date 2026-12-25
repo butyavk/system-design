@@ -83,14 +83,14 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
           ['errors', tr('Other-item errors', 'Ошибки по другим')],
           ['hot_p99', tr('Hot-key p99', 'p99 по ключу')],
           ['stale', tr('Stale responses', 'Старые ответы')],
-          ['reuse', tr('Lease reuses', 'Дождались копии')],
+          ['reuse', tr('Waited for the copy', 'Дождались копии')],
         ].map(([key, label]) => <div><dt>{label}</dt><dd data-stat={key}></dd></div>)}
       </dl>
       <p data-saturation hidden>{tr('Near the database limit, counts are very sensitive: the Docker lab saw up to 1.6× more errors.',
         'У предела базы счётчики очень чувствительны: в Docker-лабе ошибок было до 1,6 раза больше.')}</p>
       <div class="why"><strong></strong> <span></span></div>
-      <p>{tr('Hot-key p99 covers requests sent from expiry onward. Each error counts as 1500 ms, the full request timeout.',
-        'p99 учитывает запросы горячего ключа с момента истечения копии. Каждая ошибка считается за 1500 мс — весь срок ожидания ответа.')}</p>
+      <p>{tr('Hot-key p99 covers requests sent from expiry onward. Each error counts as 1500 ms, the shopper’s time limit. The server gives up on the database after 1250 ms.',
+        'p99 учитывает запросы горячего ключа с момента истечения копии. Каждая ошибка считается за 1500 мс: столько ждёт покупатель. Сервер ждёт базу не дольше 1250 мс.')}</p>
       <details>
         <summary>{tr('Compare with the recordings', 'Сравнить с записями')}</summary>
         <p>{tr('Recordings use 300 req/s, 900 ms, 4 servers and 4 workers. Other-item errors include timeouts.',

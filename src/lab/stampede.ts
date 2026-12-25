@@ -51,7 +51,7 @@ export function words(ru: boolean) {
   const t = (en: string, russian: string) => ru ? russian : en;
   return {
     who: { each: t('Everyone who needs it', 'Каждый, кому она нужна'), server: t('One per server', 'Один на каждый сервер'),
-      one: t('One for all servers', 'Один на все серверы'), old: t('One for all, the rest get the old copy', 'Один на все, остальным старая') } as Record<Who, string>,
+      one: t('One for all servers', 'Один на все серверы'), old: t('One for all, the rest get the old copy', 'Один на все, остальным старая копия') } as Record<Who, string>,
     servers: (n: number) => glue(t(`${n} servers`, `${n} ${plural(n, 'сервер', 'сервера', 'серверов')}`)),
     start: { title: t('What happens when the copy expires?', 'Что будет, когда копия устареет?'), button: t('Let people in', 'Пустить людей'),
       text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
