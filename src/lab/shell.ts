@@ -367,7 +367,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     }
     else if (walking) {
       const { title, text } = this.steps[this.step];
-      this.say({ title: title + this.t(`, step ${this.step + 1} of ${this.steps.length}`, `, шаг ${this.step + 1} из ${this.steps.length}`), text },
+      this.say({ title: title + this.t(`, step\u00a0${this.step + 1}\u00a0of\u00a0${this.steps.length}`, `, шаг\u00a0${this.step + 1}\u00a0из\u00a0${this.steps.length}`), text },
         this.step === this.steps.length - 1 ? this.t('See the conclusion', 'К выводу') : this.t('Next step', 'Дальше'));
     } else if (!run) this.say(this.start, button);
     else if (!settled) {
