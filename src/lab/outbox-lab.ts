@@ -134,7 +134,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
   protected note(run?: Run) {
     if (run?.way !== 'note') return '';
     const [from, to] = run.spread.wait.map(ms => fixed(ms, 2).replace('.', this.ru ? ',' : '.'));
-    return from === to ? '' : this.t(` Orders wait longest while the helper is down. That time changes a little from one recording to the next: we got ${from} to ${to} s.`, ` Дольше всего заказы ждут, пока помощник лежит. От записи к записи это время немного меняется: у нас выходило от ${from} до ${to} с.`);
+    return from === to ? '' : this.t(` Orders wait longest while the helper is down. That time changes a little from one run to the next: we got ${from} to ${to} s.`, ` Дольше всего заказы ждут, пока помощник лежит. От прогона к прогону это время немного меняется: у нас выходило от ${from} до ${to} с.`);
   }
   protected sceneLabel(run?: Run) {
     return this.t('The shop, its database and shipping', 'Магазин, его база и доставка') + (run ? this.t(`. Orders in the database: ${run.orders}, packages: ${run.parcels}. Shipping was not told about: ${run.missing}, packages with no order: ${run.stray}, extra packages: ${run.extra}`,

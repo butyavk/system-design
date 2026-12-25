@@ -12,7 +12,7 @@ const late = LATE * TICK / 1000;
 ---
 <SettingsLab tag="orders-lab" lang={lang}
   story={t('Stores send a message about every step of an order: created, paid, shipped. The messages wait in four queues. Workers pick them up and show customers the new status. Today one store has a sale.',
-    'Магазины сообщают, что заказ создан, оплачен, отправлен. Сообщения ждут в четырёх очередях, работники обновляют по ним статус. В одном магазине распродажа.')}
+    'Магазины сообщают, что заказ создан, оплачен, отправлен. Сообщения ждут в четырёх очередях. Работники берут их и показывают покупателям новый статус. В одном магазине распродажа.')}
   about={t('How orders are handled', 'Как обрабатывают заказы')}
   settings={[
     { name: 'route', legend: t('How messages are split between the queues', 'Как делим сообщения между очередями'), options: (['store', 'any', 'order'] as const).map(x => [x, w.routes[x]]) },

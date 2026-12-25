@@ -88,7 +88,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
 
   private lesson(run: Run) {
     if (run.where === 'own') return this.t(`There are four gates, and each one gives the bot a separate limit. Together that is four times as much, and no gate can see it.`, 'Входов четыре, и каждый даёт боту отдельный лимит. Вместе выходит вчетверо больше, и ни один вход этого не видит.');
-    if (run.how === 'clock') return this.t(`“${LIMIT} in each second on the clock” is not the same as “${LIMIT} in any one second”. Around the change of seconds twice as much gets through, yet each second on the clock has only ${LIMIT}.`,
+    if (run.how === 'clock') return this.t(`“${LIMIT} in each second on the clock” is not the same as “${LIMIT} in any one second”. Around the change of seconds twice as many get through, yet each second on the clock has only ${LIMIT}.`,
       `«${LIMIT} в каждую секунду на часах» и «${LIMIT} за любую секунду» — разные обещания. На стыке секунд проходит вдвое больше, хотя в каждой секунде на часах только ${LIMIT}.`);
     const price = this.t(`every request waits about ${this.seconds(run.check, 3)} for the shared counter`, `каждый запрос ждёт общий счётчик, около ${this.seconds(run.check, 3)}`);
     return run.how === 'last' ? this.t(`The cost: an honest app that needs ${APP} answers at once misses out on ${APP - run.app}. And ${price}.`, `Цена: честное приложение, которому нужны ${APP} ответов сразу, ${APP - run.app} из них не получает. И ${price}.`)
@@ -131,15 +131,15 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     if (!run) return '';
     const span = ([from, to]: [number, number]) => from === to ? '' : `${from}–${to}`, waited = span(run.spread.slow), errors = span(run.spread.errors);
     if (!waited) return '';
-    return errors ? this.t(` Errors and waits change a little from one recording to the next: we got ${errors} errors and ${waited} people waiting.`, ` От прогона к прогону число ошибок и ждавших немного меняется: у нас выходило ${errors} ошибки и ${waited} ждавших.`)
-      : this.t(` The number of people waiting changes a little from one recording to the next: we got ${waited}.`, ` От записи к записи число ждавших немного меняется: у нас выходило ${waited}.`);
+    return errors ? this.t(` Errors and waits change a little from one run to the next: we got ${errors} errors and ${waited} people waiting.`, ` От прогона к прогону число ошибок и ждавших немного меняется: у нас выходило ${errors} ошибки и ${waited} ждавших.`)
+      : this.t(` The number of people waiting changes a little from one run to the next: we got ${waited}.`, ` От прогона к прогону число ждавших немного меняется: у нас выходило ${waited}.`);
   }
   protected sceneLabel(run?: Run) {
     return this.t('People, the bot and the app, four gates and the server', 'Люди, бот и приложение, четыре входа и сервер')
       + (run ? this.t(`. Bot requests let in: ${run.bot} of ${BOT}, answers to the app: ${run.app} of ${APP}, longest line: ${run.queue}`, `. Прошло от бота: ${run.bot} из ${BOT}, ответов приложению: ${run.app} из ${APP}, самая длинная очередь: ${run.queue}`) : '');
   }
   protected cells(r: Run) {
-    return `<td>${this.w.how[r.how]}, ${this.w.where[r.where].replace(/^\p{L}/u, c => c.toLowerCase())}</td><td class="${this.solved(r) ? r.bot > LIMIT ? 'slow' : 'good' : 'bad'}">${r.bot}</td>
+    return `<td>${this.w.how[r.how]}, ${r.where === 'one' ? this.t('one counter for all gates', 'счётчик один на все входы') : this.t('each gate has its own', 'у каждого входа свой')}</td><td class="${this.solved(r) ? r.bot > LIMIT ? 'slow' : 'good' : 'bad'}">${r.bot}</td>
       <td class="${r.app < APP ? 'slow' : 'good'}">${r.app}</td><td class="${r.slow ? 'slow' : ''}">${r.slow}</td><td class="${r.errors ? 'bad' : 'good'}">${r.errors}</td>`;
   }
 

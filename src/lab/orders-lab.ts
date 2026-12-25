@@ -174,7 +174,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
       const item = holds[i], little = share(i) < IDLE, lazy = little && v >= scene.length, on = walking ? !!item : now > 0 && !little;
       const percent = Math.round(share(i) * 100);
       const state = walking || !(now > 0) ? item ? this.t(`“${this.w.steps[item.step]}”`, `«${this.w.steps[item.step]}»`) : this.t('free', 'свободен')
-        : wide && !extra ? lazy ? this.t(`almost idle: ${percent}%`, `почти без дела: ${percent}%`) : this.t(`busy ${percent}% of the time`, `занят ${percent}% времени`) : this.t(`busy ${percent}%`, `занят ${percent}%`);
+        : wide && !extra ? lazy ? this.t(`almost idle: busy ${percent}%`, `почти без дела: занят ${percent}%`) : this.t(`busy ${percent}% of the time`, `занят ${percent}% времени`) : this.t(`busy ${percent}%`, `занят ${percent}%`);
       out.push(`<g opacity="${fade(i)}"><rect x="${workX}" y="${y + 1}" width="${workW}" height="${rowH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${on ? 'good' : 'sl-color-gray-4'})" stroke-width="${on ? 1.75 : 1}"/>
         ${label(workX + pad, y + (wide ? 21 : 19), this.t(`Worker ${i + 1}`, `Работник ${i + 1}`), wide && !extra ? name : 12.5, undefined, 650)}
         ${label(workX + pad, y + (wide ? 40 : 37), state, wide && !extra ? small : 12.5, on ? 'var(--good)' : gray, on ? 620 : 500)}</g>`);
@@ -201,7 +201,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     }
 
     out.push(label(2, bottom + 21, this.t(`Time: ${this.seconds(Math.max(0, now) * TICK)}`, `Прошло: ${this.seconds(Math.max(0, now) * TICK)}`), small, gray),
-      label(W - 2, bottom + 21, this.t(`Messages in line: ${queued.flat().length}`, `Сообщений в очередях: ${queued.flat().length}`), small, gray, 500, 'end'));
+      label(W - 2, bottom + 21, this.t(`Messages in queues: ${queued.flat().length}`, `Сообщений в очередях: ${queued.flat().length}`), small, gray, 500, 'end'));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${bottom + 28}`);
     svg.innerHTML = out.join('');

@@ -192,10 +192,10 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   if (!one) {
     const each = pack / GATES;
     if (!brief) step(early, {
-      clock: t(`The bot sends ${pack} requests, ${each} to each gate. Every gate sees only its own: ${each} of ${LIMIT}. They let all of them in.`,
-        `Бот шлёт ${pack} запроса, по ${each} на каждый вход. Вход видит только свои: ${each} из ${LIMIT}, и пропускает их все.`),
-      last: t(`The bot sends ${pack} requests, ${each} to each gate. Every gate counts only its own: ${each} of ${LIMIT}. All ${pack} get through.`,
-        `Бот шлёт ${pack} запроса, по ${each} на каждый вход. Вход считает только свои: ${each} из ${LIMIT}. Проходят все ${pack}.`),
+      clock: t(`The bot sends ${pack} requests, ${each} to each gate. Every gate sees only its own ${each}, and the limit is ${LIMIT}. They let all of them in.`,
+        `Бот шлёт ${pack} запроса, по ${each} на каждый вход. Вход видит только свои ${each} при лимите ${LIMIT} и пропускает их все.`),
+      last: t(`The bot sends ${pack} requests, ${each} to each gate. Every gate counts only its own ${each}, and the limit is ${LIMIT}. All ${pack} get through.`,
+        `Бот шлёт ${pack} запроса, по ${each} на каждый вход. Вход считает только свои ${each} при лимите ${LIMIT}. Проходят все ${pack}.`),
       reserve: t(`Every gate keeps its own reserve of ${RESERVE} requests for the bot. The bot sends ${pack}, ${each} to each gate, and there is plenty for all of them.`,
         `У каждого входа свой запас для бота, ${RESERVE} запросов. Бот шлёт ${pack}, по ${each} на вход, и запаса хватает на все.`),
     }[how], wave('bot', true));

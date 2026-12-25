@@ -152,7 +152,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   if (run.route === 'store') {
     const Q = q(created);
     if (!brief) step(t('A new order', 'Новый заказ'),
-      t(`A sale customer places order ${N}. The “created” message goes to queue ${Q}, like every message from this store. There are already ${ahead(run, created)} messages ahead of it.`,
+      t(`A customer at the sale places order ${N}. The “created” message goes to queue ${Q}, like every message from this store. There are already ${ahead(run, created)} messages ahead of it.`,
         `Покупатель на распродаже оформил заказ ${N}. Сообщение «создан» встаёт в очередь ${Q}, как и всё от этого магазина. Перед ним уже ${ahead(run, created)} ${plural(ahead(run, created), 'сообщение', 'сообщения', 'сообщений')}.`),
       piece(run, created[3] - 1, created[3], 100, F, labels), [HERO], [created[2]]);
     // A moment when the other three have nothing to do and the fourth takes the next message.
@@ -174,8 +174,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const idle = t(' Workers 5–8 have no queue.', ' Работникам 5–8 очереди не досталось.');
   if (run.route === 'any') {
     step(t('Three messages, one order', 'Три сообщения о заказе'),
-      t(`The store sends three messages about order ${N}. Messages from all the stores take the queues in turn, so ${q(created) === q(paid) ? `“created” and “paid” went to queue ${q(paid)}` : `“created” went to queue ${q(created)}, “paid” to queue ${q(paid)}`}, and “shipped” to queue ${q(shipped)}.`,
-        `Магазин присылает три сообщения о заказе ${N}. Очереди чередуются для всех магазинов сразу, поэтому ${q(created) === q(paid) ? `«создан» и «оплачен» попали в очередь ${q(paid)}` : `«создан» попал в очередь ${q(created)}, «оплачен» в очередь ${q(paid)}`}, а «отправлен» в очередь ${q(shipped)}.`),
+      t(`The store sends three messages about order ${N}. Messages from all the stores take the queues in turn, and others came in between, so ${q(created) === q(paid) ? `“created” and “paid” went to queue ${q(paid)}` : `“created” went to queue ${q(created)}, “paid” to queue ${q(paid)}`}, and “shipped” to queue ${q(shipped)}.`,
+        `Магазин присылает три сообщения о заказе ${N}. Сообщения всех магазинов идут в очереди по кругу, а между этими пришли чужие. Поэтому ${q(created) === q(paid) ? `«создан» и «оплачен» попали в очередь ${q(paid)}` : `«создан» попал в очередь ${q(created)}, «оплачен» в очередь ${q(paid)}`}, а «отправлен» в очередь ${q(shipped)}.`),
       piece(run, created[3] - 1, shipped[3], 230, F, labels), [HERO], [created[2], paid[2], shipped[2]]);
     step(t('Who finishes first', 'Кто закончит раньше'),
       t(`Worker ${q(paid)} is busy with “paid” for ${sec(paid[5] - paid[4])}: some messages take longer. Worker ${q(shipped)} takes “shipped” and is done in ${sec(shipped[5] - shipped[4])}. The customer sees “shipped”.`,

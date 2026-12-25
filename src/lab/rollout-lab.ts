@@ -132,7 +132,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
   protected note(run?: Run) {
     if (!run?.errors) return '';
     const [from, to] = run.spread.errors;
-    return from === to ? '' : this.t(` The number of errors changes a little from one recording to the next: in ${REPEATS} runs we got ${from} to ${to}.`, ` От записи к записи число ошибок немного меняется: за ${REPEATS} прогонов выходило от ${from} до ${to}.`);
+    return from === to ? '' : this.t(` The number of errors changes a little from one run to the next: in ${REPEATS} runs we got ${from} to ${to}.`, ` От прогона к прогону число ошибок немного меняется: за ${REPEATS} прогонов выходило от ${from} до ${to}.`);
   }
   protected sceneLabel(run?: Run) {
     return run ? this.t(`The dispatcher, three old copies and three new ones. Errors from new copies: ${run.cold}, from old copies: ${lost(run)}, the update took ${this.seconds(run.took)}`,

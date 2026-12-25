@@ -69,7 +69,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected conclusion(run: Run) {
-    const title = run.rule === 'read' ? this.t('Why it happened', 'Почему так вышло') : !run.share ? this.t('The balance is safe', 'Минуса больше нет')
+    const title = run.rule === 'read' ? this.t('Why it happened', 'Почему так вышло') : !run.share ? this.t('The balance is safe', 'Минуса нет')
       : run.share === 100 ? this.t('The balance is safe, but everyone is at risk', 'Минуса нет, но рискуют все') : this.t('The balance is safe, and the risk is smaller', 'Минуса нет, и риск меньше');
     return { title, text: this.lesson(run) + this.advice(run) };
   }
@@ -108,8 +108,9 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     return { right: choice === 'one', html: {
       twice: this.t('<b>Not quite.</b> The gap gets shorter, but it is still there: the other payment can slip in after the second check.', '<b>Не совсем.</b> Промежуток станет короче, но останется: второй платёж может проскочить и после второй проверки.'),
       move: this.t('<b>Not quite.</b> The check moves to another machine, but the gap between the check and the charge stays.', '<b>Не совсем.</b> Проверка переедет на другую машину, а промежуток между проверкой и списанием останется.'),
-      one: this.t('<b>Yes.</b> The first payment goes through. By the time of the second one the money is gone, and the database declines it.', '<b>Верно.</b> Первый платёж пройдёт, а на второй денег уже не будет, и база его отклонит.'),
-    }[choice]! + ' ' + this.t('Moving code changes where a mistake happens, not whether it happens.', 'Переезд меняет место, где живёт ошибка, но саму ошибку не исправляет.') };
+      one: this.t('<b>Yes.</b> The first payment goes through. By the time the second one arrives, the money is gone, and the database declines it.', '<b>Верно.</b> Первый платёж пройдёт, а на второй денег уже не будет, и база его отклонит.'),
+    }[choice]! + ' ' + (choice === 'move' ? this.t('Moving code changes where a mistake happens, not whether it happens.', 'Переезд меняет место, где живёт ошибка, но саму ошибку не исправляет.')
+      : this.t('Check and charge in one step, wherever the code runs.', 'Проверка и списание должны быть одним действием, где бы ни работал код.')) };
   }
 
   protected sceneLabel(run?: Run) {
@@ -117,7 +118,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     return run ? what + this.t(`. Balance: ${this.money(run.balance)}, buyers without an answer: ${run.silent}`, `. Остаток: ${this.money(run.balance)}, без ответа: ${run.silent}`) : what;
   }
   protected cells(r: Run) {
-    return `<td>${this.ruleName(r.rule)}, ${this.w.shares[r.share].toLowerCase()}<span class="more">${this.t(' on the new service', ' через новую службу')}</span></td><td class="${r.paid > 1 ? 'bad' : 'good'}">${r.paid}</td>
+    return `<td>${this.ruleName(r.rule)}; ${this.t(`${this.w.shares[r.share].toLowerCase()} via the <span class="more">new </span>service`, `через <span class="more">новую </span>службу ${this.w.shares[r.share].toLowerCase()}`)}</td><td class="${r.paid > 1 ? 'bad' : 'good'}">${r.paid}</td>
       <td class="${r.balance < 0 ? 'bad' : 'good'}">${this.money(r.balance)}</td><td class="${r.silent ? 'slow' : ''}">${r.silent}</td>`;
   }
 

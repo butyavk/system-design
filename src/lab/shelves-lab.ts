@@ -41,7 +41,8 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
 
   protected note(run?: Run) {
     if (!run || run.spread[0] === run.spread[1]) return '';
-    return this.t(` We made this run ${REPEATS + 1} times and got from ${run.spread[0]} to ${run.spread[1]} errors.`, ` Этот прогон мы сделали ${REPEATS + 1} раз, ошибок было от ${run.spread[0]} до ${run.spread[1]}.`);
+    const [from, to] = run.spread, near = to === from + 1;
+    return this.t(` We made this run ${REPEATS + 1} times and got ${near ? `${from} or ${to}` : `from ${from} to ${to}`} errors.`, ` Этот прогон мы сделали ${REPEATS + 1} раз, ошибок было ${near ? `${from} или ${to}` : `от ${from} до ${to}`}.`);
   }
 
   private crowd(run: Run) {
@@ -98,7 +99,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
 
   protected conclusion(run: Run) {
     const title = run.what === 'same' ? this.t('No way of splitting pages helps here', 'Как ни дели, страница одна')
-      : run.how === 'rest' ? this.t('Why it happened', 'Почему так вышло') : run.how === 'one' ? this.t('Better for the database, not for people', 'Базе легче, а людям нет') : this.t('Few pages changed servers, and nobody is overloaded', 'Сервер сменило мало страниц, и никто не перегружен');
+      : run.how === 'rest' ? this.t('Why it happened', 'Почему так вышло') : run.how === 'one' ? this.t('Better for the database, not for people', 'Базе легче, а людям нет') : this.t(`${run.moved} of ${PAGES} pages changed servers, and nobody is overloaded`, `Сервер сменился у ${run.moved} страниц из ${PAGES}, и никто не перегружен`);
     return { title, text: `${this.lesson(run)} ${this.advice(run)}`.trim() };
   }
 
@@ -108,10 +109,10 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       `Страница целиком лежит на одном сервере, а нужна она 40 людям из 100. Помогут её копии на нескольких серверах.${run.how === 'rest' ? ' А деление на число серверов перегружает ещё и базу.' : run.how === 'one' ? ` А здесь у сервера ${server} ещё и самый большой кусок.` : ''}`);
     if (run.how === 'rest') return this.t('The rule divides by the number of servers. The number changed, so almost every page changed servers, and the database has to build those pages again all at once. After a second and a half the copies are back and the errors stop.',
       'Правило делит на число серверов. Число изменилось, и сервер сменился почти у всех страниц. Базе пришлось собирать их заново почти разом. Через полторы секунды копии собраны, и ошибки прекращаются.');
-    if (run.how === 'one') return this.t(`The size of a piece is a matter of chance. The fifth server took ${this.pages(run.moved)} and did nothing for server ${server}, which gets ${share} people in 100. This will not pass by itself: the errors go on as long as people come.`,
+    if (run.how === 'one') return this.t(`The size of a piece is a matter of chance. The fifth server took ${this.pages(run.moved)} and did nothing for server ${server}, which gets ${share} people in 100. This will not go away on its own: the errors go on as long as people come.`,
       `Размер куска — дело случая. Пятый сервер забрал ${this.pages(run.moved)} и ничем не помог серверу ${server}, куда идут ${this.people(share)} из 100. Само это не пройдёт: ошибки идут, пока приходят люди.`);
     return this.t(`The busiest server gets ${share} people in 100 and can handle ${SERVER_RATE}. The cost: the new server starts empty. ${waited} people waited, almost all of them for its first copies.`,
-      `К самому занятому серверу идут ${this.people(share)} из 100, а успевает он ${SERVER_RATE}. Цена: новый сервер начинает пустым. ${waited} ${plural(waited, 'человек ждал', 'человека ждали', 'человек ждали')}, почти все — его первых копий.`);
+      `К самому занятому серверу идут ${this.people(share)} из 100, а успевает он ${SERVER_RATE}. Цена: новый сервер начинает пустым. ${waited} ${plural(waited, 'человек ждал', 'человека ждали', 'человек ждали')}, почти все — пока он соберёт первые копии.`);
   }
 
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */
