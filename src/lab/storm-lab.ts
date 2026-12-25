@@ -86,7 +86,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     if (run.who === 'budget') return this.t(`There are hardly any retries now. While the line was shrinking, requests came in at ${few}.`, `Повторов почти не осталось. Пока очередь таяла, запросов приходило ${few}.`);
     if (run.who === 'both') return this.t(`Now both the app and the site retry, up to 4 × 4 = 16 requests per person. That is ${few}.`, `Теперь повторяют и приложение, и сайт: до 4 × 4 = 16 запросов на человека. Это ${few}.`) + early;
     return (prev.who === 'both' ? this.t(`Only the site retries: far fewer requests, but still too many, ${few}.`, `Повторяет только сайт. Запросов намного меньше, но всё ещё много: ${few}.`)
-      : this.t(`Without the “1 retry per 10 requests” rule, everyone who gets no answer costs up to 4 requests again. That is ${few}.`, `Без правила «1 повтор на 10 запросов» каждый, кто не дождался, снова обходится серверу до 4 запросов. Это ${few}.`)) + early;
+      : this.t(`Without the “1 retry per 10 requests” rule, everyone who gets no answer costs the server up to 4 requests again. That is ${few}.`, `Без правила «1 повтор на 10 запросов» от каждого, кто не дождался, серверу снова приходит до 4 запросов. Это ${few}.`)) + early;
   }
 
   protected conclusion(run: Run) {
@@ -257,7 +257,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     out.push(label(bx, under, this.t(`no longer needed: ${stale}`, `уже никто не ждёт: ${stale}`), small, stale ? 'var(--bad)' : gray, stale ? 620 : 500));
     if (wide) out.push(label(bx, under + next, this.t(`done for nothing: ${wasted}`, `сделано впустую: ${wasted}`), small, wasted ? 'var(--bad)' : gray, wasted ? 620 : 500));
     else out.push(label(sx + sw - pad, under, this.t(`wasted: ${wasted}`, `впустую: ${wasted}`), small, wasted ? 'var(--bad)' : gray, wasted ? 620 : 500, 'end'));
-    if (full || refused) out.push(wide ? label(bx, under + 2 * next, this.t(`turned away: ${refused}`, `отказов, мест нет: ${refused}`), small, 'var(--bad)', 620) : label(sx + sw - pad, row - 1, this.t(`turned away: ${refused}`, `отказов: ${refused}`), small, 'var(--bad)', 620, 'end'));
+    if (full || refused) out.push(wide ? label(bx, under + 2 * next, this.t(`refused: ${refused}`, `отказов, мест нет: ${refused}`), small, 'var(--bad)', 620) : label(sx + sw - pad, row - 1, this.t(`refused: ${refused}`, `отказов: ${refused}`), small, 'var(--bad)', 620, 'end'));
 
     for (const m of flying) {
       if (v < m.a || v > m.end) continue;
@@ -271,7 +271,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     }
 
     const clock = t < run.freeze ? this.t(`Freezes in ${this.seconds(run.freeze - t, 0)}`, `Зависнет через ${this.seconds(run.freeze - t, 0)}`) : frozen ? t - run.freeze < 100 ? this.t('Has just frozen', 'Только что завис') : this.t(`Frozen for ${this.seconds(t - run.freeze)}`, `Завис ${this.seconds(t - run.freeze)} назад`)
-      : t - run.heal < 1000 ? this.t('Has just come back', 'Только что ожил') : this.t(`Back for ${this.seconds(t - run.heal, 0)}`, `Ожил ${this.seconds(t - run.heal, 0)} назад`);
+      : t - run.heal < 1000 ? this.t('Has just come back', 'Только что ожил') : this.t(`Came back ${this.seconds(t - run.heal, 0)} ago`, `Ожил ${this.seconds(t - run.heal, 0)} назад`);
     const came = CAME.filter(x => x <= t).length, ratio = came ? count(run, Count.sent, t) / came : 0;
     out.push(label(2, H + 20, clock, small, gray), label(W - 2, H + 20, this.t(`Requests per person: ${this.ratio(ended ? perPerson(run) : ratio)}`, `Запросов на человека: ${this.ratio(ended ? perPerson(run) : ratio)}`), small, gray, 500, 'end'));
     const svg = this.$('scene');

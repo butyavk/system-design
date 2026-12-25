@@ -1,6 +1,6 @@
 ---
 title: 'The server is back, the service is still down'
-description: 'A server froze for five seconds and came back, yet nobody got an answer for almost a minute: retries kept it busy. See what pauses, retrying in one place and a limit change. All numbers come from real runs.'
+description: 'A server froze for five seconds and came back, yet 50 seconds later still nobody was getting an answer: retries kept it busy. See what pauses, retrying in one place and a limit change. All numbers come from real runs.'
 tableOfContents: false
 sidebar:
   order: 2
@@ -42,7 +42,7 @@ The server works on two requests at a time, 0.1 s each, so it handles 20 a secon
 
 **When it would be different.** This holds for a steady flow of people and little spare capacity. If the server could handle 60 requests a second, “Only the site” might recover on its own. With a line much shorter than the timeout, say 5 places instead of 400, the service would recover even with all the retries: answers would not be late. The price is a few refusals in ordinary bursts. If people stopped coming, the line would drain with any of these settings.
 
-**What we count.** “Requests per person” are all requests from the site to the server, including the ones turned away, divided by the number of people. “Service works again” is the moment after which everyone who came got an answer.
+**What we count.** “Requests per person” are all requests from the site to the server, including the refused ones, divided by the number of people. “Service works again” is the moment after which everyone who came got an answer.
 
 **What we simplified.** The server does not book anything, it waits 0.1 s. The limit of 400 stands for a real server’s own limits: connections, threads, memory. Retrying a real booking has another danger, a second booking. See [the lab on repeated orders](/labs/idempotent-provider/).
 

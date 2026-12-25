@@ -74,7 +74,7 @@ export function words(ru: boolean) {
 export function path({ who, when }: Setup, ru: boolean, before: Setup = { who, when }) {
   const t = (en: string, russian: string) => ru ? russian : en;
   const steps = (s: Setup) => {
-    const pause = s.when === 'later' ? t(' after 0.1, 0.2 and 0.4 s', ' через 0,1, 0,2 и 0,4 с') : '';
+    const pause = s.when === 'later' ? t(' after 0.1, 0.2 and 0.4 s', ' через 0,1; 0,2 и 0,4 с') : '';
     return [
       s.who === 'both' ? t(`The app waits 1 s and retries up to 3 times${pause}`, `Приложение ждёт 1 с и повторяет до 3 раз${pause}`) : t('The app waits 1 s and does not retry', 'Приложение ждёт 1 с и не повторяет'),
       s.who === 'budget' ? t(`The site waits 0.5 s and retries up to 3 times${pause} while it has retries saved up`, `Сайт ждёт 0,5 с и повторяет до 3 раз${pause}, пока есть запас`)
@@ -160,14 +160,14 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
   const pauses = run.when === 'later' ? t(' Pauses only stretch this out.', ' Паузы это только растянули.') : '';
   const late = first.requests.filter(r => r[0] >= end(first) - 5).length;
   step(both ? t('Retries multiply', 'Повторы перемножились') : t(`${n} requests instead of one`, `${requests(n)} вместо одного`), both
-    ? t(`The site asks 4 times. The app gives up on it and starts over, also 4 times. After ${sec(end(first) - CAME[first.index])} s the person sees an error, and the server has ${requests(n)} from them.`,
-      `Сайт спрашивает 4 раза. Приложение его не дожидается и начинает сначала, тоже 4 раза. Через ${sec(end(first) - CAME[first.index])} с человек видит ошибку, а серверу досталось ${requests(n)}.`) + pauses
+    ? t(`The site asks 4 times. The app gives up on it and tries again, also 4 attempts in all. After ${sec(end(first) - CAME[first.index])} s the person sees an error, and the server has ${requests(n)} from them.`,
+      `Сайт спрашивает 4 раза. Приложение его не дожидается и повторяет: всего тоже 4 попытки. Через ${sec(end(first) - CAME[first.index])} с человек видит ошибку, а серверу досталось ${requests(n)}.`) + pauses
     : t('After 1 s the app shows an error. The site does not know that and keeps asking the server, up to 4 times in all.', 'Через 1 с приложение показывает ошибку. Сайт об этом не знает и спрашивает сервер дальше, всего до 4 раз.')
       + (late ? t(` Here the last ${late === 1 ? 'request was' : `${late} requests were`} for nobody.`, ` Здесь ответа на ${late === 1 ? 'последний запрос' : `последние ${late} запроса`} уже никто не ждал.`) : ''), chain(first));
   if (!seen.waste) waste();
   if (both) {
     const refused = after.requests.filter(r => r[4]).length, m = after.requests.length;
-    step(t('The next person', 'Следующий человек'), t(`They come after the repair, but the line is full: ${PLACES} requests, 20 s of work. ${refused === m ? `All ${m} of their requests are turned away.` : `${m} more requests: ${m - refused} ${m - refused === 1 ? 'gets' : 'get'} in line, ${refused} are turned away.`} The same goes for the others, so the line stays full.`,
+    step(t('The next person', 'Следующий человек'), t(`They come after the repair, but the line is full: ${PLACES} requests, 20 s of work. ${refused === m ? `All ${m} of their requests are refused.` : `${m} more requests: ${m - refused} ${m - refused === 1 ? 'gets' : 'get'} in line, ${refused} are refused.`} The same goes for the others, so the line stays full.`,
       `Сервер уже ожил, но очередь полна: ${PLACES} запросов, 20 с работы. ${refused === m ? `Все ${m} запросов этого человека получают отказ.` : `От этого человека ещё ${m}: ${m - refused} в очередь, ${refused} получают отказ.`} Так и с остальными, и очередь не убывает.`), chain(after));
   } else {
     const full = Math.min(END, data.step * run.series[Count.line].findIndex((x, i) => x > PLACES - 5 && i * data.step > run.heal) + 1000);

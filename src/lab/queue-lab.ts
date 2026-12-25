@@ -81,7 +81,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
       if (open) return many ? this.t('The artist still draws three at a time. The extra workers only hear “busy” and carry videos back, so the queue moves no faster.', 'Художник по-прежнему рисует три обложки сразу. Лишние работники только слышат «занято» и носят видео обратно, поэтому быстрее очередь не идёт.')
         : this.t('Nobody hears “busy” any more, but the artist draws as fast as before. The queue grows just the same.', 'Теперь никто не слышит «занято», но рисует художник с той же скоростью. Очередь растёт так же.');
       return many ? this.t(`It got worse. While extra workers wait to hear “busy”, a place next to the artist stays empty. ${stuck}`, `Стало хуже. Пока лишние работники ждут ответа «занято», место у художника пустует. ${stuck}`)
-        : this.t(`Three workers for three places: nobody hears “busy”, and places are hardly ever empty while videos wait. So the artist draws more, ${fewer ? 'fewer people are refused, ' : ''}and nobody waits for nothing.`, `Три работника на три места: никто не слышит «занято», и места почти не пустуют, пока видео ждут. Поэтому обложек больше, ${fewer ? 'отказов меньше, ' : ''}а зря никто не ждёт.`);
+        : this.t(`Three workers for three places: nobody hears “busy”, and places are hardly ever empty while videos wait. So the artist draws more, ${fewer ? 'fewer people are refused, ' : ''}and nobody waits for nothing.`, `Работников трое, и у художника три места: никто не слышит «занято», и художник почти не простаивает, пока видео ждут. Поэтому обложек больше, ${fewer ? 'отказов меньше, ' : ''}а зря никто не ждёт.`);
     }
     if (open) return '';
     if (!many) return run.rule === 'drop' ? this.t('It changed nothing. With a short queue every video it takes is ready within a second, so there is nothing to throw out.', 'Это ничего не изменило. Очередь короткая, всё, что она берёт, готово за секунду, и выбрасывать нечего.')
@@ -254,7 +254,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 24}`);
     svg.innerHTML = out.join('');
 
-    const key: [string, string, string, string][] = [['', 'ask', this.t('person is waiting', 'человек ждёт'), 'dot'], ['', 'bad', this.t('left', 'ушёл'), 'ring']];
+    const key: [string, string, string, string][] = [['', 'ask', this.t('person is waiting', 'человек ждёт'), 'dot'], ['', 'bad', this.t('person has left', 'ушёл'), 'ring']];
     if (bounded || !few) key.push(['✕', 'wait', bounded ? few ? this.t('refused', 'отказ') : this.t('refused or “busy”', 'отказ или «занято»') : this.t('“busy”', '«занято»'), '']);
     key.push(['', 'ask', this.t('not finished yet', 'ещё в работе'), 'dash']);
     const html = key.map(([sign, colour, name, form]) => `<span><i class="${form}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');

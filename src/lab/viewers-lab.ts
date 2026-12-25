@@ -30,7 +30,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
 
   protected get start() { return this.w.start; }
   protected running() { return this.t('Server 1 goes down partway through. Watch the players that remember its address.', 'По ходу показа узел 1 выключается. Следите за плеерами, которые помнят его адрес.'); }
-  protected hurrying() { return { title: this.t('The rest is calm', 'Дальше всё спокойно'), text: this.t('People are watching to the end, so we sped this up.', 'Люди досматривают видео. Показываем быстрее.') }; }
+  protected hurrying() { return { title: this.t('The rest is calm', 'Дальше всё спокойно'), text: this.t('People are just watching to the end. We sped this up.', 'Люди досматривают видео. Показываем быстрее.') }; }
   protected question() { return this.t('Whose video will freeze, and how often will players ask the directory?', 'У кого встанет видео и как часто будут спрашивать справочную?'); }
   protected resultTitle(run: Run) {
     return run.stopped ? this.t(`The video froze for ${run.stopped === 1 ? 'one person' : `${run.stopped} people`} out of ${PEOPLE}`, `Видео вставало у ${run.stopped === 1 ? 'одного человека' : `${run.stopped} ${plural(run.stopped, 'человека', 'человек', 'человек')}`} из ${PEOPLE}`)
@@ -83,12 +83,12 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     if (run.retry === 'same') return run.memory === 'long'
       ? this.t('The directory knew about the shutdown at once, but it calls nobody. A player finds out only when it asks, and it asks only when the old address is forgotten.',
         'Справочная узнала о выключении сразу, но сама никому не звонит. Плеер узнает, только когда спросит, а спросит, только когда забудет старый адрес.')
-      : this.t(`The old address is forgotten in 1.2 s, yet one viewer still had to wait. And even without any trouble each player asks the directory before every piece of video, not before every fifth one. Before the shutdown that made ${run.asked} questions instead of ${other.asked}, including everybody’s first one.`,
-        `Старый адрес забывается за 1,2 с, и всё же один зритель ждал. А справочную каждый плеер даже без поломок спрашивает перед каждым куском видео, а не перед каждым пятым. До выключения вышло ${run.asked} вопроса вместо ${other.asked}, считая самый первый у каждого.`);
+      : this.t(`The old address is forgotten in 1.2 s, yet one viewer still had to wait. And even without any trouble each player asks the directory before every piece of video. That made ${run.asked} questions before the shutdown, including everybody’s first one. With a 9 s memory it would be ${other.asked}.`,
+        `Старый адрес забывается за 1,2 с, и всё же один зритель ждал. А справочную каждый плеер даже без поломок спрашивает перед каждым куском видео. До выключения вышло ${run.asked} вопроса, считая самый первый у каждого. Если помнить адрес 9 с, было бы ${other.asked}.`);
     if (run.memory === 'long') return this.t('The player gets around the shutdown on its own. The price: the directory has to give out two addresses in advance, the player is more complex, and the other servers need room to take on about half as many viewers again, all at once.',
       'Плеер сам обходит выключенный узел. Цена: справочная заранее даёт два адреса, плеер сложнее, а другим узлам нужен запас места: зрителей у них сразу становится примерно в полтора раза больше.');
-    return this.t(`With a spare there are no pauses even when players remember the address for 9 s. The short memory only cuts the requests to server 1, and the directory gets ${run.asked} questions before the shutdown instead of ${other.asked}.`,
-      `С запасным узлом пауз нет, даже когда адрес помнят 9 с. Короткая память лишь убавляет запросы к узлу 1, а справочная до выключения получает ${run.asked} вопроса вместо ${other.asked}.`);
+    return this.t(`With a spare there are no pauses even when players remember the address for 9 s. The short memory only cuts the requests to server 1, and the directory gets ${run.asked} questions before the shutdown. With a 9 s memory it would be ${other.asked}.`,
+      `С запасным узлом пауз нет, даже когда адрес помнят 9 с. Короткая память лишь убавляет запросы к узлу 1, а справочная до выключения получает ${run.asked} вопроса. Если помнить адрес 9 с, было бы ${other.asked}.`);
   }
 
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */
@@ -227,7 +227,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
 
     // The other states are explained by the counts above the picture.
     const key: [string, string, string, string?][] = [['▸', 'ask', this.t('playing', 'видео идёт'), 'tile line'], ['‖', 'bad', this.t('frozen', 'стоит'), 'tile'], ['▸', 'wait', this.t('playing after a pause', 'идёт после паузы'), 'tile line'],
-      ['', 'wait', wide ? this.t('question to the directory', 'вопрос справочной') : this.t('to the directory', 'в справочную'), 'dot'], ['', 'ask', wide ? this.t('video request', 'запрос видео') : this.t('for video', 'за видео'), 'dot'], ['✕', 'bad', this.t('no answer', 'нет ответа')]];
+      ['', 'wait', wide ? this.t('question to the directory', 'вопрос справочной') : this.t('to the directory', 'в справочную'), 'dot'], ['', 'ask', this.t('video request', 'запрос видео'), 'dot'], ['✕', 'bad', this.t('no answer', 'нет ответа')]];
     const html = key.map(([sign, colour, name, kind]) => `<span><i class="${kind ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
 
