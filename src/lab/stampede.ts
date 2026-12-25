@@ -226,8 +226,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       t(`${n} requests are already in. The database works on ${WORKERS}, and ${QUEUE} wait in line. There is no more room, so the next person gets an error right away.`,
         `Пришло уже ${n} запросов: база выполняет ${WORKERS}, ещё ${QUEUE} ждут в очереди. Мест больше нет, и следующий человек сразу получает ошибку.`), s, [C]);
     const end = arrives(), waiting = end.people.filter(x => x.come < 0 && x.end === never).length;
-    finish(t(`The first person has the page, and new people get it from the cache. But ${refused(run)} were turned away, and ${waiting} still wait: their servers no longer look in the cache. ${waiting - late(run)} more will get the page, ${late(run)} will give up. That makes ${run.errors} errors.`,
-      `Первый человек страницу получил, новые берут её из кэша. Но ${refused(run)} ${plural(refused(run), 'человек', 'человека', 'человек')} уже получили отказ, а ${waiting} ещё ждут базу: их серверы в кэш больше не заглядывают. Дождутся ещё ${waiting - late(run)}, а ${late(run)} сдадутся. Итого ${run.errors} ошибок.`), end);
+    finish(t(`The first person has the page, and new people get it from the cache. But ${refused(run)} were turned away, and ${waiting} still wait for the database: ${waiting - late(run)} will get the page, ${late(run)} will give up. That makes ${run.errors} errors.`,
+      `Первый человек страницу получил, новые берут её из кэша. Но ${refused(run)} уже получили отказ, а ${waiting} ждут базу: ${waiting - late(run)} дождутся, ${late(run)} сдадутся. Итого ${run.errors} ошибок.`), end);
     return steps;
   }
 

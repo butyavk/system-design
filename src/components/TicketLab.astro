@@ -62,6 +62,12 @@ const w = words(ru);
     ticket-lab .hall { margin-bottom: .5rem; font-size: .875rem; }
     ticket-lab .seats { gap: 2px; }
   }
+  /* The refusals would now fit on the first line, now not, and the picture would jump. */
+  @container (max-width: 21.5rem) {
+    ticket-lab [data-hall] { display: block; min-height: 2lh; }
+    ticket-lab .dot { display: none; }
+    ticket-lab .refused { display: block; }
+  }
 </style>
 
 <script>import '../lab/ticket-lab';</script>

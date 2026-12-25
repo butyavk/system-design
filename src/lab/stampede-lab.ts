@@ -153,8 +153,8 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     const useless = scene.jobs.filter(j => !j.refused && j.at <= v && j.left <= v).length;
 
     // A dashed line shows whose answer a server is waiting for. It starts where the cards end: under another card it would look like that server's line.
-    // In a step the line leaves its own card and goes between the rows, and so does the message.
-    const between = many && !!scene.focus;
+    // With 16 servers the line leaves its own card and goes between the rows, and so does the message.
+    const between = many;
     for (let s = 0; s < servers; s++) {
       const [x, y] = corner(s), db = scene.jobs.some(j => j.server === s && j.at <= v && j.done > v && j.left > v && !j.refused);
       if (!db && !(who === 'one' && mark >= 0 && mark !== s && waiting.some(p => p.server === s))) continue;
@@ -166,7 +166,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       const [x, y] = corner(s), wait = waiting.filter(p => p.server === s).length;
       const wrong = here.filter(p => p.server === s && p.end <= v && (p.kind === 'late' || p.kind === 'refused')).length;
       const stroke = wait ? 'var(--wait)' : wrong ? 'var(--bad)' : 'var(--sl-color-gray-4)', fade = scene.focus && !scene.focus.includes(s) ? .35 : 1;
-      const box = `<rect x="${x + 1}" y="${y + 1}" width="${boxW - 2}" height="${boxH - 2}" rx="${many ? 7 : 9}" fill="var(--sl-color-gray-7)" stroke="${stroke}" stroke-width="${wait || wrong ? 1.75 : 1}"/>`;
+      const box = `<rect x="${x + 1}" y="${y + 1}" width="${boxW - 2}" height="${boxH - 2}" rx="${many ? 7 : 9}" fill="var(--sl-color-gray-7)" stroke="${stroke}" stroke-width="${who === 'one' && s === mark ? 3.5 : wait || wrong ? 1.75 : 1}"/>`;
       if (many) {
         const latest = here.findLast(p => p.server === s), stale = latest?.kind === 'old', text = wait ? String(wait) : wrong ? `!${wrong}` : latest ? stale ? '↺' : '✓' : '', both = wait > 0 && wrong > 0;
         out.push(`<g opacity="${fade}">${box}${wide ? label(x + 7, y + 16, String(s + 1), 12.5, gray) : label(x + boxW / 2, y + 14, String(s + 1), 11, gray, 500, 'middle')}
@@ -231,6 +231,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     if (many && who !== 'old') key.push(['3', 'wait', this.t('waiting', 'ждут'), 'line']);
     if (many && (who === 'each' || who === 'server')) key.push(['!', 'bad', this.t('errors', 'ошибки'), 'line']);
     if (many && who === 'old') key.push(['↺', 'ask', wide ? this.t('the server shows the old page', 'сервер показывает старую') : this.t('shows the old page', 'показал старую'), 'line']);
+    if (many) key.push(['✓', 'good', wide ? this.t('the server has shown the page', 'сервер показал страницу') : this.t('has shown it', 'показал'), 'line']);
     key.push(['?', 'wait', wide ? this.t('build the page', 'собери страницу') : this.t('build', 'собери')]);
     key.push(['✓', 'good', wide ? this.t('the page is ready', 'страница готова') : this.t('ready', 'готово')]);
     if (who === 'each') key.push(['!', 'bad', this.t('turned away', 'отказ')]);

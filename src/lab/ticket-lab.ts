@@ -185,10 +185,9 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
     svg.innerHTML = out.join('');
 
     const atomic = this.setup.rule === 'atomic';
-    const key: [string, string, string, string?][] = [['✓', 'good', this.t('ticket', 'билет')]];
+    const key: [string, string, string, string?][] = [['✓', 'good', this.t('ticket', 'билет')], ['!', 'bad', this.t('extra ticket', 'лишний билет')]];
     if (atomic) key.push(['–', 'none', this.t('sold out', 'мест нет')], ['+1', 'wait', this.t('add one if seats are left', 'прибавь один, если есть места')]);
     else {
-      if (this.setup.servers === 4) key.push(['!', 'bad', this.t('extra ticket', 'лишний билет')]);
       key.push(['?', 'ask', this.t('how many are sold?', 'сколько продано?'), 'line'], ['5', 'ask', this.t('answer', 'ответ'), 'line'], ['6', 'wait', this.t('write the new number', 'запиши новое число')]);
     }
     const html = key.map(([sign, colour, name, line]) => `<span><i class="${line ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
@@ -198,7 +197,7 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
     const taken = Math.min(SEATS, db.tickets);
     this.$('hall').innerHTML = (wide ? this.t(`Hall: ${taken} of 20 seats taken`, `Зал: занято ${taken} из 20 мест`) : this.t(`Seats taken: ${taken} of 20`, `Занято ${taken} из 20`))
       + (over ? `. <span class="over">${wide ? this.t(`Ticket but no seat: ${over}`, `С билетом, но без места: ${over}`) : this.t(`Extra tickets: ${over}`, `Лишних билетов: ${over}`)}</span>` : '')
-      + (db.refused ? (wide ? this.t(`. Refused: ${db.refused}`, `. Отказов: ${db.refused}`) : this.t(`. Refused: ${db.refused}`, `. Отказов: ${db.refused}`)) : '');
+      + (db.refused ? wide ? this.t(`. Refused:\u00a0${db.refused}`, `. Отказов:\u00a0${db.refused}`) : `<span class="dot">. </span><span class="refused">${this.t(`Refused:\u00a0${db.refused}`, `Отказов:\u00a0${db.refused}`)}</span>` : '');
     this.$('seats').querySelectorAll('i').forEach((el, i) => {
       el.className = i < SEATS ? `seat${i < db.tickets ? ' on' : ''}` : i < db.tickets ? 'extra' : '';
     });
