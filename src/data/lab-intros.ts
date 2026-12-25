@@ -78,7 +78,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['The write position tells the client which replicas are behind. Reading from the primary avoids stale results at the cost of extra load.', 'Позиция записи показывает, успела ли реплика применить изменение. Чтение с основного узла даёт свежие данные и повышает нагрузку на него.'],
   },
   'retry-storm': {
-    question: ['Why can an outage outlast a five-second stall?', 'Почему сбой продолжается после пятисекундной задержки?'],
+    question: ['The server was repaired. Why is the service still down?', 'Сервер починили. Почему сервис всё лежит?'],
     before: ['Retries', 'Повторы'], after: ['Budget', 'Бюджет'], metrics: [0, 1, 3],
     takeaway: ['Each retry competes with new requests. A retry budget frees capacity for recovery, though some callers fail sooner.', 'Повторы конкурируют с новыми запросами. Бюджет повторов освобождает ресурсы для восстановления, хотя часть клиентов раньше получает отказ.'],
   },

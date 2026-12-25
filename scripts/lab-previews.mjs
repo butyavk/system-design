@@ -20,7 +20,8 @@ const stories = {
   },
   'retry-storm': {
     icons: ['clients', 'retry', 'service'],
-    beats: [scenes['retry-storm'].storm[2], 'Clients retry|Клиенты пробуют снова'],
+    nodes: ['People|Люди', 'Site|Сайт', 'Server|Сервер'],
+    beats: ['The server froze|Сервер завис', 'Everyone asks again|Все спрашивают ещё раз'],
     effect: 'burst',
   },
   'cache-stampede': {

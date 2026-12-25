@@ -62,10 +62,14 @@ const kinds = [
   storm-lab .key i.dot { min-width: .6rem; width: .6rem; height: .6rem; }
   storm-lab .key i.cell { min-width: .75rem; width: .75rem; height: .75rem; border-radius: .15rem; }
   storm-lab .key i.gone { background: repeating-linear-gradient(135deg, var(--c) 0 2px, color-mix(in srgb, var(--c) 35%, var(--sl-color-bg)) 2px 4px); }
-  @media (max-height: 30rem) and (min-width: 42rem) {
+  @media (max-height: 30rem) and (min-width: 40rem) {
+    /* This picture is drawn for the width it gets. */
+    storm-lab.settings-lab .duo .stage > svg { max-width: none; }
     storm-lab .duo .crowd { margin-bottom: .3rem; font-size: .8125rem; }
+    storm-lab .duo .counts { justify-content: space-between; gap: 0 .2rem; }
+    storm-lab .duo .counts i { margin-inline-end: .2rem; }
     storm-lab .duo .counts b { font-size: 1rem; }
-    storm-lab .duo .stage .key { margin: .2rem 0 0; }
+    storm-lab .duo .stage .key { margin: .2rem 0 0; gap: 0 .6rem; }
   }
   @container (max-width: 35rem) {
     storm-lab .crowd { margin-bottom: .4rem; font-size: .8125rem; }

@@ -18,7 +18,8 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   protected readonly settings: ('who' | 'when')[] = ['who', 'when'];
   private streams?: { run: Run; dots: Record<'calls' | 'sent' | 'useful' | 'wasted', number[]> };
   /** A phone on its side: the picture is wider and lower. */
-  private get flat() { return !this.wide && innerHeight <= 480 && innerWidth >= 672; }
+  private get flat() { return !this.wide && innerHeight <= 480 && innerWidth >= 640; }
+  private get lowWidth() { return Math.min(430, Math.max(340, Math.round(this.$('scene').getBoundingClientRect().width) || 430)); }
   connectedCallback() {
     if (!this.dataset.ready) addEventListener('resize', () => this.draw());
     super.connectedCallback();
@@ -70,20 +71,22 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
     return [[this.t('Requests per person', 'Запросов на человека'), this.each(prev), this.each(run)],
       [this.t('Back after the repair', 'Ожил после починки'), this.back(prev), this.back(run)],
-      [this.t(`Answers for ${PEOPLE} people`, `Получили ответ из ${PEOPLE}`), prev.ok, run.ok]];
+      [this.t('Got an answer', 'Получили ответ'), prev.ok, run.ok]];
   }
 
   protected reason(prev: Run, run: Run) {
-    const rate = this.t(`About ${load(run)} requests a second reach the server, and it handles ${SPEED}`, `На сервер приходит около ${load(run)} запросов в секунду, а успевает он ${SPEED}`);
+    const few = this.t(`about ${load(run)} a second, and the server handles ${SPEED}`, `около ${load(run)} в секунду, а сервер успевает ${SPEED}`);
+    const early = prev.back === null ? this.t(' Again, only people who came before the freeze got an answer.', ' Ответ снова получили только те, кто пришёл до сбоя.')
+      : this.t(' Only people who came before the freeze got an answer.', ' Ответ получили только те, кто пришёл до сбоя.');
     if (prev.who === run.who) {
       if (run.who === 'budget') return this.t('There are hardly any retries here, so pauses between them change little.', 'Повторов здесь почти нет, поэтому и паузы между ними мало что меняют.');
-      return run.when === 'later' ? this.t('The retries came a little later, but there were just as many of them.', 'Повторы пришли чуть позже, но их осталось столько же.')
-        : this.t('The retries came a little sooner, but there were just as many of them.', 'Повторы пришли чуть раньше, но их осталось столько же.');
+      return (run.when === 'later' ? this.t('The retries came a little later, but there were just as many of them.', 'Повторы пришли чуть позже, но их осталось столько же.')
+        : this.t('The retries came a little sooner, but there were just as many of them.', 'Повторы пришли чуть раньше, но их осталось столько же.')) + early;
     }
-    if (run.who === 'budget') return `${rate}. ${this.t('So the line gets shorter.', 'Поэтому очередь тает.')}`;
-    if (run.who === 'both') return `${this.t('Now both the app and the site retry, up to 4 × 4 = 16 requests per person.', 'Теперь повторяют и приложение, и сайт: до 4 × 4 = 16 запросов на человека.')} ${rate}.`;
-    return prev.who === 'both' ? `${this.t('Only the site retries, so there are far fewer requests, but still too many.', 'Повторяет один сайт, и запросов намного меньше, но всё ещё слишком много.')} ${rate}.`
-      : `${this.t('Without the limit, everyone who gets no answer costs up to 4 requests again.', 'Без лимита каждый, кто не дождался, снова обходится серверу до 4 запросов.')} ${rate}.`;
+    if (run.who === 'budget') return this.t(`There are hardly any retries now. Requests come in at ${few}. So the line gets shorter, and people get answers again.`, `Повторов почти не осталось. Запросов приходит ${few}. Поэтому очередь тает, и людям снова отвечают.`);
+    if (run.who === 'both') return this.t(`Now both the app and the site retry, up to 4 × 4 = 16 requests per person. That is ${few}.`, `Теперь повторяют и приложение, и сайт: до 4 × 4 = 16 запросов на человека. Это ${few}.`) + early;
+    return (prev.who === 'both' ? this.t(`Only the site retries, so there are far fewer requests, but still too many: ${few}.`, `Повторяет один сайт, и запросов намного меньше, но всё ещё слишком много: ${few}.`)
+      : this.t(`Without the limit, everyone who gets no answer costs up to 4 requests again. That is ${few}.`, `Без лимита каждый, кто не дождался, снова обходится серверу до 4 запросов. Это ${few}.`)) + early;
   }
 
   protected conclusion(run: Run) {
@@ -141,7 +144,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   private get run_() { return find(this.setup); }
 
   private crowd(t: number, over: boolean) {
-    const { wide, flat } = this, run = this.run_, W = wide ? 700 : flat ? 430 : 340, top = wide ? 19 : 17, high = wide ? 54 : flat ? 26 : 40, H = top + high + (wide ? 19 : 17), size = wide ? 13.5 : 12.5;
+    const { wide, flat } = this, run = this.run_, W = wide ? 700 : flat ? this.lowWidth : 340, top = wide ? 19 : 17, high = wide ? 54 : flat ? 26 : 40, H = top + high + (wide ? 19 : 17), size = wide ? 13.5 : 12.5;
     const gray = 'var(--sl-color-gray-3)', col = W / (END / 1000), unit = high / 25, x = (ms: number) => ms / 1000 * col, out: string[] = [], n = { ok: 0, wrong: 0, wait: 0 };
     const columns = Array.from({ length: END / 1000 }, () => ({ ok: 0, wrong: 0, wait: 0 }));
     CAME.forEach((came, i) => {
@@ -182,7 +185,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     const part = scene.length ? Math.min(1, v / scene.length) : 1, t = scene.from + (scene.to - scene.from) * part, ended = !!scene.over && v >= scene.length;
     this.crowd(t, ended);
 
-    const W = wide ? 700 : flat ? 430 : 340, H = wide ? 196 : flat ? 198 : 236, boxW = wide ? 132 : 126, boxH = wide ? 108 : flat ? 50 : 62, boxY = wide ? 44 : 0;
+    const W = wide ? 700 : flat ? this.lowWidth : 340, H = wide ? 196 : flat ? 198 : 236, boxW = wide ? 132 : 126, boxH = wide ? 108 : flat ? 50 : 62, boxY = wide ? 44 : 0;
     const siteX = wide ? 236 : W - boxW, sx = wide ? 462 : 0, sy = wide ? 0 : flat ? 84 : 108, sw = W - sx, sh = H - sy, out: string[] = [];
     // Where the two roads begin and end, and a step aside from each: requests keep to one side, answers to the other.
     const roads = { app: [[boxW, boxY + boxH / 2], [siteX, boxY + boxH / 2], [0, 1]], server: wide ? [[siteX + boxW, boxY + boxH / 2], [sx, boxY + boxH / 2], [0, 1]] : [[siteX + boxW / 2 + 22, boxH], [siteX + boxW / 2 + 22, sy], [-1, 0]] };
@@ -271,8 +274,8 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 26}`);
     svg.innerHTML = out.join('');
 
-    const key = [['wait', 'dot,cell', this.t(`${GRAIN} requests`, `${GRAIN} запросов`)], ...wide ? [['good', 'dot', this.t('answers', 'ответы')]] : [], ['bad', 'dot line', this.t(wide ? 'late answers' : 'late', wide ? 'ответы с опозданием' : 'опоздали')],
-      ['bad', 'cell gone', this.t('no longer needed', 'уже никто не ждёт')]];
+    const key = [['wait', 'dot,cell', this.t(`${GRAIN} requests`, `${GRAIN} запросов`)], ['good', 'dot', this.t('answers', 'ответы')], ['bad', 'dot line', this.t(wide ? 'late answers' : 'late', wide ? 'ответы с опозданием' : 'опоздали')],
+      ['bad', 'cell gone', wide ? this.t('no longer needed', 'уже никто не ждёт') : this.t('not needed', 'не ждут')]];
     const html = key.map(([colour, shapes, name]) => `<span>${shapes.split(',').map(shape => `<i class="${shape}" style="--c:var(--${colour})"></i>`).join('')}${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
     this.$('key').classList.toggle('off', this.step >= 0 && !scene.flow);
