@@ -47,6 +47,15 @@ docker compose exec lab .venv/bin/python check_outbox.py --preset dedup # in Doc
 The script asserts all preset outcomes, invalid switch rejection, rejection of a second
 Run while active, and epoch isolation after reset. Use `--preset` for an individual preset.
 
+## Record the lab on the site
+
+```sh
+python3 record_lab.py         # writes flow/lab.json
+python3 record_lab.py --dry   # only prints the numbers
+```
+
+The lab on the site replays a separate run of 12 orders. The order service, the broker, the relay and shipping are separate processes, and the crashes are real: the process exits with `os._exit` and is started again half a second later. The script runs three ways to publish (save first, publish first, outbox), each with and without a memory of past events. It repeats each combination 10 times and stops if the counts differ between repeats. The orders on which the programs crash are listed at the top of the script. It takes about five minutes and needs Python 3.11 or newer and no packages.
+
 ## Re-record the trace
 
 `python3 labs/dual-write-outbox/record_flow.py` starts the lab, runs the three walkthrough

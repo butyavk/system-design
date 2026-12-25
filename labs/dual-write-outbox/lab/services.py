@@ -119,8 +119,8 @@ class Orders(Service):
         self.db = connect(directory / "orders.sqlite")
         self.reader = connect(directory / "orders.sqlite")
         self.db.executescript("""
-            CREATE TABLE orders (order_id INTEGER PRIMARY KEY, version INTEGER, status TEXT);
-            CREATE TABLE outbox (id INTEGER PRIMARY KEY, event TEXT, sent INTEGER DEFAULT 0);
+            CREATE TABLE IF NOT EXISTS orders (order_id INTEGER PRIMARY KEY, version INTEGER, status TEXT);
+            CREATE TABLE IF NOT EXISTS outbox (id INTEGER PRIMARY KEY, event TEXT, sent INTEGER DEFAULT 0);
         """)
         self.writer = asyncio.Lock()
         self.tx_ms = 0

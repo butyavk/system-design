@@ -1,0 +1,83 @@
+---
+import { ORDERS, RECORDED, path, words } from '../lab/outbox';
+import SettingsLab from './SettingsLab.astro';
+
+interface Props { lang: 'en' | 'ru' }
+const { lang } = Astro.props;
+const ru = lang === 'ru';
+const t = (en: string, russian: string) => ru ? russian : en;
+const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
+const w = words(ru);
+---
+<SettingsLab tag="outbox-lab" lang={lang}
+  story={t('A shop saves every order in its own database and tells shipping about it. Sometimes its program crashes after the first step and never gets to the second.',
+    'Магазин записывает каждый заказ в свою базу и сообщает о нём доставке. Иногда программа успевает только первое из двух дел и падает.')}
+  about={t('What the shop and shipping do', 'Как работают магазин и доставка')}
+  settings={[
+    { name: 'way', legend: t('What the shop does with an order', 'Что магазин делает с заказом'), options: (['save', 'tell', 'note'] as const).map(x => [x, w.ways[x]]) },
+    { name: 'memory', legend: t('Does shipping remember past messages?', 'Помнит ли доставка прошлые сообщения?'), options: [['no', w.yes(false)], ['yes', w.yes(true)]] },
+  ]}
+  path={{ title: t('What happens to each order', 'Что происходит с каждым заказом'), html: path({ way: 'save', memory: false }, ru) }}
+  start={w.start}
+  scene={t('The shop, its database and shipping', 'Магазин, его база и доставка')}
+  caption={t(`A recording of a real run made on ${date}: the shop, the helper and shipping are separate programs on one computer. They really stop and start again half a second later. Where they crash was chosen in advance and is the same in every run. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: магазин, помощник и доставка — отдельные программы на одном компьютере. Они по-настоящему останавливаются и через полсекунды запускаются снова. На каких заказах, выбрано заранее и одинаково во всех запусках. Если запустить снова, покажем ту же запись.`)}
+  columns={[
+    { short: t('Orders and packages', 'Заказов и посылок') },
+    { short: t('Mistakes', 'Ошибки') },
+    { short: t('Wait', 'Ждали'), long: t('Longest wait for shipping', 'Дольше всего ждали') },
+  ]}
+  quiz={{
+    question: t('A doctor writes a visit in the book and has to call the patient, but gets interrupted. How do you make sure the call is not forgotten?',
+      'Врач записал приём в журнал и должен позвонить пациенту, но его отвлекли. Как сделать, чтобы о звонке не забыли?'),
+    options: [
+      ['first', t('Call first, then write it in the book', 'Сначала звонить, потом записывать в журнал')],
+      ['note', t('Write “needs a call” next to the visit, and have the receptionist work through these notes', 'Сразу помечать запись «позвонить», а по пометкам пусть звонит администратор')],
+      ['patient', t('Ask patients to remember that they have already been called', 'Попросить пациентов запоминать, что им уже звонили')],
+    ],
+  }}>
+  <div class="result">
+    <p data-sum><span class="good"><i aria-hidden="true">✓</i>{t(`one package: 0 of ${ORDERS}`, `одна посылка: 0 из ${ORDERS}`)}</span></p>
+    <div class="row" data-row aria-hidden="true"></div>
+  </div>
+</SettingsLab>
+
+<style is:global>
+  outbox-lab { --ratio: 700 / 216; --ratio-narrow: 340 / 284; }
+  outbox-lab .result { margin-bottom: .7rem; font-size: .9375rem; }
+  outbox-lab .result p { display: flex; flex-wrap: wrap; gap: .1rem 1.1rem; margin: 0; }
+  outbox-lab .result span { white-space: nowrap; }
+  outbox-lab .result i { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; margin-inline-end: .35rem; padding-inline: .15rem; border-radius: .25rem; font: 700 .8125rem/1 var(--sl-font); color: var(--sl-color-black); background: var(--c); }
+  outbox-lab .result .good { --c: var(--good); }
+  outbox-lab .result .bad { --c: var(--bad); color: var(--bad); font-weight: 650; }
+  outbox-lab .result .line i { background: none; border: 1.5px dashed var(--c); color: var(--c); }
+  outbox-lab .row { margin-top: .4rem; aspect-ratio: 700 / 48; }
+  outbox-lab.settings-lab .key { display: none; }
+  @container (min-width: 45.01rem) {
+    outbox-lab .setup.setup { grid-template-columns: 1fr auto; }
+  }
+  @media (max-height: 30rem) and (min-width: 42rem) {
+    outbox-lab .duo .result { margin-bottom: .3rem; font-size: .8125rem; }
+    outbox-lab .duo .row { aspect-ratio: auto; margin-top: .25rem; }
+    outbox-lab .duo .row svg { max-height: 2.6rem; max-width: none; }
+  }
+  @container (max-width: 35rem) {
+    outbox-lab.settings-lab [data-group='memory'] { position: relative; }
+    outbox-lab.settings-lab [data-group='memory'] legend { position: absolute; top: 50%; translate: 0 -50%; width: calc(100% - 9rem); margin: 0; }
+    outbox-lab.settings-lab [data-group='memory'] .options { width: 8.4rem; margin-inline-start: auto; flex-wrap: nowrap; }
+    outbox-lab.settings-lab [data-group='memory'] label { flex-basis: 0; }
+    outbox-lab .result { margin-bottom: .5rem; font-size: .875rem; }
+    outbox-lab .result p { gap: .1rem .8rem; }
+    outbox-lab .row { aspect-ratio: 340 / 41; }
+  }
+</style>
+
+<script>
+  import '../lab/outbox-lab';
+
+  // The narrated videos of this page live in folded sections: a folded one must not keep talking.
+  document.addEventListener('toggle', e => {
+    const section = e.target as HTMLDetailsElement;
+    if (!section.open) section.querySelectorAll('video').forEach(video => video.pause());
+  }, true);
+</script>

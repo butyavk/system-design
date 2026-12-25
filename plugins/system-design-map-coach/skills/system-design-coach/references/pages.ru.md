@@ -95,7 +95,7 @@
 - [Восемь покупок на одни и те же 10 долларов](https://butyavk.github.io/system-design/ru/labs/seam-lab/)
 - [Лаба: шторм повторов](https://butyavk.github.io/system-design/ru/labs/retry-storm/)
 - [Всем нужна одна страница](https://butyavk.github.io/system-design/ru/labs/cache-stampede/)
-- [Лаба: двойная запись и transactional outbox](https://butyavk.github.io/system-design/ru/labs/dual-write-outbox/)
+- [Заказ есть, а доставка о нём не знает](https://butyavk.github.io/system-design/ru/labs/dual-write-outbox/)
 - [Имя сохранили, а на странице старое](https://butyavk.github.io/system-design/ru/labs/replication-lag/)
 - [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
 - [Лаба: новостная лента, рассылка и популярные авторы](https://butyavk.github.io/system-design/ru/labs/news-feed-fan-out/)

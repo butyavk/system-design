@@ -95,7 +95,7 @@ Every page with its address. Link to these when you explain or assign reading.
 - [Eight purchases, the same 10 dollars](https://butyavk.github.io/system-design/labs/seam-lab/)
 - [Lab: a retry storm](https://butyavk.github.io/system-design/labs/retry-storm/)
 - [Everyone wants the same page](https://butyavk.github.io/system-design/labs/cache-stampede/)
-- [Lab: dual write and the transactional outbox](https://butyavk.github.io/system-design/labs/dual-write-outbox/)
+- [The order is saved, but shipping never heard about it](https://butyavk.github.io/system-design/labs/dual-write-outbox/)
 - [Saved, but the page shows the old name](https://butyavk.github.io/system-design/labs/replication-lag/)
 - [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
 - [Lab: A news feed, fan-out and the celebrity problem](https://butyavk.github.io/system-design/labs/news-feed-fan-out/)

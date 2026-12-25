@@ -413,7 +413,7 @@
 
 Пункты: «неизвестно», а не «не прошло»; деньги в резерве; статус по нашему reference id; без слепого повтора
 
-Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Проектируем трекер личных финансов (Mint.com)](https://butyavk.github.io/system-design/ru/practice/personal-finance-mint/) · [Восемь покупок на одни и те же 10 долларов](https://butyavk.github.io/system-design/ru/labs/seam-lab/) · [Лаба: двойная запись и transactional outbox](https://butyavk.github.io/system-design/ru/labs/dual-write-outbox/) · [Один заказ, два курьера](https://butyavk.github.io/system-design/ru/labs/idempotent-provider/) · [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
+Подробнее: [Паттерны устойчивости](https://butyavk.github.io/system-design/ru/reliability/resilience-patterns/) · [Проектируем трекер личных финансов (Mint.com)](https://butyavk.github.io/system-design/ru/practice/personal-finance-mint/) · [Восемь покупок на одни и те же 10 долларов](https://butyavk.github.io/system-design/ru/labs/seam-lab/) · [Заказ есть, а доставка о нём не знает](https://butyavk.github.io/system-design/ru/labs/dual-write-outbox/) · [Один заказ, два курьера](https://butyavk.github.io/system-design/ru/labs/idempotent-provider/) · [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
 
 ## Бронирование у партнёра (`booking`)
 

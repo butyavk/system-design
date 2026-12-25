@@ -413,7 +413,7 @@ Reference: A timeout from the provider means unknown, not failed. I keep the mon
 
 Points: unknown, not failed; money stays reserved; status by our reference id; no blind retry
 
-Read more: [Resilience patterns](https://butyavk.github.io/system-design/reliability/resilience-patterns/) · [Design a personal finance tracker (Mint.com)](https://butyavk.github.io/system-design/practice/personal-finance-mint/) · [Eight purchases, the same 10 dollars](https://butyavk.github.io/system-design/labs/seam-lab/) · [Lab: dual write and the transactional outbox](https://butyavk.github.io/system-design/labs/dual-write-outbox/) · [One order, two couriers](https://butyavk.github.io/system-design/labs/idempotent-provider/) · [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
+Read more: [Resilience patterns](https://butyavk.github.io/system-design/reliability/resilience-patterns/) · [Design a personal finance tracker (Mint.com)](https://butyavk.github.io/system-design/practice/personal-finance-mint/) · [Eight purchases, the same 10 dollars](https://butyavk.github.io/system-design/labs/seam-lab/) · [The order is saved, but shipping never heard about it](https://butyavk.github.io/system-design/labs/dual-write-outbox/) · [One order, two couriers](https://butyavk.github.io/system-design/labs/idempotent-provider/) · [Lab: Queues, back pressure and dead letters](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
 
 ## Booking through a partner (`booking`)
 
