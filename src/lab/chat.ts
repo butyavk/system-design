@@ -202,7 +202,7 @@ export function walk(run: Run, ru: boolean, w: Words, walked: Setup[]): Step[] {
     const gone = t('Your friend is offline', 'Друг без сети'), back = t('Your friend is back', 'Друг снова в сети');
     const missed = slots(...MISSED), all = slots(...MISSED, TOTAL), on = last('on'), end = events.length;
     if (!known) step(gone, t(`The server saves ${m1} and ${m2}, but there is nobody to pass them on to. You still see check marks: they only mean “the server has saved it”.`,
-      `Сервер сохраняет ${m1} и ${m2}, но передать их некому. А у вас на обоих галочки: они значат только «сервер сохранил».`), index('off'), last('reply', MISSED.at(-1)) + 1, missed);
+      `Сервер сохраняет ${m1} и ${m2}, но передать их некому. А у вас на обоих появятся галочки: они значат только «сервер сохранил».`), index('off'), last('reply', MISSED.at(-1)) + 1, missed);
     const after = events[last('ask')]?.[2];
     if (run.ask && !known) step(back, t(`Their phone asks the server what came after ${w.quote(after)}, the last message it has. The server sends both missed messages in order, and then the new one arrives.`,
       `Телефон спрашивает сервер, что было после ${w.quote(after)}: это последнее, что он получил. Сервер передаёт оба пропущенных по порядку, а потом приходит новое.`), on, end, all);

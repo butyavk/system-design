@@ -160,8 +160,8 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
       case 'took': return this.t(`note ${n}`, `заметка ${n}`);
       case 'marked': return low ? `✓ ${n}` : this.t(`crossed out ${n}`, `вычеркнул ${n}`);
       case 'up': return low ? this.t('is back', 'работает') : this.t('running again', 'снова работает');
-      case 'parcel': return this.t(`package ${n}`, `посылка ${n}`);
-      case 'second': return low ? this.t(`${n} again`, `ещё одна ${n}`) : this.t(`package ${n} again`, `ещё одна посылка ${n}`);
+      case 'parcel': return this.t(`package ${n}`, `заказ ${n}: отправила`);
+      case 'second': return low ? this.t(`${n} again`, `ещё одна ${n}`) : this.t(`package ${n} again`, `заказ ${n}: ещё одна`);
       case 'known': return low ? this.t(`${n}: known`, `${n} уже был`) : this.t(`${n} is on the list`, `${n} уже в списке`);
       case 'done': return this.t('finished', who === 'shipping' ? 'закончила' : 'закончил');
       default: return '';

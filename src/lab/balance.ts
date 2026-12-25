@@ -127,10 +127,10 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const men = (n: number) => t(n === 1 ? '1 person' : `${n} people`, `${n} ${plural(n, 'человек', 'человека', 'человек')}`);
   /** How many people the dispatcher sees at the servers. */
   const there = (n: number[]) => n.length === 2 ? t(`There are ${men(n[0])} at server 1 and ${n[1]} at server 2.`, `У сервера 1 сейчас ${men(n[0])}, у сервера 2 — ${n[1]}.`)
-    : t(`There are ${men(n[0])} at server 1, ${n[1]} at server 2 and ${n[2] || 'nobody'} at server 3.`.replace('There are 1 ', 'There is 1 '), `У сервера 1 сейчас ${men(n[0])}, у сервера 2 — ${n[1]}, у сервера 3 — ${n[2] || 'никого'}.`);
+    : t(`There are ${men(n[0])} at server 1, ${n[1]} at server 2 and ${n[2] || 'nobody'} at server 3.`.replace('There are 1 ', 'There is 1 '), n[0] === n[1] && !n[2] ? `У серверов 1 и 2 сейчас по ${n[0] === 1 ? 'одному человеку' : men(n[0])}, у сервера 3 никого.` : `У сервера 1 сейчас ${men(n[0])}, у сервера 2 — ${n[1]}, у сервера 3 — ${n[2] || 'никого'}.`);
   /** The same count in the past tense: by the end of the step one more person has come. */
   const seen = ([a, b, c]: number[]) => t(`The dispatcher counted ${men(a)} at server 1, ${b} at server 2 and ${c || 'nobody'} at server 3.`,
-    `Диспетчер насчитал ${a} ${plural(a, 'человека', 'человека', 'человек')} у сервера 1, ${b} у сервера 2 и ${c || 'никого'} у сервера 3.`);
+    a === 1 && b === 1 && !c ? 'Диспетчер насчитал у серверов 1 и 2 по одному человеку, у сервера 3 — никого.' : `Диспетчер насчитал ${a} ${plural(a, 'человека', 'человека', 'человек')} у сервера 1, ${b} у сервера 2 и ${c || 'никого'} у сервера 3.`);
   const page = t('page', 'страница'), error = t('error', 'ошибка'), person = t('person', 'человек');
   /** The moment the dispatcher chooses for person `i`: the servers hold exactly the people it counts. */
   const before = (i: number) => {

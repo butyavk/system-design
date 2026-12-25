@@ -73,8 +73,11 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
 
   protected figures(prev: Run, run: Run): Figure[] {
     const { delay, open, top, number } = this.w;
-    return [[this.t('Friend’s post took', 'Пост друга шёл'), delay(prev.delay), delay(run.delay)], [this.t('Slowest open', 'Самое долгое открытие'), open(top(prev.slowest)), open(top(run.slowest))],
-      [this.t('Feeds that did not open', 'Не открылось лент'), prev.failed, run.failed], [this.t('Copies', 'Копий'), number(prev.copies), number(run.copies)]];
+    const failed: Figure = [this.t('Feeds that did not open', 'Не открылось лент'), prev.failed, run.failed];
+    // Feeds that did not open are the worst that can happen here, so once the number moves, it leads.
+    const lead = prev.failed !== run.failed;
+    return [...(lead ? [failed] : []), [this.t('Friend’s post took', 'Пост друга шёл'), delay(prev.delay), delay(run.delay)], [this.t('Slowest open', 'Самое долгое открытие'), open(top(prev.slowest)), open(top(run.slowest))],
+      ...(lead ? [] : [failed]), [this.t('Copies', 'Копий'), number(prev.copies), number(run.copies)]];
   }
 
   protected reason(prev: Run, run: Run) {

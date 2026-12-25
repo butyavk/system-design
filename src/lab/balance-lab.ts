@@ -109,7 +109,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
       : this.t(`The dispatcher skips a server only because of errors. Server 3 is slow but works, so people still go there and wait for up to ${this.seconds(run.longest)}.`, `Диспетчер пропускает сервер только из-за ошибок. Сервер 3 медленный, но работает, поэтому люди туда попадают и ждут до ${this.seconds(run.longest)}.`);
     return run.rule === 'fewest' ? this.t('Few people at a server does not mean it is working. This one is empty because everyone leaves it at once with an error.', 'Мало людей — ещё не значит, что там работают. Здесь пусто, потому что все сразу уходят с ошибкой.')
       : this.t(`The first ${run.errors} people sent to the broken server still got an error: that is how the dispatcher found out. And with two servers instead of three someone waited ${this.seconds(run.longest)}. If one more breaks, the last one will not keep up.`,
-        `Первые ${this.people(run.errors)}, кого послали к сломанному серверу, всё равно получили ошибку: по ним диспетчер и узнал о поломке. А на двух серверах вместо трёх кто-то ждал ${this.seconds(run.longest)}. Сломается ещё один — последний не справится.`);
+        `Первые ${this.people(run.errors)}, которых послали к сломанному серверу, всё равно получили ошибку: по ним диспетчер и узнал о поломке. А на двух серверах вместо трёх кто-то ждал ${this.seconds(run.longest)}. Сломается ещё один — последний не справится.`);
   }
 
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */
