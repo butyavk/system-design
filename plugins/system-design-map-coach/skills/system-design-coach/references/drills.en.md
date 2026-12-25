@@ -98,7 +98,7 @@ Reference: 302, so every click reaches us: we can count it, change the target or
 
 Points: 302 by default; count clicks; change or expire the link; 301 is cached by browsers
 
-Read more: [Design Pastebin or a URL shortener](https://butyavk.github.io/system-design/practice/url-shortener-pastebin/) · [Cache strategies](https://butyavk.github.io/system-design/caching/cache-strategies/) · [Everyone wants the same page](https://butyavk.github.io/system-design/labs/cache-stampede/) · [Saved, but the page shows the old name](https://butyavk.github.io/system-design/labs/replication-lag/) · [There’s a limit, but the bot gets past it](https://butyavk.github.io/system-design/labs/rate-limiter/) · [Lab: load balancing and autoscaling](https://butyavk.github.io/system-design/labs/load-balancing/)
+Read more: [Design Pastebin or a URL shortener](https://butyavk.github.io/system-design/practice/url-shortener-pastebin/) · [Cache strategies](https://butyavk.github.io/system-design/caching/cache-strategies/) · [Everyone wants the same page](https://butyavk.github.io/system-design/labs/cache-stampede/) · [Saved, but the page shows the old name](https://butyavk.github.io/system-design/labs/replication-lag/) · [There’s a limit, but the bot gets past it](https://butyavk.github.io/system-design/labs/rate-limiter/) · [One server is sick, but people keep going there](https://butyavk.github.io/system-design/labs/load-balancing/)
 
 ## Chat (`chat`)
 

@@ -25,6 +25,8 @@ class Backend:
     def reset(self, body):
         self.epoch = body["epoch"]
         self.start = body["start"]
+        self.lab = body.get("lab", {})      # the web lab sets its own work time and illness, see record_lab.py
+        self.jobs = []                      # seq, start and end of every piece of work, even for people who left
         self.state = "ready" if self.index <= c.START else "standby"
         self.ready_at = 0
         self.boot_ms = None         # when the last boot started, in ms from the start
@@ -37,6 +39,15 @@ class Backend:
 
     def now_ms(self):
         return ms(self.start, time.monotonic())
+
+    def ill(self, t_ms):
+        ill = self.lab.get("ill", {})
+        return ill if ill.get("backend") == self.index and t_ms >= ill["at_ms"] else {}
+
+    def service_ms(self, t_ms):
+        if "work_ms" in self.lab:
+            return self.ill(t_ms).get("work_ms", self.lab["work_ms"])
+        return c.service_ms(self.index, t_ms)
 
     def status(self):
         if self.state == "warming" and time.monotonic() >= self.ready_at:
@@ -52,7 +63,7 @@ class Backend:
     def stats(self):
         return dict(status=self.status(), busy=self.busy, waiting=self.waiting, received=self.received,
                     served=self.served, expired=self.expired, refused=self.refused, boot_ms=self.boot_ms, ready_ms=self.ready_ms,
-                    service_ms=c.service_ms(self.index, self.now_ms()))
+                    service_ms=self.service_ms(self.now_ms()))
 
     async def handle(self, method, path, body):
         if path == "/ping":
@@ -67,6 +78,8 @@ class Backend:
             return (200 if status == "ready" else 503), {"status": status}
         if path == "/stats":
             return 200, self.stats()
+        if path == "/jobs":
+            return 200, dict(busy=self.busy, waiting=self.waiting, jobs=self.jobs)
         if path == "/boot":
             # The process is already running. Boot models provisioning plus warm-up:
             # loading code, opening connections and filling local caches.
@@ -99,6 +112,9 @@ class Backend:
             return 503, {"refused": state}
         arrived = time.monotonic()
         self.received += 1
+        if self.ill(ms(self.start, arrived)).get("fail"):
+            # The process is alive and passes health checks, but every real request fails at once.
+            return 500, {"error": "broken"}
         position = self.waiting + 1 if self.busy >= c.SLOTS else 0
         self.waiting += 1
         await slots.acquire()
@@ -113,12 +129,16 @@ class Backend:
                 return 504, {"expired": True}
             self.busy += 1
             busy = self.busy
-            work = c.service_ms(self.index, ms(self.start, started))
+            work = self.service_ms(ms(self.start, started))
             try:
                 await asyncio.sleep(work / 1000)
             finally:
                 if epoch == self.epoch:
                     self.busy -= 1
+                    if self.lab:
+                        self.jobs.append((body["seq"], ms(self.start, started), self.now_ms()))
+            if self.ill(self.now_ms()).get("fail"):
+                return 500, {"error": "broken"}
             self.served += 1
             return 200, dict(arrived=arrived, started=started, finished=time.monotonic(),
                              position=position, busy=busy, service_ms=work)
@@ -140,6 +160,13 @@ class Balancer:
         self.epoch = body["epoch"]
         self.start = body["start"]
         self.algorithm = body["algorithm"]
+        lab = body.get("lab", {})
+        self.timeout_ms = lab.get("timeout_ms", c.TIMEOUT_MS)
+        self.eject_after = lab.get("eject_after")   # errors in a row that take a backend out for eject_ms
+        self.eject_ms = lab.get("eject_ms", 0)
+        self.in_a_row = {i: 0 for i in range(1, c.BACKENDS + 1)}
+        self.ejected = {}                           # backend: when it may get requests again
+        self.ejections = []                         # backend and when it was taken out
         self.rng = random.Random(c.SEED)
         self.turn = 0
         self.healthy = []
@@ -192,8 +219,17 @@ class Balancer:
             await asyncio.sleep(c.HEALTH_EVERY_MS / 1000)
             await self.check(epoch)
 
+    def judge(self, index, ok):
+        """Passive check: real replies, not /health, decide whether a backend is skipped for a while."""
+        self.in_a_row[index] = 0 if ok else self.in_a_row[index] + 1
+        if self.eject_after and self.in_a_row[index] >= self.eject_after:
+            self.in_a_row[index] = 0
+            self.ejected[index] = time.monotonic() + self.eject_ms / 1000
+            self.ejections.append((index, ms(self.start, time.monotonic())))
+
     def choose(self):
-        healthy = self.healthy
+        # If everything is ejected, a doubtful backend is better than none.
+        healthy = [i for i in self.healthy if time.monotonic() >= self.ejected.get(i, 0)] or self.healthy
         if not healthy:
             return None
         if self.algorithm == "round_robin":
@@ -216,7 +252,7 @@ class Balancer:
     def stats(self):
         return dict(healthy=self.healthy, outstanding=self.outstanding, routed=self.routed,
                     returned=self.returned, timeouts=self.timeouts, failed=self.failed,
-                    joined=self.joined, left=self.left)
+                    joined=self.joined, left=self.left, ejections=self.ejections)
 
     async def handle(self, method, path, body):
         if path == "/ping":
@@ -237,7 +273,7 @@ class Balancer:
     async def forward(self):
         epoch, start = self.epoch, self.start
         arrived = time.monotonic()
-        deadline = arrived + c.TIMEOUT_MS / 1000
+        deadline = arrived + self.timeout_ms / 1000
         index = self.choose()
         if index is None:
             return 503, dict(events=[dict(t=ms(start, arrived), type="no_backend", at="balancer",
@@ -245,6 +281,7 @@ class Balancer:
         via = f"backend-{index}"
         events = [dict(t=ms(start, arrived), type="route", at="balancer", to="backends", via=via,
                        data=dict(backend=index, outstanding=self.outstanding[index]))]
+        counts = list(self.outstanding.values())
         self.outstanding[index] += 1
         self.routed[index] += 1
         seq = self.routed[index]
@@ -260,6 +297,7 @@ class Balancer:
                 self.outstanding[index] -= 1
         if epoch != self.epoch:
             return 409, {"error": "old epoch"}
+        self.judge(index, status == 200)
         if status == 200:
             self.returned[index] += 1
             if reply["position"]:
@@ -275,11 +313,11 @@ class Balancer:
             end, code = "timeout", 504
         else:
             self.failed[index] += 1
-            end, code = ("refused" if status == 503 else "unreachable"), 502
+            end, code = {503: "refused", 500: "error"}.get(status, "unreachable"), 502
         finished = time.monotonic()
         events.append(dict(t=ms(start, finished), type=end, at="balancer", to="clients", via=via,
                            data=dict(ms=round((finished - arrived) * 1000), backend=index), end=True))
-        return code, dict(backend=index, events=events)
+        return code, dict(backend=index, seq=seq, counts=counts, events=events)
 
 
 async def main(name):

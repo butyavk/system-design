@@ -13,3 +13,13 @@ The balancer and the backends are separate processes that speak plain HTTP/1.1 o
 With the panel running, use `python3 check_balancing.py` to run every preset and check the measured effects, or pass preset IDs, for example `python3 check_balancing.py round-robin least-outstanding`. Set `PANEL_URL` if the panel is not on port 8203. The checker uses the standard library.
 
 From the repository root, run `PANEL_PORT=18203 python3 labs/load-balancing/record_flow.py` to re-record the three guided runs and sync the public copy. Add `--panel http://127.0.0.1:18203` to use an already running panel. The recorder repeats a run, up to three times, if the load generator, the readings or the autoscaler fell more than 50 ms behind schedule, and refuses to write a recording whose questions would come after their answers.
+
+## Record the web lab
+
+```sh
+python3 record_lab.py         # writes flow/lab.json
+python3 record_lab.py 10      # repeats every combination 10 times and only prints the spread
+python3 record_lab.py 10 2    # the same with another arrival schedule (seed 2)
+```
+
+The lab on the site replays a separate run: 150 people arrive at 36 per second, three servers make a page in 0.1 s, two pages at a time. At 0.6 s server 3 gets slow (0.5 s per page) or starts to answer with an error at once. The script runs three ways to choose a server (in turn, the fewest unfinished requests, the same but skipping a server after five errors in a row) with both troubles. It needs Python 3.11 or newer and no packages. It repeats a run in which it sent a request 10 ms late or more, so run it on a quiet machine.

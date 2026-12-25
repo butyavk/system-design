@@ -1,40 +1,148 @@
 ---
-title: 'Lab: load balancing and autoscaling'
-description: 'Slow down one of three backends, compare round robin with least outstanding requests, then watch an autoscaler add capacity late and keep it after a traffic spike.'
+title: 'One server is sick, but people keep going there'
+description: 'Why a slow server still gets a third of the people, while a broken one looks free and gets more than half. See what changes when you count people and skip a server after five errors. All numbers come from real runs.'
+tableOfContents: false
 sidebar:
   order: 13
   label: 'Load balancing and autoscaling'
 ---
 
+import BalanceLab from '~/components/BalanceLab.astro';
 import LabFlow from '~/components/LabFlow.astro';
 import LabQuick from '~/components/LabQuick.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
-import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
-
-A load generator sends a steady 90 requests/s through a load balancer to three backends. At 2 s a noisy neighbour lands on the host of backend 2: each request there now takes 80 ms instead of 40 ms. Does the balancer notice? And when traffic jumps to 160 requests/s, how long does it take for new backends to help?
-
-## Watch the recorded runs
-
-No installation needed. Press **Story** to follow the three steps, or **Explore** to scrub the timeline, pick a request and compare runs. The player stops before each outcome and asks you to predict it.
+import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 <div id="quick">
-<LabFlow slug="load-balancing" />
+  <BalanceLab lang="en" />
 </div>
 
-<Aside type="tip" title="How to work through the lab">
-Before each run, say which backend will hold the longest line and what will happen to p99. Then check the diagram and the charts.
-</Aside>
+## For engineers
 
-## What you see
+<details>
+<summary>Why it happens and how the options differ</summary>
 
-- **Load generator.** Seeded arrivals at 90 requests/s, the same schedule in every run. In the third run traffic rises to 160 requests/s from 4 s to 12 s.
-- **Load balancer.** One process. It picks a backend for each request, checks every backend's health every 250 ms and gives up on a reply after 1,000 ms.
-- **Backends.** Five HTTP processes, three in service at the start. Each works on two requests at a time and keeps the rest in a line. A request takes 40 ms; on backend 2 it takes 80 ms from 2 s on. On each backend the diagram shows busy slots and the waiting line.
-- **Autoscaler.** Reads the backends every 250 ms. It adds a backend once the line has averaged 4 or more requests per ready backend for 500 ms in a row, at most one per second. A new backend warms up for 4 s; the balancer adds it to its pool at the next passing health check. The autoscaler removes a backend once the line has stayed below that threshold for 5 s, fewer than 50% of slots were busy on average over those 5 s, and the pool has not changed for 5 s.
+In short: a load balancer (the “dispatcher” in the lab) picks a server by what it can see. A slow server shows up in the number of unfinished requests. A broken one shows up only in its errors.
 
-The charts show p50 and p99 latency over the last second, the requests waiting at the backends, the number of backends in the balancer's pool and timeouts so far.
+**“Each server in turn”** is round robin. Server 3 gets exactly a third, 50 requests out of 150. It works on two requests at a time, 0.5 s each, so it finishes 4 per second while about 12 arrive. The line grows until the wait hits the 2 s timeout. After that almost all the work is wasted: the server picks up a request with less than 0.5 s left and finishes it after the timeout.
 
-## Run it
+**“Where the fewest people are”** is least outstanding requests, also known as least connections. Nobody measures latency, but a slow server holds its requests longer, so its count is higher. It got 23 requests instead of 50. With instant errors the same rule backfires: a request is over in less than 2 ms, and the count is almost always 0. Server 3 got 91 requests out of 150. The Google SRE book calls this [sinkholing](https://sre.google/sre-book/load-balancing-datacenter/), and Amazon calls it a [“black hole”](https://builder.aws.com/content/3Ev53O39izHCtWLzp4XU6t8PC1O/implementing-health-checks).
+
+**“Fewest people, but skip a broken server”** adds a passive health check, or outlier detection: the balancer watches real replies. Five errors in a row take a server out for 30 s. These are also the defaults [in Envoy](https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/outlier_detection.proto). A successful reply resets the count, so this rule misses a server that fails every other request. For that you need to watch the error rate.
+
+**Why the slow server was not skipped.** It answered within 2 s, and the balancer counted only errors and timeouts. If you added the same skipping to round robin, five timeouts in a row would take the slow server out too. The lab does not have that option.
+
+**The cost of skipping.** Two servers can finish up to 40 requests per second, and about 36 arrive. There is almost no room to spare, so the longest wait among people who got the page went up: from 0.2 s with three servers in turn to 0.4 s with two. If one more breaks, the load will be almost twice what the last one can take.
+
+**The `/health` check noticed nothing.** Every 250 ms the balancer asks every server if it is alive. Server 3 kept saying yes while its real requests failed. This happens when a check looks only at the process itself.
+
+**What we count.** “Left without the page” covers both an instant error and the 2 s timeout. “Went to server 3” counts every request in the run, including the first 0.6 s, when it was still healthy.
+
+**What we simplified.** The servers wait instead of working: 0.1 s per page, 0.5 s on the slow one. There is one balancer, and it sees every count. The run lasts a few seconds, so you do not see the server come back after 30 s. If it is still broken by then, a few more people will get errors. Nobody retries a failed request on another server.
+
+**What is on the screen.** Who came when, where they went and how long they waited all come from the run. A message in the run takes about a millisecond, so its trip is stretched, and after the fifth error the arrivals pause for a second.
+
+**Repeats.** We repeated every combination 12 times. The number of people without the page changed in only one of them: “Where the fewest people are” with a broken server gave 82 to 86, and 88 to 92 people went to server 3. In the others it was the same every time as on the screen. The longest wait changed by less than 60 ms. People arrive at the same moments in all these runs. Two other schedules led to the same conclusions: 32–34 and 44–45 people without the page in turn, 79–83 when counting people with a broken server, and 5 with skipping. The cost of skipping does depend on the schedule: there the longest wait was about 0.3 s, not 0.4 s. We threw a run away if the test itself sent a request 10 ms late or more.
+
+</details>
+
+<details>
+<summary>How to fix it in production</summary>
+
+- If your servers can differ in speed, use least outstanding requests or power of two choices. Round robin is fine when both servers and requests are alike.
+- Always pair that rule with a watch on errors. The Google SRE book suggests counting recent errors as active requests, and Envoy can take a server out for a while. Check what counts as an error: by default [nginx](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_next_upstream) counts broken connections and timeouts, but a 500 only if you list `http_500` in `proxy_next_upstream`. In AWS ALB, automatic protection from failing targets [works only with the weighted random algorithm](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html), not with least outstanding requests.
+- Limit how many servers can be taken out at once. If a shared database fails, errors come from everywhere, and the balancer must not end up with no servers.
+- An active check should follow the path of a real request inside the server, but it should not fail because of a shared dependency. Otherwise every server goes out at the same time.
+- Keep spare capacity: with one server gone, the rest should still handle the peak. A retry on another server hides a single error but adds work under overload, so cap the retries. The [retry storm lab](/labs/retry-storm/) shows why.
+- Watch p99 and errors for each server. Fleet-wide averages hide one sick machine.
+
+</details>
+
+<details>
+<summary>Why the usual response time shows nothing</summary>
+
+In the detailed recording below, a slow server under round robin left 363 of 1,795 requests without a reply. That is 20%. The median stayed at 43 ms the whole time, because two requests in three went to fast servers. A dashboard with only the median would show a healthy service. The trouble is visible in the timeout count, in the mean (294 ms) and in p99, which hit the 1,000 ms timeout.
+
+Tail latency matters more than it looks. A page that calls ten servers waits for the slowest one. If each call has a 1% chance to be slow, and calls are independent, about one page in ten is slow (1 − 0.99¹⁰). [Dean and Barroso](https://cacm.acm.org/research/the-tail-at-scale/) do the same math for 100 servers: 63% of requests are slow. Real calls often share a cause, so treat this as a rough estimate.
+
+</details>
+
+<details>
+<summary>Other ways to pick a server</summary>
+
+| Algorithm | How it picks | Good at | Weak at |
+|---|---|---|---|
+| Round robin | The next server in turn | Equal servers, equal requests | A slow server gets the same share |
+| Weighted round robin | In turn, in proportion to a weight | Servers of different sizes | With weights set by hand, a temporary slowdown goes unnoticed |
+| Least outstanding requests | The fewest unfinished requests | Requests of uneven cost, a slow server | Drawn to fast errors. With many balancers, each sees only its own share |
+| Power of two choices (P2C) | Two random servers, the less loaded of them | Many balancers, large pools | Also drawn to fast errors, but less: the server has to come up in the draw first |
+| Consistent hashing | A hash of a key: user, session, cache key | One key, one server | Hot keys; ignores how fast a server is |
+
+When all servers have the same weight, the least request balancer [in Envoy](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/load_balancers) does exactly that: it takes two at random and picks the one with fewer active requests. [Mitzenmacher](https://www.eecs.harvard.edu/~michaelm/postscripts/tpds2001.pdf) explains why two are enough: the second random choice already cuts the longest line dramatically. The [consistent hashing lab](/labs/consistent-hashing/) shows how many keys move when a node joins.
+
+</details>
+
+<details>
+<summary>Interview questions</summary>
+
+One server out of ten instantly returns a 500, while its `/health` stays green. The balancer picks by the number of unfinished requests. What do people see, why is the error rate above 10%, and what do you change?
+
+Four more to check yourself:
+
+1. Why did the typical response time stay the same while one request in five timed out?
+2. You have 20 balancers, each with its own counts. Which algorithm do you choose, and why?
+3. Your autoscaler watches CPU, and the service waits on a database. What happens during a spike?
+4. Why does the autoscaler keep extra servers after the spike, and what does that cost?
+
+Read about [load balancers](/traffic/load-balancers/), [timeouts and circuit breakers](/reliability/resilience-patterns/), [latency and throughput](/fundamentals/latency-vs-throughput/) and [service discovery](/architecture/service-discovery-and-mesh/).
+
+</details>
+
+<details>
+<summary>Detailed recordings: the path of a request and autoscaling</summary>
+
+<div id="recordings">
+
+This is another experiment with another load, so its numbers differ from the ones at the top. Three servers get 90 requests per second, 40 ms each. From the 2nd second on, server 2 is twice as slow, 80 ms. The timeout is 1,000 ms.
+
+The whole run had 1,795 requests. With round robin 363 of them timed out and p99 reached 1,002 ms, while the median stayed at 43 ms. When the balancer picked the server with the fewest unfinished requests, nothing timed out, and p99 dropped to 159 ms. The slow server’s share fell from 33% to 24%.
+
+</div>
+
+<LabFlow slug="load-balancing" />
+
+<LabQuick slug="load-balancing" />
+
+</details>
+
+<details>
+<summary>When there are not enough servers: autoscaling</summary>
+
+A smarter choice does not add capacity. The third run in the detailed recordings shows what happens when traffic jumps from 90 to 160 requests per second while server 2 is still slow.
+
+- **4.0 s.** The spike starts. The servers fall behind, and the line grows.
+- **5.0 s.** The line has stayed above the threshold for 500 ms, and the autoscaler starts server 4, then server 5 at 6.0 s.
+- **9.3 s.** After a 4 s warm-up and a health check, server 4 gets its first request. By now 91 requests have timed out. Another 126 time out later, because they stay in the old lines.
+- **12.0 s.** The spike ends. In all, 217 of 2,357 requests timed out.
+- **17.3 s.** After a cooldown the autoscaler removes server 5: first the balancer stops sending it requests, then the server finishes the ones it has (draining).
+
+| Signal | Reacts to | Pitfall |
+|---|---|---|
+| CPU utilization | Compute-bound work | Misses database waits, locks and a full connection pool |
+| Line or unfinished requests per server | Work that has arrived but is not done | A long line is already a symptom |
+| Latency (p95, p99) | What people feel | Also rises when new servers will not help, for example because of a slow database |
+| Request rate per server | Expected load | Assumes every request costs the same |
+
+**Warm-up** is the time from the decision to the first request: start a container, load the code, open connections, pass the check. Something has to absorb the spike meanwhile: spare capacity, a queue or rate limiting. You can also get ahead of it by scaling on a schedule or on the request rate.
+
+**Cooldown** keeps the autoscaler from removing a server at the first dip. In Kubernetes the default stabilization window for scaling down is [300 seconds](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/). The price is idle servers: in the recording two extra ones ran for 5.3 s after the spike.
+
+[Scaling to millions of users](/practice/scaling-to-millions/) shows where autoscaling fits in a growing system. The [queues and back pressure lab](/labs/queues-back-pressure/) covers work that arrives faster than you can serve it.
+
+</details>
+
+<details id="run-it">
+<summary>Run it yourself</summary>
 
 The code is in [the lab folder](https://github.com/butyavk/system-design/tree/main/labs/load-balancing). No accounts or keys are needed.
 
@@ -60,139 +168,21 @@ Stop with `docker compose down`.
 
 <LabPanelStart port={8203} />
 
-| Process | Listens on | Role |
-|---|---|---|
-| Panel | port 8203 | Controls, charts, the load generator and the autoscaler |
-| Load balancer | `.run/balancer.sock` | Picks a backend, runs health checks, applies the 1,000 ms timeout |
-| Five backends | `.run/backend1.sock` … `backend5.sock` | Two slots and a line each; backend 2 has the noisy neighbour |
+The panel has the three runs from the detailed recordings, plus **Power of two choices**, **Random choice** and **Same spike, no autoscaling**. Under **Settings** you can combine any algorithm with the spike. The balancer and the servers are separate processes that speak HTTP over Unix sockets. While the lab runs, try `curl --unix-socket .run/backend2.sock http://lab/stats`.
 
-All of them speak plain HTTP over Unix sockets. While the lab runs, try `curl --unix-socket .run/backend2.sock http://lab/stats`.
+The experiment on this page (150 people, a slow or a broken server 3) is recorded by `python3 record_lab.py`. It replaces `flow/lab.json` and does not need the panel. `python3 record_lab.py 10` repeats every combination 10 times and prints the spread without saving anything.
 
-Besides the three guided runs, the panel has **Power of two choices**, **Random choice** and **Same spike, no autoscaling**. Under **Settings** you can combine any algorithm with the spike and the autoscaler.
-
-## The three runs
-
-The figures come from the recording above, made with the same code.
-
-<details>
-<summary>Compare the recorded results for round robin and least outstanding</summary>
-
-<LabQuick slug="load-balancing" />
 </details>
 
-### 1. Round robin, 3 backends
+<details>
+<summary>Sources</summary>
 
-Round robin sends request 1 to backend 1, request 2 to backend 2, request 3 to backend 3, and starts over. It does not look at how busy a backend is.
-
-*Predict.* Which backend will hold the most waiting requests? Will p99 stay close to the median?
-
-*Watch.* Backend 2 still gets one request in three, but it can now finish only half as many. Its line grew to 40 while the other two never had more than 2 waiting. The median stayed at 43 ms. p99 reached the 1,000 ms timeout, and 363 of 1,795 requests timed out.
-
-### 2. Least outstanding requests
-
-The balancer counts the requests it has sent to each backend that have not come back yet, and picks the backend with the fewest. Ties rotate.
-
-*Predict.* Will slow backend 2 still get one request in three?
-
-*Watch.* Same traffic, same slow backend. Backend 2 got 24% of requests instead of 33%. Its line never went above 4. p99 fell from 1,002 ms to 159 ms, the mean from 294 ms to 59 ms, and no request timed out. Backend 2 is still slow, so its requests still pull p99 above the median.
-
-### 3. Autoscaling by queue
-
-The balancer uses least outstanding requests. At 4 s traffic rises to 160 requests/s, more than three backends can serve with backend 2 slowed down.
-
-*Predict.* When will a new backend start taking traffic? When traffic drops back to 90 requests/s, will the extra backends leave right away?
-
-*Watch.* The line stayed above the threshold for 500 ms, and at 5.0 s the autoscaler booted backend 4, then backend 5 at 6.0 s. Backend 4 finished its 4 s warm-up at 9.0 s. The next health check added it to the pool 248 ms later, and it took its first request at 9.3 s, 4.3 s after the decision. By then 91 requests had timed out.
-
-Another 126 timed out after backend 4 joined. New requests went to the new backend, but the requests already waiting in the old lines kept their places, and those that had waited 1,000 ms still failed. Backend 5 joined at 10.3 s. In all, 217 of 2,357 requests timed out, all before the spike ended at 12 s.
-
-The line became short at 12.2 s and was empty at 12.5 s. Five backends stayed in the pool for another 5.1 s. At 17.3 s, 5.3 s after the spike ended, the autoscaler took backend 5 out of the pool and drained it. The run ended with 4 backends, one more than at the start.
-
-Run **Same spike, no autoscaling** to see what the extra backends saved.
-
-## Why the average hides the tail
-
-The median of all latencies says what a typical request saw. The mean adds every request and divides. Neither tells you how many requests were very slow.
-
-In run 1 two requests in three went to fast backends, so more than half of all requests finished in about 40 ms. The median stayed at 43 ms even while backend 2's line grew. The trouble was plain elsewhere: the timeout counter shows 363 of 1,795 requests (20%), and the mean rose to 294 ms against a 43 ms median. A dashboard that shows only the median would have hidden all of it. p99 shows the tail latency: the slowest 1% of requests took the full 1,000 ms and timed out.
-
-The tail matters more than it looks. A page that calls ten backends waits for the slowest one. If each call has a 1% chance to be slow, and calls are slow independently of each other, about 10% of pages are slow (1 − 0.99¹⁰). Real calls often share a cause, such as one slow backend, so treat this as a rough guide. [Dean and Barroso](https://cacm.acm.org/research/the-tail-at-scale/) show the same arithmetic for a request that fans out to 100 servers: 63% of such requests are slow. Watch p99 or p99.9 per backend, not only the fleet average. Put the alert on the tail.
-
-## Balancing algorithms
-
-| Algorithm | How it picks | Good at | Weak at |
-|---|---|---|---|
-| Round robin | Next backend in turn | Equal backends, equal requests | A slow or overloaded backend gets the same share |
-| Weighted round robin | In turn, in proportion to a fixed weight | Backends of different sizes | Weights are static; a temporary slowdown is not noticed |
-| Least connections / least outstanding requests | The fewest open connections or unfinished requests | Uneven request cost, a slow backend | Needs one view of all counts; many balancers each see only their own share |
-| Power of two choices (P2C) | Two random backends, take the less loaded | Many balancers, large pools | Slightly worse than a full scan when one balancer sees everything |
-| Consistent hashing | A hash of a key (user, session, cache key) | Stickiness: the same key reaches the same backend | Hot keys; load follows the keys, not the backend's speed |
-
-**Least outstanding requests** reacts to latency without measuring it: a slow backend keeps its requests longer, so its count stays higher and it gets fewer new ones. AWS Application Load Balancer offers it as "least outstanding requests". When all hosts have the same weight, Envoy's "least request" balancer picks two random hosts and takes the one with fewer active requests, which is power of two choices ([Envoy docs](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/load_balancers)).
-
-**Power of two choices** checks only two random backends per request. With many balancers that cannot share counts, it still avoids the worst choice. In the classic model of n requests placed on n servers, Azar, Broder, Karlin and Upfal showed that two random choices cut the maximum load, with high probability, from about log n / log log n to about log log n. Mitzenmacher, who builds on their result, extended it to servers that keep receiving and finishing work ([The Power of Two Choices in Randomized Load Balancing](https://www.eecs.harvard.edu/~michaelm/postscripts/tpds2001.pdf)). The panel has a **Power of two choices** preset with the same slow backend.
-
-**Consistent hashing** is about stickiness, not speed. Use it when a backend keeps local state for a key, such as a cache shard or a session. See the [consistent hashing lab](/labs/consistent-hashing/) for how many keys move when a node joins.
-
-## Health checks
-
-The balancer sends `GET /health` to every backend every 250 ms. A backend that answers with an error gets no new requests. A backend that has finished its warm-up gets traffic only after the next successful check. In run 3 backend 4 finished warming up at 9.0 s, and the next check added it 248 ms later.
-
-A health check answers "Can this backend serve?", not "Is it fast?". In run 1, backend 2 passed every check while its line grew to 40. Slow but alive is the case that health checks miss and load-aware balancing handles. Real balancers combine active checks with passive ones: they remove a backend after a run of failed or timed-out real requests (outlier detection).
-
-## Autoscaling signals
-
-| Signal | Reacts to | Pitfall |
-|---|---|---|
-| CPU utilisation | Compute-bound work | Lags or misses I/O waits, lock contention and a full connection pool. A backend can be at 40% CPU with a long line. |
-| Queue or requests in flight per backend | Work that has arrived but not been served | Needs a known capacity per backend; a long line is already a symptom |
-| Latency (p95, p99) | What users feel | Rises for reasons that new capacity does not fix, such as a slow database |
-| Request rate per backend | Expected load | Assumes every request costs the same |
-
-The lab scales out on the line because it grows as soon as arrivals exceed what the backends can serve. It scales in on busy slots, with a cooldown, so a short dip does not remove capacity that the next minute needs.
-
-## Warm-up and cooldown
-
-**Warm-up** is the time from the decision until the new backend is ready to serve: start a VM or a container, load code, open database connections, fill local caches, pass health checks. In the lab the backend itself takes a constant 4 s, and the next health check adds up to 250 ms. In production it is often tens of seconds to minutes. Everything that arrives during warm-up has to wait on the old backends or fail. Three ways to shrink the gap:
-
-- Scale earlier: a lower threshold, a predictive schedule for known peaks, or a signal that leads the queue, such as request rate.
-- Keep spare capacity (headroom) or a pool of pre-warmed instances.
-- Shorten warm-up: smaller images, lazy loading, connection pools that open before the health check passes.
-
-**Cooldown** (or a stabilisation window) delays scale-in. Without it, the autoscaler removes a backend the moment load dips and adds it again when the load returns. The Kubernetes Horizontal Pod Autoscaler uses a 300-second stabilisation window for scale-down by default ([HPA docs](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)). The cost is paying for idle backends for a while. In run 3 that cost is two extra backends for 5.3 s after the spike.
-
-Before removing a backend, drain it: take it out of the balancer's pool, let it finish the requests it already has, then shut it down. The lab does it in that order: the balancer stops routing to backend 5 first, and the backend refuses anything sent after that.
-
-## Interview angle
-
-- "We put a load balancer in front" is not an answer. Say which algorithm and why. If backends can differ in speed (noisy neighbours, garbage collection pauses, a cold cache), say least outstanding requests or power of two choices.
-- Mention health checks, and that they do not catch a slow backend.
-- For autoscaling, name the signal, the threshold, the warm-up and the cooldown. Explain what absorbs the spike during warm-up: headroom, a queue, or rate limiting.
-- Quote p99 next to the median. "Average latency is fine" is the sentence that hides run 1.
-
-## Check yourself
-
-1. In run 1, why did the median stay at 43 ms while 363 requests timed out?
-2. You have 20 balancer instances, each with its own counts. Which algorithm would you choose, and why?
-3. Your autoscaler uses CPU, and the service waits on a database. What happens during a spike?
-4. Why does the autoscaler keep extra backends after the spike, and what does that cost?
-
-## Limits of the lab
-
-The backends sleep instead of doing work, so slowness is exact and repeatable. The noisy neighbour is a fixed doubling of service time. Real interference comes and goes. There is one balancer, so least outstanding requests sees every count. Booting a backend models provisioning and warm-up in a process that is already running. Timings vary by a few milliseconds between runs, but the conclusions above held in every run during development. The recorder rejects a run in which the load generator, the readings or the autoscaler fell behind their schedule by more than 50 ms, because then the numbers describe a busy machine, not the model.
-
-## Related pages
-
-- [Load balancers](/traffic/load-balancers/): layers 4 and 7, sessions, TLS and redundancy.
-- [Performance vs scalability](/fundamentals/performance-vs-scalability/) and [latency vs throughput](/fundamentals/latency-vs-throughput/).
-- [Scaling to millions of users](/practice/scaling-to-millions/): where autoscaling fits in a growing system.
-- [Service discovery and mesh](/architecture/service-discovery-and-mesh/): how clients find healthy instances.
-- [Queues and back pressure](/labs/queues-back-pressure/): what to do with work that arrives faster than you can serve it.
-- [Timeouts, retries and circuit breakers](/reliability/resilience-patterns/).
-
-## Further reading
-
+- Google SRE Book, [Load Balancing in the Datacenter](https://sre.google/sre-book/load-balancing-datacenter/): why picking by load is drawn to a server that fails fast.
+- Amazon Builders’ Library, [Implementing health checks](https://builder.aws.com/content/3Ev53O39izHCtWLzp4XU6t8PC1O/implementing-health-checks): the “black hole” and the kinds of health checks.
+- Envoy, [Outlier detection](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier) and [Supported load balancers](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/load_balancers).
+- nginx, [ngx_http_upstream_module](https://nginx.org/en/docs/http/ngx_http_upstream_module.html): `least_conn`, `max_fails`, `fail_timeout`.
 - Jeffrey Dean and Luiz André Barroso, [The Tail at Scale](https://cacm.acm.org/research/the-tail-at-scale/), Communications of the ACM, 2013.
 - Michael Mitzenmacher, [The Power of Two Choices in Randomized Load Balancing](https://www.eecs.harvard.edu/~michaelm/postscripts/tpds2001.pdf), IEEE TPDS, 2001.
-- Envoy, [supported load balancers](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/load_balancers).
 - Kubernetes, [Horizontal Pod Autoscaling](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/).
+
+</details>

@@ -107,7 +107,7 @@ Every page with its address. Link to these when you explain or assign reading.
 - [Ticket sales for a concert](https://butyavk.github.io/system-design/labs/ticket-oversell/)
 - [One order, two couriers](https://butyavk.github.io/system-design/labs/idempotent-provider/)
 - [Lab: Kubernetes, a rolling update under load](https://butyavk.github.io/system-design/labs/kubernetes-rollout/)
-- [Lab: load balancing and autoscaling](https://butyavk.github.io/system-design/labs/load-balancing/)
+- [One server is sick, but people keep going there](https://butyavk.github.io/system-design/labs/load-balancing/)
 
 ## ood
 
