@@ -78,6 +78,12 @@ try {
         const anchor = slug === 'cache-stampede' ? '#experiment' : '#quick';
         await page.goto(new URL(lang + 'labs/' + slug + '/' + anchor, base).href);
         await page.evaluate(() => document.fonts.ready);
+        // The labs rebuilt around settings open with their own button; the old player lives in a folded section.
+        if (await page.locator('.settings-lab').count()) {
+          await page.locator('.settings-lab [data-main]').waitFor();
+          assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), slug);
+          continue;
+        }
         if (recordings[slug]?.flowOnly) {
           const flow = page.locator('lab-flow-view');
           await flow.scrollIntoViewIfNeeded();
