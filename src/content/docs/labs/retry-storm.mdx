@@ -42,11 +42,11 @@ The server works on two requests at a time, 0.1 s each, so it handles 20 a secon
 
 **When it would be different.** This holds for a steady flow of people and little spare capacity. If the server could handle 60 requests a second, “Only the site” might recover on its own. With a line much shorter than the timeout, say 5 places instead of 400, the service would recover even with all the retries: answers would not be late. The price is a few refusals in ordinary bursts. If people stopped coming, the line would drain with any of these settings.
 
-**What we count.** “Requests per person” are all requests from the site to the server, including the refused ones, divided by the number of people. “Service works again” is the moment after which everyone who came got an answer.
+**What we count.** “Requests per person” is the number of requests from the site to the server, including the refused ones, divided by the number of people. “Service works again” is the moment after which everyone who came got an answer.
 
 **What we simplified.** The server does not book anything, it waits 0.1 s. The limit of 400 stands for a real server’s own limits: connections, threads, memory. Retrying a real booking has another danger, a second booking. See [the lab on repeated orders](/labs/idempotent-provider/).
 
-**What is on the screen.** Who came when, how it ended and how many requests were where all come from the run. A dot or a cell stands for 10 requests. The last people came in the 65th second, and we let them wait for their answer or error.
+**What is on the screen.** Who came when, how it ended and how many requests were where all come from the run. A dot or a cell stands for 10 requests. The last people came in the 65th second, and some of them are still waiting in the final frame: their answer or error came after the replay ends.
 
 **Repeats.** We ran every combination 8 more times. People come at the same moments, but the length of the freeze and the order of requests vary a little. The outcome was the same every time. Without the retry budget, 153 to 158 of 899 people got an answer, and the service never recovered. With the budget, 560 to 576 people did, and the service was back 18 to 19 s after the server. Pauses changed neither. With other arrival times the recovery would take more or less time. We threw out and repeated the runs in which the computer itself could not keep up.
 

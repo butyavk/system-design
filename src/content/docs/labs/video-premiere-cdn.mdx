@@ -77,7 +77,7 @@ Four more to test yourself:
 1. You cut a TTL from 300 to 30 s. When does it start to help those who already remember the old answer?
 2. Will the video always freeze if the buffer holds 6 s and the stale DNS answer is good for 3 more?
 3. Sixteen empty edges get requests for the same segment in three qualities, and each edge combines identical requests. How many requests reach the origin without a shield, and how many with one?
-4. Why can the line at the origin stay long even when the cache hit ratio is already going up?
+4. Why can the queue at the origin stay long even when the cache hit ratio is already going up?
 
 Read about [DNS](/traffic/dns/), [CDN](/traffic/cdn/) and [object storage](/data/object-storage/), where the finished segments live. The [design sandbox](/practice/sandbox/) has more failures of a video service.
 
@@ -124,7 +124,7 @@ With three edges the shield only added waiting, because the origin was keeping u
 
 **Pre-warming** puts the first two segments on every edge in advance, in all three qualities. The first frame came after 0.8 s instead of 3.0. But nobody watched 38.6% of the bytes placed on the edges in advance, because everyone picked high quality.
 
-**Adaptive bitrate**: edge A slowed down from 10 MB/s to 220 kB/s per transfer. Once the player chose quality by speed, time on pause fell from 19.6% to 1.6%. The price was 16.7% of the viewing in low quality and 41.7% in medium. Some pauses remained, because the player does not cancel a slow download it has already started. Other algorithms, such as [BOLA](https://arxiv.org/abs/1601.06748), look at how full the buffer is.
+**Adaptive bitrate**: one edge slowed down from 10 MB/s to 220 kB/s per transfer. Once the player chose quality by speed, time on pause fell from 19.6% to 1.6%. The price was 16.7% of the viewing in low quality and 41.7% in medium. Some pauses remained, because the player does not cancel a slow download it has already started. Other algorithms, such as [BOLA](https://arxiv.org/abs/1601.06748), look at how full the buffer is.
 
 </details>
 
@@ -155,7 +155,7 @@ Stop with `docker compose down`. Add `--rmi local` to remove the lab image too.
 
 <LabPanelStart port={8197} />
 
-The panel has all the experiments with the premiere, pre-warming, bitrate and TTL. The panel itself runs the players. The edges, the shield, the origin and the DNS resolver are separate processes that talk over Unix sockets. The episode is eight 2 s segments in three qualities: 125, 350 and 750 kB. The origin sends four files at a time at 1 MB/s each, 40 more requests wait in line, and the rest get an error. A model step is 100 ms, and 30 model seconds take about 7.5 s.
+The panel has all the experiments with the premiere, pre-warming, bitrate and TTL. The panel itself runs the players. The edges, the shield, the origin and the DNS resolver are separate processes that talk over Unix sockets. The episode is eight 2 s segments in three qualities: 125, 350 and 750 kB. The origin sends four files at a time at 1 MB/s each, 40 more requests wait in a queue, and the rest get an error. A model step is 100 ms, and 30 model seconds take about 7.5 s.
 
 On the charts, the first dashed line (4 s) is the start of the premiere, and the second (9.5 s) is the slowdown or failure of an edge. A request that joins a download in progress counts as a miss. While the panel is running, `python3 check_premiere.py` checks every scenario from the terminal.
 

@@ -92,7 +92,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       'На одном сервере люди ждут общий запрос, но серверы друг о друге не знают. Чем больше серверов, тем больше одинаковых запросов.')
       : this.t('There are 4 servers, and the database can build exactly 4 pages at once. That is luck, not protection.', 'Серверов 4, и база собирает как раз 4 страницы одновременно. Это совпадение, а не защита.');
     return run.old ? this.t(`The catch: for ${this.wait(run.filled)} people saw the old page. That is fine for a product description. For a price or the last item in stock it may not be.`,
-      `Минус: ${this.wait(run.filled)} люди видели старую страницу. Для описания товара это не страшно, а для цены или последнего товара на складе может быть нельзя.`)
+      `Минус: ${this.wait(run.filled)} люди видели старую страницу. Описание товара так показывать не страшно, а цену и остаток на складе рискованно.`)
       : this.t(`All servers see the flag in the cache, so their number does not matter. The cost: people wait until the page is ready, up to ${this.wait(run.longest)}.`,
         `Метку в кэше видят все серверы, поэтому их число уже не важно. Цена: пока страница не готова, люди ждут, до ${this.wait(run.longest)}.`);
   }

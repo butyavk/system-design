@@ -59,7 +59,7 @@ export function path(rule: Rule, ru: boolean, before: Rule = rule) {
   const t = (en: string, russian: string) => ru ? russian : en;
   const ask = [t('Ask how many are sold', 'Спросить, сколько продано'), 'SELECT sold'];
   const work = [t('Prepare the order, 0.1 s', 'Подготовить заказ, 0,1 с')];
-  const write = [t('If fewer than 20 are sold, write the answer plus 1 and issue a ticket', 'Если продано меньше 20, записать ответ плюс 1 и выдать билет'), t('UPDATE … SET sold = answer + 1', 'UPDATE … SET sold = ответ + 1')];
+  const write = [t('If fewer than 20 are sold, write the answer plus 1 and issue a ticket', 'Если продано меньше 20, записать на 1 больше и выдать билет'), t('UPDATE … SET sold = answer + 1', 'UPDATE … SET sold = ответ + 1')];
   const steps: Record<Rule, string[][]> = { read: [ask, work, write], recheck: [ask, work, [t('Ask again', 'Спросить ещё раз'), 'SELECT sold'], write],
     atomic: [work, [t('In one command: add 1 if fewer than 20 are sold. If it worked, issue a ticket', 'Одной командой: прибавить 1, если продано меньше 20. Если получилось, выдать билет'), 'UPDATE … SET sold = sold + 1 WHERE sold < 20']] };
   const old = steps[before].map(x => x[0]);
@@ -339,8 +339,8 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
     db = { counter: helped.value!, tickets: helped.tickets - 1 };
     state[s] = w.knows(first);
     lefts = Math.floor(helped.buyer / run.servers) + 1;
-    step(t(`Later: ${small(s)} first got ${first}, but just before writing it learned that the number was already ${helped.value}, and wrote ${helped.counter}. This ticket is counted, but the earlier mistake remains.`,
-      `Позже: ${small(s)} сначала получил ${first}, но перед самой записью узнал, что число уже ${helped.value}, и записал ${helped.counter}. Этот билет учтён, но прежняя ошибка осталась.`),
+    step(t(`Later: ${small(s)} first got ${first}, but just before writing it learned that the number was already ${helped.value}, and wrote ${helped.counter}. This ticket is counted, but the earlier mistakes remain: ${helped.tickets} tickets are out, and the counter says ${helped.counter}.`,
+      `Позже: ${small(s)} сначала получил ${first}, но перед самой записью узнал, что число уже ${helped.value}, и записал ${helped.counter}. Этот билет учтён, но прежние ошибки остались: билетов уже ${helped.tickets}, а в счётчике ${helped.counter}.`),
     (add, say, set) => {
       add({ server: s, out: true, label: w.ask, tone: 'ask' });
       add({ server: s, out: false, a: F, label: String(helped.value), tone: 'answer', end: 2 * F });

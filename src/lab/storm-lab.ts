@@ -69,9 +69,11 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   private people(n: number) { return `${n} ${plural(n, 'человек', 'человека', 'человек')}`; }
 
   protected figures(prev: Run, run: Run): Figure[] {
+    // A few people more or fewer is chance: the repeated runs differ as much.
+    const near = Math.abs(prev.ok - run.ok) <= 5, about = this.t(`about ${run.ok}`, `около ${run.ok}`);
     return [[this.t('Requests per person', 'Запросов на человека'), this.each(prev), this.each(run)],
       [this.t('Service works again', 'Сервис заработал'), this.back(prev), this.back(run)],
-      [this.t('Got an answer', 'Получили ответ'), prev.ok, run.ok, true]];
+      [this.t('Got an answer', 'Получили ответ'), near ? about : prev.ok, near ? about : run.ok, true]];
   }
 
   protected reason(prev: Run, run: Run) {
@@ -125,7 +127,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
 
   protected reply(choice: string) {
     return { right: choice === 'limit', html: {
-      later: this.t('<b>Not quite.</b> The same messages will come, only an hour later. The pile is days long, so an hour changes nothing.', '<b>Не совсем.</b> Придут те же письма, только на час позже. А завал на несколько дней, и час ничего не меняет.'),
+      later: this.t('<b>Not quite.</b> The same messages will come, only an hour later. The pile is days long, so an hour changes nothing.', '<b>Не совсем.</b> Придут те же обращения, только на час позже. А завал на несколько дней, и час ничего не меняет.'),
       order: this.t('<b>Not quite.</b> Most of the time will go to duplicates and to people who no longer need an answer. Meanwhile others give up waiting and write again.', '<b>Не совсем.</b> Почти всё время уйдёт на повторы и на тех, кому ответ уже не нужен. А новые люди тем временем не дождутся и напишут ещё раз.'),
       limit: this.t('<b>Yes.</b> Less comes in than the team can answer, so the pile shrinks. The cost: some people get a quick “no” instead of a second chance.', '<b>Верно.</b> Приходит меньше, чем успевают разобрать, и завал тает. Цена: кто-то вместо второй попытки сразу получит отказ.'),
     }[choice]! + ' ' + this.t('The pattern is the same: every failure adds work for someone who is already behind.', 'Признак тот же: каждая неудача добавляет работы тому, кто и так не справляется.') };

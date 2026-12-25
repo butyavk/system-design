@@ -6,7 +6,7 @@ interface Props { lang: 'en' | 'ru' }
 const { lang } = Astro.props;
 const ru = lang === 'ru';
 const t = (en: string, russian: string) => ru ? russian : en;
-const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
+const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
 const w = words(ru);
 ---
 <SettingsLab tag="replication-lab" lang={lang}

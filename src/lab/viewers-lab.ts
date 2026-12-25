@@ -30,7 +30,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
 
   protected get start() { return this.w.start; }
   protected running() { return this.t('Server 1 goes down partway through. Watch the players that remember its address.', 'По ходу показа узел 1 выключается. Следите за плеерами, которые помнят его адрес.'); }
-  protected hurrying() { return { title: this.t('The rest is calm', 'Дальше всё спокойно'), text: this.t('People are just watching to the end. We sped this up.', 'Люди досматривают видео. Показываем быстрее.') }; }
+  protected hurrying() { return { title: this.t('Nothing more happens', 'Дальше всё спокойно'), text: this.t('People are just watching to the end. We sped this up.', 'Люди досматривают видео. Показываем быстрее.') }; }
   protected question() { return this.t('Whose video will freeze, and how often will players ask the directory?', 'У кого встанет видео и как часто будут спрашивать справочную?'); }
   protected resultTitle(run: Run) {
     return run.stopped ? this.t(`The video froze for ${run.stopped === 1 ? 'one person' : `${run.stopped} people`} out of ${PEOPLE}`, `Видео вставало у ${run.stopped === 1 ? 'одного человека' : `${run.stopped} ${plural(run.stopped, 'человека', 'человек', 'человек')}`} из ${PEOPLE}`)
@@ -52,7 +52,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
 
   /** Why the numbers differ from the earlier run. */
   protected reason(prev: Run, run: Run) {
-    const more = this.t('The cost: the directory gets twice as many questions, because an address gets old sooner.', 'Цена: справочная получает вдвое больше вопросов, потому что адрес быстрее устаревает.');
+    const more = this.t('The cost: the directory gets twice as many questions, because addresses expire sooner.', 'Цена: справочная получает вдвое больше вопросов, потому что адрес быстрее устаревает.');
     const less = this.t('The directory gets half as many questions, because an address stays good for longer.', 'Справочная получает вдвое меньше вопросов, потому что адрес дольше не устаревает.');
     if (run.retry === 'same') {
       if (run.memory === 'long') {

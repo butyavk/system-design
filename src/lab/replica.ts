@@ -188,7 +188,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const age = (i: number) => sec(loads[i].sent - save);
   const copy = (i: number) => loads[i].store;
   const mine = t(`This person’s save is #${n}. `, `Запись этого человека — №${n}. `);
-  const reload = brief ? mine + t(`They reload the page after ${age(0)}.`, `Через ${age(0)} он обновляет страницу.`) : t(`After ${age(0)} the person reloads the page.`, `Через ${age(0)} человек обновляет страницу.`);
+  const reload = brief ? mine + t(`They reload the page ${age(0)} after the save.`, `Через ${age(0)} после сохранения он обновляет страницу.`) : t(`After ${age(0)} the person reloads the page.`, `Через ${age(0)} человек обновляет страницу.`);
 
   if (!brief) step(t(`This person saves a new name. The main database stores it as save #${n} and answers “saved.” The copies do not have it yet.`,
     `Человек сохраняет новое имя. Главная база записывает его под номером ${n} и отвечает «сохранено». У копий этой записи ещё нет.`)
@@ -219,9 +219,9 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   if (rule === 'window') {
     open(0, reload
       + t(' That is less than 1 s, so the server reads from the main database. The new name is there.', ' Это меньше 1 с, поэтому сервер читает с главной базы. Новое имя там есть.'));
-    open(1, late ? t(`The next reload comes ${age(1)} after the save. The 1 s is up, so the server goes to copy ${copy(1)}. That copy is 3 s behind, so the old name is back.`,
+    open(1, late ? t(`The next reload comes ${age(1)} after the save. The second is up, so the server goes to copy ${copy(1)}. That copy is 3 s behind, so the old name is back.`,
       `Следующее обновление приходит через ${age(1)} после сохранения. Секунда прошла, и сервер идёт на копию ${copy(1)}. Она отстаёт на 3 с, и вернулось старое имя.`)
-      : t(`The next reload comes ${age(1)} after the save. The 1 s is up, so the server goes to copy ${copy(1)}. The save is already there, so the name is new.`,
+      : t(`The next reload comes ${age(1)} after the save. The second is up, so the server goes to copy ${copy(1)}. The save is already there, so the name is new.`,
         `Следующее обновление приходит через ${age(1)} после сохранения. Секунда прошла, и сервер идёт на копию ${copy(1)}. Запись туда уже дошла, и имя новое.`));
   }
 
@@ -251,8 +251,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const all = run.people.flat(), slow = all.reduce((a, b) => wait(b) > wait(a) ? b : a), who = run.people.findIndex(l => l.includes(slow)), load = run.people[who].indexOf(slow);
     const ahead = all.filter(l => l !== slow && l.arrived <= slow.arrived && l.left > slow.arrived).length;
     const behind = all.filter(l => l.arrived > slow.arrived && l.arrived <= slow.left && l.started > slow.left).length;
-    step(t(`Everyone else reads there too, and the main database serves pages one at a time. When person ${who + 1} comes, ${ahead} others are ahead. The page takes ${sec(wait(slow))} to open, and by then ${behind} more are in line.`,
-      `Но туда же идут и все остальные, а главная отдаёт страницы по одной. Когда пришёл человек ${who + 1}, перед ним было ${ahead} других. Страница открывается ${sec(wait(slow))}, а за это время за ним встают ещё ${behind}.`), slow.arrived, s => {
+    step(t(`Everyone else reads there too, and the main database serves pages one at a time. When person ${who + 1} reloads for the ${['first', 'second', 'third'][load]} time, ${ahead} others are ahead. The page takes ${sec(wait(slow))} to open, and by then ${behind} more are in line.`,
+      `Но туда же идут и все остальные, а главная отдаёт страницы по одной. Когда человек ${who + 1} обновил страницу в ${['первый', 'второй', 'третий'][load]} раз, перед ним было ${ahead} других. Страница открывается ${sec(wait(slow))}, а за это время за ним встают ещё ${behind}.`), slow.arrived, s => {
       // The picture waits while the reader compares it with the number in the text, and at the end it stops with this person's answer.
       const x = (time: number) => F + (time > slow.arrived ? 1500 + (time - slow.arrived) * 4 : (time - slow.arrived) * 4), past = (time: number) => time > slow.left ? stay : x(time);
       s.still = F;

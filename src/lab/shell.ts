@@ -415,7 +415,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     // The numbers stay on one line. Names are left to wrap: a glued line wider than a phone would break inside a word.
     // What changed goes first: a phone may have room for one line only.
     const figures = this.figures(prev, run).sort((a, b) => +(a[1] === a[2]) - +(b[1] === b[2]));
-    const size = (v: string | number) => parseFloat(String(v).replace(/[^\d.,−-]/g, '').replace('−', '-').replace(',', '.')) || 0;
+    // “No” stands for something that never happened.
+    const size = (v: string | number) => /^(no|нет)$/.test(String(v)) ? Infinity : parseFloat(String(v).replace(/[^\d.,−-]/g, '').replace('−', '-').replace(',', '.')) || 0;
     const [main, ...others] = figures.map(([name, before, now, more], i) => ({
       text: `${name}: ${before === now ? this.t(`still ${now}`, `${now}, как и\u00a0было`) : `${before} → ${now}`.replaceAll(' ', '\u00a0')}`,
       worse: more ? size(now) < size(before) : size(now) > size(before),

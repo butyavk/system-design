@@ -6,7 +6,7 @@ interface Props { lang: 'en' | 'ru' }
 const { lang } = Astro.props;
 const ru = lang === 'ru';
 const t = (en: string, russian: string) => ru ? russian : en;
-const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
+const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
 const w = words(ru);
 const kinds = [
   ['now', '✓', '', t('in time', 'вовремя'), t(', within a second', ', за секунду')],
@@ -33,7 +33,7 @@ const kinds = [
     { short: t('Refused', 'Отказ'), long: t('Refused at once', 'Отказали сразу') },
   ]}
   quiz={{
-    question: t('A pizza place has one oven. Tonight there are three times more orders than it can bake. What should the owner do right now?',
+    question: t('A pizza place has one oven. Tonight there are three times as many orders as it can bake. What should the owner do right now?',
       'В пиццерии одна печь. Сегодня вечером заказов втрое больше, чем она успевает испечь. Что лучше сделать прямо сейчас?'),
     options: [
       ['stop', t('Stop taking new orders for half an hour and say so', 'Честно закрыть приём заказов на полчаса')],
