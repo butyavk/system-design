@@ -544,7 +544,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     else if (!settled) {
       const base = this.base(setup), parts = this.differs(base, setup).map(n => this.change(n, base, setup));
       const you = this.t('You changed: ', 'Вы изменили: ') + parts.join('; ');
-      if (parts.length > 1) this.say({ title: you, text: this.t('Two settings at once. You will not know which one made the difference.', 'Сразу две настройки. Будет непонятно, какая из них повлияла.') }, button);
+      if (parts.length > 1) this.say({ title: you, text: this.t('Two settings at once. It will be harder to tell which one made the difference.', 'Сразу две настройки. Так труднее понять, какая из них повлияла.') }, button);
       else if (base === run) this.say({ title: you, text: this.t('Everything else stays the same. ', 'Всё остальное как было. ') + this.question() }, button);
       else this.say({ title: this.t(`We will compare with ${this.runName(base)}`, `Сравним с ${this.runOf(base)}`), text: this.t(`One difference: ${parts}. `, `Отличие одно: ${parts}. `) + this.question() }, button);
     } else if (!this.explained) {

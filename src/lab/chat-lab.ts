@@ -88,15 +88,15 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
       const half = this.tried({ number: true }) || this.tried({ ask: true });
       return half ? this.t(' Each setting fixes one of them. What if you change both?', ' Каждая настройка исправляет один из них. А если изменить обе?') : this.t(' Change one setting. Which failure will it fix?', ' Измените одну настройку. Какой сбой она исправит?');
     }
-    const missed = [[false, false], [true, false], [false, true]].map(([n, a]) => ({ number: n, ask: a })).filter(s => !this.tried(s)).map(s => this.heading(s));
-    const list = missed.length > 1 ? missed.slice(0, -1).join(', ') + this.t(' and ', ' и ') + missed.at(-1) : missed[0];
-    return missed.length ? this.t(` Also worth trying: ${list}.`, ` Попробуйте ещё: ${list}.`) : '';
+    const near = this.settings.find(n => !this.tried(this.flip(run, n))), next = near ? this.flip(run, near) : { number: !run.number, ask: !run.ask };
+    return near || !this.tried(next) ? this.t(` To compare, try ${this.heading(next)}.`, ` Для сравнения попробуйте ${this.heading(next)}.`) : '';
   }
 
   protected suggest(run: Run): Name[] {
     if (!this.fixed) return this.settings.filter(n => !run[n]);
     const near = this.settings.filter(n => !this.tried(this.flip(run, n)));
-    return near.length || this.runs.length === 4 ? near : this.settings;
+    // Only the setting the advice names.
+    return near.length || this.runs.length === 4 ? near.slice(0, 1) : this.settings;
   }
 
   protected reply(choice: string) {

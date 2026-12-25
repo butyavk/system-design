@@ -218,7 +218,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const s = moment(run, before(who));
     s.people[who].come = 0;
     fly(s, C, 'db', true, 0, 'build', build);
-    fly(s, C, 'db', false, F, 'no', t('full', 'отказ'), true);
+    fly(s, C, 'db', false, F, 'no', t('turned away', 'отказ'), true);
     s.jobs[n].at = F;
     s.people[who].end = 2 * F;
     tick(s, run.people[who][0], run.people[who][0]);

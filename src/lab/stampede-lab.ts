@@ -63,7 +63,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
   protected reason(prev: Run, run: Run) {
     const more = run.servers > prev.servers;
     if (run.who === 'each') return prev.who === 'each' ? this.t('Every person without a page sends a request, so the number of servers changes nothing.', 'Запрос шлёт каждый, кому не досталось страницы, поэтому от числа серверов ничего не зависит.')
-      : prev.errors ? this.t('Now everyone who finds no fresh copy sends a request. The database’s line overflows, and even more people get an error.', 'Теперь запрос шлёт каждый, кто не нашёл свежей копии. Очередь базы переполняется, и ошибок становится ещё больше.')
+      : prev.errors ? this.t('Now everyone who finds no fresh copy sends a request. The database’s queue overflows, and even more people get an error.', 'Теперь запрос шлёт каждый, кто не нашёл свежей копии. Очередь базы переполняется, и ошибок становится ещё больше.')
       : this.t('Now everyone who finds no fresh copy sends a request, and the database cannot keep up.', 'Теперь запрос шлёт каждый, кто не нашёл свежей копии, и база не справляется.');
     if (run.who === 'server' && run.errors) return prev.who === 'server' ? this.t(`More servers, more identical requests. The database works on ${WORKERS}, and the other ${run.requests - WORKERS} wait too long.`, `Больше серверов — больше одинаковых запросов. База выполняет ${WORKERS}, остальные ${run.requests - WORKERS} ждут слишком долго.`)
       : prev.who === 'each' ? this.t(`Far fewer requests, but still too many: the database works on ${WORKERS}, and the other ${run.requests - WORKERS} wait too long.`, `Запросов намного меньше, но и это много: база выполняет ${WORKERS}, остальные ${run.requests - WORKERS} ждут слишком долго.`)

@@ -67,7 +67,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
   }
 
   private lesson(run: Run) {
-    if (!run.retry) return this.t('No reply does not mean no courier: either the request or the reply was lost, and the shop cannot tell which.', 'Нет ответа — ещё не значит, что нет курьера. Могла потеряться заявка, а мог только ответ, и магазину этого не видно.')
+    if (!run.retry) return this.t('No reply does not mean no courier: either the request or the reply was lost, and the shop cannot tell which.', 'Если ответа нет, это ещё не значит, что нет и курьера. Могла потеряться заявка, а мог только ответ, и магазину этого не видно.')
       + (run.key === 'none' ? '' : this.t(' The number does not help here: it is for recognising a repeat, and the shop repeated nothing.', ' Номер здесь не помогает: по нему узнают повтор, а магазин ничего не повторял.'));
     if (run.key === 'none') return this.t('The retry saved the orders whose request was lost. But from the address alone, the service cannot tell a retry from a new order.', 'Повтор спас заказы, где потерялась заявка. Но по одному адресу служба не отличит повтор от нового заказа.');
     if (run.key === 'attempt') return this.t(`The number marks a request, not an order. The service remembers ${run.couriers} numbers, and none of them ever came twice.`,
@@ -78,20 +78,23 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
 
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */
   private advice(run: Run) {
-    if (!run.retry && !this.tried({ retry: true })) return this.t(' Now let the shop send it again.', ' Теперь пусть магазин отправит заявку ещё раз.');
+    if (!run.retry && !this.tried({ retry: true })) return this.t(' Now let the shop send the request again.', ' Теперь пусть магазин отправит заявку ещё раз.');
     if (!this.tried({ retry: true, key: 'order' })) return !run.retry ? this.t(' Now choose “Retry”.', ' Теперь выберите «Отправить ещё раз».')
       : this.t(' Now change what the shop puts in the request. What could help?', ' Теперь измените, что магазин пишет в заявке. Что поможет?');
-    const missed = [{ retry: false, key: 'none' }, { retry: true, key: 'none' }, { retry: true, key: 'attempt' }]
-      .filter(s => !this.tried(s.retry ? s as Setup : { retry: false })).map(s => this.t(`“${this.w.short(s as Setup)}”`, `«${this.w.short(s as Setup)}»`));
-    const list = (and: string) => missed.join(', ').replace(/, (?=[“«][^“«]*$)/, and);
-    return missed.length ? this.t(` Also worth trying: ${list(' and ')}.`, ` Попробуйте ещё: ${list(' и ')}.`) : '';
+    const next = this.untried(run);
+    return next ? this.t(` To compare, try “${this.w.short(next)}”.`, ` Для сравнения попробуйте «${this.w.short(next)}».`) : '';
+  }
+  /** The nearest setup nobody has run yet: a single change from the current one, where there is such. */
+  private untried(run: Run) {
+    const keys: Setup['key'][] = [run.key, 'none', 'attempt'], next = keys.map(key => ({ retry: true, key })).find(s => !this.tried(s));
+    return next ?? (this.tried({ retry: false }) ? undefined : { retry: false, key: run.key });
   }
 
   protected suggest(run: Run) {
     if (!run.retry && !this.tried({ retry: true })) return ['retry'];
     if (!this.tried({ retry: true, key: 'order' })) return [run.retry ? 'key' : 'retry'];
-    const keys = this.tried({ retry: true, key: 'none' }) && this.tried({ retry: true, key: 'attempt' });
-    return this.tried({ retry: false }) ? keys ? [] : run.retry ? ['key'] : this.settings : keys ? ['retry'] : this.settings;
+    const next = this.untried(run);
+    return next ? this.settings.filter(n => next[n] !== run[n]) : [];
   }
 
   protected reply(choice: string) {

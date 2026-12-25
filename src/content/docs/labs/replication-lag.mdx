@@ -30,17 +30,17 @@ The main database is the primary, and the copies are replicas. The primary adds 
 
 **“Any copy.”** Two different guarantees break here. When people do not see their own save, that is a **read-your-writes** violation. When the new name was already on the page and the old one comes back, that is a **monotonic reads** violation. Two replicas with different lag are enough for the second one.
 
-**“Main database for 1 s, then copies.”** The window is chosen for the usual lag, and only the clock is checked. This works while the replicas are less than a second behind. The cost is a line at the primary: it serves about half of the pages here. When a replica falls further behind, the server does not find out and shows the old name.
+**“Main database for 1 s, then copies.”** The window is chosen for the usual lag, and only the clock is checked. This works while the replicas are less than a second behind. The cost is a queue at the primary: it serves about half of the pages here. When a replica falls further behind, the server does not find out and shows the old name.
 
 **“Main database only.”** The guarantee holds, but the replicas no longer take any load off the primary. It becomes the bottleneck for both reads and writes.
 
 **“A copy that has caught up.”** The number of the person's last save travels with the request, for example in a cookie or a session. The server asks the replicas for their positions and reads from one that has reached this number. If there is none, it reads from the primary. Nobody has to guess the time.
 
-This approach has a limit. If both replicas fall behind, all such reads go to the primary, and the line is back. That is why the fallback is limited: wait for a replica for a set time, then return a clear error.
+This approach has a limit. If both replicas fall behind, all such reads go to the primary, and the queue is back. That is why the fallback is limited: wait for a replica for a set time, then return a clear error.
 
 **The load in this experiment.** 12 people save a name one after another, every 0.15 s. The first reload comes 0.05 to 0.6 s after the save, at a different moment for each person. The next two come 0.5 s after the previous page has opened. For each person the server alternates between the copies. That makes 36 pages.
 
-**What we chose.** A copy applies a save after about 0.27 to 0.36 s, and the slow copy 2.7 s later than that. Every database takes 0.12 s to make a page. A copy makes up to four pages at once, the main database just one. This is our assumption: a real primary also handles all the writes of the site and has less capacity left for reads. If your primary has plenty of spare capacity, the line will appear later, under a higher load. With the same four places, the main database would have no line in this experiment at all.
+**What we chose.** A copy applies a save after about 0.27 to 0.36 s, and the slow copy 2.7 s later than that. Every database takes 0.12 s to make a page. A copy makes up to four pages at once, the main database just one. This is our assumption: a real primary also handles all the writes of the site and has less capacity left for reads. If your primary has plenty of spare capacity, the queue will appear later, under a higher load. With the same four places, the main database would have no line in this experiment at all.
 
 **What we measured.** We ran each combination 40 more times. With any copy on a normal day, 3 or 4 people saw the old name, and with a slow copy all 12 did. One second on the main database still left 10 or 11 people with the old name when a copy was slow. The slowest page took 0.92 to 0.95 s with the main database only, and 0.12 to 0.16 s with a copy that has caught up.
 
@@ -66,7 +66,7 @@ This approach has a limit. If both replicas fall behind, all such reads go to th
 <details>
 <summary>Interview questions</summary>
 
-A person saved a name and saw the new one. The server read from a replica that has reached entry 25. The next read went to a replica at entry 24. Which number would rule out this read? And what if someone else made the change?
+A person saved a name and saw the new one. The server read from a replica that had reached entry 25. The next read went to a replica at entry 24. Which number would rule out this read? And what if someone else made the change?
 
 - Why does a one-second window stop helping when a replica is three seconds behind?
 - A write timed out waiting for confirmation. Why can the new name still appear after the next reload?
