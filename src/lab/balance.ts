@@ -63,7 +63,7 @@ export function path(rule: Rule, ru: boolean, before: Rule = rule) {
   const steps: Record<Rule, string[][]> = {
     turn: [[t('Take the next server in the circle', 'Взять следующий сервер по кругу'), 'next = (next + 1) % 3'], wait],
     fewest: [fewest, wait],
-    skip: [[t('Set aside a server that has just failed 5 times in a row', 'Отложить сервер, который выдал 5 ошибок подряд'), 'errors_in_a_row >= 5'], fewest, wait],
+    skip: [[t('Skip a server that has just failed 5 times in a row', 'Не слать к серверу, который выдал 5 ошибок подряд'), 'errors_in_a_row >= 5'], fewest, wait],
   };
   const known = steps[before].map(x => x[0]);
   return steps[rule].map(([text, code]) => `<li class="${known.includes(text) ? '' : 'new'}">${text}${code ? `<code>${code.replace('>', '&gt;')}</code>` : ''}</li>`).join('');

@@ -234,7 +234,6 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       ['', 'wait', this.t('no answer yet', 'ждёт ответа'), 'dash']);
     const html = key.map(([sign, colour, name, line]) => `<span><i class="${line ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
-    this.$('key').classList.toggle('off', this.step >= 0);
 
     const count = (...kinds: string[]) => here.filter(p => p.end <= v && kinds.includes(p.kind)).length;
     const groups = { now: count('now'), waited: count('waited'), old: count('old'), wrong: count('late', 'refused'), wait: waiting.length };

@@ -203,6 +203,8 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
       if (!m.node) {
         const a = mid(m.row), b = top + (walking ? 14 : 5), k = m.out ? ease : 1 - ease;
         cy = a + (b - a) * k;
+        // Its words must not cover the players of the row.
+        if (text) x = Math.max(lane, left + 4 + w / 2);
       } else {
         const a = left + w / 2 + 2, b = x2 - w / 2 - 2, k = m.out || m.tone === 'silent' ? ease : 1 - ease;
         x = a + (b - a) * k; cy = mid(m.row) + (walking ? 0 : m.out ? -5 : 5);
@@ -222,11 +224,10 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     svg.innerHTML = out.join('');
 
     // The other states are explained by the counts above the picture.
-    const key: [string, string, string, string?][] = [['‖', 'bad', this.t('frozen', 'видео стоит')], ['▸', 'wait', this.t('playing after a pause', 'идёт после паузы'), 'line'],
+    const key: [string, string, string, string?][] = [['▸', 'ask', this.t('playing', 'видео идёт'), 'tile line'], ['‖', 'bad', this.t('frozen', 'стоит'), 'tile'], ['▸', 'wait', this.t('playing after a pause', 'идёт после паузы'), 'tile line'],
       ['', 'wait', wide ? this.t('question to the directory', 'вопрос справочной') : this.t('to the directory', 'в справочную'), 'dot'], ['', 'ask', wide ? this.t('video request', 'запрос видео') : this.t('for video', 'за видео'), 'dot'], ['✕', 'bad', this.t('no answer', 'нет ответа')]];
     const html = key.map(([sign, colour, name, kind]) => `<span><i class="${kind ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
-    this.$('key').classList.toggle('off', this.step >= 0);
 
     const states = scene.viewers.map(state), count = (...kinds: State[]) => states.filter(s => kinds.includes(s)).length;
     const groups = { now: count('fine'), paused: count('stop', 'again', 'late'), wait: count('play') };

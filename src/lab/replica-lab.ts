@@ -238,7 +238,6 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     if (rule === 'caught') key.push(['?', 'ask', this.t('do you have it?', 'запись уже есть?'), 'line']);
     const html = key.map(([sign, c, name, line]) => `<span><i class="${line ?? ''}" style="--c:var(--${c})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
-    this.$('key').classList.toggle('off', this.step >= 0);
     this.drawPeople();
   }
 

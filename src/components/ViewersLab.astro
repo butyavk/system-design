@@ -9,9 +9,9 @@ const t = (en: string, russian: string) => ru ? russian : en;
 const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
 const w = words(ru);
 const kinds = [
-  ['now', '✓', t('no pause', 'без паузы')],
+  ['now', '✓', t('no pause', 'без пауз')],
   ['paused', '–', t('paused', 'с паузой')],
-  ['wait', '▸', t('watching', 'смотрят')],
+  ['wait', '▸', t('no pause yet', 'пока без пауз')],
 ];
 ---
 <SettingsLab tag="viewers-lab" lang={lang}
@@ -63,6 +63,7 @@ const kinds = [
   viewers-lab .counts b { font-size: 1.125rem; }
   viewers-lab .counts .paused:not(.zero) { color: var(--wait); }
   viewers-lab .counts .zero { color: var(--sl-color-gray-3); }
+  viewers-lab .key i.tile { border-radius: .2rem; }
   viewers-lab .key i.dot { min-width: .6rem; width: .6rem; height: .6rem; }
   @media (forced-colors: active) {
     viewers-lab .bar i { forced-color-adjust: none; }
@@ -80,6 +81,7 @@ const kinds = [
     viewers-lab .counts { gap: 0 .4rem; }
     viewers-lab .counts > span { white-space: nowrap; }
     viewers-lab .counts i { margin-inline-end: .2rem; }
+    viewers-lab .counts { font-size: .78125rem; }
     viewers-lab .counts b { font-size: .9375rem; }
   }
 </style>

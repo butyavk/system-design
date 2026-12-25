@@ -169,7 +169,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
       const name = old ? this.t(`Old copy ${number}`, `Старая ${number}`) : this.t(`New copy ${number}`, `Новая ${number}`);
       const state = !there ? this.t('not started', 'не запущена') : dead ? this.t('✕ switched off', '✕ выключена')
         : cold ? this.t('warming up', 'прогревается') : leaving && !n ? this.t('leaving', 'уходит') : leaving ? this.t(wide ? `leaving, finishing: ${n}` : `finishing: ${n}`, wide ? `уходит, доделывает: ${n}` : `доделывает: ${n}`)
-          : !sends && !old ? this.t('✓ ready', '✓ готова') : this.t(`✓ serving: ${n}`, `✓ отвечает: ${n}`);
+          : !sends && !old ? this.t('✓ ready', '✓ готова') : n ? this.t(`✓ serving: ${n}`, `✓ отвечает: ${n}`) : this.t('✓ free', '✓ свободна');
       out.push(`<g opacity="${fade}"><rect x="${x + 1}" y="${y + 1}" width="${boxW - 2}" height="${boxH - 2}" rx="9" fill="${there && !dead ? 'var(--sl-color-gray-7)' : 'none'}" stroke="var(--${colour === 'none' ? 'sl-color-gray-4' : colour})" stroke-width="${there ? 1.75 : 1}" ${there && !dead ? '' : 'stroke-dasharray="5 4"'}/>`,
         label(x + pad, y + (wide ? 24 : 19), name, wide ? 15 : 13, there && !dead ? undefined : gray, 650),
         label(x + pad, y + (wide ? 43 : 35), state, small, `var(--${colour === 'none' ? 'sl-color-gray-3' : colour})`, 600));

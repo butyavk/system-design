@@ -109,8 +109,8 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
       `Сервис делает ${RATE} копий в секунду, и один пост знаменитости занимает его примерно на ${wait} с. Все, кто написал позже, ждут.`);
     if (run.how === 'open') return this.t('Your friend does not wait, but readers do. The same feeds are collected again on every open, and there are far more opens than new posts.',
       'Друг не ждёт, зато ждут читатели. Одни и те же ленты собираются заново при каждом открытии, а открывают их намного чаще, чем пишут посты.');
-    const limit = this.t(`You decide who counts as a celebrity. Followers divided by copies per second is how long everybody else will wait: ${LIMIT}\u00a0/\u00a0${RATE} is about 1 s.`,
-      `Кто знаменитость, решаете вы. Поделите подписчиков на число копий в секунду, и узнаете, сколько будут ждать остальные: ${LIMIT}\u00a0/\u00a0${RATE} — это около 1 с.`);
+    const limit = this.t(`You decide who counts as a celebrity. The service makes ${RATE} copies a second, so a post by an author with ${LIMIT} followers holds everybody else up for about 1 s.`,
+      `Кто знаменитость, решаете вы. Сервис делает ${RATE} копий в секунду, и пост автора с ${LIMIT} подписчиками задержит остальных примерно на 1 с.`);
     if (run.who === 'one') return limit;
     const one = find({ how: 'mix', who: 'one' });
     return this.t(`The store looks up 24 celebrities on every open. That is why your feed takes up to ${this.w.open(run.slowest)}, and with one celebrity it takes up to ${this.w.open(one.slowest)}. The more of them you follow, the longer it takes.`,

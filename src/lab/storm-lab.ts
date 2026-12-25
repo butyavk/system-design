@@ -155,7 +155,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     });
     out.push(`<defs><pattern id="storm-lines" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="var(--bad)"/><rect width="1.4" height="4" fill="var(--sl-color-bg)" opacity=".55"/></pattern></defs>`);
     if (t >= run.freeze) out.push(`<rect x="${x(run.freeze)}" y="${top - 2}" width="${x(Math.min(t, run.heal) - run.freeze)}" height="${high + 2}" fill="var(--sl-color-gray-5)" opacity=".75"/>`,
-      label(x(run.freeze) - 4, top - 6, wide ? this.t('server froze', 'сервер завис') : this.t('froze', 'завис'), size, 'var(--bad)', 620, 'end'));
+      label(x(run.freeze) - 4, top - 6, wide ? this.t('server froze →', 'сервер завис →') : this.t('froze →', 'завис →'), size, 'var(--bad)', 620, 'end'));
     if (t >= run.heal) out.push(label(x(run.heal) + 1, top - 6, wide ? this.t('server is back', 'сервер ожил') : this.t('is back', 'ожил'), size, 'var(--good)', 620));
     if (run.back !== null && t >= run.back) out.push(label(x(run.back) + (wide ? 0 : 2), top - 6, this.t('answers again', 'отвечает всем'), size, 'var(--good)', 620),
       `<path d="M${x(run.back)} ${top - 2}v${high + 2}" stroke="var(--good)" stroke-width="1.5" stroke-dasharray="3 3"/>`);
@@ -230,7 +230,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       if (!scene.flow && !flying.length || n === 0 && !scene.flow) return;
       const unit = scene.flow ? this.t('a second', 'в секунду') : this.t(n === 1 ? 'request' : 'requests', plural(n, 'запрос', 'запроса', 'запросов')), colour = hot ? 'var(--bad)' : undefined;
       const [x, y] = spot(road, .5, 0);
-      if (road === 'app' || wide) out.push(label(x, y - (wide ? 28 : flat ? 13 : 17), String(n), wide ? 24 : 18, colour, 700, 'middle'), label(x, y + (wide ? 44 : 29), unit, small, gray, 500, 'middle'));
+      if (road === 'app' || wide) out.push(label(x, y - (wide ? 28 : flat ? 9 : 17), String(n), wide ? 24 : 18, colour, 700, 'middle'), label(x, y + (wide ? 44 : 29), unit, small, gray, 500, 'middle'));
       else out.push(label(x - 34, y + 6, `${n}`, 20, colour, 700, 'end'), label(x + 18, y + 5, '', small), label(x - 34 - String(n).length * 12 - 6, y + 5, scene.flow ? this.t('per second:', 'в секунду:') : this.t('requests:', 'запросов:'), small, gray, 500, 'end'));
     };
     amount('app', Count.calls);
@@ -278,7 +278,6 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       ['bad', 'cell gone', wide ? this.t('no longer needed', 'уже никто не ждёт') : this.t('not needed', 'не ждут')]];
     const html = key.map(([colour, shapes, name]) => `<span>${shapes.split(',').map(shape => `<i class="${shape}" style="--c:var(--${colour})"></i>`).join('')}${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
-    this.$('key').classList.toggle('off', this.step >= 0 && !scene.flow);
   }
 }
 customElements.define('storm-lab', StormLab);

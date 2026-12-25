@@ -249,6 +249,9 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     if (!this.settled) this.history.push(this.find(this.setup));
     this.draw();
     this.update();
+    // The comparison makes the panel taller; whoever is watching the picture must not lose its lower half.
+    const top = this.querySelector('.guide')!.getBoundingClientRect().top;
+    if (top >= 0 && top < innerHeight / 2 && this.$('scene').getBoundingClientRect().bottom > innerHeight) this.toStage();
   }
 
   private show(step: number) {

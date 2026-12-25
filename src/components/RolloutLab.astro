@@ -25,8 +25,8 @@ const kinds = [
   path={{ title: t('How each copy is replaced', 'Как меняется каждая копия'), html: path({ start: 'now', leave: 'kill' }, ru) }}
   start={w.go}
   scene={t('The dispatcher, three old copies and three new ones', 'Диспетчер, три старые копии и три новые')}
-  caption={t(`A recording of a real run made on ${date}. Every copy is a separate program on one computer, and a small model of Kubernetes replaces them. Most visits take 0.1 s, every eleventh takes 1.5 s. Replaying shows the same recording.`,
-    `Запись настоящего прогона от ${date}. Каждая копия — отдельная программа на одном компьютере, а меняет их небольшая модель Kubernetes. Обычно ответ занимает 0,1 с, а у каждого одиннадцатого 1,5 с. Если запустить снова, покажем ту же запись.`)}
+  caption={t(`A recording of a real run made on ${date}. Every copy is a separate program on one computer, and a small model of Kubernetes, the program that starts and replaces copies of a site, does the update. Most visits take 0.1 s, every eleventh takes 1.5 s. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}. Каждая копия — отдельная программа на одном компьютере, а меняет их небольшая модель Kubernetes — программы, которая запускает и заменяет копии сайта. Обычно ответ занимает 0,1 с, а у каждого одиннадцатого 1,5 с. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Errors', 'Ошибок') },
     { short: t('New', 'Новые'), long: t('From new copies', 'От новых копий') },

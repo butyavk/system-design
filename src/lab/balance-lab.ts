@@ -60,7 +60,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
-    return [[this.t('Left without the page', 'Без страницы'), lost(prev), lost(run)], [this.t('Went to server 3', 'Ушли к серверу 3'), prev.sick, run.sick],
+    return [[this.t('Left without the page', 'Без страницы'), lost(prev), lost(run)], [this.t('Sent to server 3', 'Отправлены к серверу 3'), prev.sick, run.sick],
       [this.t('Longest wait', 'Дольше всех ждали'), this.seconds(prev.longest), this.seconds(run.longest)]];
   }
 
@@ -175,12 +175,14 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
 
     out.push(`<rect x="1" y="1" width="${left - 1}" height="${H - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--sl-color-gray-4)"/>`,
       label(wide ? 13 : 7, wide ? 24 : 19, this.t('Dispatcher', 'Диспетчер'), wide ? 15 : 13, undefined, 650));
-    const nx = left - (wide ? 14 : 10), next = here.length % 3 + 1;
+    // In a step the pointer stays with the person who is on the way: the text is about that turn, not the one after it.
+    const going = this.step >= 0 ? scene.messages.findLast(m => m.out && m.a <= v) : undefined;
+    const nx = left - (wide ? 14 : 10), next = going?.server ?? here.length % 3 + 1;
     for (let s = 1; s <= 3; s++) {
       const y = mid(s) + (wide ? 8 : 9);
       if (s === SICK && skipped) out.push(wide ? label(nx, y - 1, this.t('✕ skip', '✕ пропускаем'), small, 'var(--bad)', 650, 'end') : label(nx, y - 2, this.t('✕ skip', '✕ стоп'), small, 'var(--bad)', 650, 'end'));
       else if (rule === 'turn') {
-        if (s === next && here.length < PEOPLE) out.push(label(nx, y - 2, wide ? this.t('next →', 'следующий →') : this.t('next →', 'сюда →'), small, 'var(--ask)', 650, 'end'));
+        if (s === next && here.length < PEOPLE) out.push(label(nx, y - 2, going ? this.t('here →', 'сюда →') : wide ? this.t('next →', 'следующий →') : this.t('next →', 'сюда →'), small, 'var(--ask)', 650, 'end'));
       } else {
         const n = here.filter(p => p.server === s && p.known > v).length;
         out.push(label(nx, y, String(n), wide ? 24 : 22, undefined, 680, 'end'));

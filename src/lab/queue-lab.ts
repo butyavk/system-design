@@ -224,8 +224,8 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     const vain = videos.filter(x => x.kind === 'late' && x.end <= t).length, busy = videos.reduce((sum, x) => sum + x.trips.filter(y => !y.done && y.leave + TO_WORKER + TO_ARTIST <= t).length, 0), held = taken(run, t);
     const title = wide ? 15 : 13, big = wide ? 34 : 26;
     texts.push([wide ? [14, 25] : [9, 20], this.t('Queue', 'Очередь'), title, undefined, 650], [wide ? [255, 40] : [331, 27], String(line.length), big, undefined, 700, 'end'],
-      [wide ? [255, 59] : [331, 43], this.t('waiting', 'ждут'), small, gray, 500, 'end']);
-    const state = !bounded && oldest < 50 ? '' : bounded ? this.t(`taken: ${held} of ${LIMIT}`, `взято: ${held} из ${LIMIT}`) : this.t(`oldest one: ${this.seconds(oldest)}`, `самое старое ждёт ${this.seconds(oldest)}`);
+      [wide ? [255, 59] : [331, 43], this.t(line.length === 1 ? 'video' : 'videos', 'видео'), small, gray, 500, 'end']);
+    const state = !bounded && oldest < 50 ? '' : bounded ? this.t(`taken: ${held} of ${LIMIT}`, `взято: ${held} из ${LIMIT}`) : this.t(`oldest one: ${this.seconds(oldest)}`, `самое старое: ${this.seconds(oldest)}`);
     texts.push([wide ? [14, 152] : [9, 81], state, small, bounded && held === LIMIT ? 'var(--wait)' : oldest > PATIENCE && !bounded ? 'var(--bad)' : gray, 620]);
     if (bounded) texts.push([wide ? [14, 173] : [run.rule === 'drop' ? 200 : 331, 81], this.t(`refused: ${refused}`, `отказов: ${refused}`), small, refused ? 'var(--wait)' : gray, 620, wide ? 'start' : 'end']);
     if (run.rule === 'drop') texts.push([wide ? [255, 173] : [331, 81], this.t(`thrown out: ${out_}`, `выброшено: ${out_}`), small, out_ ? 'var(--bad)' : gray, 620, 'end']);
@@ -255,9 +255,9 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
 
     const key: [string, string, string, string][] = [['', 'ask', this.t('person is waiting', 'человек ждёт'), 'dot'], ['', 'bad', this.t('left', 'ушёл'), 'ring']];
     if (bounded || !few) key.push(['✕', 'wait', bounded ? few ? this.t('refused', 'отказ') : this.t('refused or “busy”', 'отказ или «занято»') : this.t('“busy”', '«занято»'), '']);
+    key.push(['', 'ask', this.t('not finished yet', 'ещё в работе'), 'dash']);
     const html = key.map(([sign, colour, name, form]) => `<span><i class="${form}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
-    this.$('key').classList.toggle('off', this.step >= 0);
 
     const done = videos.filter(x => leaves(x) <= t), groups = { now: done.filter(x => x.kind === 'ok').length, vain: done.filter(x => x.kind === 'late' || x.kind === 'dropped').length, no: done.filter(x => x.kind === 'refused').length, wait: videos.length - done.length };
     for (const [name, count] of Object.entries(groups)) {

@@ -192,7 +192,6 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
     }
     const html = key.map(([sign, colour, name, line]) => `<span><i class="${line ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
-    this.$('key').classList.toggle('off', this.step >= 0);
 
     const over = Math.max(0, db.tickets - SEATS);
     const taken = Math.min(SEATS, db.tickets);
