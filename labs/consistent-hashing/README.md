@@ -11,6 +11,16 @@ All runs use the same 10,000 deterministic key hashes. The ring keeps token
 positions stable as membership changes. The traffic estimate weights one key
 with the selected extra share and spreads remaining traffic evenly.
 
+## Re-record the lab at the top of the page
+
+The lab at the top of the site page uses `flow/lab.json`: 100 people a second, 100 pages, four
+servers and a fifth one that joins, three ways to split the pages and two kinds of traffic.
+These are real processes, so the numbers move a little from run to run.
+`python3 record_lab.py` runs every combination 13 times, saves the first run and the spread of errors.
+`python3 record_lab.py 5` repeats every combination 5 times and only prints the numbers.
+`python3 record_lab.py names` prints how the sizes of the pieces change with other server names.
+Record on an idle machine with Python 3.11 or later.
+
 ## Re-record the trace
 
 `python3 labs/consistent-hashing/record_flow.py` starts the panel, runs the four

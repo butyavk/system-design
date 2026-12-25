@@ -1,0 +1,88 @@
+---
+import { RECORDED, path, words } from '../lab/shelves';
+import SettingsLab from './SettingsLab.astro';
+
+interface Props { lang: 'en' | 'ru' }
+const { lang } = Astro.props;
+const ru = lang === 'ru';
+const t = (en: string, russian: string) => ru ? russian : en;
+const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
+const w = words(ru);
+const kinds = [
+  ['now', '✓', t('no wait', 'открыли сразу'), t('no wait', 'сразу')],
+  ['waited', '…', t('had to wait', 'ждали'), t('waited', 'ждали')],
+  ['wrong', '!', t('got an error', 'получили ошибку'), t('error', 'ошибка')],
+];
+---
+<SettingsLab tag="shelves-lab" lang={lang}
+  story={t('Four servers keep ready copies of 100 pages, so that people do not wait for a slow database. Traffic grows, and we add a fifth server. Where do we look for each page now?',
+    'Четыре сервера хранят готовые копии 100 страниц, чтобы люди не ждали медленную базу. Людей всё больше, и мы ставим пятый сервер. Где теперь искать каждую страницу?')}
+  about={t('How the servers work', 'Как устроены серверы')}
+  settings={[
+    { name: 'how', legend: t('How the pages are split between the servers', 'Как делим страницы между серверами'), options: (['rest', 'one', 'many'] as const).map(x => [x, w.how[x]]) },
+    { name: 'what', legend: t('What people open', 'Что открывают люди'), options: (['all', 'same'] as const).map(x => [x, w.what[x]]) },
+  ]}
+  path={{ title: t('How the server for a page is found', 'Как находят сервер для страницы'), html: path('rest', ru) }}
+  start={w.start}
+  scene={t('Five cache servers with copies of pages and the database', 'Пять серверов с копиями страниц и база данных')}
+  caption={t(`A recording of a real run made on ${date}: the servers and the database are separate programs on one computer, and their work is a pause. 100 people come every second. “Waited” means longer than 0.15 s. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: серверы и база — отдельные программы на одном компьютере, а их работа — пауза. Каждую секунду приходит 100 человек. «Ждали» — значит дольше 0,15 с. Если запустить снова, покажем ту же запись.`)}
+  columns={[
+    { short: t('Moved', 'Сменили'), long: t('Pages that changed servers', 'Страниц сменили сервер') },
+    { short: t('Database', 'База'), long: t('Peak at the database, requests a second', 'Пик в базе, запросов в секунду') },
+    { short: t('Server', 'Сервер'), long: t('Busiest server, people in 100', 'Самый занятый сервер, людей из 100') },
+    { short: t('Errors', 'Ошибок') },
+  ]}
+  quiz={{
+    question: t('Five couriers share the parcels like this: the last two digits of the customer’s phone number are divided by five, and the remainder is the courier. Now a sixth courier joins. How do you avoid moving almost all the parcels?',
+      'Пять курьеров делят посылки так: две последние цифры телефона клиента делят на пять, а остаток — это номер курьера. Пришёл шестой. Как не перекладывать почти все посылки?'),
+    options: [
+      ['six', t('Divide by six from now on', 'Теперь делить на шесть')],
+      ['share', t('Make a list of who has which digits and give the new courier a few from everyone', 'Записать, у кого какие цифры, и отдать новичку понемногу от каждого')],
+      ['night', t('Divide by six, but switch at night, when there are few parcels', 'Делить на шесть, но перейти ночью, когда посылок мало')],
+    ],
+  }}>
+  <div class="crowd">
+    <span data-came>{t('People so far: 0 of 300', 'Пришло людей: 0 из 300')}</span>
+    <div class="bar" data-bar aria-hidden="true">{['now', 'waited', 'wrong', 'wait'].map(name => <i class={name}></i>)}</div>
+    <div class="counts" data-counts>{kinds.map(([name, sign, text, short]) => <span class={`${name} zero`}><i aria-hidden="true">{sign}</i><b>0</b> <span class="more">{text}</span><span class="less">{short}</span></span>)}</div>
+  </div>
+</SettingsLab>
+
+<style is:global>
+  shelves-lab { --ratio: 700 / 350; --ratio-narrow: 340 / 295; }
+  shelves-lab .crowd { margin-bottom: .7rem; font-size: .9375rem; --c: var(--good); }
+  shelves-lab .bar { display: flex; height: .9rem; margin: .35rem 0 .45rem; border-radius: .3rem; overflow: hidden; box-shadow: inset 0 0 0 1px var(--sl-color-gray-4); }
+  shelves-lab .bar i { flex: none; background: var(--c); }
+  shelves-lab .waited { --c: var(--wait); }
+  shelves-lab .wrong { --c: var(--bad); }
+  shelves-lab .bar .waited { background: repeating-linear-gradient(90deg, var(--c) 0 5px, color-mix(in srgb, var(--c) 60%, var(--sl-color-bg)) 5px 7px); }
+  shelves-lab .bar .wrong { background: repeating-linear-gradient(135deg, var(--c) 0 4px, color-mix(in srgb, var(--c) 55%, var(--sl-color-bg)) 4px 6px); }
+  shelves-lab .bar .wait { background: none; border-block: 2px dashed var(--wait); }
+  shelves-lab .counts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem .8rem; font-variant-numeric: tabular-nums; }
+  shelves-lab .counts i { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; margin-inline-end: .35rem; border-radius: 1rem; font: 700 .75rem/1 var(--sl-font); background: var(--c); color: var(--sl-color-black); }
+  shelves-lab .counts b { font-size: 1.125rem; }
+  shelves-lab .counts .wrong:not(.zero) { color: var(--bad); }
+  shelves-lab .counts .zero { color: var(--sl-color-gray-3); }
+  shelves-lab .key i.cell { min-width: .8rem; width: .8rem; height: .8rem; border-radius: .15rem; vertical-align: -.1rem; }
+  shelves-lab .key i.empty { background: none; border: 1.5px dashed var(--c); }
+  shelves-lab .key i.large { min-width: 1.15rem; width: 1.15rem; height: 1.15rem; border-radius: .25rem; }
+  @media (forced-colors: active) {
+    shelves-lab .bar i, shelves-lab .key i { forced-color-adjust: none; }
+  }
+  @media (max-height: 30rem) and (min-width: 42rem) {
+    shelves-lab .duo .crowd { margin-bottom: .4rem; font-size: .8125rem; }
+    shelves-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
+  }
+  @container (max-width: 35rem) {
+    shelves-lab .crowd { margin-bottom: .45rem; font-size: .8125rem; }
+    shelves-lab .bar { height: .75rem; margin: .2rem 0 .25rem; }
+    shelves-lab .counts { column-gap: .4rem; }
+    shelves-lab .counts i { margin-inline-end: .25rem; }
+    shelves-lab .counts b { font-size: 1rem; }
+  }
+</style>
+
+<script>
+  import '../lab/shelves-lab';
+</script>

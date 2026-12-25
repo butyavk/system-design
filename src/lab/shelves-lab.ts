@@ -1,0 +1,308 @@
+/** The lab about a fifth cache server: its texts and picture. */
+import { DB_RATE, HOT, PAGES, PEOPLE, QUEUE, REPEATS, SCALES, SERVER_RATE, WORKERS, busiest, find, path, peak, plural, rush, totals, walk, words, type How, type Kind, type Run, type Scene, type Setup, type What } from './shelves';
+import { LabShell, label } from './shell';
+
+const HOWS: How[] = ['rest', 'one', 'many'];
+
+class ShelvesLab extends LabShell<Setup, Run, Scene> {
+  protected readonly settings: ('how' | 'what')[] = ['how', 'what'];
+  protected parse(v: Record<string, string>) { return { how: v.how as How, what: v.what as What }; }
+  protected find(setup: Setup) { return find(setup); }
+  private get w() { return words(this.ru); }
+  protected whole(run: Run) { return rush(run); }
+  protected idle(run: Run) { return { ...rush(run), people: [], jobs: [], messages: [] }; }
+  protected walk(run: Run) { return walk(run, this.ru, this.walked.some(r => r.how === run.how && r !== run)); }
+  protected path(setup: Setup, before?: Setup) { return path(setup.how, this.ru, before?.how); }
+
+  protected bad(run: Run) { return totals(run).errors > 0; }
+  /** A popular page overloads one server whichever way the pages are split, so only this run ends well. */
+  protected solved(run: Run) { return !this.bad(run); }
+  private name(how: How) { return this.t(`“${this.w.how[how]}”`, `«${this.w.how[how]}»`); }
+  private lower(what: What) { const s = this.w.what[what]; return s[0].toLowerCase() + s.slice(1); }
+  protected option(setting: 'how' | 'what', s: Setup) { return setting === 'how' ? this.name(s.how) : this.t(`“${this.w.what[s.what]}”`, `«${this.w.what[s.what]}»`); }
+  protected runName(r: Setup) { return `${this.name(r.how)}, ${this.lower(r.what)}`; }
+  private people(n: number) { return `${n} ${plural(n, 'человек', 'человека', 'человек')}`; }
+  private pages(n: number) { return this.t(`${n} ${n === 1 ? 'page' : 'pages'}`, `${n} ${plural(n, 'страница', 'страницы', 'страниц')}`); }
+  private requests(n: number) { return `${n} ${plural(n, 'запрос', 'запроса', 'запросов')}`; }
+
+  protected get start() { return this.w.start; }
+  protected running() {
+    return this.t('Shown about 4× slower. Watch the lines at the servers and at the database.', 'Замедлено примерно в 4 раза. Следите за очередями у серверов и у базы.');
+  }
+  protected hurrying() {
+    return { title: this.t('All copies are in place again', 'Все копии снова на местах'), text: this.t('Nobody needs the database anymore, so we sped this up.', 'В базу больше никто не ходит. Показываем быстрее.') };
+  }
+  protected question() { return this.t('How many pages will change servers, and who will be overloaded?', 'У скольких страниц сменится сервер и кто окажется перегружен?'); }
+  protected resultTitle(run: Run) {
+    const { errors } = totals(run);
+    return errors ? this.t(`${errors} people got an error`, `${this.people(errors)} ${plural(errors, 'получил', 'получили', 'получили')} ошибку`) : this.t('No errors', 'Ошибок нет');
+  }
+  protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
+
+  protected note(run?: Run) {
+    if (!run || run.spread[0] === run.spread[1]) return '';
+    return this.t(` We made this run ${REPEATS + 1} times and got from ${run.spread[0]} to ${run.spread[1]} errors.`, ` Этот прогон мы сделали ${REPEATS + 1} раз, ошибок было от ${run.spread[0]} до ${run.spread[1]}.`);
+  }
+
+  private crowd(run: Run) {
+    const { server, share } = totals(run);
+    return this.t(`Server ${server} gets ${share} people in 100 and can handle ${SERVER_RATE}.`, `К серверу ${server} идут ${this.people(share)} из 100, а успевает он ${SERVER_RATE}.`);
+  }
+  protected outcome(run: Run) {
+    const { peak, waited, full, refused } = totals(run);
+    const moved = this.t(`${this.pages(run.moved)} of ${PAGES} changed servers.`, `Сервер сменился у ${run.moved} страниц из ${PAGES}.`);
+    if (run.how === 'rest') return run.what === 'all'
+      ? `${moved} ${this.t(`The new places are empty, so at the peak the database got ${peak} requests a second. It can handle ${DB_RATE}.`, `Копий на новых местах нет, и на пике в базу шёл ${this.requests(peak)} в секунду, а успевает она ${DB_RATE}.`)}`
+      : `${moved} ${this.t(`The database could not keep up and refused ${refused} people. ${full} more were refused by server ${totals(run).server}, where the popular page is.`, `База не справилась и отказала ${refused} людям. Ещё ${full} отказал сервер ${totals(run).server}, где лежит популярная страница.`)}`;
+    if (!this.bad(run)) return `${moved} ${this.t(`At the peak the database got ${peak} requests a second and handled them. ${waited} people waited.`, `На пике в базу шло ${this.requests(peak)} в секунду, и она успела. ${waited} ${plural(waited, 'человек подождал', 'человека подождали', 'человек подождали')}.`)}`;
+    return `${moved} ${this.t('The database is fine.', 'У базы всё спокойно.')} ${this.t('But server', 'Но к серверу')} ${this.crowd(run).replace(/^(Server|К серверу) /, '')}`;
+  }
+
+  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
+    const [a, b] = [totals(prev), totals(run)];
+    return [[this.t('Errors', 'Ошибки'), a.errors, b.errors], [this.t('Changed servers', 'Сменили сервер'), prev.moved, run.moved],
+      [this.t('Peak at the database', 'Пик в базе'), a.peak, b.peak], [this.t('Busiest server', 'Самый занятый сервер'), a.share, this.t(`${b.share} people in 100`, `${b.share} из 100 человек`)]];
+  }
+
+  protected reason(prev: Run, run: Run) {
+    const { how, what } = run, { server, share } = totals(run);
+    if (prev.how === how) {
+      if (what === 'same') return how === 'rest'
+        ? this.t(`The database is still overloaded, although it gets fewer requests: the other pages are opened less often. And now server ${server}, with the popular page, cannot keep up either.`, `База по-прежнему перегружена, хотя запросов меньше: остальные страницы открывают реже. А теперь не справляется ещё и сервер ${server} с популярной страницей.`)
+        : how === 'one' ? this.t('The pages are split the same way, and the popular one is on the server with the biggest piece.', 'Страницы поделены так же, и популярная лежит как раз на сервере с самым большим куском.')
+        : this.t(`The pages are split the same way, but the popular one is on server ${server} only, and it cannot keep up.`, `Страницы поделены так же, но популярная лежит только на сервере ${server}, и он не справляется.`);
+      return how === 'rest' ? this.t('People are spread evenly over the servers again. But they open more different pages, so more requests go to the database.', 'Люди снова идут на все серверы поровну. Но разных страниц они открывают больше, и в базу идёт больше запросов.')
+        : how === 'one' ? this.t(`All pages are equally popular now, but server ${server} still has more than half of them.`, `Теперь все страницы открывают одинаково часто, но у сервера ${server} по-прежнему больше половины страниц.`)
+        : this.t('All pages are equally popular now, and the pieces are small, so no server is overloaded.', 'Теперь все страницы открывают одинаково часто, а куски мелкие, и ни один сервер не перегружен.');
+    }
+    if (how === 'rest') return what === 'all'
+      ? this.t('The number of servers is part of the rule again. It changed, almost every page changed servers, and the database cannot keep up.', 'В правило снова входит число серверов. Оно изменилось, сервер сменился почти у всех страниц, и база не справляется.')
+      : this.t(`Now two of them are overloaded: the database, because almost every page changed servers, and server ${server} with the popular page.`, `Теперь перегружены двое: база, потому что сервер сменился почти у всех страниц, и сервер ${server} с популярной страницей.`);
+    if (how === 'one') return what === 'all'
+      ? prev.how === 'rest' ? this.t(`The new server took a piece from one server only, so the database is fine. But server ${server} has more than half of the pages, and now it is the one that cannot keep up.`, `Новый сервер отрезал кусок только у одного, и базе легко. Но у сервера ${server} больше половины страниц, и теперь не справляется он.`)
+        : this.t(`Each server has a single piece, and its size is a matter of chance. Server ${server} got more than half of the pages.`, `Кусок у каждого один, и его размер — дело случая. Серверу ${server} досталось больше половины страниц.`)
+      : this.t(`The popular page is on the server with the biggest piece. ${share} people in 100 go there.`, `Популярная страница попала на сервер с самым большим куском. Туда идут ${this.people(share)} из 100.`);
+    return what === 'all'
+      ? prev.how === 'rest' ? this.t('The new server took a little from each of the others. The rest of the copies stayed where they were, so the database keeps up.', 'Новый сервер взял понемногу у каждого. Остальные копии остались на местах, и база справляется.')
+        : this.t('More pages changed servers, but the database keeps up. And nobody has a big piece anymore.', 'Сервер сменился у большего числа страниц, но база справляется. Зато большого куска ни у кого нет.')
+      : prev.how === 'rest' ? this.t(`The database keeps up now. But the popular page is still on one server, and server ${server} cannot keep up.`, `База теперь справляется. Но популярная страница по-прежнему лежит на одном сервере, и сервер ${server} не успевает.`)
+        : this.t(`Nobody has a big piece anymore. But the popular page is still on one server, and server ${server} cannot keep up.`, `Большого куска ни у кого нет. Но популярная страница по-прежнему лежит на одном сервере, и сервер ${server} не успевает.`);
+  }
+
+  protected conclusion(run: Run) {
+    const title = run.what === 'same' ? this.t('No way of splitting pages helps here', 'Как ни дели, страница одна')
+      : run.how === 'rest' ? this.t('Why it happened', 'Почему так вышло') : run.how === 'one' ? this.t('Better for the database, not for people', 'Базе легче, а людям нет') : this.t('Few pages moved, the load is even', 'Переехало немного, нагрузка ровная');
+    return { title, text: `${this.lesson(run)} ${this.advice(run)}`.trim() };
+  }
+
+  private lesson(run: Run) {
+    const { server, share, waited } = totals(run);
+    if (run.what === 'same') return this.t(`One page is always on one server, and 40 people in 100 want it. What helps is to keep copies of this page on several servers.${run.how === 'rest' ? ' And dividing by the number of servers overloads the database as well.' : run.how === 'one' ? ` Here server ${server} also has the biggest piece.` : ''}`,
+      `Страница целиком лежит на одном сервере, а нужна она 40 людям из 100. Помогут её копии на нескольких серверах.${run.how === 'rest' ? ' А деление на число серверов перегружает ещё и базу.' : run.how === 'one' ? ` А здесь у сервера ${server} ещё и самый большой кусок.` : ''}`);
+    if (run.how === 'rest') return this.t('The rule divides by the number of servers. The number changed, so almost every page changed servers, and the database has to build those pages again all at once.',
+      'Правило делит на число серверов. Число изменилось, и сервер сменился почти у всех страниц. Базе пришлось собирать их заново почти разом.');
+    if (run.how === 'one') return this.t(`The size of a piece is a matter of chance. The fifth server took ${this.pages(run.moved)} and did nothing for server ${server}, which gets ${share} people in 100.`,
+      `Размер куска — дело случая. Пятый сервер забрал ${this.pages(run.moved)} и ничем не помог серверу ${server}, куда идут ${this.people(share)} из 100.`);
+    return this.t(`The busiest server gets ${share} people in 100 and can handle ${SERVER_RATE}. The cost: the new server starts empty. ${waited} people waited, almost all of them for its first copies.`,
+      `К самому занятому серверу идут ${this.people(share)} из 100, а успевает он ${SERVER_RATE}. Цена: новый сервер начинает пустым. ${waited} ${plural(waited, 'человек ждал', 'человека ждали', 'человек ждали')}, почти все — его первых копий.`);
+  }
+
+  /** One change at a time from the current setup, so that the reader can tell what made the difference. */
+  private get untried() { return HOWS.filter(how => !this.tried({ how })); }
+  private advice(run: Run) {
+    if (run.what === 'same') return this.tried({ how: 'many', what: 'all' }) ? this.untried.length ? this.t(`To compare, try ${this.name(this.untried[0])}.`, `Для сравнения попробуйте ${this.name(this.untried[0])}.`) : ''
+      : this.t('Now go back to different pages.', 'Теперь верните разные страницы.');
+    if (run.how === 'one' && !this.tried({ how: 'many', what: 'all' })) return this.t(`Now try ${this.name('many')}.`, `Теперь попробуйте ${this.name('many')}.`);
+    if (!this.tried({ how: 'many', what: 'all' })) return this.t('Now change how the pages are split. What could help?', 'Теперь измените, как делим страницы. Что поможет?');
+    if (this.untried.length) return this.t(`To compare, try ${this.name(this.untried[0])}.`, `Для сравнения попробуйте ${this.name(this.untried[0])}.`);
+    return this.tried({ what: 'same' }) ? '' : this.t('Now let 40 people in 100 open the same page.', 'А теперь пусть 40 человек из 100 открывают одну и ту же страницу.');
+  }
+  /** The settings the conclusion talks about. */
+  protected suggest(run: Run) {
+    const done = this.tried({ how: 'many', what: 'all' });
+    if (run.what === 'same') return done ? this.untried.length ? ['how'] : [] : ['what'];
+    if (!done || this.untried.length) return ['how'];
+    return this.tried({ what: 'same' }) ? [] : ['what'];
+  }
+
+  protected reply(choice: string) {
+    return { right: choice === 'share', html: {
+      six: this.t('<b>Not quite.</b> The remainder will change for 80 of the 100 possible endings, so almost all the parcels will have to change hands.', '<b>Не совсем.</b> Остаток сменится у 80 из 100 возможных окончаний, и почти все посылки придётся перекладывать.'),
+      share: this.t('<b>Yes.</b> Only the parcels that go to the new courier change hands, about one in six. The cost: somebody has to keep the list and make sure that everyone uses the same version.', '<b>Верно.</b> Переложить придётся только то, что достанется новичку, примерно каждую шестую посылку. Цена: список надо хранить и следить, чтобы у всех он был один и тот же.'),
+      night: this.t('<b>Not quite.</b> There will be less of a rush, but almost all the parcels will still have to change hands.', '<b>Не совсем.</b> Спешки будет меньше, но перекладывать всё равно придётся почти всё.'),
+    }[choice]! + ' ' + this.t('The pattern is always the same: the rule contains the total number, and when it changes, almost everything changes its place.', 'Признак везде один: в правило входит общее число, и когда оно меняется, своё место меняет почти всё.') };
+  }
+
+  protected sceneLabel(run?: Run) {
+    const names = this.t('Five cache servers with copies of pages and the database', 'Пять серверов с копиями страниц и база данных');
+    if (!run) return names;
+    const { peak, errors, share, server } = totals(run);
+    return `${names}. ${this.t(`Pages that changed servers: ${run.moved}, peak at the database: ${peak} requests a second, server ${server} gets ${share} people in 100, errors: ${errors}`, `Сменили сервер страниц: ${run.moved}, пик в базе: ${this.requests(peak)} в секунду, к серверу ${server} идут ${this.people(share)} из 100, ошибок: ${errors}`)}`;
+  }
+  protected cells(r: Run) {
+    const { peak, share, errors } = totals(r);
+    return `<td>${this.w.how[r.how]}, ${this.lower(r.what)}</td><td class="${r.moved > PAGES / 2 ? 'slow' : ''}">${r.moved}</td><td class="${peak > DB_RATE ? 'bad' : ''}">${peak}</td>
+      <td class="${share > SERVER_RATE ? 'bad' : ''}">${share}</td><td class="${errors ? 'bad' : 'good'}">${errors}</td>`;
+  }
+
+  /** Where every page stands on the shelf of its server: large ones first, then those that stay, then those that move. */
+  private slots(owners: number[], run: Run, big: number[], cols: number, side: number) {
+    const slots: { server: number; col: number; row: number }[] = [];
+    for (let server = 1; server <= 5; server++) {
+      const own = owners.map((s, i) => s === server ? i + 1 : 0).filter(Boolean), large = big.filter(p => own.includes(p));
+      const moves = (p: number) => +(run.before[p - 1] !== run.after[p - 1]);
+      large.forEach((p, i) => { slots[p] = { server, col: i * side, row: 0 }; });
+      let col = large.length * side, row = 0;
+      for (const p of own.filter(p => !large.includes(p)).sort((a, b) => moves(a) - moves(b) || a - b)) {
+        if (col === cols) { row++; col = row < side ? large.length * side : 0; }
+        slots[p] = { server, col: col++, row };
+      }
+    }
+    return slots;
+  }
+
+  protected draw() {
+    const { scene, at: v, wide, setup } = this, run = this.find(setup);
+    const gray = 'var(--sl-color-gray-3)', small = wide ? 14 : 12.5;
+    const W = wide ? 700 : 340, left = wide ? 412 : 194, right = wide ? 184 : 108, x2 = W - right;
+    const cols = wide ? 32 : 24, side = wide ? 2 : 3, pad = wide ? 10 : 7, pitch = (left - 2 * pad) / cols;
+    const top = wide ? 25 : 20, boxH = top + (wide ? 2 : 3) * pitch + (wide ? 6 : 4), gap = wide ? 5 : 4, H = 5 * boxH + 4 * gap;
+    const shelf = (s: number) => (s - 1) * (boxH + gap);
+    const out: string[] = [];
+
+    const here = scene.people.filter(p => p.come <= v), joined = v >= scene.join;
+    const jobs = scene.jobs.filter(j => j.at <= v), working = jobs.filter(j => j.start <= v && j.done > v).length, queued = jobs.filter(j => !j.refused && j.start > v).length;
+    const turned = jobs.filter(j => j.refused).length, most = peak(jobs.map(j => j.came));
+    const dim = (s: number) => scene.focus && !scene.focus.includes(s) ? .35 : 1;
+
+    // A dashed line shows who waits for the database.
+    for (let s = 1; s <= 5; s++) if (scene.jobs.some(j => j.server === s && j.at <= v && !j.refused && j.done > v))
+      out.push(`<line x1="${left}" y1="${shelf(s) + boxH / 2}" x2="${x2}" y2="${H / 2}" stroke="var(--wait)" stroke-width="1.5" stroke-dasharray="4 5" opacity="${.65 * dim(s)}"/>`);
+
+    for (let s = 1; s <= 5; s++) {
+      const y = shelf(s), on = s < 5 || joined, name = this.t(`Server ${s}`, `Сервер ${s}`), size = wide ? 15 : 13;
+      const line = here.filter(p => p.server === s && !p.full && p.turn > v).length, errors = here.filter(p => p.server === s && p.full && p.end <= v).length;
+      const stroke = errors ? 'bad' : line > QUEUE / 2 ? 'wait' : 'sl-color-gray-4';
+      out.push(`<g opacity="${dim(s)}"><rect x="1" y="${y + 1}" width="${left - 2}" height="${boxH - 2}" rx="8" fill="var(--sl-color-gray-7)" stroke="var(--${stroke})" stroke-width="${errors || line > QUEUE / 2 ? 1.75 : 1}" ${on ? '' : 'stroke-dasharray="5 5" opacity=".6"'}/>`);
+      if (on) {
+        out.push(label(pad, y + (wide ? 18 : 14), name, size, undefined, 650));
+        const own = (joined ? run.after : run.before).filter(x => x === s).length;
+        if (wide) out.push(label(pad + 76, y + 18, this.pages(own), 13.5, gray));
+        const refused = errors ? this.t(`refused: ${errors}`, `отказов: ${errors}`) : '', wait = line ? this.t(`in line: ${line}`, `${wide ? 'в очереди' : 'ждут'}: ${line}`) : '';
+        const end = left - pad;
+        if (refused) out.push(label(end, y + (wide ? 18 : 14), wide || !line ? refused : `!${errors}`, small, 'var(--bad)', 650, 'end'));
+        if (wait) out.push(label(end - (refused ? wide ? 104 : 30 : 0), y + (wide ? 18 : 14), wait, small, line > QUEUE / 2 ? 'var(--wait)' : gray, 600, 'end'));
+      } else out.push(label(pad, y + (wide ? 18 : 14), wide ? `${name}: ${this.t('not connected yet', 'ещё не подключён')}` : `${name}: ${this.t('not yet', 'пока нет')}`, wide ? 14 : 12.5, gray));
+      out.push('</g>');
+    }
+
+    // The copies: while the fifth server joins, the addresses travel and the copies themselves stay behind and fade.
+    const was = this.slots(run.before, run, scene.big, cols, side), now = this.slots(run.after, run, scene.big, cols, side);
+    const go = Math.max(0, Math.min(1, (v - scene.join) / 1200)), k = scene.join < 0 ? 1 : go < .5 ? 2 * go * go : 1 - (2 - 2 * go) ** 2 / 2;
+    const landed = new Set(scene.jobs.filter(j => !j.refused && j.back <= v).map(j => j.page)), asked = new Set(scene.jobs.filter(j => j.at <= v && j.back > v).map(j => j.page));
+    const flash = new Map(here.filter(p => !p.full && p.served <= v && p.served > v - 220).map(p => [p.page, p.server]));
+    const cell = (page: number, x: number, y: number, look: 'full' | 'empty' | 'asked' | 'left', opacity: number) => {
+      const large = scene.big.includes(page), size = (large ? side : 1) * pitch - (wide ? 2 : 1.5), colour = look === 'full' ? 'good' : look === 'left' ? 'none' : 'wait';
+      const lit = look !== 'left' && flash.has(page), grow = lit && !large ? 1.5 : 0;
+      out.push(`<g opacity="${opacity}"><rect x="${x - grow}" y="${y - grow}" width="${size + 2 * grow}" height="${size + 2 * grow}" rx="${large ? 4 : 2}" fill="${look === 'full' || look === 'left' ? `var(--${colour})` : look === 'asked' ? 'color-mix(in srgb, var(--wait) 45%, transparent)' : 'none'}" stroke="var(--${lit ? 'sl-color-white' : colour})" stroke-width="${lit ? 1.75 : 1}" ${look === 'empty' && (wide || large) ? 'stroke-dasharray="2.5 2"' : ''}/>
+        ${large ? label(x + size / 2, y + size / 2 + 4.5, String(page), page > 99 ? 11 : 13, look === 'full' ? 'var(--sl-color-black)' : 'var(--sl-color-gray-1)', 700, 'middle') : ''}</g>`);
+    };
+    for (let page = 1; page <= PAGES; page++) {
+      const a = was[page], b = now[page], moved = a.server !== b.server;
+      const place = (p: typeof a) => [pad + p.col * pitch, shelf(p.server) + top + p.row * pitch];
+      const [ax, ay] = place(a), [bx, by] = place(b), still = scene.only !== undefined && page !== scene.only;
+      const faint = still || scene.focus && !scene.focus.includes(joined ? b.server : a.server) && !(scene.only === page) ? .3 : 1;
+      if (!joined || still) cell(page, ax, ay, 'full', faint);
+      else if (!moved) cell(page, ax + (bx - ax) * k, ay + (by - ay) * k, 'full', faint);
+      else {
+        // In the step about a single page its old copy stays in sight.
+        const ghost = scene.only === page ? Math.max(.45, 1 - k) : 1 - k;
+        if (ghost > 0) cell(page, ax, ay, 'left', ghost);
+        cell(page, ax + (bx - ax) * k, ay + (by - ay) * k, landed.has(page) ? 'full' : asked.has(page) ? 'asked' : 'empty', faint);
+      }
+    }
+
+    const hot = most > DB_RATE, bx = x2 + (wide ? 14 : 8);
+    out.push(`<rect x="${x2}" y="1" width="${right - 1}" height="${H - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${hot ? 'bad' : 'sl-color-gray-4'})" stroke-width="${hot ? 2 : 1}"/>`,
+      label(bx, wide ? 25 : 20, this.t('Database', 'База данных'), wide ? 15 : 13, undefined, 650),
+      label(bx, wide ? 72 : 60, String(most), wide ? 42 : 36, hot ? 'var(--bad)' : undefined, 700));
+    const per = [this.t(most === 1 ? 'request' : 'requests', plural(most, 'запрос', 'запроса', 'запросов')), this.t('a second', 'в секунду')];
+    if (wide) out.push(label(bx + String(most).length * 25 + 8, 55, per[0], 14), label(bx + String(most).length * 25 + 8, 72, per[1], 14), label(bx, 95, this.t(`at the peak, can do ${DB_RATE}`, `на пике, успевает ${DB_RATE}`), 13.5, gray));
+    else out.push(label(bx, 77, per[0], 12.5), label(bx, 92, per[1], 12.5), label(bx, 109, this.t(`can do ${DB_RATE}`, `успевает ${DB_RATE}`), 12.5, gray));
+    const box = wide ? 15 : 14.5, slot = (x: number, y: number, on: boolean) => out.push(`<rect x="${x}" y="${y}" width="${box - 2}" height="${box - 2}" rx="2.5" stroke="var(--${on ? 'wait' : 'sl-color-gray-4'})" fill="${on ? 'var(--wait)' : 'none'}"/>`);
+    const y1 = wide ? 122 : 128, y2 = wide ? 172 : 164;
+    out.push(label(bx, y1, this.t('working on', 'в работе'), wide ? 13.5 : 12.5, gray), label(bx, y2, this.t('in line', 'в очереди'), wide ? 13.5 : 12.5, gray));
+    for (let i = 0; i < WORKERS; i++) slot(bx + i * box, y1 + 6, i < working);
+    for (let i = 0; i < QUEUE; i++) slot(bx + i % 6 * box, y2 + 6 + Math.floor(i / 6) * box, i < queued);
+    if (turned) out.push(label(bx, H - (wide ? 14 : 8), this.t(`refused: ${turned}`, `отказов: ${turned}`), wide ? 14 : 12.5, 'var(--bad)', 650));
+
+    const lanes = scene.messages.length > 6;
+    for (const m of scene.messages) {
+      if (v < m.a || v > m.end) continue;
+      const p = Math.min(1, (v - m.a) / (m.b - m.a)), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2, way = m.out ? ease : 1 - ease;
+      const size = wide ? 14 : 12.5, h = wide ? 26 : 22, w = m.label ? m.label.length * size * .58 + 16 : 0, sy = shelf(m.server) + boxH / 2, mid = (left + x2) / 2;
+      const colour = m.tone === 'page' ? 'good' : m.tone === 'no' ? 'bad' : 'wait';
+      let x, y;
+      if (m.to === 'db') {
+        const from = left + 12, to = x2 - (m.label ? w / 2 - 14 : 12);
+        x = m.label ? mid + (m.out ? 1 : -1) * (ease - .5) * (wide ? 40 : 16) : from + (to - from) * way;
+        y = sy + (H / 2 - sy) * way + (lanes ? m.out ? -9 : 9 : 0);
+      } else {
+        // People are above the picture: their requests come down between the servers and the database.
+        // On a phone the label is wider than the gap, so it leans on the servers and keeps the database readable.
+        x = Math.min(mid, x2 - 3 - w / 2);
+        y = 14 + (sy - 14) * (m.out ? 1 - ease : ease);
+      }
+      if (m.label) out.push(`<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="var(--${colour})" stroke="var(--sl-color-bg)" stroke-width="1.5"/>`, label(x, y + size * .35, m.label, size, 'var(--sl-color-black)', 620, 'middle'));
+      else out.push(`<circle cx="${x}" cy="${y}" r="${wide ? 9 : 7.5}" fill="var(--${colour})"/>`, label(x, y + 4.5, m.tone === 'no' ? '!' : m.tone === 'page' ? '✓' : '?', 12.5, 'var(--sl-color-black)', 700, 'middle'));
+    }
+
+    const foot = wide ? 52 : 46;
+    if (scene.scale && run.how !== 'rest') out.push(this.scale(run.how, k * +joined, W, H, wide));
+    else {
+      // Counted from the moment the fifth server joins and in steps: shares of a few people mean nothing and flicker.
+      const since = here.filter(p => p.came >= 0), seen = since.slice(0, Math.floor(since.length / 50) * 50);
+      const top = this.step >= 0 && joined ? totals(run) : seen.length >= 100 ? busiest(seen.map(p => p.server)) : undefined, over = !!top && top.share > SERVER_RATE;
+      out.push(label(2, H + 20, this.t('Changed servers', 'Сменили сервер'), small, gray), label(2, H + (wide ? 42 : 38), this.t(`${joined ? run.moved : 0} of ${PAGES} pages`, `${joined ? run.moved : 0} из ${PAGES} страниц`), wide ? 17 : 14, undefined, 680),
+        label(W - 2, H + 20, wide ? this.t(`Busiest server, can do ${SERVER_RATE} people in 100`, `Самый занятый сервер, успевает ${SERVER_RATE} из 100`) : this.t(`Busiest, can do ${SERVER_RATE}`, `Самый занятый, успевает ${SERVER_RATE}`), small, gray, 500, 'end'),
+        label(W - 2, H + (wide ? 42 : 38), top ? this.t(`server ${top.server}: ${top.share} in 100`, `сервер ${top.server}: ${top.share} из 100`) : '—', wide ? 17 : 14, over ? 'var(--bad)' : undefined, 680, 'end'));
+    }
+    const svg = this.$('scene');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H + foot}`);
+    svg.innerHTML = out.join('');
+
+    const key: [string, string, string, string?][] = [['', 'good', this.t('copy', 'копия'), 'cell'], ['', 'wait', this.t('no copy yet', 'копии ещё нет'), 'cell empty'],
+      ['?', 'wait', this.t('ask the database', 'запрос в базу')], ['✓', 'good', this.t('page', 'страница')], ['!', 'bad', this.t('refused', 'отказ')]];
+    if (!wide) key.splice(3);
+    if (setup.what === 'same') key.unshift([String(HOT), 'good', this.t('popular page', 'популярная'), 'cell large']);
+    const html = key.map(([sign, colour, name, shape]) => `<span><i class="${shape ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
+    if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
+    this.$('key').classList.toggle('off', this.step >= 0);
+
+    const ended = here.filter(p => p.end <= v), count = (kind: Kind) => ended.filter(p => p.kind === kind).length;
+    for (const [name, n] of Object.entries({ now: count('now'), waited: count('waited'), wrong: count('wrong'), wait: here.length - ended.length })) {
+      this.querySelector<HTMLElement>(`[data-bar] .${name}`)!.style.width = `${100 * n / PEOPLE}%`;
+      const number = this.querySelector<HTMLElement>(`[data-counts] .${name}`);
+      if (number) { number.querySelector('b')!.textContent = String(n); number.classList.toggle('zero', !n); }
+    }
+    this.$('came').textContent = this.t(`People so far: ${here.length} of ${PEOPLE}`, `Пришло людей: ${here.length} из ${PEOPLE}`);
+  }
+
+  /** The scale with its pieces; the fifth server's are highlighted. */
+  private scale(how: 'one' | 'many', k: number, W: number, H: number, wide: boolean) {
+    const y = H + (wide ? 24 : 22), h = wide ? 24 : 22, points = SCALES[how], out: string[] = [], X = (p: number) => 1 + p / 10_000 * (W - 2);
+    // The rest of the scale after the last point goes to the first one.
+    const pieces = (list: typeof points) => [...list, [10_000, list[0][1]] as [number, number]].map(([end, server], i) => ({ from: i ? list[i - 1][0] : 0, end, server }));
+    out.push(label(2, H + 16, this.t('The scale: whose piece is where', 'Шкала: где чей кусок'), wide ? 14 : 12.5, 'var(--sl-color-gray-3)'),
+      `<rect x="1" y="${y}" width="${W - 2}" height="${h}" rx="4" fill="var(--sl-color-gray-6)" stroke="var(--sl-color-gray-3)"/>`);
+    const old = pieces(points.filter(p => p[1] < 5)), fresh = pieces(points).filter(p => p.server === 5);
+    out.push(`<path d="${old.slice(0, -1).map(p => `M${X(p.end).toFixed(1)} ${y}v${h}`).join('')}" stroke="var(--sl-color-gray-3)" stroke-width="${how === 'one' ? 2 : .6}" fill="none"/>`);
+    if (how === 'one') for (const p of old) if (X(p.end) - X(p.from) > 14) out.push(label((X(p.from) + X(p.end)) / 2, y + h / 2 + 5, X(p.end) - X(p.from) > 90 ? this.t(`server ${p.server}`, `сервер ${p.server}`) : String(p.server), wide ? 14 : 12.5, undefined, 620, 'middle'));
+    if (k > 0) {
+      out.push(`<path d="${fresh.map(p => `M${X(p.from).toFixed(1)} ${y}h${(X(p.end) - X(p.from)).toFixed(1)}v${h}H${X(p.from).toFixed(1)}z`).join('')}" fill="var(--sl-color-accent)" opacity="${k}"/>`,
+        label(W - 2, H + 16, this.t('■ server 5', '■ сервер 5'), wide ? 14 : 12.5, 'var(--sl-color-accent)', 650, 'end'));
+    }
+    return out.join('');
+  }
+}
+customElements.define('shelves-lab', ShelvesLab);

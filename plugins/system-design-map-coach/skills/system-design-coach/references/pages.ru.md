@@ -102,7 +102,7 @@
 - [Лаба: ограничение частоты запросов, окна и общий счётчик](https://butyavk.github.io/system-design/ru/labs/rate-limiter/)
 - [Лаба: видеопремьера, узлы CDN, щит источника и переключение через DNS](https://butyavk.github.io/system-design/ru/labs/video-premiere-cdn/)
 - [Лаба: потоки событий, партиции и группы потребителей](https://butyavk.github.io/system-design/ru/labs/kafka-partitions/)
-- [Лабораторная: шардирование и консистентное хеширование](https://butyavk.github.io/system-design/ru/labs/consistent-hashing/)
+- [Добавили сервер, а стало хуже](https://butyavk.github.io/system-design/ru/labs/consistent-hashing/)
 - [Лабораторная: повторы и доставка сообщений после переподключения](https://butyavk.github.io/system-design/ru/labs/chat-delivery/)
 - [Продажа билетов на концерт](https://butyavk.github.io/system-design/ru/labs/ticket-oversell/)
 - [Один заказ, два курьера](https://butyavk.github.io/system-design/ru/labs/idempotent-provider/)

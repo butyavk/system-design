@@ -1,20 +1,109 @@
 ---
-title: 'Lab: Sharding and consistent hashing'
-description: 'Measure key movement during a topology change, then compare key balance with traffic balance.'
+title: 'We added a server and things got worse'
+description: 'Why a fifth cache server overloads the database, and what changes with one big piece per server, many small pieces, or one very popular page. The numbers come from real runs.'
+tableOfContents: false
 sidebar:
   order: 11
   label: 'Consistent hashing'
 ---
 
-import LabQuick from '~/components/LabQuick.astro';
+import ShelvesLab from '~/components/ShelvesLab.astro';
 import LabFlow from '~/components/LabFlow.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 
-<LabQuick slug="consistent-hashing" />
+<div id="quick">
+  <ShelvesLab lang="en" />
+</div>
 
-A four-node cache is about to get a fifth node. If placement uses `hash(key) % N`, many keys move between existing nodes as well as to the new one. How much movement can a hash ring save, and will the new distribution hold up under uneven traffic?
+## For engineers
 
-## Run it
+<details>
+<summary>Why it happens and how the options differ</summary>
+
+In short: the rule for finding a key depended on the number of servers. The number changed, and almost every key got a new address. Here are the details.
+
+**“By the remainder”** is `hash(key) % N`. When you go from N to N + 1 servers, about one key in N + 1 keeps its place. Going from 4 to 5 moves about 80% of the keys, and going from 100 to 101 moves about 99%, so it gets worse as the cluster grows. Keys also move between the old servers. No data is copied anywhere. The new address is simply a **cache miss**, and the request goes to the database.
+
+**“One big piece each”** is **consistent hashing** with one point per server on the ring. The ring is our scale with its end joined to its start. A key belongs to the server whose point comes next around the circle. A new server takes keys from one neighbor only. But the points land at random, so the pieces come out very uneven.
+
+We used the same server names as in earlier versions of this lab and did not pick them for the effect. To see how random the size of a piece is, we tried 2,000 other sets of names. The busiest server got anywhere from 24 to 95 pages out of 100, and in half of the cases it got 44 or more. The new server took anywhere from 0 to 92 pages.
+
+**“Many small pieces each”** is the same ring with 128 points per server, known as **virtual nodes**. The pieces average out. The new server takes about one part in N + 1, or 20%, a little from everyone. Here it took 25 pages out of 100: with so few pages, chance still shows. With 200 other sets of names it took from 9 to 32, and with 10,000 keys in the detailed recording below it took 19%.
+
+**The cost of a ring.** The misses do not go away, because the new server still starts empty. The table of points is larger: five servers with 128 points each make 640 entries, and a lookup is a search in a sorted list instead of a single division. That is usually cheap, but every client needs the same table.
+
+**The popular page** is a **hot key**. A ring spreads keys, not requests. One key lives on one server, no matter how you split the rest.
+
+**The load in this experiment.** 100 people come every second. With “Different pages”, each of the 100 pages is opened once a second, in random order. With “40 in 100 open the same page”, 40 people open page 1, and the others open the remaining pages evenly. The fifth server joins half a second after the start.
+
+**What we set ourselves.** A server answers one person at a time and spends 28 ms on each, which makes 35 people a second. The database builds 4 pages at once, 133 ms each, which makes 30 a second. A server and the database each have 12 places in line and refuse anyone beyond that. A real cache is thousands of times faster. We kept the proportions: a server can take 35% of the total traffic and the database 30%, as in the detailed recording below.
+
+**What we measured.** We repeated every combination 12 more times. Dividing by the number of servers gave from 45 to 49 errors, and with the popular page from 59 to 63. One big piece each gave 48 or 49 errors, and 108 with the popular page. Many small pieces gave 0 errors every time, and 43 with the popular page. We threw away and repeated any run in which the program that plays the people was 4 ms late or more.
+
+**What we simplified.** We divide the page number itself, so that you can check the remainder in your head. Real systems hash the key first. Here the cache server goes to the database, once for everyone who is waiting. With memcached it is usually the application that does this. Everyone learns about the fifth server at the same instant. In real life some clients keep using the old list for a while.
+
+**What you see on the screen.** Who came when, which server they reached and what they got all come from the run. A message takes about a millisecond in the run, so its trip is stretched. When the fifth server joins, the stream of people stops for a little over a second.
+
+</details>
+
+<details>
+<summary>How real systems split keys</summary>
+
+- **Memcached clients.** Memcached servers know nothing about each other, and the client picks the server for a key. In libmemcached the default is the remainder, and consistent hashing is a setting. The original ketama library puts 160 points per server on the ring on average.
+- **Redis Cluster** does not use a ring. A key goes to one of 16,384 slots by `CRC16(key) mod 16384`. This is a remainder too, but the divisor is the number of slots, and that never changes. When you add a node, you move some of the slots to it, together with their data.
+- **Cassandra** keeps data on a ring with virtual nodes. Since version 4.0 the standard configuration has 16 tokens per node. A joining node receives its data over the network, because this is a database and not a cache.
+- **Envoy** offers two options: Ring Hash (a ring with at least 1,024 points by default) and Maglev (a table with 65,537 entries). Maglev finds a server faster but moves more keys when the set of servers changes.
+
+</details>
+
+<details>
+<summary>How to fix it in production</summary>
+
+- **Count first.** Take a sample of real keys, apply the rule with the old and the new number of servers, and compare. For a fifth server of equal size, a fair share is 20%. If you get far more, prepare the database for the misses.
+- **Check which rule you have.** Every client must use the same hash function, the same server names and the same list of servers. Otherwise one client updates a copy on one server while another reads an old copy from a different one.
+- **Switching to a ring moves almost every key once.** Do it separately from adding a server. While the new places are empty, check the old address on a miss before you go to the database.
+- **Protect the database anyway.** Limit the number of concurrent loads and merge identical requests. The [cache stampede lab](/labs/cache-stampede/) covers this.
+- **Remember the old copies.** They stay on the servers that used to own them. If you remove the new server later, the rule points to them again, and the data may have changed since then. Set an expiry time (TTL), and during the change delete a key from both servers.
+- **Keep several copies of a hot key.** For example, store it as `page:1#0` to `page:1#3` and read a random one. Or keep a copy in the application’s own memory for a couple of seconds. The cost: every update has to change or delete all the copies.
+- **Cap the load on a server.** Consistent hashing with bounded loads sends the extra requests to the next server. In Envoy this is `hash_balance_factor`: with 150, no server gets more than one and a half times the average load. For a cache, the cost is a miss on that next server.
+- **Watch the busiest server** by requests, not only by the number of keys. A cluster average hides the problem.
+
+</details>
+
+<details>
+<summary>Interview question</summary>
+
+A cache has 10 servers and finds keys with `hash(key) % 10`. One server fails, and the clients switch to `% 9`. What share of the keys gets a new address, and what does the database see? Compare that with a ring.
+
+Three more questions to test yourself:
+
+1. Redis Cluster uses a remainder too. Why do most keys stay where they are when you add a node?
+2. A server with one point on the ring fails. Who gets its load? What if it had 128 points?
+3. The keys are spread evenly, but one server gets twice the load of the others. What do you check first, and why will virtual nodes not help?
+
+Read about [partitioning and sharding](/data/partitioning-and-sharding/), [caching layers](/caching/caching-layers/) and [load balancers](/traffic/load-balancers/).
+
+</details>
+
+<details>
+<summary>Detailed recordings: 10,000 keys and the path of a request</summary>
+
+<div id="recordings">
+
+This is a different, larger experiment: 10,000 keys and 10,000 requests a second. The placement of the keys is real. The traffic, the capacity of the nodes and the lines are modeled. So the numbers differ from those at the top, but the conclusions are the same.
+
+With the remainder, 79% of the keys got a new address, and the load on the database peaked at 242% of its capacity. On a ring with 128 points per node, 19% of the keys got a new address, and the load on the database never went above 67%. With one point per node, less than 2% of the keys moved, but one node held 58% of all the keys. When 40% of the requests went to one key, one node got 51% of all requests.
+
+</div>
+
+<LabFlow slug="consistent-hashing" />
+
+</details>
+
+<details id="run-it">
+<summary>Run it yourself</summary>
+
+The code is in the [lab folder](https://github.com/butyavk/system-design/tree/main/labs/consistent-hashing). You need Python 3.11 or newer.
 
 ```sh
 git clone https://github.com/butyavk/system-design.git
@@ -22,21 +111,32 @@ cd system-design/labs/consistent-hashing
 ./run.sh
 ```
 
-Use Python 3.11 or later. You can also start with `docker compose up --build --wait`. Stop with Ctrl+C or `docker compose down`.
+The script installs FastAPI and Uvicorn in a virtual environment and opens a panel at `http://localhost:8199`. Press Ctrl+C to stop. With Docker, run `docker compose up --build --wait` in the same folder and `docker compose down` to stop.
 
 <LabPanelStart port={8199} />
 
-### Trace a request
+The panel finds the owners of 10,000 keys and estimates the share of requests on each node. Things to try:
 
-Follow one request when a node joins and compare how keys move. Request traffic and node capacities are modelled for this trace.
+1. Add a fifth node with the remainder and with the ring. Compare the share of keys that changed owners.
+2. On the ring, raise the number of tokens per node from one to 128. Compare the largest node’s share of keys.
+3. Send 40% of the traffic to one key. Find the busiest node and compare its share of traffic with its share of keys.
+4. Remove a node. Check which keys can change owners while the points of the other nodes stay where they are.
 
-<LabFlow slug="consistent-hashing" />
+The experiment on this page is recorded by `python3 record_lab.py`. It starts five servers and a database as separate processes, runs every combination 13 times and replaces `flow/lab.json`. It needs neither the panel nor any packages. `python3 record_lab.py names` shows how the size of a piece depends on the names of the servers.
 
-## What to compare
+</details>
 
-1. Add a fifth node with modulo placement and with a hash ring. Keep the key sample the same and compare the share that changes owners.
-2. On the ring, change the number of tokens per node from one to 128. Compare the largest shard's share of keys before and after.
-3. Send 40% of traffic to one key. Find the busiest shard by requests and compare its traffic share with its key share.
-4. Remove a node. Check which keys can move when the remaining token positions stay fixed.
+<details>
+<summary>Sources</summary>
 
-The panel measures ownership for 10,000 fixed key hashes and estimates the share of requests on each shard. Use [Partitioning and sharding](/data/partitioning-and-sharding/) to connect the result to replica placement and resharding.
+- Karger and co-authors introduced consistent hashing in 1997. [*Consistent Hashing and Random Trees*](https://www.cs.princeton.edu/courses/archive/fall09/cos518/papers/chash.pdf)
+- Amazon describes virtual nodes and the move to pieces of equal size. [*Dynamo: Amazon’s Highly Available Key-value Store*](https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf), sections 4.2 and 6.2
+- libmemcached: the default distribution and the setting for consistent hashing. [memcached_behavior](https://github.com/awesomized/libmemcached/blob/v1.x/docs/source/libmemcached/memcached_behavior.rst)
+- ketama: 160 points per server. [ketama.c](https://github.com/RJ/ketama/blob/master/libketama/ketama.c)
+- Redis Cluster: slots and moving them between nodes. [Cluster specification](https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/)
+- Cassandra: the token ring and virtual nodes. [Dynamo](https://cassandra.apache.org/doc/latest/cassandra/architecture/dynamo.html)
+- Envoy: Ring Hash, Maglev and `hash_balance_factor`. [Load balancers](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/load_balancers), [Cluster API](https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/cluster.proto)
+- Google on consistent hashing with a cap on the load. [Consistent Hashing with Bounded Loads](https://research.google/blog/consistent-hashing-with-bounded-loads/)
+- Facebook on warming up a cold cluster and replicating keys within a pool. [Scaling Memcache at Facebook](https://www.usenix.org/conference/nsdi13/technical-sessions/presentation/nishtala), sections 3.2.3 and 4.3
+
+</details>
