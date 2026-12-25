@@ -469,6 +469,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     let n = panel.children.length;
     const least = !panel.querySelector('.worse') ? 0 : panel.querySelector('.chief.better') ? 2 : 1;
     for (show(n); !this.generous && n > least && guide.offsetHeight > this.tallest + 1;) show(--n);
+    // The lines that must stay may be one too many for the picture: smaller letters make up for it.
+    if (!this.generous && guide.offsetHeight > this.tallest + 1) guide.classList.add('tight');
     if (n > 1) for (const place of [panel, stage]) place.prepend(...place.querySelectorAll('.chief'));
   }
 
