@@ -22,7 +22,7 @@ const stories = {
     icons: ['clients', 'retry', 'service'],
     nodes: ['People|Люди', 'Site|Сайт', 'Server|Сервер'],
     beats: ['The server froze|Сервер завис', 'Everyone asks again|Все спрашивают ещё раз'],
-    effect: 'burst',
+    effect: 'burst', down: 0,
   },
   'cache-stampede': {
     icons: ['clients', 'cache', 'database'],
@@ -63,7 +63,7 @@ const stories = {
     icons: ['clients', 'device', 'service'],
     nodes: ['Viewers|Зрители', 'Players|Плееры', 'Servers|Узлы'],
     beats: ['Players remember server 1|Плееры помнят узел 1', 'Server 1 goes down|Узел 1 выключается'],
-    effect: 'retry',
+    effect: 'retry', down: 1,
   },
   'kafka-partitions': {
     icons: ['orders', 'stream', 'worker'],
@@ -132,7 +132,7 @@ const icons = {
 };
 
 // Render on a deterministic clock. The poster is the exact first frame.
-async function draw({ paths, labels, beats, effect, fps, seconds }) {
+async function draw({ paths, labels, beats, effect, down, fps, seconds }) {
   await document.fonts.load('650 30px Onest', 'Aa Яя');
   const canvas = document.createElement('canvas');
   canvas.width = 640;
@@ -168,7 +168,7 @@ async function draw({ paths, labels, beats, effect, fps, seconds }) {
   for (let y = 10; y < 360; y += 20)
     for (let x = 10; x < 640; x += 20) ctx.fillRect(x, y, 1.6, 1.6);
   const background = ctx.getImageData(0, 0, 640, 360);
-  const mint = '#60e9d4', gold = '#ffcd76', blue = '#85bbff';
+  const mint = '#60e9d4', gold = '#ffcd76', blue = '#85bbff', red = '#ff9183';
   // Follow the request, then show a retry, a blocked send or a growing queue.
   const path = {
     retry: [0, 1, 0, 1],
@@ -185,8 +185,10 @@ async function draw({ paths, labels, beats, effect, fps, seconds }) {
     for (let j = 0; j < 3; j++) {
       const x = 108 + j * 212;
       const active = j === path[Math.floor(4 * t / seconds)];
-      const color = active ? gold : j === 1 ? mint : blue;
-      box(x - 85, 112, 170, 156, 18, active ? '#293241' : '#122d47', active ? gold : '#36617c');
+      // In this beat the title says that the last box is broken.
+      const broken = j === 2 && down === +second;
+      const color = broken ? red : active ? gold : j === 1 ? mint : blue;
+      box(x - 85, 112, 170, 156, 18, active ? '#293241' : '#122d47', broken ? red : active ? gold : '#36617c');
       ctx.save();
       ctx.translate(x, 171);
       const scale = active ? 2.65 + 0.18 * Math.sin(t * Math.PI * 2 / 1.5) : 2.25;
@@ -197,13 +199,18 @@ async function draw({ paths, labels, beats, effect, fps, seconds }) {
       ctx.stroke(new Path2D(paths[j]));
       ctx.restore();
       label(labels[j], x, 232, 28, 162);
+      if (broken) {
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = red;
+        ctx.stroke(new Path2D(`M${x + 54} 126l16 16m0 -16l-16 16`));
+      }
     }
     for (let edge = 0; edge < 2; edge++) {
       const x = 193 + edge * 212;
       const blocked = second && edge === 1 && effect === 'gap';
       box(x, 188, 42, 4, 2, '#7093ac');
       if (blocked) {
-        box(x + 18, 175, 6, 30, 3, '#ff9183');
+        box(x + 18, 175, 6, 30, 3, red);
         continue;
       }
       // The one who has stopped sends nothing, and before that only the first step is done.
@@ -235,7 +242,7 @@ async function render(page, slug, lang, output) {
   const images = await page.evaluate(draw, {
     paths: story.icons.map(name => icons[name]),
     labels: story.nodes?.map(localize) ?? scenes[slug].nodes.map(localize),
-    beats: story.beats.map(localize), effect: story.effect, fps, seconds,
+    beats: story.beats.map(localize), effect: story.effect, down: story.down, fps, seconds,
   });
   const buffers = images.map(frame => Buffer.from(frame, 'base64'));
   const input = ['-f', 'image2pipe', '-framerate', String(fps), '-i', '-'];

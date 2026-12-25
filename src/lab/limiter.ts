@@ -225,7 +225,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       `Бот до сих пор молчал, и запас у него полный: ${RESERVE} запросов. Он шлёт ${pack} разом. Проходят ${first}, и запас пуст.`), wave('bot', true));
     step(later, t(`The reserve gains ${LIMIT} requests per second, so there is ${second} new one by now. It gets through, and the other ${pack - second} are refused.`,
       `Запас растёт на ${LIMIT} запросов в секунду, и пока в нём появился только ${second}. Он и проходит, остальные ${pack - second} получают отказ.`), wave('bot', false));
-    step(t('The app starts', 'Запускается приложение'), t(`The app has a reserve of its own, also ${RESERVE}, and it opens right away. But ${APP} requests at once make people wait too: ${byApp} more ${byApp === 1 ? 'is' : 'are'} about to wait longer than ${wait} s, ${byBot + byApp} in all.`,
+    step(t('The app starts', 'Запускается приложение'), t(`The app has a reserve of its own, also ${RESERVE}, so the app opens right away. But ${APP} requests at once make people wait too: ${byApp} more ${byApp === 1 ? 'is' : 'are'} about to wait longer than ${wait} s, ${byBot + byApp} in all.`,
       `У приложения свой запас, тоже ${RESERVE}, и оно открывается сразу. Но и ${APP} запросов разом задерживают людей: ещё ${byApp} ${people(byApp)} ${plural(byApp, 'прождёт', 'прождут', 'прождут')} дольше ${wait} с, всего выйдет ${byBot + byApp}.`), wave('app', false));
     return steps;
   }

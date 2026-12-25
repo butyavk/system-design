@@ -185,7 +185,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     const slot = wide ? 32 : 26;
     for (let i = 0; i < PLACES; i++) {
       const [x, y] = place(i);
-      out.push(`<rect x="${x - slot / 2}" y="${y - slot / 2}" width="${slot}" height="${slot}" rx="6" fill="var(--sl-color-bg)" stroke="var(--sl-color-gray-3)" stroke-width="1.4" ${trips.some(z => z.done && z.place === i) ? '' : 'stroke-dasharray="4 3"'}/>`);
+      out.push(`<rect x="${x - slot / 2}" y="${y - slot / 2}" width="${slot}" height="${slot}" rx="6" fill="var(--sl-color-bg)" stroke="var(--sl-color-gray-${trips.some(z => z.done && z.place === i) ? 3 : 4})" stroke-width="1.4"/>`);
     }
 
     /** A video whose person is gone is told by the shape as well as by the colour. */
@@ -231,8 +231,8 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     if (bounded) texts.push([wide ? [14, 173] : [run.rule === 'drop' ? 200 : 331, 81], this.t(`refused: ${refused}`, `отказов: ${refused}`), small, refused ? 'var(--wait)' : gray, 620, wide ? 'start' : 'end']);
     if (run.rule === 'drop') texts.push([wide ? [255, 173] : [331, 81], this.t(`thrown out: ${out_}`, `выброшено: ${out_}`), small, out_ ? 'var(--bad)' : gray, 620, 'end']);
     texts.push([wide ? [354, 19] : [9, 126], this.t('Workers', 'Работники'), title, undefined, 650, wide ? 'middle' : 'start']);
-    texts.push([wide ? [470, 25] : [9, 178], this.t('Artist', 'Художник'), title, undefined, 650], [wide ? [686, 48] : [331, 183], String(drawn(run, t)), big, undefined, 700, 'end'],
-      [wide ? [686, 67] : [331, 199], this.t('drawn', 'нарисовано'), small, gray, 500, 'end']);
+    texts.push([wide ? [470, 25] : [9, 178], this.t('Artist', 'Художник'), title, undefined, 650], [wide ? [686, 40] : [331, 183], String(drawn(run, t)), big, undefined, 700, 'end'],
+      [wide ? [686, 59] : [331, 199], this.t('drawn', 'нарисовано'), small, gray, 500, 'end']);
     if (!bounded || vain) texts.push([wide ? [686, 110] : [331, 230], this.t(`for nobody: ${vain}`, `из них зря: ${vain}`), small, vain ? 'var(--bad)' : gray, 620, 'end']);
     if (!few) texts.push([wide ? [686, 132] : [9, 230], this.t(`said “busy”: ${busy}`, `отвечал «занято»: ${busy}`), small, busy ? 'var(--wait)' : gray, 620, wide ? 'end' : 'start']);
     for (const [[x, y], text, size, fill, weight, anchor] of texts) out.push(label(x, y, text, size, fill, weight, anchor));

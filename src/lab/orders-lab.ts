@@ -54,7 +54,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   protected figures(prev: Run, run: Run): Figure[] {
     const rows: Figure[] = [[this.t('Longest wait', 'Дольше всех ждали'), this.wait(prev.wait), this.wait(run.wait)],
       [this.t('Mixed-up statuses', 'Перепутано статусов'), prev.mixed, run.mixed], [this.t('Almost idle workers', 'Работников почти без дела'), this.idlers(prev), this.idlers(run)]];
-    if (prev.overtaken !== run.overtaken) rows.push([this.t('Orders overtaken by a newer one', 'Новый заказ обогнал старый'), prev.overtaken, run.overtaken]);
+    if (prev.overtaken !== run.overtaken) rows.push([this.t('Orders overtaken by a newer one', 'Обогнанных заказов'), prev.overtaken, run.overtaken]);
     // Between these two routes the wait hardly changes: the statuses are what the change was about.
     return prev.route !== 'store' && run.route !== 'store' ? [rows[1], rows[0], ...rows.slice(2)] : rows;
   }

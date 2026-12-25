@@ -40,7 +40,7 @@ const chips = (from: number) => Array.from({ length: COUNT }, (_, i) => from + i
   <div class="buyers">
     <p><span data-through>{t('Eight purchases, one account', 'Восемь покупок с одного счёта')}</span><span data-left></span></p>
     <div class="chips" aria-hidden="true">{chips(1).map(n => <i data-buy class="none">{n}<b></b></i>)}</div>
-    <p><span data-later class="off">{t('Later the service freezes, eight other people pay', 'Позже служба зависает, платят восемь других людей')}</span><span data-silent></span></p>
+    <p><span data-later class="off">{t('Later the service freezes while eight other people pay', 'Позже служба зависает, а платят восемь других людей')}</span><span data-silent></span></p>
     <div class="chips" aria-hidden="true">{chips(1 + COUNT).map(n => <i data-buy class="none">{n}<b></b></i>)}</div>
   </div>
 </SettingsLab>

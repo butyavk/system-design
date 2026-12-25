@@ -462,10 +462,10 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     button.textContent = main;
   }
 
-  /** On a phone the numbers are under the picture, below the edge. Those that fit into the free lines of the panel move up there. */
+  /** The numbers take the free lines of the panel. The rest go under the picture on a phone, and on a wide screen they are in the table of the runs. */
   private raiseFigures(guide: HTMLElement) {
     const [panel, stage] = [...this.querySelectorAll<HTMLElement>('[data-figures]')];
-    if (!this.tallest && !this.generous || panel.hidden || getComputedStyle(stage).display === 'none') return;
+    if (!this.tallest && !this.generous || panel.hidden) return;
     // There may be room for one line only, and what got worse is the price the reader must not miss.
     // What it was paid for comes next, the main number if that is the one: without it an improvement with a price looks like a plain loss.
     for (const place of [panel, stage]) {

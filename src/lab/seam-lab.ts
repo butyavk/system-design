@@ -66,7 +66,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     if (prev.share !== run.share) parts.push(!run.share ? this.t('Nobody pays through the new service, so its freeze hurts nobody.', 'Через новую службу никто не платит, и её зависание никому не мешает.')
       : run.share > prev.share ? prev.share ? run.rule === 'atomic' ? this.t('But more purchases go through the new service, so its freeze hurts more people.', 'Но через новую службу идёт больше покупок, и её зависание задело больше людей.')
           : this.t('More purchases go through the new service, so its freeze hurts more people.', 'Через новую службу идёт больше покупок, и её зависание задело больше людей.')
-        : `${run.rule === 'atomic' ? this.t('But now', 'Но теперь') : this.t('Now', 'Теперь')} ${run.share === 100 ? this.t('all purchases go', 'все покупки идут') : this.t('some purchases go', 'часть покупок идёт')} ${this.t('through the new service, so its freeze hurts people.', 'через новую службу, и её зависание задело людей.')}`
+        : `${run.rule === 'atomic' ? this.t('But now', 'Но теперь') : prev.rule !== run.rule ? this.t('And', 'А') : this.t('Now', 'Теперь')} ${run.share === 100 ? this.t('all purchases go', 'все покупки идут') : this.t('some purchases go', 'часть покупок идёт')} ${this.t('through the new service, so its freeze hurts people.', 'через новую службу, и её зависание задело людей.')}`
       : this.t('Fewer purchases go through the new service, so its freeze hurts fewer people.', 'Через новую службу идёт меньше покупок, и её зависание задело меньше людей.'));
     else if (run.silent && run.rule === 'atomic') parts.push(this.t('It does not help against a freeze.', 'От зависания это не спасает.'));
     return parts.join(' ');
@@ -216,7 +216,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     this.$('through').innerHTML = this.t(`${wide ? 'Eight purchases, one account. Went through' : this.either('One account, paid', 'Paid')}: <b>${through}</b>`, `${wide ? 'Восемь покупок с одного счёта. Прошло' : this.either('С одного счёта прошло', 'Прошло')}: <b>${through}</b>`);
     this.$('left').innerHTML = this.t(`Balance: <b>${this.money(left)}</b>`, `Остаток: <b>${this.money(left)}</b>`);
     this.$('left').classList.toggle('bad', left < 0);
-    this.$('later').innerHTML = wide ? this.t('Later the service freezes, eight other people pay', 'Позже служба зависает, платят восемь других людей')
+    this.$('later').innerHTML = wide ? this.t('Later the service freezes while eight other people pay', 'Позже служба зависает, а платят восемь других людей')
       : later ? this.either(this.t('Service frozen, 8 others pay', 'Служба зависла, платят другие'), this.t('8 other people', 'Другие люди')) : this.either(this.t('Later 8 other people pay', 'Позже платят другие люди'), this.t('8 other people', 'Другие люди'));
     this.$('later').classList.toggle('off', !later);
     this.$('silent').innerHTML = this.t(`No answer: <b>${silent}</b>`, `Без ответа: <b>${silent}</b>`);

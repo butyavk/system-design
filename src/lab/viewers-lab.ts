@@ -52,7 +52,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
 
   /** Why the numbers differ from the earlier run. */
   protected reason(prev: Run, run: Run) {
-    const more = this.t('The cost: the directory gets twice as many questions, because addresses expire sooner.', 'Цена: справочная получает вдвое больше вопросов, потому что адрес быстрее устаревает.');
+    const more = this.t('The cost: twice as many questions to the directory.', 'Цена: вдвое больше вопросов справочной.');
     const less = this.t('The directory gets half as many questions, because an address stays good for longer.', 'Справочная получает вдвое меньше вопросов, потому что адрес дольше не устаревает.');
     if (run.retry === 'same') {
       if (run.memory === 'long') {
@@ -203,7 +203,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     for (const m of scene.messages) {
       if (v < m.a || v >= m.end) continue;
       const p = m.b > m.a ? Math.min(1, (v - m.a) / (m.b - m.a)) : 1, ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
-      const c = `var(--${COLOUR[m.tone]})`, walking = this.step >= 0 && scene.focus !== undefined, addresses = walking && m.tone === 'address' ? (m.label ?? '').replace(/\D+/g, ' ').trim().replace(' ', '+') : '', text = wide ? m.label : undefined, r = walking ? 10.5 : 4;
+      const c = `var(--${COLOUR[m.tone]})`, walking = this.step >= 0 && scene.focus !== undefined, addresses = walking && m.tone === 'address' ? (m.label ?? '').replace(/\D+/g, ' ').trim().replace(' ', ', ') : '', text = wide ? m.label : undefined, r = walking ? 10.5 : 4;
       const w = text ? text.length * 14 * .57 + 18 : 2 * r;
       let x = lane, cy = 0;
       if (!m.node) {
@@ -239,7 +239,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     // The signs of a single viewer's messages appear only in the steps, and only on a phone: a wide screen has room for words.
     if (!wide && this.step >= 0 && scene.focus !== undefined) {
       const said = scene.messages.find(m => m.tone === 'address')?.label?.match(/\d/g), has = (tone: Tone) => scene.messages.some(m => m.tone === tone);
-      key.splice(3, 3, ...([['question', '?', 'wait', this.t('to the directory', 'в справочную')], ['address', said?.join('+') ?? '', 'wait', said?.length === 2 ? this.t('two addresses', 'два адреса') : this.t('address', 'адрес')],
+      key.splice(3, 3, ...([['question', '?', 'wait', this.t('to the directory', 'в справочную')], ['address', said?.join(', ') ?? '', 'wait', said?.length === 2 ? this.t('two addresses', 'два адреса') : this.t('address', 'адрес')],
         ['request', '?', 'ask', this.t('video request', 'запрос видео')], ['silent', '✕', 'bad', this.t('no answer', 'нет ответа')]] as [Tone, string, string, string][]).filter(x => has(x[0])).map(([tone, sign, colour, name]): [string, string, string, string] => [sign, colour, name, tone]));
     }
     const html = key.map(([sign, colour, name, kind]) => `<span><i class="${kind ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');

@@ -42,7 +42,7 @@ We used the same server names as in earlier versions of this lab and did not pic
 
 **What we simplified.** All the copies are ready before the start, and they never expire. We divide the page number itself, so that you can check the remainder in your head. Real systems hash the key first. Here the cache server goes to the database, once for everyone who is waiting. With memcached it is usually the application that does this. Everyone learns about the fifth server at the same instant. In real life some clients keep using the old list for a while.
 
-**What you see on the screen.** Who came when, which server they reached and what they got all come from the run. A message takes about a millisecond in the run, so its trip is stretched. When the fifth server joins, the display of people pauses for almost two seconds.
+**What you see on the screen.** Who came when, which server they reached and what they got all come from the run. A message takes about a millisecond in the run, so its trip is stretched. When the fifth server joins, no new people appear on the screen for almost two seconds.
 
 </details>
 

@@ -39,7 +39,7 @@ In short: “12 per second” is not a rule yet. You still have to decide which 
 
 **What we count.** “Bot requests let in” is the number of requests the limit let in. With separate counters it let in all 48, but the server completed only 27. It had no room in line for the rest and answered `503`. People got errors for the same reason. “Waited” means the page took longer than 0.25 s. It usually takes 0.05 s.
 
-**What we chose.** Over a second and a half, 60 people open a page, and each of them is counted separately. The bot sends 24 requests 0.07 s before the new second and 24 more 0.1 s later. The app sends its 20 requests 0.65 s into the second, after the server has dealt with the bot. That way you see what the limit decided, not the line. If the app starts right behind the bot, the limit decides the same, but wherever the bot has filled the line, the app loses most of its answers to that as well: only 0–6 of 20 get through.
+**What we chose.** Over a second and a half, 60 people open a page, and each of them is counted separately. The bot sends 24 requests 0.07 s before the new second and 24 more 0.1 s later. The app sends its 20 requests 0.65 s into the second, after the server has dealt with the bot. That way you see what the limit decided, not the line. If the app starts right behind the bot, the limit makes the same decisions, but wherever the bot has filled the line, the app loses most of its answers to that as well: only 0–6 of 20 get through.
 
 **What we simplified.** Every request keeps the server busy for 0.05 s. Nobody retries after a refusal. The bot uses one name. A real one can switch addresses or keys, and then a per-client limit is not enough.
 

@@ -230,7 +230,7 @@ export function walk(run: Run, ru: boolean, seen: { rule: boolean; freeze: boole
       step(title, share === 25
         ? t(`Purchase ${a.n} goes through ${place(a.n)} and sees ${$(a.saw!)}. Purchase ${b.n} goes through ${place(b.n)}, but the account is the same: it sees ${$(b.saw!)} too, because nobody has charged anything yet.`,
           `Покупка ${a.n} идёт через ${place(a.n)} и видит ${$(a.saw!)}. Покупка ${b.n} идёт через ${place(b.n)}, но счёт тот же. Она тоже видит ${$(b.saw!)}: никто ещё ничего не списал.`)
-        : t(`Purchase ${a.n} asks for the balance and sees ${$(a.saw!)}. That is enough. It has not been charged yet, so purchase ${b.n} sees ${$(b.saw!)} too.`,
+        : t(`Purchase ${a.n} asks for the balance and sees ${$(a.saw!)}. That is enough. The money has not been taken yet, so purchase ${b.n} sees ${$(b.saw!)} too.`,
           `Покупка ${a.n} спрашивает остаток и видит ${$(a.saw!)}. Хватает. Но деньги ещё не списаны, поэтому покупка ${b.n} тоже видит ${$(b.saw!)}.`), s.done(v + 200));
     }
     const s = stage(520, false);

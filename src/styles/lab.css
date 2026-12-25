@@ -38,6 +38,9 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
 .settings-lab .say b { display: block; font-size: 1.0625rem; margin-bottom: .15rem; }
 .settings-lab .say p { margin: 0; text-wrap: pretty; }
 .settings-lab .say b { text-wrap: balance; }
+/* The picture does not fit under the longest text of this run. */
+.settings-lab .guide.tight { font-size: .9375rem; line-height: 1.35; }
+.settings-lab .guide.tight .say b { font-size: 1rem; margin-bottom: .05rem; }
 .settings-lab .deltas { display: flex; flex-wrap: wrap; gap: 0 1.3rem; margin: .3rem 0 0; font-weight: 620; }
 .settings-lab .stage .deltas { display: none; }
 .settings-lab figcaption { text-wrap: pretty; }
@@ -219,8 +222,7 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
   .settings-lab .setup label span { min-height: 2.75rem; padding: .35rem .4rem; font-size: .875rem; }
   .settings-lab .guide { flex-direction: column; align-items: stretch; justify-content: space-between; gap: .6rem; margin-top: .7rem; min-height: 12.3rem; padding: .7rem .8rem; }
   .settings-lab .guide.fresh { min-height: 0; gap: .45rem; padding-block: .55rem .65rem; }
-  .settings-lab .guide.tight { gap: .45rem; padding-block: .5rem .55rem; font-size: .9375rem; line-height: 1.35; }
-  .settings-lab .guide.tight .say b { font-size: 1rem; margin-bottom: .05rem; }
+  .settings-lab .guide.tight { gap: .45rem; padding-block: .5rem .55rem; }
   /* The texts have different heights and there is no room to spare, so the button goes above them: it stays under the finger. */
   .settings-lab.cramped:not(.choose) .guide { justify-content: flex-start; }
   .settings-lab:is(.cramped:not(.choose), .long) .buttons { order: -1; }

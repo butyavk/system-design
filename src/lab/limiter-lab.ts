@@ -70,7 +70,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     if (prev.where === 'own') return {
       clock: this.t(`One counter now sees everything the bot sends. But it starts from zero with the new second, so two bursts of ${LIMIT} got through. The app needed ${APP} within one second and got ${LIMIT}.`,
         `Один счётчик видит все запросы бота. Но с новой секундой он начинает с нуля, и прошли две пачки по ${LIMIT}. Приложению нужно было ${APP} за одну секунду, а дали ${LIMIT}.`),
-      last: this.t('One counter now sees everything that came in the last second through any gate. The app has its own count, but the same limit.', 'Один счётчик видит всё, что пришло за последнюю секунду через любой вход. У приложения свой счёт, но лимит тот же.'),
+      last: this.t('One counter now sees everything let in over the last second through any gate. The app has its own count, but the same limit.', 'Один счётчик видит всё, что прошло за последнюю секунду через любой вход. У приложения свой счёт, но лимит тот же.'),
       reserve: prev.how === 'reserve' ? this.t(`The bot now has one reserve of ${RESERVE} for all the gates instead of four, plus ${run.bot - RESERVE} that refilled. The app needs exactly ${APP}.`, `Теперь у бота не четыре запаса, а один на все входы: ${RESERVE} запросов, и ещё ${run.bot - RESERVE} успел накопиться. Приложению нужно как раз ${APP}.`)
         : this.t(`One counter now covers all the gates and gives each client a reserve of ${RESERVE}. The bot also got ${run.bot - RESERVE} that refilled. The app needs exactly ${APP}.`, `Счётчик теперь один на все входы и даёт каждому клиенту запас в ${RESERVE} запросов. У бота ещё ${run.bot - RESERVE} успел накопиться. Приложению нужно как раз ${APP}.`),
     }[run.how];
@@ -131,15 +131,15 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     if (!run) return '';
     const span = ([from, to]: [number, number]) => from === to ? '' : `${from}–${to}`, waited = span(run.spread.slow), errors = span(run.spread.errors);
     if (!waited) return '';
-    return errors ? this.t(` Errors and waits change a little from one run to the next: we got ${errors} errors and ${waited} people waiting.`, ` От прогона к прогону число ошибок и ждавших немного меняется: у нас выходило ${errors} ошибки и ${waited} ждавших.`)
-      : this.t(` The number of people waiting changes a little from one run to the next: we got ${waited}.`, ` От прогона к прогону число ждавших немного меняется: у нас выходило ${waited}.`);
+    return errors ? this.t(` The numbers change a little from one run to the next: ${errors} people got an error, and ${waited} waited longer than ${this.wait}.`, ` От прогона к прогону числа немного меняются: ошибку получали ${errors} человека, дольше ${this.wait} ждали ${waited}.`)
+      : this.t(` The numbers change a little from one run to the next: ${waited} people waited longer than ${this.wait}.`, ` От прогона к прогону числа немного меняются: дольше ${this.wait} ждали ${waited} человек.`);
   }
   protected sceneLabel(run?: Run) {
     return this.t('People, the bot and the app, four gates and the server', 'Люди, бот и приложение, четыре входа и сервер')
       + (run ? this.t(`. Bot requests let in: ${run.bot} of ${BOT}, answers to the app: ${run.app} of ${APP}, longest line: ${run.queue}`, `. Прошло от бота: ${run.bot} из ${BOT}, ответов приложению: ${run.app} из ${APP}, самая длинная очередь: ${run.queue}`) : '');
   }
   protected cells(r: Run) {
-    return `<td>${this.w.how[r.how]}, ${r.where === 'one' ? this.t('one counter for all gates', 'счётчик один на все входы') : this.t('each gate has its own', 'у каждого входа свой')}</td><td class="${this.solved(r) ? r.bot > LIMIT ? 'slow' : 'good' : 'bad'}">${r.bot}</td>
+    return `<td>${this.w.how[r.how]}, ${r.where === 'one' ? this.t('one counter for all gates', 'счётчик один на все входы') : this.t('each gate has its own counter', 'у каждого входа свой счётчик')}</td><td class="${this.solved(r) ? r.bot > LIMIT ? 'slow' : 'good' : 'bad'}">${r.bot}</td>
       <td class="${r.app < APP ? 'slow' : 'good'}">${r.app}</td><td class="${r.slow ? 'slow' : ''}">${r.slow}</td><td class="${r.errors ? 'bad' : 'good'}">${r.errors}</td>`;
   }
 
@@ -212,7 +212,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       frame(boxes.counter, line, 1, '4 5');
       const lines = wide ? [this.t('No shared counter', 'Общего счётчика нет'), this.t('Each gate counts only', 'Каждый вход считает своё:'),
         fresh ? this.t('new second: from zero', 'новая секунда: с нуля') : { clock: this.t('what it let in this second', 'прошло в эту секунду'), last: this.t('what it let in over the last second', 'прошло за последнюю секунду'), reserve: this.t('its own reserve', 'осталось в запасе') }[how]]
-        : [this.t('No shared', 'Общего счётчика'), this.t('counter', 'нет'), fresh ? this.t('gates: from zero', 'входы: с нуля') : how === 'reserve' ? this.t('gates: left', 'входы: осталось') : this.t('gates: let in', 'входы: прошло')];
+        : fresh ? [this.t('No shared', 'Общего счётчика'), this.t('counter', 'нет'), this.t('gates: from zero', 'входы: с нуля')]
+          : [this.t('No shared counter:', 'Общего счётчика'), this.t('each gate', 'нет: у каждого'), this.t('has its own', 'входа свой')];
       lines.forEach((s, i) => text(cx + cw / 2, cy + ch / 2 + (i - 1) * (wide ? 21 : 19) + 5, s, small, fresh && i === 2 ? 'var(--sl-color-accent-high)' : gray, i ? fresh && i === 2 ? 700 : 500 : 600, 'middle'));
     }
 
