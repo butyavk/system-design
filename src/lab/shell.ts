@@ -2,7 +2,7 @@
  * The common part of the labs built around settings: change a setting, run, see what happened and why, compare.
  * A lab adds its own recording, scenes, texts and picture. Everything on the screen must come from the recording.
  */
-import { glue } from './glue';
+import { fixed, glue } from './glue';
 export interface Scene { length: number;
   /** From here on nothing new happens, so the player may hurry. */
   tail?: number }
@@ -20,12 +20,14 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   protected step = -1;
   /** There is room for the wide picture. */
   protected wide = true;
-  private steps: Step<S>[] = [];
+  protected steps: Step<S>[] = [];
   private frame = 0;
   /** The explanation of the current result has been read. */
   private explained = false;
-  /** The height of the panel with the longest step. */
+  /** The height the panel keeps while a run or its steps are shown. */
   private tallest = 0;
+  /** The longest text would push the picture off a phone, so the letters are a little smaller. */
+  private tight = false;
   private hurry = false;
   private playing = false;
   private repeat = false;
@@ -35,6 +37,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   /** When the main button last changed its meaning by itself. */
   private switched = -Infinity;
   private moved = -Infinity;
+  /** The page stands so that the whole picture is visible, but the top of the panel is not. */
+  private raised = false;
   private pressed = [0, 0];
 
   /** Names of the radio groups, which are also the keys of a setup. */
@@ -117,7 +121,9 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     new IntersectionObserver(([e]) => { if (innerWidth === this.span) this.seenNow = e.intersectionRatio > .3; }, { threshold: [0, .3, .6] }).observe(this.$('scene'));
     addEventListener('resize', () => {
       if (innerWidth === this.span) return;
-      if (this.step >= 0) { this.measure(); this.update(); }
+      if (this.step >= 0) this.measure();
+      else Object.assign(this, { tallest: 0, tight: false });
+      this.update();
       const busy = this.playing || this.step >= 0 || this.settled && !this.explained;
       if (busy && this.seenNow) this.toStage(true);
       this.span = innerWidth;
@@ -148,7 +154,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   protected t(en: string, ru: string) { return glue(this.ru ? ru : en); }
   protected $(name: string) { return this.querySelector<HTMLElement>(`[data-${name}]`)!; }
   protected seconds(ms: number, digits = 1) {
-    const s = (ms / 1000).toFixed(digits);
+    const s = fixed(ms, digits);
     return this.ru ? `${s.replace('.', ',')}\u00a0с` : `${s}\u00a0s`;
   }
   protected get last() { return this.history.at(-1); }
@@ -218,14 +224,38 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
 
   /** The buttons and the picture must stay in place from step to step, so the panel takes the height of the longest text at once. */
   private measure() {
-    const guide = this.querySelector<HTMLElement>('.guide')!, step = this.step;
+    const step = this.step;
+    this.fit(() => this.steps.map((_, i) => { this.step = i; this.update(); return this.querySelector<HTMLElement>('.guide')!.offsetHeight; }));
+    this.step = step;
+  }
+
+  /** The same for a run and its result, which is known before the show. */
+  private reserve() {
+    const { history, playing, explained } = this;
+    this.fit(() => {
+      if (!this.settled) this.history = [...history, this.find(this.setup)];
+      this.playing = this.explained = false;
+      this.update();
+      const height = this.querySelector<HTMLElement>('.guide')!.offsetHeight;
+      Object.assign(this, { history, playing, explained });
+      this.update();
+      return [this.querySelector<HTMLElement>('.guide')!.offsetHeight, height];
+    });
+  }
+
+  private fit(measure: () => number[]) {
+    const guide = this.querySelector<HTMLElement>('.guide')!;
     this.tallest = 0;
-    const heights = this.steps.map((_, i) => { this.step = i; this.update(); return guide.offsetHeight; });
+    this.tight = false;
+    let heights = measure();
     // Not at the cost of the picture: on a small phone it matters more than a steady button.
     const bar = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
     const room = innerHeight - bar - (this.$('scene').getBoundingClientRect().bottom - guide.getBoundingClientRect().bottom);
+    if (Math.max(...heights) > room) {
+      this.tight = true;
+      heights = measure();
+    }
     this.tallest = Math.min(Math.max(...heights), Math.max(Math.min(...heights), room));
-    this.step = step;
   }
 
   private run() {
@@ -239,6 +269,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.repeat = this.settled;
     this.explained = false;
     this.scene = this.whole(this.find(this.setup));
+    this.step = -1;
+    this.reserve();
     this.update();
     this.play(() => this.finish(), this.toStage() ? 600 : 0);
   }
@@ -253,7 +285,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.update();
     // The comparison makes the panel taller; whoever is watching the picture must not lose its lower half.
     const top = this.querySelector('.guide')!.getBoundingClientRect().top;
-    if (top >= 0 && top < innerHeight / 2 && this.$('scene').getBoundingClientRect().bottom > innerHeight) this.toStage();
+    if (this.raised || top >= 0 && top < innerHeight / 2 && this.$('scene').getBoundingClientRect().bottom > innerHeight) this.toStage(this.raised);
+    this.raised = false;
   }
 
   private show(step: number) {
@@ -316,8 +349,11 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private toStage(force = false) {
     const setup = this.querySelector('.setup')!, bottom = this.$('scene').getBoundingClientRect().bottom;
     const hidden = force || this.querySelector('.stage')!.getBoundingClientRect().bottom > innerHeight;
-    const bar = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
-    if (hidden) this.reveal(bottom - setup.getBoundingClientRect().top < innerHeight - bar ? setup : this.querySelector(this.low ? '.duo' : '.guide')!);
+    const bar = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, space = innerHeight - bar;
+    // On the smallest phones a run needs its picture and its button more than the title above them.
+    this.raised = this.playing && !this.low && bottom - this.querySelector('.guide')!.getBoundingClientRect().top > space && bottom - this.$('main').getBoundingClientRect().top < space;
+    if (this.raised) this.reveal(this.$('scene'), 'end');
+    else if (hidden) this.reveal(bottom - setup.getBoundingClientRect().top < innerHeight - bar ? setup : this.querySelector(this.low ? '.duo' : '.guide')!);
     return hidden;
   }
 
@@ -353,8 +389,10 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private say({ title, text }: Text, main: string, figures: string[] = []) {
     this.$('title').textContent = title;
     this.$('text').textContent = text;
-    this.$('figures').replaceChildren(...figures.map(line => Object.assign(document.createElement('span'), { textContent: line })));
-    this.$('figures').hidden = !figures.length;
+    for (const place of this.querySelectorAll<HTMLElement>('[data-figures]')) {
+      place.replaceChildren(...figures.map(line => Object.assign(document.createElement('span'), { textContent: line })));
+      place.hidden = !figures.length;
+    }
     const button = this.$('main') as HTMLButtonElement;
     button.hidden = !main;
     button.textContent = main;
@@ -382,7 +420,9 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.log();
 
     // The picture must not jump while it moves: the panel keeps its height when its text gets shorter.
-    guide.style.minHeight = this.playing && this.hurry ? `${guide.offsetHeight}px` : walking && this.tallest ? `${this.tallest}px` : '';
+    const kept = this.playing || walking || result && !this.explained;
+    guide.classList.toggle('tight', kept && this.tight);
+    guide.style.minHeight = kept && this.tallest ? `${this.tallest}px` : '';
     const { button } = this.start, skip = this.t('Skip to the result', 'Сразу к итогу');
     if (this.playing) {
       // The settings are above the screen by now, so the title names what is running.

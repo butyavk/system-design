@@ -1,6 +1,6 @@
 /** Turns the recorded runs of a queue, its workers and the artist into scenes: where every video is at any moment. */
 import data from '../../labs/queues-back-pressure/flow/lab.json';
-import { glue } from './glue';
+import { fixed, glue } from './glue';
 
 export type Rule = 'all' | 'limit' | 'drop';
 export interface Setup { rule: Rule; workers: number }
@@ -96,7 +96,7 @@ export function whole(run: Run): Scene {
 /** The same recording step by step. `brief` skips what the reader has already seen. */
 export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const t = (en: string, russian: string) => ru ? russian : en;
-  const sec = (ms: number, digits = 2) => { const s = (ms / 1000).toFixed(digits); return ru ? `${s.replace('.', ',')} с` : `${s} s`; };
+  const sec = (ms: number, digits = 2) => { const s = fixed(ms, digits); return ru ? `${s.replace('.', ',')} с` : `${s} s`; };
   const { videos } = run, steps: Step[] = [];
   const step = (title: string, text: string, focus: number | undefined, from: number, to: number, length = 2400) => {
     // The end of a step stays on the screen for a moment before the reader is offered the next one.
@@ -156,7 +156,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       step(t('Too late', 'Слишком поздно'), t(`The thumbnail is ready after ${sec(x.end - x.came)}, and the person has already left. ${run.late} people waited for nothing like this.`,
         `Обложка готова через ${sec(x.end - x.came)}, а человек уже ушёл. Так зря ${plural(run.late, 'ждал', 'ждали', 'ждали')} ${run.late} ${plural(run.late, 'человек', 'человека', 'человек')}.`), i, last.leave - 5, last.back + 12);
     } else {
-      step(t('Unlucky again and again', 'Снова и снова не везёт'), t(`This video came back to the queue ${times(misses)}. ${x.end - 15 - x.came > PATIENCE ? 'The second is over, and the person has left.' : 'The person waited all that time.'}`,
+      step(t('Unlucky again and again', 'Снова и снова не везёт'), t(`This video came back to the queue ${times(misses)}. ${x.end - 15 - x.came > PATIENCE ? 'The person’s one second is over, and they have left.' : 'The person waited all that time.'}`,
         `Это видео возвращалось в очередь ${times(misses)}. ${x.end - 15 - x.came > PATIENCE ? 'Секунда прошла, и человек ушёл.' : 'Всё это время человек ждал.'}`), i, there, x.end - 15, 4200);
       step(t('Out of the queue', 'Вон из очереди'), t(`The video has waited for ${sec(x.end - x.came)}: too late to draw. The queue throws the video out, and the artist does not waste time on it. But the person still got nothing, and there are ${run.dropped} like that.`,
         `Видео ждёт уже ${sec(x.end - x.came)}, рисовать поздно. Очередь выбрасывает видео, и художник не тратит на него время. Но человек остался без обложки. Таких ${run.dropped}.`), i, x.end - 15, x.end + 60, 1500);

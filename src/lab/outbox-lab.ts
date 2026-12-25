@@ -1,6 +1,7 @@
 /** The outbox lab: its texts and picture. */
 import { LOST, ORDERS, SLOWER, TWICE, find, path, plural, walk, whole, words, type Doing, type Route, type Run, type Scene, type Setup, type State, type Way } from './outbox';
 import { LabShell, label } from './shell';
+import { fixed } from './glue';
 
 const LINE = 'var(--sl-color-gray-4)';
 type Box = [x: number, y: number, w: number, h: number];
@@ -79,7 +80,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
       return (prev.way === 'save' ? this.t('The note was saved together with the order, so after the shop crashed, the helper still told shipping.', 'Заметка записана вместе с заказом, и после сбоя магазина по ней сообщил помощник.')
         : this.t('Shipping hears only about orders that are already saved, because the note is saved together with the order.', 'Доставка узнаёт только о записанных заказах: заметка попадает в базу вместе с заказом.'))
         + (run.memory ? this.t(' The helper crashed too and repeated itself three times, but shipping recognised the numbers.', ' Помощник тоже падал и трижды повторил сообщение, но доставка опознала повторы по номерам.')
-          : this.t(' But the helper crashed too: three times it told shipping, did not cross out the note, and told it again.', ' Но падал и помощник: трижды сообщил, не успел вычеркнуть заметку и сообщил ещё раз.'));
+          : this.t(' But the helper crashed too, before crossing out the note, and three times it told shipping again.', ' Но помощник тоже падал, не вычеркнув заметку, и три раза сообщил повторно.'));
     }
     if (same) return !run.memory ? this.t('Shipping no longer remembers, but that did not help before either: nothing was sent twice.', 'Памяти больше нет, но она и раньше не помогала: повторов здесь не было.')
       : run.way === 'save' ? this.t(`Memory only helps spot a repeat, and there wasn’t one. Nobody told shipping about orders ${lost} at all.`, `По памяти можно узнать повтор, а его не было. О заказах ${lost} доставке не сообщили ни разу.`)
@@ -132,7 +133,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
 
   protected note(run?: Run) {
     if (run?.way !== 'note') return '';
-    const [from, to] = run.spread.wait.map(ms => (ms / 1000).toFixed(2).replace('.', this.ru ? ',' : '.'));
+    const [from, to] = run.spread.wait.map(ms => fixed(ms, 2).replace('.', this.ru ? ',' : '.'));
     return from === to ? '' : this.t(` Orders wait longest while the helper is down. That time changes a little from one recording to the next: we got ${from} to ${to} s.`, ` Дольше всего заказы ждут, пока помощник лежит. От записи к записи это время немного меняется: у нас выходило от ${from} до ${to} с.`);
   }
   protected sceneLabel(run?: Run) {

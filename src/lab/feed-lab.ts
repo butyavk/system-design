@@ -73,15 +73,15 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
     const { delay, open, number } = this.w;
-    return [[this.t('Friend’s post took', 'Пост друга шёл'), delay(prev.delay), delay(run.delay)], [this.t('Slowest open of your feed', 'Самое долгое открытие вашей ленты'), open(prev.slowest), open(run.slowest)],
+    return [[this.t('Friend’s post took', 'Пост друга шёл'), delay(prev.delay), delay(run.delay)], [this.t('Slowest open of your feed', 'Ваша лента открывалась до'), open(prev.slowest), open(run.slowest)],
       [this.t('Feeds that did not open', 'Не открылось лент'), prev.failed, run.failed], [this.t('Copies', 'Копий'), number(prev.copies), number(run.copies)]];
   }
 
   protected reason(prev: Run, run: Run) {
     const { how, who } = run, n = authors(who), star = this.w.number(STAR);
     if (prev.how === how) {
-      if (how === 'copy') return this.t('There is one line for everybody, so it does not matter who you follow: your friend’s post is behind the same copies.', 'Очередь одна на всех, и неважно, на кого подписаны вы: пост друга стоит за теми же копиями.')
-        + (this.w.delay(prev.delay) === this.w.delay(run.delay) ? '' : this.t(' The small difference is chance: every run is slightly different.', ' Небольшая разница случайна: прогоны чуть отличаются.'));
+      if (how === 'copy') return this.t('There is one line for everybody, whoever you follow: your friend’s post waits for the same copies.', 'Очередь одна на всех, на кого бы вы ни подписались: пост друга ждёт те же копии.')
+        + (this.w.delay(prev.delay) === this.w.delay(run.delay) ? '' : this.t(' The small difference is chance.', ' Небольшая разница случайна.'));
       if (how === 'open') return who === 'many' ? this.t(`Now the store reads the posts of ${n} authors for your feed instead of ${authors(prev.who)}. You refresh often, so there are more failures too.`, `Теперь для вашей ленты хранилище читает посты ${n} авторов вместо ${authors(prev.who)}. Вы обновляете её часто, поэтому и отказов стало больше.`)
         : this.t(`Now the store reads the posts of ${n} authors for your feed instead of ${authors(prev.who)}. But the other people’s feeds are the same, so it is still overloaded.`, `Теперь для вашей ленты хранилище читает посты ${n} авторов вместо ${authors(prev.who)}. Но у остальных людей ленты прежние, и оно по-прежнему перегружено.`);
       return who === 'many' ? this.t('Your friend is not kept waiting. But for each open the store now looks up 24 celebrities instead of one.', 'Друг по-прежнему не ждёт. Но при каждом открытии хранилище ищет посты 24 знаменитостей, а не одной.')
@@ -90,10 +90,10 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     if (how === 'copy') return prev.how === 'open' ? this.t(`Feeds are ready in advance again, so they open quickly. But your friend’s copy waits for ${star} others.`, `Ленты снова готовы заранее и открываются быстро. Но копия его поста ждёт, пока сделают ${star} чужих.`)
       : this.t(`The celebrity’s post is copied again, and ${star} copies got in line ahead of your friend’s. The feed opens a little faster, because nothing has to be added to it.`, `Пост знаменитости снова копируем, и ${star} копий встали в очередь перед другом. Зато в ленту ничего не нужно добавлять, и открывается она чуть быстрее.`);
     if (how === 'open') return prev.how === 'copy' ? this.t('There are no copies, so nothing waits in line. But now the store builds every feed anew each time, and it cannot keep up.', 'Копий нет, и ждать их не нужно. Но теперь хранилище при каждом открытии собирает ленту заново и не успевает.')
-      : this.t('There are no copies at all, so your friend’s post is there right away. But that saved only a moment, and now the store reads the posts of all the authors, not only of celebrities, and cannot keep up.', 'Копий больше нет, и пост друга виден сразу. Но выиграли на этом мгновение, а хранилище теперь читает посты всех авторов, а не только знаменитостей, и не успевает.');
+      : this.t('There are no copies, so your friend’s post is there right away. But now the store reads the posts of all the authors, not only of celebrities, and cannot keep up.', 'Копий больше нет, и пост друга виден сразу. Но хранилище теперь читает посты всех авторов, а не только знаменитостей, и не успевает.');
     const add = who === 'many' ? this.t(' The posts of 24 celebrities are added when you open the feed, and that takes time.', ' Посты 24 знаменитостей добавляются, когда вы открываете ленту, и на это уходит время.') : this.t(' It is added when you open the feed, and that is quick.', ' Пост знаменитости добавляют, когда вы открываете ленту, и это быстро.');
     return prev.how === 'copy' ? this.t('The celebrity’s post no longer goes into the line, so your friend has nobody to wait for.', 'Пост знаменитости больше не встаёт в очередь, и перед постом друга никого нет.') + add
-      : this.t('Friends’ posts are ready in advance. The copies took a moment, but now the store looks up only celebrity posts, and it keeps up.', 'Посты друзей готовы заранее. На копии ушло немного времени, зато хранилище ищет только посты знаменитостей и успевает.')
+      : this.t('Friends’ posts are ready in advance, and copying them took a moment. The store looks up only celebrity posts and keeps up.', 'Посты друзей готовы заранее, копии заняли мгновение. Хранилище ищет только посты знаменитостей и успевает.')
       + (who === 'many' ? this.t(' But there are 24 of them, and that still takes time.', ' Но их 24, и на это всё равно уходит время.') : '');
   }
 
@@ -237,7 +237,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     const key: [string, string, string, string?][] = [['✓', 'good', this.t(wide ? 'friend’s post is there' : 'has the post', wide ? 'пост друга есть' : 'пост есть')], ['–', 'wait', this.t(wide ? 'no friend’s post' : 'no', wide ? 'поста друга нет' : 'нет'), 'line']];
     if (how === 'open') key.push(['!', 'bad', wide ? this.t('did not open', 'не открылась') : this.t('refused', 'отказ')]);
     if (how === 'copy') key.push(['', 'ask', this.t(`${PACK} copies`, `${PACK} копий`), 'pack']);
-    key.push(['', 'none', wide ? this.t('other people open their feeds', 'другие люди открывают ленты') : this.t('others', 'другие'), 'dot line']);
+    key.push(['', 'none', wide ? this.t('other people open their feeds', 'другие люди открывают ленты') : this.t('other feeds', 'чужие ленты'), 'dot line']);
     const html = key.map(([sign, colour, name, shape]) => `<span><i class="${shape ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
 

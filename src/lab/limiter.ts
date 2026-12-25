@@ -1,6 +1,6 @@
 /** Turns the recorded attack on a limited site into scenes: requests, gates, counters and the server over time. */
 import data from '../../labs/rate-limiter/flow/lab.json';
-import { glue } from './glue';
+import { fixed, glue } from './glue';
 
 export type How = 'clock' | 'last' | 'reserve';
 export type Where = 'own' | 'one';
@@ -17,7 +17,7 @@ export interface Ask {
   sent: number; decided: number; at: number; start: number; done: number; end: number;
 }
 export type Place = Who | 'counter' | 'server' | number;
-export interface Message { who: Who; from: Place; to: Place; a: number; b: number; end: number; no?: boolean; label?: string }
+export interface Message { who: Who; from: Place; to: Place; a: number; b: number; end: number; no?: boolean; label?: string; /** Refused by the server, not by the limit. */ full?: boolean }
 export interface Scene {
   length: number; asks: Ask[]; messages: Message[];
   /** When the clock moves to the next second. */
@@ -98,7 +98,7 @@ export function attack(run: Run): Scene {
   const v = between(points.slice(1).map(([a, b]) => [b, a])), one = run.where === 'one';
   const time = between([...points, [1e6, 2000]]);
   const messages: Message[] = [], delay = (one ? 4 : 2) * leg + spread;
-  const send = (who: Who, from: Place, to: Place, a: number, no?: boolean) => { messages.push({ who, from, to, a, b: a + leg, end: a + leg, no }); return a + leg; };
+  const send = (who: Who, from: Place, to: Place, a: number, no?: boolean, full?: boolean) => { messages.push({ who, from, to, a, b: a + leg, end: a + leg, no, full }); return a + leg; };
   const order = { bot: 0, app: 0 };
   const asks = run.rows.map(([who, gate, came, took, status, at, start]): Ask => {
     const place = who === 'person' ? 1 : (order[who]++ % (who === 'bot' ? BOT / 2 : APP)) / (who === 'bot' ? BOT / 2 : APP);
@@ -108,7 +108,7 @@ export function attack(run: Run): Scene {
     if (status === 'limit') return { ...ask, end: send(who, gate, who, decided + (one ? leg : 0), true) };
     const arrived = v(at!) + delay;
     send(who, gate, 'server', arrived - leg);
-    if (status === 'full') return { ...ask, at: arrived, end: send(who, gate, who, send(who, 'server', gate, arrived, true), true) };
+    if (status === 'full') return { ...ask, at: arrived, end: send(who, gate, who, send(who, 'server', gate, arrived, true, true), true, true) };
     const done = v(start! + PAGE) + delay;
     return { ...ask, slow: took > SLOW, at: arrived, start: v(start!) + delay, done, end: done + leg };
   });
@@ -139,7 +139,7 @@ export function count(scene: Scene, { how }: Setup, who: Who, v: number, gate?: 
 export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const t = (en: string, russian: string) => ru ? russian : en;
   const F = 900, steps: Step[] = [], one = run.where === 'one', { how } = run, pack = BOT / 2;
-  const sec = (ms: number, digits: number) => (ms / 1000).toFixed(digits).replace('.', ru ? ',' : '.');
+  const sec = (ms: number, digits: number) => fixed(ms, digits).replace('.', ru ? ',' : '.');
   const step = (title: string, text: string, scene: Scene) => { steps.push({ title, text: glue(text), scene }); };
   const fly = (s: Scene, who: Who, from: Place, to: Place, a: number, label: string, no = false) => s.messages.push({ who, from, to, a, b: a + F, end: a + F, no, label });
   /** A pack goes through the gates; everything else that happened meanwhile is shown when it reaches the server. */

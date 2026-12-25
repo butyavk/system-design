@@ -184,7 +184,8 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
       else if (rule === 'turn') {
         if (s === next && here.length < PEOPLE) out.push(label(nx, y - 2, going ? this.t('here →', 'сюда →') : wide ? this.t('next →', 'следующий →') : this.t('next →', 'сюда →'), small, 'var(--ask)', 650, 'end'));
       } else {
-        const n = here.filter(p => p.server === s && p.known > v).length;
+        // In a step the text gives the count before the choice, so whoever is still on the way is not in it yet.
+        const n = here.filter(p => p.server === s && p.known > v && (this.step < 0 || p.at <= v)).length;
         out.push(label(nx, y, String(n), wide ? 24 : 22, undefined, 680, 'end'));
         if (wide) out.push(label(nx - 32, y - 1, this.t('people there', 'людей там'), 13.5, gray, 500, 'end'));
       }

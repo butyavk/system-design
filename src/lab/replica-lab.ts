@@ -244,7 +244,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
   /** What each person saw at each reload. */
   private drawPeople() {
     const { scene, at: v, wide } = this;
-    const seen = scene.marks.filter(m => m.at <= v), old = new Set(seen.filter(m => m.mark === 'old').map(m => m.person)).size, slow = seen.filter(m => m.mark === 'slow').length;
+    const seen = scene.marks.filter(m => m.at <= v), old = new Set(seen.filter(m => m.mark === 'old').map(m => m.person)).size, slow = scene.marks.some(m => m.mark === 'slow') && `<span class="number">${seen.filter(m => m.mark === 'slow').length}</span>`;
     this.$('people').innerHTML = scene.person !== undefined ? this.t(`What person ${scene.person + 1} sees`, `Что видит человек ${scene.person + 1}`)
       : `<span class="${old ? 'over' : ''}">${this.t(`Saw the old name: ${old} of ${PEOPLE}`, `Увидели старое имя: ${old} из ${PEOPLE}`)}</span>`
         + (slow ? `<span class="slow">${wide ? this.t(`Pages that took ${this.seconds(SLOW)} or more: ${slow}`, `Страниц, где ждали от ${this.seconds(SLOW)}: ${slow}`) : this.t(`Slow pages: ${slow}`, `Долгих страниц: ${slow}`)}</span>` : '');

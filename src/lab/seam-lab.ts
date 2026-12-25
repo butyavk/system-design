@@ -2,7 +2,7 @@
 import { COUNT, FREEZE, OPENING, SHARES, find, idle, money, path, plural, walk, whole, words, type Buy, type Home, type Rule, type Run, type Scene, type Setup, type Tone } from './seam';
 import { LabShell, label } from './shell';
 
-const COLOUR: Record<Tone, string> = { ask: 'ask', answer: 'ask', write: 'wait', ok: 'good', no: 'none', hop: 'none' };
+const COLOUR: Record<Tone, string> = { ask: 'ask', answer: 'ask', write: 'wait', ok: 'good', no: 'none', over: 'bad', hop: 'none' };
 
 class SeamLab extends LabShell<Setup, Run, Scene> {
   protected readonly settings: ('rule' | 'share')[] = ['rule', 'share'];
@@ -70,7 +70,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
 
   protected conclusion(run: Run) {
     const title = run.rule === 'read' ? this.t('Why it happened', 'Почему так вышло') : !run.share ? this.t('The balance is safe', 'Минуса больше нет')
-      : run.share === 100 ? this.t('The balance is safe, but everyone is at risk', 'Минуса нет, но рискуют все') : this.t('The balance is safe, and the risk is small', 'Минуса нет, и риск небольшой');
+      : run.share === 100 ? this.t('The balance is safe, but everyone is at risk', 'Минуса нет, но рискуют все') : this.t('The balance is safe, and the risk is smaller', 'Минуса нет, и риск меньше');
     return { title, text: this.lesson(run) + this.advice(run) };
   }
 

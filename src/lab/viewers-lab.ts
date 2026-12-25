@@ -41,7 +41,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
 
   protected outcome(run: Run) {
     const sent = this.t(`Players sent ${this.knocks(run.knocks)} to server 1 after it went down.`, `К выключенному узлу 1 ушло ${this.knocks(run.knocks)}.`);
-    if (!run.stopped) return `${sent} ${this.t('Nobody answered, and each of those players went straight to the spare server.', 'Ответа не было, и плееры сразу шли к запасному узлу.')}`;
+    if (!run.stopped) return `${sent} ${this.t('It did not answer, and each of those players went straight to the spare server.', 'Ответа не было, и плееры сразу шли к запасному узлу.')}`;
     return `${sent} ${this.t(`The longest pause was ${this.seconds(run.longest)}.`, `Самая долгая пауза — ${this.seconds(run.longest)}.`)}`;
   }
 
@@ -52,15 +52,15 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
 
   /** Why the numbers differ from the earlier run. */
   protected reason(prev: Run, run: Run) {
-    const more = this.t('The cost: a player asks the directory every 2 s instead of every 10 s, even while everything works.', 'Цена: плеер спрашивает справочную раз в 2 с, а не раз в 10 с, даже когда всё исправно.');
-    const less = this.t('Players ask the directory less often: every 10 s instead of every 2 s.', 'Справочную спрашивают реже: раз в 10 с, а не раз в 2 с.');
+    const more = this.t('The cost: a player asks the directory before every piece of video, not before every fifth one.', 'Цена: справочную спрашивают перед каждым куском видео, а не перед каждым пятым.');
+    const less = this.t('Players ask the directory less often: before every fifth piece of video, not before every one.', 'Справочную спрашивают реже: перед каждым пятым куском видео, а не перед каждым.');
     if (run.retry === 'same') {
       if (run.memory === 'long') {
         const stuck = this.t('Players keep asking server 1 until its address is too old. Many of them run out of video while they wait.', 'Плееры спрашивают узел 1, пока его адрес не устареет, и у многих за это время кончается запас видео.');
-        return prev.memory === 'long' ? `${this.t('There is no spare address anymore.', 'Запасного адреса больше нет.')} ${stuck}` : `${stuck} ${less}`;
+        return prev.memory === 'long' ? `${this.t('There is no spare address any more.', 'Запасного адреса больше нет.')} ${stuck}` : `${stuck} ${less}`;
       }
       return prev.retry === 'same' ? `${this.t('The old address is soon forgotten, and the directory gives a new one.', 'Старый адрес быстро забывается, и справочная даёт новый.')} ${more}`
-        : prev.memory === 'long' ? `${this.t('The old address is soon forgotten, so fewer players go to server 1. But without a spare one viewer still had to wait.', 'Старый адрес быстро забывается, и к узлу 1 идёт меньше плееров. Но без запасного один зритель всё же ждал.')} ${more}`
+        : prev.memory === 'long' ? `${this.t('The old address is soon forgotten, so fewer players go to server 1. But one viewer still had to wait.', 'Старый адрес быстро забывается, и к узлу 1 идёт меньше плееров. Но один зритель всё же ждал.')} ${more}`
           : this.t('Without a spare address a player has to wait until the old one is forgotten. One viewer ran out of video before that.', 'Без запасного адреса плееру приходится ждать, пока забудется старый. Одному зрителю не хватило запаса видео.');
     }
     const spare = this.t('One request without an answer is enough: the player goes straight to the spare server.', 'Хватает одного запроса без ответа: плеер сразу идёт к запасному узлу.');
@@ -83,8 +83,8 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     if (run.retry === 'same') return run.memory === 'long'
       ? this.t('The directory knew about the shutdown at once, but it calls nobody. A player finds out only when it asks, and it asks only when the old address is forgotten.',
         'Справочная узнала о выключении сразу, но сама никому не звонит. Плеер узнает, только когда спросит, а спросит, только когда забудет старый адрес.')
-      : this.t(`The old address is forgotten in 1.2 s, yet one viewer still had to wait. And even without any trouble each player asks the directory every 2 s instead of every 10 s. Before the shutdown that made ${run.asked} questions instead of ${other.asked}, including everybody’s first one.`,
-        `Старый адрес забывается за 1,2 с, и всё же один зритель ждал. А справочную каждый плеер даже без поломок спрашивает раз в 2 с, а не раз в 10 с. До выключения вышло ${run.asked} вопроса вместо ${other.asked}, считая самый первый у каждого.`);
+      : this.t(`The old address is forgotten in 1.2 s, yet one viewer still had to wait. And even without any trouble each player asks the directory before every piece of video, not before every fifth one. Before the shutdown that made ${run.asked} questions instead of ${other.asked}, including everybody’s first one.`,
+        `Старый адрес забывается за 1,2 с, и всё же один зритель ждал. А справочную каждый плеер даже без поломок спрашивает перед каждым куском видео, а не перед каждым пятым. До выключения вышло ${run.asked} вопроса вместо ${other.asked}, считая самый первый у каждого.`);
     if (run.memory === 'long') return this.t('The player gets around the shutdown on its own. The price: the directory has to give out two addresses in advance, the player is more complex, and the other servers need room to take on about half as many viewers again, all at once.',
       'Плеер сам обходит выключенный узел. Цена: справочная заранее даёт два адреса, плеер сложнее, а другим узлам нужен запас места: зрителей у них сразу становится примерно в полтора раза больше.');
     return this.t(`With a spare there are no pauses even when players remember the address for 9 s. The short memory only cuts the requests to server 1, and the directory gets ${run.asked} questions before the shutdown instead of ${other.asked}.`,
@@ -99,7 +99,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
   }
   private advice(run: Run) {
     if (this.useful === 'memory') return run.memory === 'long' ? this.t(' What if players remember an address for only 1.2 s?', ' А если плеер будет помнить адрес только 1,2 с?')
-      : this.t(' To compare, let players remember an address for 9 s.', ' Для сравнения пусть помнит 9 с.');
+      : this.t(' To compare, let players remember an address for 9 s.', ' Для сравнения пусть плеер помнит адрес 9 с.');
     if (this.useful === 'retry') return run.retry === 'same' ? this.t(' Now let the player try a spare server.', ' Теперь пусть плеер пробует запасной узел.')
       : this.t(' To compare, take the spare away.', ' Для сравнения уберите запасной.');
     return '';

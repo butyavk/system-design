@@ -1,5 +1,6 @@
 /** Turns the recorded ticket sales into scenes: messages, server states and database values over time. */
 import data from '../../labs/ticket-oversell/flow/lab.json';
+import { fixed } from './glue';
 
 export type Rule = 'read' | 'recheck' | 'atomic';
 export interface Setup { rule: Rule; servers: number }
@@ -255,8 +256,8 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
       for (const s of [A, B]) { add({ server: s, out: true, label: w.add, tone: 'write', end: stay }); say(s, w.sent, 0); }
       say(B, w.waits);
     });
-    step(t(`The database runs these commands one at a time. ${name(A)} goes first: 0 sold is less than 20, so the database writes 1. ${name(B)} waits ${(b.waited / 1000).toFixed(2)} s.`,
-      `Такие команды база выполняет по очереди. Первой идёт команда сервера ${A + 1}: продано 0, это меньше 20, база записывает 1. ${name(B)} ждёт ${(b.waited / 1000).toFixed(2).replace('.', ',')} с.`),
+    step(t(`The database runs these commands one at a time. ${name(A)} goes first: 0 sold is less than 20, so the database writes 1. ${name(B)} waits ${fixed(b.waited, 2)} s.`,
+      `Такие команды база выполняет по очереди. Первой идёт команда сервера ${A + 1}: продано 0, это меньше 20, база записывает 1. ${name(B)} ждёт ${fixed(b.waited, 2).replace('.', ',')} с.`),
     (add, say, set) => {
       add({ server: B, out: true, a: -F, label: w.add, tone: 'write', end: stay });
       set({ counter: 1, tickets: 1 }, 300);

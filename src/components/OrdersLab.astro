@@ -97,9 +97,10 @@ const late = LATE * TICK / 1000;
     orders-lab .legend { gap: 0 .7rem; margin: .25rem 0 .3rem; }
     orders-lab .buyers:has(.off) .legend, orders-lab .numbers.off { display: none; }
     orders-lab .buyers:has(.off) .facts { margin-top: .4rem; }
-    orders-lab .numbers { grid-template-columns: repeat(3, 1fr); gap: .5rem; line-height: 1.2; }
+    orders-lab .numbers { grid-template-columns: repeat(auto-fit, minmax(4.9rem, 1fr)); gap: .5rem; line-height: 1.2; }
     orders-lab .numbers b { display: block; font-size: 1.25rem; }
-    orders-lab .card { font-size: .9375rem; flex-direction: column; align-items: start; justify-content: center; }
+    orders-lab .card { font-size: .9375rem; line-height: 1.4; flex-direction: column; flex-wrap: nowrap; align-items: start; justify-content: start; }
+    orders-lab .card.two { min-height: calc(2.8em + .1rem); }
   }
   @media (max-height: 30rem) and (min-width: 40rem) {
     orders-lab .duo .buyers { margin-bottom: .4rem; font-size: .8125rem; }
@@ -112,7 +113,8 @@ const late = LATE * TICK / 1000;
     orders-lab .duo .numbers { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.15fr); gap: .4rem; line-height: 1.2; }
     orders-lab .duo .numbers.off { display: none; }
     orders-lab .duo .numbers b { display: inline; font-size: 1rem; }
-    orders-lab .duo .card { font-size: .875rem; flex-direction: row; justify-content: start; }
+    orders-lab .duo .card { font-size: .875rem; flex-flow: row wrap; }
+    orders-lab .duo .card.two { min-height: 0; }
   }
 </style>
 

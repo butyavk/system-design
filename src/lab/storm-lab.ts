@@ -76,22 +76,22 @@ class StormLab extends LabShell<Setup, Run, Scene> {
 
   protected reason(prev: Run, run: Run) {
     const few = this.t(`about ${load(run)} a second, and the server handles ${SPEED}`, `около ${load(run)} в секунду, а сервер успевает ${SPEED}`);
-    const early = prev.back === null ? this.t(' Again, only people who came before the freeze got an answer.', ' Ответ снова получили только те, кто пришёл до сбоя.')
-      : this.t(' Only people who came before the freeze got an answer.', ' Ответ получили только те, кто пришёл до сбоя.');
+    const early = prev.back === null ? this.t(' Again, only those who came before the freeze got an answer.', ' Ответ снова получили только пришедшие до сбоя.')
+      : this.t(' Only people who came before the freeze got an answer.', ' Ответ получили только пришедшие до сбоя.');
     if (prev.who === run.who) {
       if (run.who === 'budget') return this.t('There are hardly any retries here, so pauses between them change little.', 'Повторов здесь почти нет, поэтому и паузы между ними мало что меняют.');
       return (run.when === 'later' ? this.t('The retries came a little later, but there were just as many of them.', 'Повторы пришли чуть позже, но их осталось столько же.')
         : this.t('The retries came a little sooner, but there were just as many of them.', 'Повторы пришли чуть раньше, но их осталось столько же.')) + early;
     }
-    if (run.who === 'budget') return this.t(`There are hardly any retries now. Requests come in at ${few}. So the line gets shorter, and people get answers again.`, `Повторов почти не осталось. Запросов приходит ${few}. Поэтому очередь тает, и людям снова отвечают.`);
+    if (run.who === 'budget') return this.t(`There are hardly any retries now. While the line was shrinking, requests came in at ${few}.`, `Повторов почти не осталось. Пока очередь таяла, запросов приходило ${few}.`);
     if (run.who === 'both') return this.t(`Now both the app and the site retry, up to 4 × 4 = 16 requests per person. That is ${few}.`, `Теперь повторяют и приложение, и сайт: до 4 × 4 = 16 запросов на человека. Это ${few}.`) + early;
-    return (prev.who === 'both' ? this.t(`Only the site retries, so there are far fewer requests, but still too many: ${few}.`, `Повторяет один сайт, и запросов намного меньше, но всё ещё слишком много: ${few}.`)
+    return (prev.who === 'both' ? this.t(`Only the site retries: far fewer requests, but still too many, ${few}.`, `Повторяет один сайт. Запросов намного меньше, но всё ещё много: ${few}.`)
       : this.t(`Without the limit, everyone who gets no answer costs up to 4 requests again. That is ${few}.`, `Без лимита каждый, кто не дождался, снова обходится серверу до 4 запросов. Это ${few}.`)) + early;
   }
 
   protected conclusion(run: Run) {
     const title = run.back !== null ? this.t('It recovers on its own', 'Сервис заработал сам')
-      : run.when === 'later' ? this.t('Pauses did not help', 'Паузы не помогли') : run.who === 'both' ? this.t('Why it stays down', 'Почему сервис лежит') : this.t('Retrying in one place is not enough', 'Одного места для повторов мало');
+      : run.when === 'later' ? this.t('Pauses did not help', 'Паузы не помогли') : run.who === 'both' ? this.t('Why it stays down', 'Почему сервис лежит') : this.t('Retrying in one place is not enough', 'Повторять только в одном месте — мало');
     return { title, text: this.lesson(run) + this.advice(run) };
   }
   private lesson(run: Run) {
@@ -157,7 +157,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     if (t >= run.freeze) out.push(`<rect x="${x(run.freeze)}" y="${top - 2}" width="${x(Math.min(t, run.heal) - run.freeze)}" height="${high + 2}" fill="var(--sl-color-gray-5)" opacity=".75"/>`,
       label(x(run.freeze) - 4, top - 6, wide ? this.t('server froze →', 'сервер завис →') : this.t('froze →', 'завис →'), size, 'var(--bad)', 620, 'end'));
     if (t >= run.heal) out.push(label(x(run.heal) + 1, top - 6, wide ? this.t('server is back', 'сервер ожил') : this.t('is back', 'ожил'), size, 'var(--good)', 620));
-    if (run.back !== null && t >= run.back) out.push(label(x(run.back) + (wide ? 0 : 2), top - 6, this.t('answers again', 'отвечает всем'), size, 'var(--good)', 620),
+    if (run.back !== null && t >= run.back) out.push(label(x(run.back) + (wide ? 0 : 2), top - 6, this.t('answers everyone', 'отвечает всем'), size, 'var(--good)', 620),
       `<path d="M${x(run.back)} ${top - 2}v${high + 2}" stroke="var(--good)" stroke-width="1.5" stroke-dasharray="3 3"/>`);
     columns.forEach((c, i) => {
       let y = top + high;
@@ -228,7 +228,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     const amount = (road: 'app' | 'server', column: Count) => {
       const n = scene.flow ? rate(column) : road === 'app' ? sentBy('app', 'site') : sentBy('site', 'server'), hot = road === 'server' && (scene.flow ? n > SPEED : n > 4);
       if (!scene.flow && !flying.length || n === 0 && !scene.flow) return;
-      const unit = scene.flow ? this.t('a second', 'в секунду') : this.t(n === 1 ? 'request' : 'requests', plural(n, 'запрос', 'запроса', 'запросов')), colour = hot ? 'var(--bad)' : undefined;
+      const unit = scene.flow ? this.t('per second', 'в секунду') : this.t(n === 1 ? 'request' : 'requests', plural(n, 'запрос', 'запроса', 'запросов')), colour = hot ? 'var(--bad)' : undefined;
       const [x, y] = spot(road, .5, 0);
       if (road === 'app' || wide) out.push(label(x, y - (wide ? 28 : flat ? 9 : 17), String(n), wide ? 24 : 18, colour, 700, 'middle'), label(x, y + (wide ? 44 : 29), unit, small, gray, 500, 'middle'));
       else out.push(label(x - 34, y + 6, `${n}`, 20, colour, 700, 'end'), label(x + 18, y + 5, '', small), label(x - 34 - String(n).length * 12 - 6, y + 5, scene.flow ? this.t('per second:', 'в секунду:') : this.t('requests:', 'запросов:'), small, gray, 500, 'end'));

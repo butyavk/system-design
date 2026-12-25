@@ -1,6 +1,6 @@
 /** Turns the recorded update into scenes: people, the dispatcher's list and what every copy is doing. */
 import data from '../../labs/kubernetes-rollout/flow/lab.json';
-import { glue } from './glue';
+import { fixed, glue } from './glue';
 
 export type Start = 'now' | 'ready';
 export type Leave = 'kill' | 'finish';
@@ -62,11 +62,12 @@ export function path(setup: Setup, ru: boolean, before: Setup = setup) {
   const steps = ({ start, leave }: Setup): string[][] => [
     [t('Start a new copy', 'Запустить новую копию')],
     ...start === 'ready' ? [[t('Keep asking “ready?” until it says yes', 'Спрашивать «готова?», пока не ответит «да»'), 'readinessProbe']] : [],
-    [t('Send people to it', 'Слать ей людей')],
+    // An old copy is switched off at once, and the dispatcher hears about both copies later.
     ...leave === 'finish' ? [
+      [t('Send people to it', 'Слать ей людей')],
       [t('Stop sending people to an old copy and wait 1 s', 'Перестать слать людей старой и подождать 1 с'), 'preStop: sleep'],
       [t('Let it finish and switch it off', 'Дать ей закончить и выключить'), 'SIGTERM'],
-    ] : [[t('Switch an old copy off', 'Выключить старую'), 'SIGTERM']],
+    ] : [[t('Switch an old copy off', 'Выключить старую'), 'SIGTERM'], [t('Send people to it', 'Слать ей людей')]],
   ];
   const known = steps(before).map(x => x[0]);
   return steps(setup).map(([text, code]) => `<li class="${known.includes(text) ? '' : 'new'}">${glue(text)}${code ? `<code>${code}</code>` : ''}</li>`).join('');
@@ -141,7 +142,7 @@ export const idle = (run: Run): Scene => ({ ...moment(run, run.people[0][0] - 1)
 export function walk(run: Run, ru: boolean, seen: { start: boolean; leave: boolean }): Step[] {
   const t = (en: string, russian: string) => ru ? russian : en;
   const F = 900, steps: Step[] = [], { people, pods } = run;
-  const sec = (ms: number, digits = 1) => { const s = (ms / 1000).toFixed(digits); return ru ? `${s.replace('.', ',')} с` : `${s} s`; };
+  const sec = (ms: number, digits = 1) => { const s = fixed(ms, digits); return ru ? `${s.replace('.', ',')} с` : `${s} s`; };
   const step = (title: string, text: string, scene: Scene, focus?: number[]) => { scene.focus = focus; steps.push({ title, text: glue(text), scene }); };
   const fly = (s: Scene, copy: number, out: boolean, a: number, tone: Tone, label: string, stay = false) => {
     s.messages.push({ copy, out, a, b: a + F, end: stay ? never : a + F, tone, label });

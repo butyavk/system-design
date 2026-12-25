@@ -1,6 +1,6 @@
 /** Turns the recorded rush for an expired page into scenes: people, messages, the cache and the database over time. */
 import data from '../../labs/cache-stampede/flow/lab.json';
-import { glue } from './glue';
+import { fixed, glue } from './glue';
 
 export type Who = 'each' | 'server' | 'one' | 'old';
 export interface Setup { who: Who; servers: number }
@@ -222,12 +222,12 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     s.jobs[n].at = F;
     s.people[who].end = 2 * F;
     tick(s, run.people[who][0], run.people[who][0]);
-    step(t(`${sec((run.people[who][0] / 1000).toFixed(2))} s after expiry`, `Прошло ${sec((run.people[who][0] / 1000).toFixed(2))} с`),
+    step(t(`${sec(fixed(run.people[who][0], 2))} s after expiry`, `Прошло ${sec(fixed(run.people[who][0], 2))} с`),
       t(`${n} requests are already in. The database works on ${WORKERS}, and ${QUEUE} wait in line. There is no more room, so the next person gets an error right away.`,
         `Пришло уже ${n} запросов: база выполняет ${WORKERS}, ещё ${QUEUE} ждут в очереди. Мест больше нет, и следующий человек сразу получает ошибку.`), s, [C]);
     const end = arrives(), waiting = end.people.filter(x => x.come < 0 && x.end === never).length;
-    finish(t(`The first page is ready, and new people get it from the cache. But ${refused(run)} people have already been turned away, and ${waiting} more wait for the database: their servers no longer look in the cache. ${waiting - late(run)} of them will get the page, and ${late(run)} give up once they have waited ${(PATIENCE / 1000).toFixed(1)} s. That makes ${run.errors} errors.`,
-      `Первая страница готова, новые люди берут её из кэша. Но ${refused(run)} человек уже получили отказ, а ещё ${waiting} ждут базу: их серверы больше не заглядывают в кэш. Дождутся ${waiting - late(run)}, а ${late(run)} сдадутся, прождав ${sec((PATIENCE / 1000).toFixed(1))} с. Итого ${run.errors} ошибок.`), end);
+    finish(t(`The page is ready, and new people get it from the cache. But ${refused(run)} were turned away, and ${waiting} still wait: their servers no longer look in the cache. ${waiting - late(run)} will get the page, ${late(run)} will give up. That makes ${run.errors} errors.`,
+      `Страница готова, и новые люди берут её из кэша. Но ${refused(run)} уже получили отказ, а ${waiting} ещё ждут базу: их серверы в кэш больше не заглядывают. Дождутся ${waiting - late(run)}, а ${late(run)} сдадутся. Итого ${run.errors} ошибок.`), end);
     return steps;
   }
 
@@ -274,8 +274,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       // Whoever comes after the page is ready gets it from the cache while the clock runs to the last error.
       run.people.forEach(([came, , kind], i) => { if (kind === 'now' && came > run.filled && came <= end) { const x = gone + 600 * (came - run.filled) / (end - run.filled); Object.assign(all.people[i], { come: x, end: x }); } });
       all.clock = between([[0, done - 1], [F, run.filled], [2 * F, run.filled], [gone + 600, end], [1e7, end]]);
-      step(t('How it ended', 'Чем кончилось'), t(`The first ${served.length} pages were ready after 0.9 s. The other ${silent.size} servers kept waiting for their own and never looked in the cache again. After about ${(PATIENCE / 1000).toFixed(1)} s they gave up, and ${run.errors} people got an error.`,
-        `Первые ${served.length} страницы были готовы через 0,9 с. Остальные ${silent.size} серверов ждали каждый свою и в кэш больше не заглянули. Примерно через ${sec((PATIENCE / 1000).toFixed(1))} с они сдались, и ${run.errors} человек получили ошибку.`), all);
+      step(t('How it ended', 'Чем кончилось'), t(`The first ${served.length} pages were ready after 0.9 s. The other ${silent.size} servers never looked in the cache again. They waited for their own pages, gave up after about ${fixed(PATIENCE, 1)} s, and ${run.errors} people got an error.`,
+        `Первые ${served.length} страницы были готовы через 0,9 с. Остальные ${silent.size} серверов ждали свои, а в кэш больше не заглянули. Примерно через ${sec(fixed(PATIENCE, 1))} с они сдались, и ${run.errors} человек увидели ошибку.`), all);
       all.length = gone + 900;
     } else finish(t(`All ${run.requests} pages are ready, and everyone who waited got one. But the database built the same page ${run.requests} times and could do nothing else meanwhile.`,
       `Все ${run.requests} страницы готовы, люди дождались. Но база ${run.requests} раза собрала одно и то же и всё это время была занята целиком.`), all);

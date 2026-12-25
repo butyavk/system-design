@@ -47,7 +47,7 @@ export function words(ru: boolean) {
     saved: t('saved it', 'сохранил'),
     known: t('already has it', 'уже есть'),
     nobody: t('friend is offline', 'друг не в сети'),
-    looks: t('checks its log', 'ищет в журнале'),
+    looks: t('checks its log', 'ищет'),
     online: t('online', 'в сети'),
     offline: t('offline', 'нет сети'),
     question: (message: number) => t(`Anything after “${text(message, ru)}”?`, `Что было после «${text(message, ru)}»?`),

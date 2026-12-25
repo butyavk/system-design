@@ -51,6 +51,8 @@ const t = (en: string, ru: string) => lang === 'ru' ? ru : en;
   <figure class="stage">
     <slot />
     <svg data-scene role="img" aria-label={scene}></svg>
+    {/* On a phone the numbers stand here: in the panel they would push the picture off the screen. */}
+    <p class="deltas" data-figures hidden></p>
     <p class="key" data-key aria-hidden="true"></p>
     <figcaption>{caption}<span data-note></span></figcaption>
   </figure>
@@ -67,7 +69,7 @@ const t = (en: string, ru: string) => lang === 'ru' ? ru : en;
       </tr></thead>
       <tbody></tbody>
     </table></div>
-    <button type="button" class="back" data-return>{t('Back to settings', 'Вернуться к настройкам')}</button>
+    <button type="button" class="back" data-return>{t('Back to settings', 'К настройкам')}</button>
   </div>
 
   <form class="quiz" data-quiz autocomplete="off" hidden>

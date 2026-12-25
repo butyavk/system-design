@@ -60,15 +60,15 @@ export function words(ru: boolean) {
 export function path(setup: Setup, ru: boolean, before = setup) {
   const t = (en: string, russian: string) => ru ? russian : en;
   const save = t('The shop saves the order in its database', 'Магазин записывает заказ в базу'), tell = t('The shop tells shipping', 'Магазин сообщает доставке');
-  const steps = ({ way, memory }: Setup) => [
-    ...{ save: [save, tell], tell: [tell, save], note: [
+  const parcel = ({ memory }: Setup) => memory ? t('Shipping sends a package if this order is new to it', 'Доставка отправляет посылку, если о заказе ещё не слышала') : t('Shipping sends a package', 'Доставка отправляет посылку');
+  /** In the order in which it happens in the recording: shipping acts as soon as it is told. */
+  const steps = (s: Setup) => ({ save: [save, tell, parcel(s)], tell: [tell, parcel(s), save], note: [
       t('The shop saves the order and a note “tell shipping” in one go', 'Магазин одним действием записывает заказ и заметку «сообщить»'),
       t('A helper reads the note and tells shipping', 'Помощник читает заметку и сообщает доставке'),
-      t('The helper crosses out the note', 'Помощник вычёркивает заметку')] }[way],
-    memory ? t('Shipping sends a package if this order is new to it', 'Доставка отправляет посылку, если о заказе ещё не слышала') : t('Shipping sends a package', 'Доставка отправляет посылку'),
-  ];
+      parcel(s),
+      t('The helper crosses out the note', 'Помощник вычёркивает заметку')] })[s.way];
   const old = steps(before), same = before.way === setup.way;
-  return steps(setup).map((text, i, all) => `<li class="${(same || i === all.length - 1 ? old.includes(text) : old[i] === text) ? '' : 'new'}">${text}</li>`).join('');
+  return steps(setup).map((text, i) => `<li class="${(same || text === parcel(setup) ? old.includes(text) : old[i] === text) ? '' : 'new'}">${text}</li>`).join('');
 }
 
 /**

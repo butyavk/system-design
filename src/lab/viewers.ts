@@ -1,6 +1,6 @@
 /** Turns the recorded show with a node that goes off into scenes: who remembers which address, whose video stops, who asks whom. */
 import data from '../../labs/video-premiere-cdn/flow/lab.json';
-import { glue } from './glue';
+import { fixed, glue } from './glue';
 
 export type Memory = 'long' | 'short';
 export type Retry = 'same' | 'spare';
@@ -178,9 +178,9 @@ export const left = (run: Run) => Math.max(...stays(run).flatMap(s => s.filter((
 export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const t = (en: string, russian: string) => ru ? russian : en;
   const F = 900, steps: Step[] = [], who = hero(run.memory), p = run.people[who];
-  const sec = (ms: number) => { const s = (ms / 1000).toFixed(1).replace(/\.0$/, ''); return ru ? `${s.replace('.', ',')} с` : `${s} s`; };
+  const sec = (ms: number) => { const s = fixed(ms).replace(/\.0$/, ''); return ru ? `${s.replace('.', ',')} с` : `${s} s`; };
   const label = (tone: Tone, node: number, spare: number) => ({
-    question: t('where to?', 'куда идти?'), address: spare ? t(`${node}, spare ${spare}`, `узлы ${node} и ${spare}`) : t(`server ${node}`, `узел ${node}`),
+    question: t('where to?', 'куда идти?'), address: spare ? t(`${node}, spare ${spare}`, `${node}, запасной ${spare}`) : t(`server ${node}`, `узел ${node}`),
     request: t('video?', 'видео?'), video: t('video', 'видео'), silent: t('no answer', 'нет ответа'),
   })[tone];
   /** Shows the recording between the given moments; only this viewer's messages are drawn unless the step is about everybody. */
@@ -197,10 +197,10 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
 
   /** The price of a short memory: a question before nearly every piece of video. */
   const often = () => {
-    const [sent, got, node, extra] = p.asks.findLast(a => a[1] < ask[0])!, get = p.gets.find(g => g[0] >= got)!, next = p.gets.find(g => g[0] > get[0])!;
+    const [sent, got, node, extra] = p.asks.findLast(a => a[1] < ask[0])!, get = p.gets.find(g => g[0] >= got)!;
     step(t('While everything still works', 'Пока всё исправно'),
-      t(`Video comes in pieces of 2 s. The player of the circled viewer asks the directory, hears “server ${node}${extra ? `, spare ${extra}` : ''}” and gets a piece. By the next piece, ${sec(next[0] - got)} later, the ${extra ? 'addresses' : 'address'} will be too old, and the player will have to ask again.`,
-        `Видео приходит кусками по 2 с. Плеер обведённого зрителя спрашивает справочную, слышит «узел ${node}${extra ? `, запасной ${extra}` : ''}» и получает кусок. К следующему куску, через ${sec(next[0] - got)}, ${extra ? 'адреса устареют' : 'адрес устареет'}, и придётся спрашивать снова.`),
+      t(`Video comes in pieces of 2 s. The player of the circled viewer asks the directory, hears “server ${node}${extra ? `, spare ${extra}` : ''}” and gets a piece. By the next piece the ${extra ? 'addresses' : 'address'} will be too old, and the player will have to ask again.`,
+        `Видео приходит кусками по 2 с. Плеер обведённого зрителя спрашивает справочную, слышит «узел ${node}${extra ? `, запасной ${extra}` : ''}» и получает кусок. К следующему куску ${extra ? 'адреса устареют' : 'адрес устареет'}, и придётся спрашивать снова.`),
       [[sent, 0], [got, 2 * F], [get[1], 4 * F]]);
   };
 
@@ -220,7 +220,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   if (run.retry === 'same') {
     if (!brief) often();
     const stop = p.stops[0], again = p.asks.find(a => a[0] >= failed.at(-1)![1])!;
-    step(t('Bad timing', 'Не повезло'), t(`The player asked ${sec(OFF - ask[0])} before the shutdown, and the directory still named server 1. Right after that, the server went down and left ${failed.length === 2 ? 'both requests' : `${failed.length} requests`} unanswered.`,
+    step(t('Bad timing', 'Не повезло'), t(`The player asked ${sec(OFF - ask[0])} before the shutdown, and the directory still named server 1. Right after that, the server went down and did not answer ${failed.length === 2 ? 'two requests' : `${failed.length} requests`}.`,
       `Плеер спросил за ${sec(OFF - ask[0])} до выключения, и справочная ещё назвала узел 1. Узел тут же выключился и ${failed.length === 2 ? 'дважды' : `${failed.length} раз`} не ответил.`),
       [[ask[0], 0], [ask[1], 1.6 * F], [failed[0][1], 3.2 * F], [failed[1][0], 3.4 * F], [failed[1][1], 5 * F]]);
     step(t('A new address', 'Новый адрес'), t(`The address is already too old, so the player asks the directory and hears “server ${again[2]}”. The video froze for just ${sec(run.longest)}, and only for this one viewer out of ${PEOPLE}.`,

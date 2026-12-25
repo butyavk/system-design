@@ -65,7 +65,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
   protected reason(prev: Run, run: Run) {
     const waits = run.start === 'ready', polite = run.leave === 'finish';
     if (prev.leave === run.leave) return waits
-      ? this.t('Now people come to a new copy only after it has warmed up. But the copies wait for each other, and that takes longer.', 'Теперь к новой копии идут, только когда она прогрелась. Но копии ждут друг друга, и это дольше.') + this.drift(prev, run)
+      ? this.t('Now people come to a new copy only after it has warmed up, and that takes longer.', 'Теперь к новой копии идут, только когда она прогрелась, и это дольше.') + this.drift(prev, run)
       : this.t('The update no longer waits for the new copies to warm up. It is faster, but people come to them too early.', 'Обновление больше не ждёт, пока новые копии прогреются. Это быстрее, но люди приходят к ним слишком рано.') + this.drift(prev, run);
     if (prev.start === run.start) return (polite
       ? this.t('An old copy now stays on until it has answered everyone who came to it.', 'Теперь старая копия выключается, только когда ответит всем, кто к ней пришёл.')
@@ -79,8 +79,8 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
   /** A small difference the reader may wonder about. */
   private drift(prev: Run, run: Run) {
     if (prev.leave === run.leave && lost(run) && lost(prev) !== lost(run)) return run.dropped > prev.dropped
-      ? this.t(' The old copies lost slightly more people: they worked longer before the switch and had time to fill up.', ' Старые копии потеряли чуть больше людей: до замены они проработали дольше и успели заполниться.')
-      : this.t(' The old copies lost slightly fewer people: they were replaced sooner and had no time to fill up.', ' Старые копии потеряли чуть меньше людей: их заменили раньше, и они не успели заполниться.');
+      ? this.t(' The old copies had time to fill up, so they lost slightly more people.', ' Старые копии успели заполниться и потеряли чуть больше людей.')
+      : this.t(' The old copies had no time to fill up, so they lost slightly fewer people.', ' Старые копии не успели заполниться и потеряли чуть меньше людей.');
     if (prev.start === run.start && this.seconds(prev.took) !== this.seconds(run.took)) return this.t(' The small difference in time is chance.', ' Небольшая разница во времени случайна.');
     return '';
   }
@@ -208,7 +208,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     // The report may come long before the update is really over.
     const settled = done && scene.copies.every((c, i) => i < OLD ? c.dead <= v : c.from <= v && c.warm <= v) ? '✓ ' : '';
     out.push(label(2, H + 21, before ? this.t(`The update starts in ${this.seconds(-now)}`, `До обновления ${this.seconds(-now)}`) : done ? this.t(`${settled}Reported done in ${this.seconds(this.took)}`, `${settled}Отчёт: готово за ${this.seconds(this.took)}`)
-      : this.t(`Updating for ${this.seconds(now)}`, `Обновляется ${this.seconds(now)}`), small, settled ? 'var(--good)' : gray, done ? 620 : 500),
+      : this.t(`Updating for ${this.seconds(Math.min(now, this.took))}`, `Обновляется ${this.seconds(Math.min(now, this.took))}`), small, settled ? 'var(--good)' : gray, done ? 620 : 500),
     label(W - 2, H + 21, this.t(`Copies switched on: ${total}`, `Копий включено: ${total}`), small, total > OLD ? 'var(--wait)' : gray, total > OLD ? 620 : 500, 'end'));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 28}`);

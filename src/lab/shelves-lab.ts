@@ -65,6 +65,10 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected reason(prev: Run, run: Run) {
+    const gone = prev.how !== run.how && prev.what === 'same' && run.what === 'all';
+    return (gone ? this.t('There is no popular page any more. ', 'Популярной страницы больше нет. ') : '') + this.cause(prev, run);
+  }
+  private cause(prev: Run, run: Run) {
     const { how, what } = run, { server, share } = totals(run);
     if (prev.how === how) {
       if (what === 'same') return how === 'rest'
@@ -94,7 +98,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
 
   protected conclusion(run: Run) {
     const title = run.what === 'same' ? this.t('No way of splitting pages helps here', 'Как ни дели, страница одна')
-      : run.how === 'rest' ? this.t('Why it happened', 'Почему так вышло') : run.how === 'one' ? this.t('Better for the database, not for people', 'Базе легче, а людям нет') : this.t('Few pages changed servers, the load is even', 'Сервер сменило мало страниц, нагрузка ровная');
+      : run.how === 'rest' ? this.t('Why it happened', 'Почему так вышло') : run.how === 'one' ? this.t('Better for the database, not for people', 'Базе легче, а людям нет') : this.t('Few pages changed servers, and nobody is overloaded', 'Сервер сменило мало страниц, и никто не перегружен');
     return { title, text: `${this.lesson(run)} ${this.advice(run)}`.trim() };
   }
 
@@ -102,10 +106,10 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     const { server, share, waited } = totals(run);
     if (run.what === 'same') return this.t(`One page is always on one server, and 40 people in 100 want it. What helps is to keep copies of this page on several servers.${run.how === 'rest' ? ' And dividing by the number of servers overloads the database as well.' : run.how === 'one' ? ` Here server ${server} also has the biggest piece.` : ''}`,
       `Страница целиком лежит на одном сервере, а нужна она 40 людям из 100. Помогут её копии на нескольких серверах.${run.how === 'rest' ? ' А деление на число серверов перегружает ещё и базу.' : run.how === 'one' ? ` А здесь у сервера ${server} ещё и самый большой кусок.` : ''}`);
-    if (run.how === 'rest') return this.t('The rule divides by the number of servers. The number changed, so almost every page changed servers, and the database has to build those pages again all at once.',
-      'Правило делит на число серверов. Число изменилось, и сервер сменился почти у всех страниц. Базе пришлось собирать их заново почти разом.');
-    if (run.how === 'one') return this.t(`The size of a piece is a matter of chance. The fifth server took ${this.pages(run.moved)} and did nothing for server ${server}, which gets ${share} people in 100.`,
-      `Размер куска — дело случая. Пятый сервер забрал ${this.pages(run.moved)} и ничем не помог серверу ${server}, куда идут ${this.people(share)} из 100.`);
+    if (run.how === 'rest') return this.t('The rule divides by the number of servers. The number changed, so almost every page changed servers, and the database has to build those pages again all at once. After a second and a half the copies are back and the errors stop.',
+      'Правило делит на число серверов. Число изменилось, и сервер сменился почти у всех страниц. Базе пришлось собирать их заново почти разом. Через полторы секунды копии собраны, и ошибки прекращаются.');
+    if (run.how === 'one') return this.t(`The size of a piece is a matter of chance. The fifth server took ${this.pages(run.moved)} and did nothing for server ${server}, which gets ${share} people in 100. This will not pass by itself: the errors go on as long as people come.`,
+      `Размер куска — дело случая. Пятый сервер забрал ${this.pages(run.moved)} и ничем не помог серверу ${server}, куда идут ${this.people(share)} из 100. Само это не пройдёт: ошибки идут, пока приходят люди.`);
     return this.t(`The busiest server gets ${share} people in 100 and can handle ${SERVER_RATE}. The cost: the new server starts empty. ${waited} people waited, almost all of them for its first copies.`,
       `К самому занятому серверу идут ${this.people(share)} из 100, а успевает он ${SERVER_RATE}. Цена: новый сервер начинает пустым. ${waited} ${plural(waited, 'человек ждал', 'человека ждали', 'человек ждали')}, почти все — его первых копий.`);
   }
@@ -202,6 +206,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
 
     // The copies: while the fifth server joins, the addresses travel and the copies themselves stay behind and fade.
     const was = this.slots(run.before, run, scene.big, cols, side), now = this.slots(run.after, run, scene.big, cols, side);
+    const only = scene.only, room = only === undefined ? was : this.slots(run.before.map((s, i) => i === only - 1 ? run.after[i] : s), run, scene.big, cols, side);
     const go = Math.max(0, Math.min(1, (v - scene.join) / 1200)), k = scene.join < 0 ? 1 : go < .5 ? 2 * go * go : 1 - (2 - 2 * go) ** 2 / 2;
     const landed = new Set(scene.jobs.filter(j => !j.refused && j.back <= v).map(j => j.page)), asked = new Set(scene.jobs.filter(j => j.at <= v && j.back > v).map(j => j.page));
     const flash = new Map(here.filter(p => !p.full && p.served <= v && p.served > v - 220).map(p => [p.page, p.server]));
@@ -216,7 +221,8 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       const place = (p: typeof a) => [pad + p.col * pitch, shelf(p.server) + top + p.row * pitch];
       const [ax, ay] = place(a), [bx, by] = place(b), still = scene.only !== undefined && page !== scene.only;
       const faint = still || scene.focus && !scene.focus.includes(joined ? b.server : a.server) && !(scene.only === page) ? .3 : 1;
-      if (!joined || still) cell(page, ax, ay, 'full', faint);
+      const [rx, ry] = joined && still && a.server === now[only!].server ? place(room[page]) : [ax, ay];
+      if (!joined || still) cell(page, ax + (rx - ax) * k, ay + (ry - ay) * k, 'full', faint);
       else if (!moved) cell(page, ax + (bx - ax) * k, ay + (by - ay) * k, 'full', faint);
       else {
         // In the step about a single page its old copy stays in sight.
@@ -283,7 +289,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     const key: [string, string, string, string?][] = [['', 'good', this.t('copy', 'копия'), 'cell'], ['', 'wait', this.t('no copy yet', 'копии ещё нет'), 'cell empty'],
       ['?', 'wait', this.t('ask the database', 'запрос в базу')], ['✓', 'good', this.t('page', 'страница')], ['!', 'bad', this.t('refused', 'отказ')]];
     key.splice(2, 0, ['', 'wait', this.t('being fetched', 'за ней пошли в базу'), 'cell asked'], ['', 'good', this.t('being opened', 'её открывают'), 'cell lit']);
-    if (scene.only !== undefined) key.splice(2, 2, ['', 'none', this.t('old copy', 'старая копия'), 'cell']);
+    if (scene.only !== undefined) key.splice(2, 2, ['', 'none', this.t('old copy', 'старая копия'), 'cell old']);
     key.push(['', 'wait', this.t('people still waiting', 'люди ещё ждут'), 'still']);
     if (setup.what === 'same') key.unshift([String(HOT), 'good', this.t('popular page', 'популярная'), 'cell large']);
     const html = key.map(([sign, colour, name, shape]) => `<span><i class="${shape ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');

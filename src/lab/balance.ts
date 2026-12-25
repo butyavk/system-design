@@ -1,6 +1,6 @@
 /** Turns the recorded runs of a dispatcher and three servers into scenes: where every person is at any moment. */
 import data from '../../labs/load-balancing/flow/lab.json';
-import { glue } from './glue';
+import { fixed, glue } from './glue';
 
 export type Rule = 'turn' | 'fewest' | 'skip';
 export type Ill = 'slow' | 'fail';
@@ -123,7 +123,7 @@ function moment(run: Run, t: number): Scene {
 export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const t = (en: string, russian: string) => ru ? russian : en;
   const F = 900, SICK = 3, steps: Step[] = [], { people } = run;
-  const sec = (ms: number, digits = 1) => { const s = (ms / 1000).toFixed(digits); return ru ? `${s.replace('.', ',')} с` : `${s} s`; };
+  const sec = (ms: number, digits = 1) => { const s = fixed(ms, digits); return ru ? `${s.replace('.', ',')} с` : `${s} s`; };
   const men = (n: number) => t(n === 1 ? '1 person' : `${n} people`, `${n} ${plural(n, 'человек', 'человека', 'человек')}`);
   /** How many people the dispatcher sees at the servers. */
   const there = (n: number[]) => n.length === 2 ? t(`There are ${men(n[0])} at server 1 and ${n[1]} at server 2.`, `У сервера 1 сейчас ${men(n[0])}, у сервера 2 — ${n[1]}.`)
@@ -230,8 +230,10 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   }
 
   if (run.rule === 'fewest' || !brief) {
-    const i = first(n => { const [a, b, c] = counts(n); return people[n][2] === 'error' && c === 0 && a > 0 && b > 0 && (run.rule === 'skip' || people[n + 1][3] === SICK && people[n + 1][4][2] === 0); });
-    const n = i, [a, b] = counts(n), s = before(n);
+    let best = 0, length = 0;
+    people.forEach((_, k) => { let m = 0; while (people[k + m]?.[2] === 'error') m++; if (m > length) [best, length] = [k, m]; });
+    const n = run.rule === 'fewest' ? best : first(k => { const [a, b, c] = counts(k); return people[k][2] === 'error' && c === 0 && a > 0 && b > 0; });
+    const [a, b] = counts(n), s = before(n);
     reply(s, n, send(s, n, 0), true);
     step(t('Counting people', 'Диспетчер считает людей'), t(`${seen([a, b, 0])} It sends the next person to server 3, and the error comes back at once.`,
       `${seen([a, b, 0])} Следующего он отправляет к серверу 3, и тот сразу получает ошибку.`), s);
@@ -241,13 +243,10 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       reply(next, n + 1, send(next, n + 1, 0), true);
       step(t('The next person', 'Следующий человек'), t('An error takes no time, so server 3 is empty again. It looks like the least busy one, and the next person goes there too.',
         'На ошибку время не нужно, поэтому у сервера 3 снова никого. Он кажется самым свободным, и следующий идёт туда же.'), next);
-      let best = 0, length = 0;
-      people.forEach((_, k) => { let m = 0; while (people[k + m]?.[2] === 'error') m++; if (m > length) [best, length] = [k, m]; });
-      const row = before(best);
-      for (let k = 0; k < length; k++) reply(row, best + k, send(row, best + k, k * 260, 600), k === length - 1, 600);
-      const earlier = people[best][0] < people[n][0], when = sec(people[best][0]);
-      step(t(`${length} errors in a row`, `${length} ${plural(length, 'ошибка', 'ошибки', 'ошибок')} подряд`), t(`${earlier ? 'A little earlier' : 'Later'}, ${when} after the start, ${length} people in a row went to the broken server. In all it got ${run.sick} people out of ${PEOPLE}, and ${run.errors} of them saw an error.`,
-        `${earlier ? 'Чуть раньше' : 'Позже'}, через ${when} после начала, на сломанный сервер ушли ${length} ${plural(length, 'человек', 'человека', 'человек')} подряд. Всего ему ${plural(run.sick, 'достался', 'достались', 'досталось')} ${run.sick} из ${PEOPLE}, и ${run.errors} из них увидели ошибку.`), row);
+      const row = before(best + 2);
+      for (let k = 2; k < length; k++) reply(row, best + k, send(row, best + k, (k - 2) * 260, 600), k === length - 1, 600);
+      step(t(`${length} errors in a row`, `${length} ${plural(length, 'ошибка', 'ошибки', 'ошибок')} подряд`), t(`It went on like this: ${length} people in a row came to the broken server. In all it got ${run.sick} people out of ${PEOPLE}, and ${run.errors} of them saw an error.`,
+        `Так и пошло: к сломанному серверу подряд ${plural(length, 'пришёл', 'пришли', 'пришли')} ${length} ${plural(length, 'человек', 'человека', 'человек')}. Всего ему ${plural(run.sick, 'достался', 'достались', 'досталось')} ${run.sick} из ${PEOPLE}, и ${run.errors} из них увидели ошибку.`), row);
       return steps;
     }
   }

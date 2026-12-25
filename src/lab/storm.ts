@@ -1,6 +1,6 @@
 /** Turns the recorded retry storm into scenes: people over time, traffic between the app, the site and the server, the line. */
 import data from '../../labs/retry-storm/flow/lab.json';
-import { glue } from './glue';
+import { fixed, glue } from './glue';
 
 export type Who = 'both' | 'site' | 'budget';
 export type When = 'now' | 'later';
@@ -96,7 +96,7 @@ export function whole(run: Run): Scene {
 /** The same recording step by step. `seen` says what the reader already knows from the earlier explanations. */
 export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: boolean }): Step[] {
   const t = (en: string, russian: string) => ru ? russian : en;
-  const sec = (ms: number, digits = 1) => { const s = String(+(ms / 1000).toFixed(digits)); return ru ? s.replace('.', ',') : s; };
+  const sec = (ms: number, digits = 1) => { const s = String(+fixed(ms, digits)); return ru ? s.replace('.', ',') : s; };
   const F = 450, steps: Step[] = [], { first, served, after, back, single } = run.stories;
   const step = (title: string, text: string, scene: Scene) => {
     // The numbers at the end of a step must stay on the screen, not the traffic after it.
@@ -171,8 +171,8 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
       `Сервер уже ожил, но очередь полна: ${PLACES} запросов, 20 с работы. ${refused === m ? `Все ${m} запросов этого человека получают отказ.` : `От этого человека ещё ${m}: ${m - refused} в очередь, ${refused} получают отказ.`} Так и с остальными, и очередь не убывает.`), chain(after));
   } else {
     const full = Math.min(END, data.step * run.series[Count.line].findIndex((x, i) => x > PLACES - 5 && i * data.step > run.heal) + 1000);
-    step(t('Still too many', 'Всё равно слишком много'), t(`14 people a second, up to 4 requests each: about ${load(run)} a second in this run. The server handles ${SPEED}. The line grows to ${PLACES} and stays there.`,
-      `14 человек в секунду, до 4 запросов от каждого: в этом прогоне выходит около ${load(run)} в секунду. Сервер успевает ${SPEED}. Очередь дорастает до ${PLACES} и там держится.`), scene(run.heal, full, 3600));
+    step(t('Still too many', 'Всё равно слишком много'), t(`14 people a second, up to 4 requests each: on average about ${load(run)} a second in this run. The server handles ${SPEED}. The line grows to ${PLACES} and stays there.`,
+      `14 человек в секунду, до 4 запросов от каждого: в этом прогоне в среднем около ${load(run)} в секунду. Сервер успевает ${SPEED}. Очередь дорастает до ${PLACES} и там держится.`), scene(run.heal, full, 3600));
   }
   return steps;
 }

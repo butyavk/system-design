@@ -171,7 +171,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
         }).join('')}
         ${scene.peaks && v >= scene.length ? label(queueX + pad, by + 8, this.t(`peak: ${scene.peaks[i]}`, `в пике: ${scene.peaks[i]}`), small, scene.peaks[i] > 30 ? 'var(--bad)' : gray, scene.peaks[i] > 30 ? 650 : 500) : ''}</g>`);
 
-      const item = holds[i], lazy = share(i) < IDLE, on = walking ? !!item : now > 0 && !lazy;
+      const item = holds[i], little = share(i) < IDLE, lazy = little && v >= scene.length, on = walking ? !!item : now > 0 && !little;
       const percent = Math.round(share(i) * 100);
       const state = walking || !(now > 0) ? item ? this.t(`“${this.w.steps[item.step]}”`, `«${this.w.steps[item.step]}»`) : this.t('free', 'свободен')
         : wide && !extra ? lazy ? this.t(`almost idle: ${percent}%`, `почти без дела: ${percent}%`) : this.t(`busy ${percent}% of the time`, `занят ${percent}% времени`) : this.t(`busy ${percent}%`, `занят ${percent}%`);
@@ -238,14 +238,18 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     this.$('wait').textContent = this.wait(Math.max(0, longest));
     this.$('mixed').textContent = String(mixed);
     this.$('word').textContent = this.t(mixed === 1 ? 'mixed-up status' : 'mixed-up statuses', plural(mixed, 'статус перепутан', 'статуса перепутано', 'статусов перепутано'));
-    this.$('idle').textContent = !(now > 0) ? '–' : this.t(`${idle} of ${workers}`, `${idle} из ${workers}`);
+    const over = now > 0 && v >= scene.length;
+    // A second into the run nobody has worked much yet: this number means something only at the end.
+    this.$('idle').textContent = !over ? '–' : this.t(`${idle} of ${workers}`, `${idle} из ${workers}`);
     this.$('wait').parentElement!.classList.toggle('on', longest > LATE);
     this.$('mixed').parentElement!.classList.toggle('on', mixed > 0);
-    this.$('idle').parentElement!.classList.toggle('some', now > 0 && idle > 0);
+    this.$('idle').parentElement!.classList.toggle('some', over && idle > 0);
 
     const card = this.$('card');
     this.$('numbers').classList.toggle('off', !!scene.orders);
     card.hidden = !scene.orders;
+    // Two orders take two lines on a phone: the place is kept from the first step.
+    card.classList.toggle('two', this.step >= 0 && this.steps.some(s => s.scene.orders?.length === 2));
     // Of two orders the picture must say which one was handled first: in the end both have the same status.
     const first = scene.orders?.length === 2 ? scene.orders.map(o => Math.min(Infinity, ...orders[o].shown.map(x => x.rank))) : [];
     const html = scene.orders?.map((order, n) => {

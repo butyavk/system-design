@@ -37,7 +37,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   protected hurrying(run: Run) { return { title: this.runName(run), text: this.running(run) }; }
   protected question() { return this.t('How many of the bot’s requests will get through, and will the app start?', 'Сколько запросов бота пройдёт и запустится ли приложение?'); }
   protected resultTitle(run: Run) {
-    if (run.where === 'own') return this.t(`The limit is ${LIMIT}, but all ${run.bot} got through`, `Лимит ${LIMIT}, а прошли все ${run.bot}`);
+    if (run.where === 'own') return run.how === 'reserve' ? this.t(`A reserve of ${RESERVE} at every gate, and all ${run.bot} got through`, `Запас ${RESERVE} на каждом входе, и прошли все ${run.bot}`)
+      : this.t(`The limit is ${LIMIT}, but all ${run.bot} got through`, `Лимит ${LIMIT}, а прошли все ${run.bot}`);
     return { clock: this.t(`${run.bot} bot requests got through, twice the limit`, `От бота прошло ${run.bot}, вдвое больше лимита`), last: this.t(`Exactly ${run.bot} bot requests got through`, `От бота прошло ровно ${run.bot}`),
       reserve: this.t('The app started, but the bot got plenty too', 'Приложение запустилось, но и бот успел много') }[run.how];
   }
@@ -218,12 +219,12 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     const crowded = queue.length >= PLACES - 1 || turned > 0;
     frame(boxes.server, crowded ? 'var(--bad)' : line, crowded ? 2 : 1);
     text(sx + pad, sy + (wide ? 23 : 18), this.t('Server', 'Сервер'), head, undefined, 650);
-    if (turned) text(sx + sw - pad, sy + (wide ? 23 : 18), this.t(`no room: ${turned}`, `не хватило мест: ${turned}`), small, 'var(--bad)', 650, 'end');
+    if (turned) text(sx + sw - pad, sy + (wide ? 23 : 37), this.t(`no room: ${turned}`, wide ? `не хватило мест: ${turned}` : `нет мест: ${turned}`), small, 'var(--bad)', 650, 'end');
     const cell = wide ? 21 : 18, slot = (x: number, y: number, who?: Who) => out.push(`<rect x="${x}" y="${y}" width="${cell - 3}" height="${cell - 3}" rx="3" fill="none" stroke="${line}"/>${who ? shape(who, x + (cell - 3) / 2, y + (cell - 3) / 2, wide ? 5.5 : 4.8) : ''}`);
-    const wy = sy + (wide ? 36 : 26), qy = sy + (wide ? 88 : 47), right = sx + pad + (wide ? 92 : 78);
-    text(sx + pad, wy + cell - 7, this.t('working on', 'в работе'), small, gray);
+    const wy = sy + (wide ? 36 : 5), qy = sy + (wide ? 88 : 44), right = wide ? sx + pad + 92 : sx + sw - 4 - SLOTS * cell;
+    text(wide ? sx + pad : right - 5, wy + cell - (wide ? 7 : 5), this.t(wide ? 'working on' : 'working', 'в работе'), small, gray, 500, wide ? 'start' : 'end');
     for (let i = 0; i < SLOTS; i++) slot(right + i * cell, wy, working[i]?.who);
-    if (wide) text(sx + pad, qy - 7, this.t(`in line: ${queue.length} of ${PLACES}`, `в очереди: ${queue.length} из ${PLACES}`), small, queue.length ? 'var(--wait)' : gray, queue.length ? 650 : 500);
+    text(sx + pad, qy - 7, wide ? this.t(`in line: ${queue.length} of ${PLACES}`, `в очереди: ${queue.length} из ${PLACES}`) : this.t(`in line: ${queue.length}/${PLACES}`, `очередь: ${queue.length}/${PLACES}`), small, queue.length ? 'var(--wait)' : gray, queue.length ? 650 : 500);
     for (let i = 0; i < PLACES; i++) slot(sx + pad + i % 10 * cell, qy + Math.floor(i / 10) * cell, queue[i]?.who);
 
     this.time(H + (wide ? 14 : 8), W, out);
@@ -248,14 +249,18 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
         const px = Math.min(W - w / 2 - 1, Math.max(w / 2 + 1, x)), ask = m.label.endsWith('?');
         out.push(`<rect x="${px - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${ask ? 'var(--sl-color-black)' : colour}" stroke="${colour}" stroke-width="1.5"/>`);
         text(px, y + size * .35, m.label, size, ask ? colour : 'var(--sl-color-black)', 650, 'middle');
-      } else if (m.no) out.push(`<path d="M${x - 4} ${y - 4}l8 8m0 -8l-8 8" stroke="${colour}" stroke-width="2.5" stroke-linecap="round"/>`);
+      } else if (m.full) out.push(`<path d="M${x} ${y - 6.5}v7.5m0 4.5v.01" stroke="${colour}" stroke-width="3.4" stroke-linecap="round"/>`);
+      else if (m.no) out.push(`<path d="M${x - 4} ${y - 4}l8 8m0 -8l-8 8" stroke="${colour}" stroke-width="2.5" stroke-linecap="round"/>`);
       else out.push(shape(m.who, x, y, wide ? 5 : 4.5));
     }
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + (wide ? 66 : 52)}`);
     svg.innerHTML = out.join('');
 
-    const html = `<span><i class="cross">✕</i>${this.t('refused', 'отказ')}</span><span><i class="sent"></i>${this.t('sent', 'прислали')}</span><span><i class="in"></i>${this.t('got in', 'прошло')}</span><span><i class="at"></i>${this.t('now', 'сейчас')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
+    const full = this.find(setup).rows.some(r => r[4] === 'full'), over = this.find(setup).rows.some(r => r[4] === 'limit');
+    const html = (over ? `<span><i class="cross">✕</i>${this.t('over the limit', 'сверх лимита')}</span>` : '') + (full ? `<span><i class="cross">!</i>${this.t('no room at the server', 'на сервере нет места')}</span>` : '')
+      + (one && this.step >= 0 ? `<span><i class="ask">5?</i>${this.t('let 5 in?', 'пустить 5?')}</span><span><i class="yes">✓3</i>${this.t('yes, 3 of them', 'можно 3')}</span>` : '')
+      + `<span><i class="sent"></i>${this.t('sent', 'прислали')}</span><span><i class="in"></i>${this.t('got in', 'прошло')}</span><span><i class="at"></i>${this.t('now', 'сейчас')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
     this.drawPeople();
   }
@@ -266,7 +271,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     const x = (t: number) => 2 + (W - 4) * (Math.min(END, Math.max(FROM, t)) - FROM) / (END - FROM), base = top + (wide ? 44 : 38), now = scene.clock(v), zero = x(0), started = scene.asks.length > 0;
     if (started && how !== 'reserve') {
       const from = how === 'last' ? now - 1000 : now < 0 ? FROM : 0;
-      out.push(`<rect x="${x(from)}" y="${top + 2}" width="${Math.max(0, x(now) - x(from))}" height="${base - top - 2}" fill="var(--sl-color-accent)" opacity=".2"/>`);
+      out.push(`<rect x="${x(from)}" y="${top + 17}" width="${Math.max(0, x(now) - x(from))}" height="${base - top - 17}" fill="var(--sl-color-accent)" opacity=".2"/>`);
     }
     out.push(`<path d="M2 ${base}H${W - 2}" stroke="var(--sl-color-gray-4)" stroke-width="1.5"/><path d="M${zero} ${top}V${base + 6}" stroke="var(--sl-color-gray-2)" stroke-width="1.5" stroke-dasharray="4 3"/>`,
       label(zero - 8, top + 12, this.t('one second', 'одна секунда'), size, gray, 500, 'end'), label(zero + 14, top + 12, this.t('the next second', 'следующая секунда'), size, gray));

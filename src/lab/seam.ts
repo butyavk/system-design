@@ -28,7 +28,7 @@ export interface Buy {
   /** The program has finished with the purchase. */
   gone: number;
 }
-export type Tone = 'ask' | 'answer' | 'write' | 'ok' | 'no' | 'hop';
+export type Tone = 'ask' | 'answer' | 'write' | 'ok' | 'no' | 'over' | 'hop';
 /** `hop` goes between the old program and the service, the rest between a program and the database. */
 export interface Message { home: Home; out: boolean; a: number; b: number; end: number; tone: Tone; label: string; sign: string }
 export interface Scene {
@@ -153,7 +153,7 @@ class Stage {
     this.time(db, p.done);
     // Taking money the account does not have is no success, even though the database agreed.
     const over = p.charged && p.n <= COUNT && this.scene.balance.at(-1)![1] < 0;
-    let back = this.send(buy.home, false, db, p.charged && !over ? 'ok' : 'no', p.charged ? this.ru ? 'списано' : 'done' : this.ru ? 'не хватает' : 'too little', over ? '!' : p.charged ? '✓' : '–');
+    let back = this.send(buy.home, false, db, over ? 'over' : p.charged ? 'ok' : 'no', p.charged ? this.ru ? 'списано' : 'done' : this.ru ? 'не хватает' : 'too little', over ? '!' : p.charged ? '✓' : '–');
     buy.gone = back;
     if (p.reply === 'silent') return back;
     if (buy.home === 'service') back = this.send('service', false, back, 'hop', String(p.n));

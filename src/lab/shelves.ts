@@ -1,6 +1,6 @@
 /** Turns the recorded arrival of a fifth cache server into scenes: people, shelves with copies and the database over time. */
 import data from '../../labs/consistent-hashing/flow/lab.json';
-import { glue } from './glue';
+import { fixed, glue } from './glue';
 
 export type How = 'rest' | 'one' | 'many';
 export type What = 'all' | 'same';
@@ -150,7 +150,7 @@ function moment(run: Run, t: number): Scene {
 export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const t = (en: string, russian: string) => ru ? russian : en;
   const F = 900, steps: Step[] = [], { how, moved, before, after } = run, sum = totals(run);
-  const sec = (ms: number, digits: number) => { const s = (ms / 1000).toFixed(digits); return ru ? s.replace('.', ',') : s; };
+  const sec = (ms: number, digits: number) => { const s = fixed(ms, digits); return ru ? s.replace('.', ',') : s; };
   const step = (title: string, text: string, scene: Scene, length = 0) => {
     scene.length = Math.max(length, ...scene.messages.map(m => m.b)) + 100;
     steps.push({ title, text: glue(text).replace(/((?:server|page|сервер|страниц)\S*) (\d)/gi, '$1 $2'), scene });

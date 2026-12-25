@@ -38,7 +38,7 @@ This is how Apache Kafka works. A queue here is a **partition**, a worker is a *
 
 **What if we add queues?** With an even load it helps: in the local panel, eight partitions with eight consumers handled 52.1 orders a second instead of 32.6. It does not help a hot key, which still goes to one partition. And after you add partitions, [the same key may point to a different one](https://kafka.apache.org/43/operations/basic-kafka-operations/#modifying-topics), while old records stay where they were. Until those are processed, order for that key is not guaranteed.
 
-**Several workers on one queue.** Since version 4.2, Kafka has production-ready [share groups](https://kafka.apache.org/43/design/design/#the-share-consumer). Several consumers can read the same partition there, [at the expense of record order](https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/KafkaShareConsumer.html).
+**Several workers on one queue.** Since version 4.2, Kafka has production-ready [share groups](https://kafka.apache.org/43/design/design/#the-share-consumer). Several consumers can read the same partition there, [at the expense of record order](https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/KafkaShareConsumer.html). Use 4.2.1 or later: it [fixes a deadlock](https://issues.apache.org/jira/browse/KAFKA-20505) in them.
 
 **The load in this experiment.** 80 orders in 11.5 s: 60 from the store with the sale and 20 from eight other stores. Each next step of an order comes 0.2 to 0.6 s after the previous one. In real life, hours pass between payment and shipping, so with short queues the steps would get mixed up far less often. But once one queue falls behind, the problem is back.
 

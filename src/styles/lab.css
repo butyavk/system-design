@@ -31,7 +31,8 @@ html:has(.settings-lab) { overflow-anchor: none; }
 .settings-lab .say b { display: block; font-size: 1.0625rem; margin-bottom: .15rem; }
 .settings-lab .say p { margin: 0; text-wrap: pretty; }
 .settings-lab .say b { text-wrap: balance; }
-.settings-lab .say .deltas { display: flex; flex-wrap: wrap; gap: 0 1.3rem; margin-top: .3rem; font-weight: 620; font-variant-numeric: tabular-nums; }
+.settings-lab .deltas { display: flex; flex-wrap: wrap; gap: 0 1.3rem; margin: .3rem 0 0; font-weight: 620; font-variant-numeric: tabular-nums; }
+.settings-lab .stage .deltas { display: none; }
 .settings-lab figcaption { text-wrap: pretty; }
 .settings-lab .guide.bad { background: color-mix(in srgb, var(--bad) 9%, var(--sl-color-bg)); color: var(--sl-color-white); }
 .settings-lab .guide.bad b { color: var(--bad); }
@@ -150,6 +151,17 @@ html:has(.settings-lab) { overflow-anchor: none; }
   .settings-lab.start .stage { order: 3; }
 }
 
+/* With very large letters the settings take the whole screen, so the start button goes above them. */
+@media (min-height: 30.01rem) and (max-height: 34rem), (max-width: 40rem) and (max-height: 34rem) {
+  .settings-lab.start { display: flex; flex-direction: column; }
+  .settings-lab.start :is(.setup, .duo) { display: contents; }
+  .settings-lab.start fieldset { margin-bottom: .6rem; }
+  .settings-lab.start .story { order: -2; }
+  .settings-lab.start .guide { order: -1; margin-top: 0; }
+  .settings-lab.start .path { order: 2; margin-bottom: .7rem; }
+  .settings-lab.start .stage { order: 3; }
+}
+
 @media (max-width: 42rem) {
   .content-panel:has(+ .content-panel .settings-lab) { padding-block: .6rem .5rem; }
   .content-panel:has(+ .content-panel .settings-lab) h1#_top { font-size: 1.5rem; }
@@ -167,7 +179,8 @@ html:has(.settings-lab) { overflow-anchor: none; }
   .settings-lab .less { display: inline; }
 }
 @container (max-width: 35rem) {
-  .settings-lab .say .deltas { flex-direction: column; font-size: .875rem; line-height: 1.35; }
+  .settings-lab .say .deltas { display: none; }
+  .settings-lab .stage .deltas { display: flex; gap: 0 1rem; margin: .4rem 0 .3rem; font-size: .875rem; line-height: 1.4; color: var(--sl-color-white); }
   /* Large letters need the whole width even on a phone on its side. */
   .settings-lab .duo { display: block; }
   .settings-lab .duo .guide { margin-bottom: .7rem; }
@@ -183,12 +196,14 @@ html:has(.settings-lab) { overflow-anchor: none; }
   .settings-lab .setup label span { min-height: 2.75rem; padding: .35rem .4rem; font-size: .875rem; }
   .settings-lab .guide { flex-direction: column; align-items: stretch; justify-content: space-between; gap: .6rem; margin-top: .7rem; min-height: 12.3rem; padding: .7rem .8rem; }
   .settings-lab .guide.fresh { min-height: 0; gap: .45rem; padding-block: .55rem .65rem; }
+  .settings-lab .guide.tight { gap: .45rem; padding-block: .5rem .55rem; font-size: .9375rem; line-height: 1.35; }
+  .settings-lab .guide.tight .say b { font-size: 1rem; margin-bottom: .05rem; }
   .settings-lab .buttons { width: 100%; display: flex; flex-wrap: wrap; }
   .settings-lab .main { flex: 1; order: 2; padding-inline: .6rem; }
   .settings-lab .back { padding-inline: .7rem; font-size: .9375rem; }
   .settings-lab .stage { display: flex; flex-direction: column; padding: .5rem; }
   /* The legend is under the picture: it explains the steps too and does not push the picture down. */
-  .settings-lab .stage :is(svg[data-scene], .key, figcaption) { order: 1; }
+  .settings-lab .stage :is(svg[data-scene], .deltas, .key, figcaption) { order: 1; }
   .settings-lab .key { margin: .3rem 0 0; gap: .15rem .7rem; }
   .settings-lab:not([data-ready]) svg { aspect-ratio: var(--ratio-narrow, 340 / 275); }
   .settings-lab table { font-size: min(.875rem, 4.3cqi); }

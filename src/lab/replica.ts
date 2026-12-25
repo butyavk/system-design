@@ -1,6 +1,6 @@
 /** Turns the recorded profile edits into scenes: saves, their way to the copies, page loads and what people saw. */
 import data from '../../labs/replication-lag/flow/lab.json';
-import { glue } from './glue';
+import { fixed, glue } from './glue';
 
 export type Rule = 'any' | 'window' | 'primary' | 'caught';
 export type Lag = 'usual' | 'late';
@@ -142,7 +142,7 @@ export function play(run: Run, w: { yes: string; no: string }): Scene {
 /** One person from the same recording, one message at a time. `brief` skips the save, which the reader has already followed. */
 export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const t = (en: string, russian: string) => glue(ru ? russian : en);
-  const sec = (ms: number) => ru ? `${(ms / 1000).toFixed(1).replace('.', ',')} с` : `${(ms / 1000).toFixed(1)} s`;
+  const sec = (ms: number) => ru ? `${fixed(ms).replace('.', ',')} с` : `${fixed(ms)} s`;
   const F = 900, stay = Infinity, { rule } = run, late = run.lag === 'late';
   const yes = t('yes', 'да'), no = t('no', 'нет');
   const steps: Step[] = [];
@@ -251,7 +251,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const all = run.people.flat(), slow = all.reduce((a, b) => wait(b) > wait(a) ? b : a), who = run.people.findIndex(l => l.includes(slow)), load = run.people[who].indexOf(slow);
     const ahead = all.filter(l => l !== slow && l.arrived <= slow.arrived && l.left > slow.arrived).length;
     step(t(`Everyone else reads there too, and the main database serves pages one at a time. When person ${who + 1} comes, ${ahead} others are ahead. The page takes ${sec(wait(slow))} to open.`,
-      `Но туда же идут и все остальные, а главная отдаёт страницы по одной. Перед человеком ${who + 1} уже ${ahead} других. Страница открывается ${sec(wait(slow))}.`), slow.arrived, s => {
+      `Но туда же идут и все остальные, а главная отдаёт страницы по одной. Когда пришёл человек ${who + 1}, перед ним было ${ahead} других. Страница открывается ${sec(wait(slow))}.`), slow.arrived, s => {
       const x = (time: number) => F + (time - slow.arrived) * 4;
       for (const l of all) if (l.left > slow.arrived && l.arrived <= slow.left) {
         const came = x(l.arrived), mine = l === slow;

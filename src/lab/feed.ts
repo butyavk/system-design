@@ -1,6 +1,6 @@
 /** Turns the recorded celebrity's and friend's posts into scenes: copies, the post store and one reader's feed over time. */
 import data from '../../labs/news-feed-fan-out/flow/lab.json';
-import { glue } from './glue';
+import { fixed, glue } from './glue';
 
 export type How = 'copy' | 'open' | 'mix';
 export type Who = 'one' | 'many';
@@ -61,7 +61,7 @@ export const plural = (n: number, one: string, few: string, many: string) =>
 export function words(ru: boolean) {
   const t = (en: string, russian: string) => ru ? russian : en;
   const number = (n: number) => ru ? String(n).replace(/(\d{2,})(?=\d{3}$)/, '$1 ') : n.toLocaleString('en-US');
-  const seconds = (ms: number, digits: number) => `${ru ? (ms / 1000).toFixed(digits).replace('.', ',') : (ms / 1000).toFixed(digits)} ${t('s', 'с')}`;
+  const seconds = (ms: number, digits: number) => `${ru ? fixed(ms, digits).replace('.', ',') : fixed(ms, digits)} ${t('s', 'с')}`;
   return {
     number,
     how: { copy: t('Copy it to every follower', 'Копируем каждому'), open: t('Collect posts on open', 'Собираем при открытии'),
