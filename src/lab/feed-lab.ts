@@ -209,6 +209,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     for (const [place, sign, colour, name, n] of [['star', STARS, 'ask', this.t('Celebrity', 'Знаменитость'), STAR], ['friend', HEART, 'good', this.t('Your friend', 'Ваш друг'), FRIEND]] as const) {
       const [x, y] = box[place];
       group(place, [frame(place, 'sl-color-gray-4'), label(x + pad, y + (wide ? 21 : 23), sign, size, `var(--${colour})`, 700), label(x + pad + (wide ? 21 : 17), y + (wide ? 21 : 23), name, head, undefined, 650),
+        place === 'star' && setup.who === 'many' ? label(x + half - pad, y + (wide ? 21 : 43), this.t('1 of 24', '1 из 24'), size, gray, 500, 'end') : '',
         label(x + pad, y + (wide ? 41 : 43), this.t(`${number(n)} followers`, `${number(n)} ${plural(n, 'подписчик', 'подписчика', 'подписчиков')}`), size, gray)]);
     }
 
@@ -264,7 +265,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     };
     const there = scene.arrived <= v, written = scene.saved[1] <= v, waited = scene.waited(v);
     figure('friend', there ? this.t(wide ? 'Friend’s post took' : 'Post took', wide ? 'Пост друга шёл' : 'Пост шёл') : this.t(wide ? 'Friend’s post on its way' : 'Post on its way', wide ? 'Пост друга в пути' : 'Пост в пути'), there ? this.w.delay(run.delay) : written ? this.w.delay(waited) : '—', there ? run.delay > 1000 ? 'bad' : 'good' : waited > 1000 ? 'bad' : '');
-    figure('opened', over ? this.t('Slowest open', wide ? 'Самое долгое открытие' : 'Макс. открытие') : last?.look === 'lost' ? this.t('Your feed', 'Ваша лента') : this.t('Feed opened in', wide ? 'Лента открылась за' : 'Открылась за'), over ? this.w.open(this.w.top(run.slowest)) : !last ? '—' : last.look === 'lost' ? this.t('failed', 'отказ') : this.w.open(last.took), !over && last?.look === 'lost' ? 'bad' : (over ? run.slowest : last?.took ?? 0) > 100 ? 'slow' : '');
+    figure('opened', over ? this.t('Slowest open', wide ? 'Самое долгое открытие' : 'Открытие до') : last?.look === 'lost' ? this.t('Your feed', 'Ваша лента') : this.t('Feed opened in', wide ? 'Лента открылась за' : 'Открылась за'), over ? this.w.open(this.w.top(run.slowest)) : !last ? '—' : last.look === 'lost' ? this.t('failed', 'отказ') : this.w.open(last.took), !over && last?.look === 'lost' ? 'bad' : (over ? run.slowest : last?.took ?? 0) > 100 ? 'slow' : '');
     figure('made', this.t('Copies made', 'Сделано копий'), number(made));
   }
 }

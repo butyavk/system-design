@@ -263,7 +263,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     const full = this.find(setup).rows.some(r => r[4] === 'full'), over = this.find(setup).rows.some(r => r[4] === 'limit');
     const html = (over ? `<span><i class="cross">✕</i>${this.t('over the limit', 'сверх лимита')}</span>` : '') + (full ? `<span><i class="cross">!</i>${this.t('no room at the server', 'на сервере нет места')}</span>` : '')
       + (one && this.step >= 0 ? `<span><i class="ask">5?</i>${this.t('let 5 in?', 'пустить 5?')}</span><span><i class="yes">✓3</i>${this.t('yes, 3 of them', 'можно 3')}</span>` : '')
-      + `<span><i class="sent"></i>${this.t('sent', 'прислали')}</span><span><i class="in"></i><i class="in app"></i>${this.t('got in', 'прошло')}</span><span><i class="at"></i>${this.t('now', 'сейчас')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
+      + (this.wide ? `<span><i class="yet"></i>${this.t('a person still waiting', 'человек ещё ждёт')}</span>` : '') + `<span><i class="sent"></i>${this.t('sent', 'прислали')}</span><span><i class="in"></i><i class="in app"></i>${this.t('got in', 'прошло')}</span><span><i class="at"></i>${this.t('now', 'сейчас')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
     this.drawPeople();
   }

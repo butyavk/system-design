@@ -171,7 +171,11 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       const way = `M${left} ${y + boxH / 2}`;
       out.push(`<path d="${way}L${x2} ${to}" fill="none" stroke="var(--wait)" stroke-width="1.5" stroke-dasharray="4 5" opacity="${lit ? .65 : .3}"/>`);
     }
-    for (const { y, to, xs, lit } of rows.values()) out.push(`<path d="${xs.map(x => `M${x} ${y - gap / 2 - 1}V${y}`).join('')}M${Math.min(...xs)} ${y}H${left}L${x2} ${to}" fill="none" stroke="var(--wait)" stroke-width="1.5" stroke-dasharray="4 5" opacity="${lit ? .65 : .3}"/>`);
+    // A copy that stays on its way from the cache gets a line of its own; a neighbour's line to the database would lead it to the wrong place.
+    const shown = scene.messages.filter(m => m.to === 'cache' && m.end === Infinity && v >= m.a && ['old', 'fresh'].includes(m.tone));
+    const height = (s: number) => corner(s)[1] + (between ? boxH + gap / 2 : boxH / 2);
+    for (const m of shown) out.push(`<path d="M${left} ${height(m.server)}L${x2} ${cacheH / 2}" stroke="var(--${COLOUR[m.tone]})" stroke-width="1.5" opacity=".6"/>`);
+    for (const { y, to, xs, lit } of rows.values()) if (lit || !shown.some(m => height(m.server) === y)) out.push(`<path d="${xs.map(x => `M${x} ${y - gap / 2 - 1}V${y}`).join('')}M${Math.min(...xs)} ${y}H${left}L${x2} ${to}" fill="none" stroke="var(--wait)" stroke-width="1.5" stroke-dasharray="4 5" opacity="${lit ? .65 : .3}"/>`);
 
     for (let s = 0; s < servers; s++) {
       const [x, y] = corner(s), wait = waiting.filter(p => p.server === s).length;
@@ -245,7 +249,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     if (many) key.push(['✓', 'good', wide ? this.t('the server has shown the page', 'сервер показал страницу') : this.t('has shown it', 'показал'), 'line']);
     key.push(['?', 'wait', wide ? this.t('build the page', 'собери страницу') : this.t('build', 'собери')]);
     key.push(['✓', 'good', wide ? this.t('the page is ready', 'страница готова') : this.t('ready', 'готово')]);
-    if (who === 'each') key.push(['!', 'bad', this.t('turned away', 'отказ')]);
+    if (who === 'each') key.push(['!', 'bad', this.t('error', 'отказ')]);
     if (who === 'each' || who === 'server' && many) key.push(['✕', 'bad', wide ? this.t('useless work', 'сборка впустую') : this.t('useless', 'впустую'), 'line']);
     key.push(['', 'good', this.t('from the cache', 'из кэша'), 'dot']);
     key.push(who === 'old' ? ['', 'ask', this.t('old copy', 'старая копия'), 'dot line'] : ['', 'none', this.t('cache is empty', 'кэш пуст'), 'dot line'],

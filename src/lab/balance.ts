@@ -70,7 +70,7 @@ export function path(rule: Rule, ru: boolean, before: Rule = rule) {
 }
 
 /** Keeps “server 3” and “— 3” on one line. */
-export const tie = (s: string) => s.replace(/((?:server|сервер)\S*) (?=\d)/gi, '$1\u00a0').replace(/ — (?=\d|никого)/g, '\u00a0—\u00a0');
+export const tie = (s: string) => s.replace(/(^|[ \u00a0])(у) (?=сервер)/gi, '$1$2\u00a0').replace(/((?:server|сервер)\S*) (?=\d)/gi, '$1\u00a0').replace(/ — (?=\d|никого)/g, '\u00a0—\u00a0');
 
 const never = Infinity;
 const tone = (kind: Kind): Tone => kind === 'late' || kind === 'error' ? 'wrong' : kind;
@@ -223,6 +223,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       const done = moment(run, people[longest][1] - 1);
       Object.assign(done.people[longest], { leave: 0 });
       reply(done, longest, 0, true);
+      // Whoever is still at a server gets the page right after, so the step ends with the same numbers as the result.
+      people.forEach((p, i) => { if (i !== longest && p[1] >= people[longest][1]) reply(done, i, F, false, 600); });
       step(t('Slow is not broken', 'Медленный — не сломанный'), t(`After ${sec(took)} the page arrives. It is late, but it is not an error. Only errors make the dispatcher skip a server, and server 3 has given none.`,
         `Через ${sec(took)} страница приходит. Поздно, но это не ошибка. Исключить сервер диспетчер может только из-за ошибок, а их у сервера 3 нет.`), done);
     }

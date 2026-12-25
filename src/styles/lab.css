@@ -2,17 +2,18 @@
 /* The lab moves the page itself; the browser's own correction would push the button under the header. */
 html:has(.settings-lab) { overflow-anchor: none; }
 /* A reader may ask the browser for large letters. In a small window they would push the picture off the screen, so there they grow less. */
-html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
+html:has(.settings-lab) { font-size: min(100%, max(20px, min(1.25vw, 2.2vh))); }
 @media (min-width: 1024px) and (min-height: 700px) { html:has(.settings-lab) { font-size: min(100%, max(20px, min(1.25vw, 2.2vh))); } }
 /* The text around the lab has no picture to push away: it is as large as the reader asked. */
 .sl-markdown-content:has(.settings-lab) > :is(p, ul, ol, details, table) { font-size: medium; }
 html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em; --sl-text-xs: .8125em; --sl-text-sm: .875em; --sl-text-base: 1em; --sl-text-lg: 1.125em; }
-@media (max-height: 480px) and (min-width: 640px) { html:has(.settings-lab) { font-size: min(100%, 16px); } }
+@media (max-height: 480px) and (min-width: 640px) { html:has(.settings-lab) { font-size: min(100%, 18px); } }
 .settings-lab { display: block; container-type: inline-size; font-size: 1rem; line-height: 1.45; color: var(--sl-color-gray-1); --good: #147d4f; --bad: #c5352b; --wait: #9a5900; --ask: #2f6aa3; --mark: #7a45b8; --none: var(--sl-color-gray-3); }
 :root:not([data-theme='light']) .settings-lab { --good: #4ccf94; --bad: #ff7a6b; --wait: #f2b84b; --ask: #7fb2e5; --mark: #c3a1f7; }
 .settings-lab [hidden] { display: none !important; }
 .settings-lab .story { margin: 0 0 .9rem; }
-.settings-lab .setup { display: grid; grid-template-columns: 1fr auto; gap: .7rem 1.4rem; margin: 0; }
+/* The first column is never narrower than its words: with a plain 1fr the second group would lie on top of the first. */
+.settings-lab .setup { display: grid; grid-template-columns: minmax(min-content, 1fr) auto; gap: .7rem 1.4rem; margin: 0; }
 .settings-lab fieldset { border: 0; padding: 0; margin: 0; min-width: 0; scroll-margin-top: 0; }
 .settings-lab legend { font-size: .875rem; color: var(--sl-color-gray-3); padding: 0; margin-bottom: .35rem; }
 .settings-lab .options { display: flex; border: 1px solid var(--sl-color-gray-4); border-radius: .6rem; overflow: hidden; width: fit-content; }
@@ -47,6 +48,7 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
 .settings-lab .guide.bad { background: color-mix(in srgb, var(--bad) 9%, var(--sl-color-bg)); color: var(--sl-color-white); }
 .settings-lab .guide.bad b { color: var(--bad); }
 .settings-lab .buttons { display: grid; gap: .4rem; flex: none; width: 12.5rem; }
+.settings-lab .guide.fresh .buttons { width: auto; min-width: 12.5rem; }
 .settings-lab button { font: inherit; border-radius: .55rem; padding: .7rem 1rem; cursor: pointer; border: 1px solid transparent; min-height: 2.75rem; }
 .settings-lab .main { background: var(--sl-color-accent); color: var(--sl-color-black); font-weight: 650; }
 .settings-lab .back { background: transparent; color: inherit; border-color: currentColor; padding: .35rem 1rem; }

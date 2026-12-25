@@ -87,7 +87,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     if (how === 'rest') return what === 'all'
       ? this.t('The remainder depends on the number of servers. It changed, almost every page changed servers, and the database cannot keep up.', 'Остаток зависит от числа серверов. Оно изменилось, сервер сменился почти у всех страниц, и база не справляется.')
       : prev.how === 'one' && prev.what === 'same' ? this.t(`The popular page is no longer on the server with the biggest piece, so there are fewer errors. But now two things are overloaded: server ${server} with that page, and the database, because almost every page changed servers.`,
-        `Популярная страница больше не на сервере с самым большим куском, и ошибок меньше. Но теперь перегружены и сервер ${server} с этой страницей, и база: сервер сменился почти у всех страниц.`)
+        `Популярная страница ушла с самого большого куска, и ошибок меньше. Но перегружены и сервер ${server} с этой страницей, и база: сервер сменился почти у всех страниц.`)
       : this.t(`Now two things are overloaded: the database, because almost every page changed servers, and server ${server} with the popular page.`, `Теперь перегружены и база, потому что сервер сменился почти у всех страниц, и сервер ${server} с популярной страницей.`);
     if (how === 'one') return what === 'all'
       ? prev.how === 'rest' ? this.t(`The new server took a piece from one server only, so the database is fine. But server ${server} has more than half of the pages, and now it is the one that cannot keep up.`, `Новый сервер отрезал кусок только у одного, и базе легко. Но у сервера ${server} больше половины страниц, и теперь не справляется он.`)

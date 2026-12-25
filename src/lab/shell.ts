@@ -142,6 +142,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       else Object.assign(this, { tallest: 0, walkTallest: 0, tight: false });
       this.update();
       if (busy && this.seenNow) this.toStage(true);
+      // WebKit keeps the old height of the picture on a turned screen until it is drawn again.
+      if (!this.playing) requestAnimationFrame(() => this.draw());
       this.span = innerWidth;
     });
     this.wide = this.roomy;
@@ -268,7 +270,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       longest = Math.max(longest, box.height);
       room = Math.min(room, this.space - (this.$('scene').getBoundingClientRect().bottom - box.bottom));
     });
-    this.walkTallest = Math.max(this.tallest, Math.floor(Math.min(longest, room)));
+    // The longest step hides the last lines of the picture anyway. If they are two at most, every step does the same: a picture that jumps is harder to compare.
+    this.walkTallest = Math.max(this.tallest, Math.floor(longest - room > 32 ? room : longest));
     Object.assign(this, { history, playing, explained, steps, step, scene, at });
     this.draw();
   }

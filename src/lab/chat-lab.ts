@@ -173,19 +173,20 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
     const cut = (x: number, slot: number) => `<circle cx="${x}" cy="${y(slot)}" r="${wide ? 9 : 8}" fill="var(--sl-color-black)" stroke="var(--bad)" stroke-width="1.5"/>` + label(x, y(slot) + 4.5, '✕', 12.5, 'var(--bad)', 700, 'middle');
     s.lines.forEach((l, i) => {
       const o = faded(i);
-      out.push(`<g opacity="${o}">${mine(l, i)}</g><g opacity="${blind ? .2 : o}">${stored(l, i)}${theirs(l, i)}${l.lost ? cut(gap(0), i) : ''}${l.friend === 'missed' || l.friend === 'late' ? cut(gap(1) + (wide ? 0 : 3), i) : ''}</g>`);
+      out.push(`<g opacity="${o}">${mine(l, i)}</g><g opacity="${blind ? .2 : o}">${stored(l, i)}${theirs(l, i)}${l.lost ? cut(gap(0), i) : ''}${l.friend === 'missed' || l.friend === 'late' ? cut(gap(1) - (wide || this.setup.number ? 0 : 4), i) : ''}</g>`);
     });
     out.push(`<g opacity="${blind ? .2 : 1}">${label(mid(1), H - 11, this.t(`requests: ${s.requests}`, `запросов: ${s.requests}`), size, grey, 500, 'middle')}</g>`);
 
     for (const f of scene.flights) {
       if (v < f.a || v > f.end || v === scene.length) continue;
       const p = Math.min(1, (v - f.a) / (f.b - f.a)), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
-      const width = f.kind === 'reply' ? 26 : chars(f.text) + 20, half = width / 2;
+      const said = wide ? f.text.replace(/^(?=\d)/, this.t('#', '№ ')) : f.text;
+      const width = f.kind === 'reply' ? 26 : chars(said) + 20, half = width / 2;
       // The reply leaves from the edge of the server and is lost on the road, not inside a phone.
       const from = f.kind === 'reply' ? cols[1][0] + half : f.kind === 'ask' ? Math.min(mid(2), W - half - 2) : mid(f.from);
       const to = f.lost ? gap(0) : f.kind === 'reply' ? cols[0][0] + cols[0][1] - half : mid(f.to);
       const x = f.lost ? from + (to - from) * p : from + (to - from) * ease, colour = f.kind === 'reply' ? 'var(--good)' : 'var(--ask)';
-      out.push(`<rect x="${x - half}" y="${y(f.slot) - 12}" width="${width}" height="24" rx="12" fill="${colour}"/>`, label(x, base(f.slot), f.text, size, 'var(--sl-color-black)', 620, 'middle'));
+      out.push(`<rect x="${x - half}" y="${y(f.slot) - 12}" width="${width}" height="24" rx="12" fill="${colour}"/>`, label(x, base(f.slot), said, size, 'var(--sl-color-black)', 620, 'middle'));
     }
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
