@@ -62,7 +62,9 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     else if (run.rule === 'read') parts.push(this.t('Wherever the code runs, the account and the mistake are the same.', 'Где бы ни работал код, счёт и ошибка те же.'));
     else parts.push(this.t('The database does the check, so the balance stays right whichever way a purchase comes.', 'Остаток проверяет сама база, поэтому минуса нет, каким бы путём ни пришла покупка.'));
     if (prev.share !== run.share) parts.push(!run.share ? this.t('Nobody pays through the new service, so its freeze hurts nobody.', 'Через новую службу никто не платит, и её зависание никому не мешает.')
-      : run.share > prev.share ? `${run.rule === 'atomic' ? this.t('But more', 'Но через новую службу идёт больше') : this.t('More', 'Через новую службу идёт больше')} ${prev.share ? this.t('purchases go through the new service, so its freeze hurts more people.', 'покупок, и её зависание задело больше людей.') : this.t('purchases go through the new service, so its freeze hurts people.', 'покупок, и её зависание задело людей.')}`
+      : run.share > prev.share ? prev.share ? run.rule === 'atomic' ? this.t('But more purchases go through the new service, so its freeze hurts more people.', 'Но через новую службу идёт больше покупок, и её зависание задело больше людей.')
+          : this.t('More purchases go through the new service, so its freeze hurts more people.', 'Через новую службу идёт больше покупок, и её зависание задело больше людей.')
+        : `${run.rule === 'atomic' ? this.t('But now', 'Но теперь') : this.t('Now', 'Теперь')} ${run.share === 100 ? this.t('all purchases go', 'все покупки идут') : this.t('some purchases go', 'часть покупок идёт')} ${this.t('through the new service, so its freeze hurts people.', 'через новую службу, и её зависание задело людей.')}`
       : this.t('Fewer purchases go through the new service, so its freeze hurts fewer people.', 'Через новую службу идёт меньше покупок, и её зависание задело меньше людей.'));
     else if (run.silent && run.rule === 'atomic') parts.push(this.t('It does not help against a freeze.', 'От зависания это не спасает.'));
     return parts.join(' ');

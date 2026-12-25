@@ -48,7 +48,7 @@ export function words(ru: boolean) {
   const t = (en: string, russian: string) => ru ? russian : en;
   return {
     rule: { turn: t('Each server in turn', 'По очереди к каждому'), fewest: t('Where the fewest people are', 'Туда, где меньше людей'),
-      skip: t('Fewest people, but skip a broken server', 'Где меньше людей, но не к сломанному') } as Record<Rule, string>,
+      skip: t('Fewest people, but skip a broken server', 'Где меньше людей, кроме сломанного') } as Record<Rule, string>,
     ill: { slow: t('Slow: 0.5\u00a0s per page', 'Медленным: страница за 0,5\u00a0с'), fail: t('Broken: an error right away', 'Сломанным: сразу ошибка') } as Record<Ill, string>,
     start: { title: t('What happens when server 3 gets sick?', 'Что будет, когда сервер 3 заболеет?'), button: t('Let people in', 'Пустить людей'),
       text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },

@@ -22,7 +22,7 @@ const kinds = [
     { name: 'start', legend: t('When a new copy gets visitors', 'Когда новая копия начинает принимать людей'), options: (['now', 'ready'] as const).map(x => [x, w.start[x]]) },
     { name: 'leave', legend: t('How an old copy leaves', 'Как уходит старая'), options: (['kill', 'finish'] as const).map(x => [x, w.leave[x]]) },
   ]}
-  path={{ title: t('How each copy is replaced', 'Как меняется каждая копия'), html: path({ start: 'now', leave: 'kill' }, ru) }}
+  path={{ title: t('How each copy is replaced', 'Как заменяют каждую копию'), html: path({ start: 'now', leave: 'kill' }, ru) }}
   start={w.go}
   scene={t('The dispatcher, three old copies and three new ones', 'Диспетчер, три старые копии и три новые')}
   caption={t(`A recording of a real run made on ${date}. Every copy is a separate program on one computer, and a small model of Kubernetes, the program that starts and replaces copies of a site, does the update. Most visits take 0.1 s, every eleventh takes 1.5 s. Replaying shows the same recording.`,

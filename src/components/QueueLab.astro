@@ -10,8 +10,8 @@ const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day
 const w = words(ru);
 const kinds = [
   ['now', '✓', '', t('in time', 'вовремя'), t(', within a second', ', за секунду')],
-  ['vain', '!', t('waited ', ''), t('for nothing', 'ждали зря'), ''],
-  ['no', '✕', '', t('refused', 'отказ'), t(' at once', ' сразу')],
+  ['vain', '!', t('waited ', 'ждали '), t('for nothing', 'зря'), ''],
+  ['no', '✕', '', t('refused', 'отказов'), t(' at once', ' сразу')],
 ];
 ---
 <SettingsLab tag="queue-lab" lang={lang}
@@ -44,7 +44,7 @@ const kinds = [
   <div class="crowd">
     <span data-came>{t(`Videos uploaded: 0 of ${PEOPLE}`, `Загружено видео: 0 из ${PEOPLE}`)}</span>
     <div class="bar" data-bar aria-hidden="true">{['now', 'vain', 'no', 'wait'].map(name => <i class={name}></i>)}</div>
-    <div class="counts" data-counts>{kinds.map(([name, sign, before, text, rest]) => <span class={`${name} zero`}><i aria-hidden="true">{sign}</i><b>0</b> <span class="more">{before}</span>{text}<span class="more">{rest}</span></span>)}</div>
+    <div class="counts" data-counts>{kinds.map(([name, sign, before, text, rest]) => <span class={`${name} zero`}><i aria-hidden="true">{sign}</i><b>0</b> <span class={ru ? 'tiny' : 'more'}>{before}</span><span class="word">{text}</span><span class="more">{rest}</span></span>)}</div>
   </div>
 </SettingsLab>
 
@@ -90,6 +90,7 @@ const kinds = [
     queue-lab .counts { gap: 0 .15rem; }
     queue-lab .counts i { width: 1rem; height: 1rem; }
     queue-lab .counts b { font-size: .875rem; }
+    queue-lab .counts .tiny { display: none; }
   }
 </style>
 

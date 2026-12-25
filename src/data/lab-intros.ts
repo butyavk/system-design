@@ -43,7 +43,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['The same replies arrived late. A stable key let the provider return the original dispatch on every retry.', 'Опоздали те же ответы. С постоянным ключом провайдер при каждом повторе возвращал номер исходного вызова.'],
   },
   'kafka-partitions': {
-    question: ['Why do orders wait when most workers are free?', 'Почему заказы ждут, когда почти все работники свободны?'],
+    question: ['Why do orders wait when most workers are free?', 'Почему заказы ждут, когда большинство работников свободно?'],
     before: ['One key', 'Один ключ'], after: ['Four keys', 'Четыре ключа'], metrics: [0, 1, 3],
     takeaway: ['Splitting one key across four partitions cuts lag, but orders from the store can now arrive out of sequence.', 'Четыре партиции обрабатывают заказы параллельно. Отставание сокращается, но порядок заказов магазина может нарушиться.'],
   },
@@ -58,7 +58,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['Round robin keeps sending every third request to the slow backend, so its line grows until requests time out. Counting unfinished requests steers traffic away from it.', 'Круговой обход продолжает слать каждый третий запрос на медленный бэкенд, и очередь там растёт до тайм-аутов. Подсчёт незавершённых запросов уводит трафик от него.'],
   },
   'news-feed-fan-out': {
-    question: ['Why can a celebrity post delay a friend’s update?', 'Почему пост знаменитости задерживает пост друга?'],
+    question: ['Why can a celebrity’s post delay your friend’s post?', 'Почему пост знаменитости задерживает пост друга?'],
     before: ['On write', 'При записи'], after: ['Hybrid', 'Гибрид'], metrics: [0, 1],
     takeaway: ['Merging celebrity posts when readers open the feed frees workers for ordinary posts. Opening the feed takes longer.', 'Если добавлять посты знаменитостей при чтении, воркеры быстрее разносят обычные посты. Сама лента открывается медленнее.'],
   },

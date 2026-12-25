@@ -68,8 +68,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     if (run.where === 'own') return prev.where === 'own' ? this.t('We count differently now, but every gate still sees only a quarter of the bot’s requests.', 'Считаем иначе, но каждый вход по-прежнему видит только четверть запросов бота.')
       : this.t(`Now every gate counts only its own requests. The bot sent ${BOT / GATES} to each, and no gate noticed anything wrong.`, `Теперь каждый вход считает только свои запросы. Бот прислал на каждый по ${BOT / GATES}, и ни один не заметил лишнего.`);
     if (prev.where === 'own') return {
-      clock: this.t(`One counter now sees everything the bot sends. But it starts from zero with the new second, so ${LIMIT} got through twice. The app needed ${APP} within one second and got ${LIMIT}.`,
-        `Один счётчик видит все запросы бота. Но с новой секундой он начинает с нуля, и ${LIMIT} прошло дважды. Приложению нужно было ${APP} за одну секунду, а дали ${LIMIT}.`),
+      clock: this.t(`One counter now sees everything the bot sends. But it starts from zero with the new second, so two bursts of ${LIMIT} got through. The app needed ${APP} within one second and got ${LIMIT}.`,
+        `Один счётчик видит все запросы бота. Но с новой секундой он начинает с нуля, и прошли две пачки по ${LIMIT}. Приложению нужно было ${APP} за одну секунду, а дали ${LIMIT}.`),
       last: this.t('One counter now sees everything that came in the last second through any gate. The app hit the same limit.', 'Один счётчик видит всё, что пришло за последнюю секунду через любой вход. В тот же лимит упёрлось и приложение.'),
       reserve: prev.how === 'reserve' ? this.t(`The bot now has one reserve of ${RESERVE} for all the gates instead of four reserves. The app needs exactly ${APP}.`, `Теперь у бота не четыре запаса, а один на все входы: ${RESERVE} запросов. Приложению как раз столько и нужно.`)
         : this.t(`One counter now covers all the gates and gives each client a reserve of ${RESERVE}. The app needs exactly ${APP}.`, `Счётчик теперь один на все входы и даёт каждому клиенту запас в ${RESERVE} запросов. Приложению как раз столько и нужно.`),

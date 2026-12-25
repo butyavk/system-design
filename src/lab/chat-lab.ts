@@ -68,7 +68,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
 
   private lesson(run: Run) {
     if (this.solved(run)) return this.t(`The number let the server recognise the repeat, and the question brought back what was missed. The cost: the server stores message numbers and history, and your friend’s phone makes one more request each time it reconnects.`,
-      'По номеру сервер узнал повтор, а вопрос вернул пропущенное. Цена: сервер хранит номера и переписку, а телефон друга при каждом возвращении в сеть делает лишний запрос.');
+      'По номеру сервер узнал повтор, а вопрос вернул пропущенное. Цена: сервер хранит номера и переписку, а телефон друга при каждом возвращении в сеть делает ещё один запрос.');
     if (run.number) return this.t('The number only helps to recognise a repeat. The two missed messages are safe on the server, but nobody has asked for them.', 'Номер помогает только узнать повтор. Два пропущенных сообщения лежат на сервере целыми, но их никто не запросил.');
     if (run.ask) return this.t('The question brings back what was missed but does not remove the copy: for the server these are two different messages.', 'Вопрос возвращает пропущенное, но копию не убирает: для сервера это два разных сообщения.');
     return this.t('These are two separate failures. The reply got lost, and the repeat became a second copy. Your friend was offline, and two messages stayed on the server.', 'Это два разных сбоя. Потерялся ответ, и повтор стал второй копией. Друг был без сети, и два сообщения остались на сервере.');

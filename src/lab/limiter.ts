@@ -184,7 +184,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     }
     return s;
   };
-  const early = t(`${sec(-PACKS[0], 2)} s to a new second`, `За ${sec(-PACKS[0], 2)} с до новой секунды`), later = t(`${sec(PACKS[1] - PACKS[0], 1)} s after the first burst`, `Через ${sec(PACKS[1] - PACKS[0], 1)} с после первой пачки`);
+  const early = t(`${sec(-PACKS[0], 2)} s before the new second`, `За ${sec(-PACKS[0], 2)} с до новой секунды`), later = t(`${sec(PACKS[1] - PACKS[0], 1)} s after the first burst`, `Через ${sec(PACKS[1] - PACKS[0], 1)} с после первой пачки`);
   const first = passed(run, 'bot', true), second = passed(run, 'bot', false), [byBot, byApp] = slowed(run);
   const people = (n: number) => t(n === 1 ? 'person' : 'people', plural(n, 'человек', 'человека', 'человек'));
   const wait = sec(SLOW, 2);

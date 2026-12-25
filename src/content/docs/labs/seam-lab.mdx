@@ -80,7 +80,7 @@ Four more to test yourself:
 <details>
 <summary>Moving a module out of a monolith, step by step</summary>
 
-The old program from the experiment is the monolith here, and the new service is a separate one. The local panel of this lab walks through the whole move: two modules, users and billing, leave a monolith and become separate services. You can undo every step until cleanup.
+The old program from the experiment is the monolith here, and the new service is a separate service. The local panel of this lab walks through the whole move: two modules, users and billing, leave a monolith and become separate services. You can undo every step until cleanup.
 
 0. **Map.** Find who reads and writes each table of the module, inside the monolith and outside it. In the lab the map is given: each module has an outside client that writes SQL straight into the tables.
 1. **Seam.** Inside the monolith, every caller goes through one facade. This is Branch by Abstraction: the facade calls the code in its own process or the new service over HTTP, and a flag picks the branch.

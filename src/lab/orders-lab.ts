@@ -47,7 +47,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
       `Вся распродажа стоит в очереди ${SALE_QUEUE + 1}. ${this.orders(run.late)} ${plural(run.late, 'ждал', 'ждали', 'ждали')} новый статус дольше ${LATE * TICK / 1000} с, а ${run.idle} из ${run.workers} работников почти ничего не делали.`);
     if (run.route === 'any') return this.t(`The longest wait was ${this.wait(run.wait)}. But for ${run.mixed} orders an old status came after a newer one. ${run.wrong} of them still show the wrong status.`,
       `Дольше всех ждали ${this.wait(run.wait)}. Но у ${run.mixed} ${plural(run.mixed, 'заказа', 'заказов', 'заказов')} старый статус пришёл после нового. У ${run.wrong} из них неверный статус так и остался.`);
-    return this.t(`The longest wait was ${this.wait(run.wait)}, and every order went through its steps in order. The cost: ${this.orders(run.overtaken)} were handled after a newer one from the same store.`,
+    return this.t(`The longest wait was ${this.wait(run.wait)}, and no order had its steps mixed up. The cost: ${this.orders(run.overtaken)} were handled after a newer one from the same store.`,
       `Дольше всех ждали ${this.wait(run.wait)}, и у каждого заказа шаги шли по порядку. Цена: более новые заказы того же магазина обогнали ${this.orders(run.overtaken)}.`);
   }
 

@@ -85,7 +85,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
         + (run.memory ? this.t(' The helper crashed too and repeated itself three times, but shipping recognised the numbers.', ' Помощник тоже падал и трижды повторил сообщение, но доставка опознала повторы по номерам.')
           : this.t(' But the helper crashed too, before crossing out the note, and three times it told shipping again.', ' Но помощник тоже падал, не вычеркнув заметку, и три раза сообщил повторно.'));
     }
-    if (same) return !run.memory ? this.t('Shipping no longer remembers, but that did not help before either: nothing was sent twice.', 'Памяти больше нет, но она и раньше не помогала: повторов здесь не было.')
+    if (same) return !run.memory ? this.t('Shipping no longer remembers past messages, but its memory did not help before either: nothing was sent twice.', 'Памяти больше нет, но она и раньше не помогала: повторов здесь не было.')
       : run.way === 'save' ? this.t(`Memory only helps spot a repeat, and there wasn’t one. Nobody told shipping about orders ${lost} at all.`, `По памяти можно узнать повтор, а его не было. О заказах ${lost} доставке не сообщили ни разу.`)
       : this.t(`Memory only helps spot a repeat, and there wasn’t one. Shipping was told about orders ${lost} only once. They just aren’t in the database.`, `По памяти можно узнать повтор, а его не было. О заказах ${lost} сообщили по одному разу, просто в базе их нет.`);
     if (prev.way === 'note') return (run.way === 'save' ? this.t(`There are no notes now. The shop crashed before telling shipping about orders ${lost}, and nobody will do it later.`, `Заметок больше нет. Магазин упал, не успев сообщить о заказах ${lost}, и сделать это потом некому.`)
@@ -232,7 +232,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     text(cx, cy, this.t(`messages: ${s.messages}`, `сообщений: ${s.messages}`), small, gray, 500, anchor);
 
     const { missing, stray, extra } = this.tally(s), sent = s.parcels.reduce((a, b) => a + b);
-    const wrong = missing ? this.t(`missing: ${missing}`, `не знает о ${missing}`) : stray ? this.t(`no order: ${stray}`, `без заказа: ${stray}`) : extra ? this.t(`extra: ${extra}`, `лишних: ${extra}`) : '';
+    const wrong = missing ? this.t(`not told: ${missing}`, `не сообщили: ${missing}`) : stray ? this.t(`no order: ${stray}`, `без заказа: ${stray}`) : extra ? this.t(`extra: ${extra}`, `лишних: ${extra}`) : '';
     frame(boxes.shipping, false, !!wrong);
     text(px + pad, py + pad + (wide ? 11 : 9), this.t('Shipping', 'Доставка'), head, undefined, 650);
     text(px + pad, py + pad + (wide ? 11 : 9) + gap, this.doing(s.shipping, 'shipping', low), small, s.shipping[0] === 'second' ? 'var(--bad)' : s.shipping[0] === 'known' ? 'var(--ask)' : undefined, s.shipping[0] === 'second' || s.shipping[0] === 'known' ? 650 : 500);

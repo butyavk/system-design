@@ -55,11 +55,13 @@ const kinds = [
   storm-lab .counts .wrong { --c: var(--bad); }
   storm-lab .counts .wait { --c: var(--wait); }
   storm-lab .counts i { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; margin-inline-end: .35rem; border-radius: 1rem; font: 700 .75rem/1 var(--sl-font); background: var(--c); color: var(--sl-color-black); }
-  storm-lab .counts b { font-size: 1.25rem; }
+  /* Always three digits wide: otherwise the row wraps back and forth as the numbers grow, and the picture jumps. */
+  storm-lab .counts b { display: inline-block; min-width: 3ch; font-size: 1.25rem; text-align: end; }
+  storm-lab .counts > span { white-space: nowrap; }
   storm-lab .counts .wrong:not(.zero) { color: var(--bad); }
   storm-lab .counts .zero { color: var(--sl-color-gray-3); }
   storm-lab:not([data-ready]) [data-crowd] { aspect-ratio: 700 / 92; }
-  /* Where the picture does not fit, a step about one person needs the server more than the bars. Not display: none: the server uses their pattern. */
+  /* Where the picture does not fit, the steps need the server more than the bars. Not display: none: the server uses their pattern. */
   storm-lab.cramped [data-crowd].aside { position: absolute; width: 0; height: 0; }
   storm-lab .key i.dot { min-width: .6rem; width: .6rem; height: .6rem; }
   storm-lab .key i.cell { min-width: .75rem; width: .75rem; height: .75rem; border-radius: .15rem; }
@@ -79,6 +81,11 @@ const kinds = [
     storm-lab .counts i { margin-inline-end: .2rem; }
     storm-lab .counts b { font-size: 1.0625rem; }
     storm-lab:not([data-ready]) [data-crowd] { aspect-ratio: 340 / 70; }
+  }
+  @container (max-width: 23.5rem) {
+    storm-lab .counts { gap: 0 .15rem; }
+    storm-lab .counts i { width: 1rem; height: 1rem; }
+    storm-lab .counts b { font-size: .9375rem; }
   }
 </style>
 

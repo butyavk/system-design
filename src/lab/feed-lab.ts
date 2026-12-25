@@ -86,8 +86,8 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
       const refused = run.opens.some(o => o[4] && o[3]);
       if (how === 'open') return who === 'many' ? this.t(`Now the store reads the posts of ${n} authors for your feed instead of ${authors(prev.who)}. That takes longer, so there is less room for the others.${refused ? '' : ' Your feed opened every time: other people were refused.'}`, `Теперь для вашей ленты хранилище читает посты ${n} авторов вместо ${authors(prev.who)}. Это дольше, и остальным чаще не хватает места.${refused ? '' : ' Ваша лента открылась каждый раз, отказали другим.'}`)
         : this.t(`Now the store reads the posts of ${n} authors for your feed instead of ${authors(prev.who)}. But the other people’s feeds are the same, so it is still overloaded.`, `Теперь для вашей ленты хранилище читает посты ${n} авторов вместо ${authors(prev.who)}. Но у остальных людей ленты прежние, и оно по-прежнему перегружено.`);
-      return who === 'many' ? this.t('Your friend is not kept waiting. But for each open the store now looks up 24 celebrities instead of one.', 'Друг по-прежнему не ждёт. Но при каждом открытии хранилище ищет посты 24 знаменитостей, а не одной.')
-        : this.t('Your friend is not kept waiting. And for each open the store now looks up one celebrity instead of 24.', 'Друг по-прежнему не ждёт. А при каждом открытии хранилище ищет посты одной знаменитости, а не 24.');
+      return who === 'many' ? this.t('Your friend’s post still does not wait. But for each open the store now looks up 24 celebrities instead of one.', 'Пост друга по-прежнему не ждёт. Но при каждом открытии хранилище ищет посты 24 знаменитостей, а не одной.')
+        : this.t('Your friend’s post still does not wait. And for each open the store now looks up one celebrity instead of 24.', 'Пост друга по-прежнему не ждёт. А при каждом открытии хранилище ищет посты одной знаменитости, а не 24.');
     }
     if (how === 'copy') return prev.how === 'open' ? this.t(`Feeds are ready in advance now, so they open quickly. But your friend’s copy waits for ${star} others.`, `Ленты теперь готовы заранее и открываются быстро. Но копия поста друга ждёт, пока сделают ${star} чужих.`)
       : this.t(`Now the celebrity’s post is copied too, and ${star} copies got in line ahead of your friend’s. `, `Теперь и пост знаменитости копируют: ${star} копий встали в очередь раньше копий поста друга. `)
@@ -103,7 +103,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
 
   protected conclusion(run: Run) {
     const title = run.how === 'copy' ? this.t('Why it happened', 'Почему так вышло') : run.how === 'open' ? this.t('Half a solution', 'Это половина решения')
-      : run.who === 'one' ? this.t('Your friend does not wait, and feeds open', 'Друг не ждёт, и ленты открываются') : this.t('This speed has a price', 'У скорости есть цена');
+      : run.who === 'one' ? this.t('Your friend’s post does not wait, and feeds open', 'Пост друга не ждёт, и ленты открываются') : this.t('This speed has a price', 'У скорости есть цена');
     return { title, text: `${this.lesson(run)} ${this.advice(run)}`.trim() };
   }
 
@@ -111,8 +111,8 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     const wait = Math.round(STAR / RATE);
     if (run.how === 'copy') return this.t(`The service makes ${RATE} copies a second, so one celebrity’s post keeps it busy for about ${wait} s. Everybody who posts after that waits.`,
       `Сервис делает ${RATE} копий в секунду, и один пост знаменитости занимает его примерно на ${wait} с. Все, кто написал позже, ждут.`);
-    if (run.how === 'open') return this.t('Your friend does not wait, but readers do. The same feeds are collected again on every open, and there are far more opens than new posts.',
-      'Друг не ждёт, зато ждут читатели. Одни и те же ленты собираются заново при каждом открытии, а открывают их намного чаще, чем пишут посты.');
+    if (run.how === 'open') return this.t('Your friend’s post does not wait, but readers do. The same feeds are collected again on every open, and there are far more opens than new posts.',
+      'Пост друга не ждёт, зато ждут читатели. Одни и те же ленты собираются заново при каждом открытии, а открывают их намного чаще, чем пишут посты.');
     const limit = this.t(`The service decides who counts as a celebrity, and here the limit is ${LIMIT} followers. The service makes ${RATE} copies a second, so a post by an author just under that limit holds everybody else up for about 1 s.`,
       `Кого считать знаменитостью, решает сервис, здесь граница — ${LIMIT} подписчиков. Он делает ${RATE} копий в секунду, и пост автора у самой границы задержит остальных примерно на 1 с.`);
     if (run.who === 'one') return limit;

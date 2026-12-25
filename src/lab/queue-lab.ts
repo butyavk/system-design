@@ -265,6 +265,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
       this.querySelector<HTMLElement>(`[data-bar] .${name}`)!.style.width = `${100 * count / PEOPLE}%`;
       const number = this.querySelector<HTMLElement>(`[data-counts] .${name}`);
       if (number) { number.querySelector('b')!.textContent = String(count); number.classList.toggle('zero', !count); }
+      if (name === 'no') number!.querySelector('.word')!.textContent = this.t('refused', plural(count, 'отказ', 'отказа', 'отказов'));
     }
     this.$('came').textContent = this.t(`Videos uploaded: ${videos.length} of ${PEOPLE}`, `Загружено видео: ${videos.length} из ${PEOPLE}`);
   }

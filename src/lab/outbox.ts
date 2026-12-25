@@ -158,7 +158,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const down = after('down', at('order', B));
     if (!brief) {
       step(name(A), t(`The shop saves order ${A} and a note about it in one go. Right after that it crashes, and shipping has not been told yet.`, `Магазин одним действием записывает заказ ${A} и заметку о нём. И сразу падает, а доставке ещё никто не сообщил.`), at('order', A), after('down', 0) + 1, [A]);
-      step(name(A), t('The helper is a separate program, and it is still running. It finds the note in the database, tells shipping and crosses the note out.', 'Помощник — отдельная программа, и сбой магазина его не задел. Он находит заметку в базе, сообщает доставке и вычёркивает её.'), at('take', A), at('marked', A) + 1, [A]);
+      step(name(A), t('The helper is a separate program, and it is still running. It finds the note in the database, tells shipping and crosses the note out.', 'Помощник — отдельная программа, и сбой магазина его не задел. Он находит заметку в базе, сообщает доставке и вычёркивает заметку.'), at('take', A), at('marked', A) + 1, [A]);
     }
     step(name(B), t(`The helper has told shipping about order ${B} and crashes before it can cross the note out.`, `О заказе ${B} помощник сообщил, но тут же упал и не успел вычеркнуть заметку.`), at('order', B), down + 1, [B]);
     step(t('The helper is back', 'Помощник снова работает'), memory

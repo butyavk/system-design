@@ -89,7 +89,7 @@ export function path(how: How, ru: boolean, before: How = how) {
   const load = [t('No copy: get the page from the database, 0.13\u00a0s, and keep it', 'Копии нет: взять страницу в базе, 0,13\u00a0с, и оставить себе'), 'SELECT …'];
   const steps: Record<How, string[][]> = {
     rest: [[t('Divide the page number by the number of servers', 'Разделить номер страницы на число серверов'), '11 % 5 = 1'],
-      [t('The remainder is the server, 0 means the last one', 'Остаток — это номер сервера. Остаток 0 — последний сервер')], load],
+      [t('The remainder is the server, 0 means the last server', 'Остаток — это номер сервера. Остаток 0 — последний сервер')], load],
     one: [spot, [t('The scale is cut into pieces, one per server. Find whose piece the page is on', 'Шкала поделена на куски, по одному на сервер. Найти, в чей попала страница')], load],
     many: [spot, [t('The scale is cut into small pieces, 128 per server. Find whose piece the page is on', 'Шкала поделена на мелкие куски, по 128 на сервер. Найти, в чей попала страница')], load],
   };

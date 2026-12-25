@@ -14,7 +14,7 @@ const long = [t('waited', 'ждали'), t(`longer than ${sec(SLOW)} s`, `дол
 const kinds = [
   ['now', '✓', t('opened it right away', 'открыли сразу'), t('no wait', 'сразу')],
   ['slow', '…', long.join(' '), long[0]],
-  ['wrong', '!', t('got an error', 'с ошибкой'), t('error', 'с ошибкой')],
+  ['wrong', '!', t('got an error', 'с ошибкой'), t('failed', 'с ошибкой')],
 ];
 ---
 <SettingsLab tag="limiter-lab" lang={lang}

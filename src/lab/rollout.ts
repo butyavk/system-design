@@ -64,9 +64,9 @@ export function path(setup: Setup, ru: boolean, before: Setup = setup) {
     ...start === 'ready' ? [[t('Keep asking “ready?” until it says yes', 'Спрашивать «готова?», пока не ответит «да»'), 'readinessProbe']] : [],
     // An old copy is switched off at once, and the dispatcher hears about both copies later.
     ...leave === 'finish' ? [
-      [t('Send people to the new copy', 'Слать людей новой копии')],
       [t('Announce that the old copy is leaving and wait 1 s', 'Сообщить, что старая уходит, и подождать 1 с'), 'preStop: sleep'],
-      [t('Let it finish and switch it off', 'Дать ей закончить и выключить'), 'SIGTERM'],
+      [t('Send people to the new copy', 'Слать людей новой копии')],
+      [t('Let the old copy finish and switch it off', 'Дать старой закончить и выключить'), 'SIGTERM'],
     ] : [[t('Switch an old copy off', 'Выключить старую'), 'SIGTERM'], [t('Send people to the new copy', 'Слать людей новой копии')]],
   ];
   const known = steps(before).map(x => x[0]);
@@ -208,7 +208,7 @@ export function walk(run: Run, ru: boolean, seen: { start: boolean; leave: boole
       `Старая копия 1 уходит, но ещё секунду остаётся включённой. Диспетчер по старой памяти шлёт к ней людей ещё ${news}, и все получают ответ.`), visit(late()), [0]);
     step(t('The new copy is not ready', 'Новая копия не готова'), t(`The dispatcher already sends people to the new copy, but it needs ${sec(WARMUP)} to warm up. Until then everyone who comes to it gets an error.`,
       `Диспетчер уже шлёт людей к новой копии, а ей нужно ${sec(WARMUP)}, чтобы прогреться. До тех пор каждый, кто к ней пришёл, получает ошибку.`), visit(first('cold')), [OLD]);
-    step(t('Nobody to answer for over a second', 'Больше секунды отвечать некому'), t(`The old copies finish what they started and take no new people. Everyone else went to the new ones, which needed ${sec(WARMUP)} to warm up. That made ${run.cold} errors.`,
+    step(t('For over a second, nobody can answer', 'Больше секунды отвечать некому'), t(`The old copies finish what they started and take no new people. Everyone else went to the new ones, which needed ${sec(WARMUP)} to warm up. That made ${run.cold} errors.`,
       `Старые копии доделывают начатое и новых людей не берут. Все пошли к новым, а тем нужно было ${sec(WARMUP)}, чтобы прогреться. Отсюда ${run.cold} ${plural(run.cold, 'ошибка', 'ошибки', 'ошибок')}.`), film(run, 330, 1900, 2.5, 260));
     return steps;
   }

@@ -186,7 +186,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     // A service that never recovered is still at work at the end of the recording, so the last people are still waiting.
     const over = ended && run.back !== null;
     this.crowd(t, over);
-    this.$('crowd').classList.toggle('aside', !scene.flow);
+    this.$('crowd').classList.toggle('aside', !scene.over);
 
     const W = wide ? 700 : flat ? this.lowWidth : 340, H = wide ? 196 : flat ? 198 : 236, boxW = wide ? 132 : 126, boxH = wide ? 108 : flat ? 50 : 62, boxY = wide ? 44 : 0;
     const siteX = wide ? 236 : W - boxW, sx = wide ? 462 : 0, sy = wide ? 0 : flat ? 84 : 108, sw = W - sx, sh = H - sy, out: string[] = [];
@@ -232,10 +232,12 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     const amount = (road: 'app' | 'server', column: Count) => {
       const n = scene.flow ? rate(column) : road === 'app' ? sentBy('app', 'site') : sentBy('site', 'server'), hot = road === 'server' && (scene.flow ? n > SPEED && t >= run.freeze : n > 4);
       if (!scene.flow && !flying.length || n === 0 && !scene.flow) return;
+      const refusals = road === 'server' ? flying.filter(m => m.from === 'server' && m.tone === 'no' && m.a <= v).length : 0, refusal = this.t(`refused: ${refusals}`, `отказов: ${refusals}`);
       const unit = scene.flow ? this.t('per second', 'в секунду') : this.t(n === 1 ? 'request' : 'requests', plural(n, 'запрос', 'запроса', 'запросов')), colour = hot ? 'var(--bad)' : undefined;
       const [x, y] = spot(road, .5, 0);
-      if (road === 'app' || wide) out.push(label(x, y - (wide ? 28 : flat ? 9 : 17), String(n), wide ? 24 : 18, colour, 700, 'middle'), label(x, y + (wide ? 44 : 29), unit, small, gray, 500, 'middle'));
-      else out.push(label(x - 34, y + 6, `${n}`, 20, colour, 700, 'end'), label(x + 18, y + 5, '', small), label(x - 34 - String(n).length * 12 - 6, y + 5, scene.flow ? this.t('per second:', 'в секунду:') : this.t('requests:', 'запросов:'), small, gray, 500, 'end'));
+      if (road === 'app' || wide) out.push(label(x, y - (wide ? 28 : flat ? 9 : 17), String(n), wide ? 24 : 18, colour, 700, 'middle'), label(x, y + (wide ? 44 : flat ? 29 : 31), unit, small, gray, 500, 'middle'));
+      else out.push(label(x - 34, y + 6 - (refusals ? flat ? 9 : 5 : 0), `${n}`, 20, colour, 700, 'end'), label(x - 34 - String(n).length * 12 - 6, y + 5 - (refusals ? flat ? 9 : 5 : 0), scene.flow ? this.t('per second:', 'в секунду:') : this.t('requests:', 'запросов:'), small, gray, 500, 'end'));
+      if (refusals) out.push(wide ? label(x, y + 62, refusal, small, 'var(--bad)', 620, 'middle') : label(x - 34, y + (flat ? 11 : 16), refusal, small, 'var(--bad)', 620, 'end'));
     };
     amount('app', Count.calls);
     amount('server', Count.sent);
