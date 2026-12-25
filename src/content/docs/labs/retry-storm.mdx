@@ -40,7 +40,7 @@ The server works on two requests at a time, 0.1 s each, so it handles 20 a secon
 
 **The cost.** Most people caught in the outage got one attempt and an error after 0.5 s. It shows in small glitches too: once the budget is spent, a person sees an error where a second request would have worked. The app does not retry at all here, so a dropped connection between the phone and the site is left to the person.
 
-**When it would be different.** This holds for a steady flow of people and little spare capacity. If the server could handle 60 requests a second, “Only the site” might recover on its own. With a short line, 10 places instead of 400, the service would recover even with all the retries: answers would not be late. If people stopped coming, the line would drain with any of these settings.
+**When it would be different.** This holds for a steady flow of people and little spare capacity. If the server could handle 60 requests a second, “Only the site” might recover on its own. With a line much shorter than the timeout, say 5 places instead of 400, the service would recover even with all the retries: answers would not be late. The price is a few refusals in ordinary bursts. Ten places are not enough: 0.5 s in line plus 0.1 s of work is longer than the site waits. If people stopped coming, the line would drain with any of these settings.
 
 **What we count.** “Requests per person” are all requests from the site to the server, including the ones turned away, divided by the number of people. “Service works again” is the moment after which everyone who came got an answer.
 
@@ -48,7 +48,7 @@ The server works on two requests at a time, 0.1 s each, so it handles 20 a secon
 
 **What is on the screen.** Who came when, how it ended and how many requests were where all come from the run. A dot or a cell stands for 10 requests. The last people came in the 65th second, and we let them wait for their answer or error.
 
-**Repeats.** We ran every combination 8 more times. People come at the same moments, but the length of the freeze and the order of requests vary a little. The outcome was the same every time. Without the limit, 153 to 158 of 899 people got an answer, and the service never recovered. With the limit, 560 to 576 people did, and the service was back 17.7 to 18.6 s after the repair. Pauses changed neither. We threw out and repeated the runs in which the computer itself could not keep up.
+**Repeats.** We ran every combination 8 more times. People come at the same moments, but the length of the freeze and the order of requests vary a little. The outcome was the same every time. Without the limit, 153 to 158 of 899 people got an answer, and the service never recovered. With the limit, 560 to 576 people did, and the service was back 17.7 to 18.6 s after the repair. Pauses changed neither. With other arrival times the recovery would take more or less time. We threw out and repeated the runs in which the computer itself could not keep up.
 
 </details>
 
@@ -154,7 +154,7 @@ Traffic is off at the start. Open the **Experiments** list and press **Run**: th
 
 The experiment on this page is recorded by `.venv/bin/python record_lab.py`, without the panel. It takes about eight minutes and replaces `flow/lab.json`. `record_lab.py 5` repeats every combination five times and prints the spread without saving anything.
 
-The site and the server talk over Unix sockets instead of TCP. In a storm hundreds of connections are dropped every second, and the machine would run out of local ports before the server gave in.
+The site and the server talk over Unix sockets instead of TCP. In a storm hundreds of connections are dropped every second. With TCP, each would hold a local port for a while, and the lab could end up measuring the operating system instead of the retries.
 
 ![The panel 32 seconds after a five-second freeze with unlimited retries. 0% of requests are answered, with 16.2 server calls per new request. Between 130 and 330 calls arrive each second at a server that handles 20, and all of its work is for callers who are no longer waiting.](../../../assets/labs/retry-storm-en.png)
 

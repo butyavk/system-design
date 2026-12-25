@@ -43,6 +43,7 @@ The ranges are in parentheses. The processes share a model clock, so a repeat gi
 
 **What we simplified**
 
+- Times are compressed: 9 s of memory, 16 s of show. What matters is the ratio: a pause appears when the address outlives the video in reserve.
 - The dead edge in the model refuses quickly, and the player finds out in 0.3 s. If an edge just goes silent, the player has to wait for a timeout. When the timeout is longer than the video in reserve, there will be a pause even with a spare address.
 - DNS learns about the shutdown instantly. In real life a health check has to fail first.
 - Every player has its own DNS cache. In real life the operating system and the provider’s resolver cache answers too, so far fewer queries reach the site’s DNS servers.
@@ -57,7 +58,7 @@ The ranges are in parentheses. The processes share a model clock, so a repeat gi
 <summary>How to fix it in production</summary>
 
 - **Give the player several addresses.** The second edition of HLS, still a draft, has [Content Steering](https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis#section-7) for this: the server lists delivery paths in order of priority, and the player leaves a broken one. The same mechanism switches between two CDNs.
-- **Check the timeout against the buffer.** The player has to give up on a silent edge and fetch the segment elsewhere before the reserve runs out. For example, [hls.js](https://github.com/video-dev/hls.js/blob/master/docs/API.md#fragloadpolicy) waits up to 10 s for the first byte of a segment by default.
+- **Check the timeout against the buffer.** The player has to give up on a silent edge and fetch the segment elsewhere before the reserve runs out. For example, [hls.js](https://github.com/video-dev/hls.js/blob/master/docs/API.md) waits up to 10 s for the first byte of a segment by default.
 - **Pick a TTL for the failover speed you need.** For records with a health check, [Route 53 recommends](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-failover.html) 60 s or less. Going below a few seconds rarely pays off: you get more queries, and you still cannot count on the exact expiry. A resolver [may even serve an expired answer](https://www.rfc-editor.org/rfc/rfc8767.html) if it cannot get a fresh one.
 - **Do a planned shutdown in a different order.** Remove the edge from DNS, wait for the TTL plus a margin, check that requests to it have stopped, and only then turn it off.
 - **Keep spare capacity.** When one edge of three goes away, the others get one and a half times as many viewers. Spread the spare addresses over all the neighbours instead of sending everybody to one.
@@ -121,7 +122,7 @@ When an episode has just come out, no edge has it yet. Everybody asks for the sa
 
 With three edges the shield only added waiting, because the origin was keeping up anyway. With sixteen and no shield, the queue delays segments for longer than the buffer can cover.
 
-**Pre-warming** puts the first two segments on every edge in advance, in all three qualities. The first frame came after 0.8 s instead of 3.0. But nobody watched 38.6% of the delivered bytes, because everyone picked high quality.
+**Pre-warming** puts the first two segments on every edge in advance, in all three qualities. The first frame came after 0.8 s instead of 3.0. But nobody watched 38.6% of the bytes placed on the edges in advance, because everyone picked high quality.
 
 **Adaptive bitrate**: edge A slowed down from 10 MB/s to 220 kB/s per transfer. Once the player chose quality by speed, time on pause fell from 19.6% to 1.6%. The price was 16.7% of the viewing in low quality and 41.7% in medium. Some pauses remained, because the player does not cancel a slow download it has already started. Other algorithms, such as [BOLA](https://arxiv.org/abs/1601.06748), look at how full the buffer is.
 
@@ -170,7 +171,7 @@ The experiment on this page is recorded by `python3 record_lab.py`. It replaces 
 - [RFC 2181, section 8](https://www.rfc-editor.org/rfc/rfc2181.html#section-8): a TTL is a maximum time to live, not a mandatory one.
 - [RFC 8767](https://www.rfc-editor.org/rfc/rfc8767.html): when a resolver may serve expired DNS answers.
 - [HTTP Live Streaming, 2nd edition](https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis), an IETF draft, section 7 on Content Steering. The published version is [RFC 8216](https://www.rfc-editor.org/rfc/rfc8216.html).
-- [hls.js loading policies](https://github.com/video-dev/hls.js/blob/master/docs/API.md#fragloadpolicy): timeouts and retries.
+- [hls.js loading policies](https://github.com/video-dev/hls.js/blob/master/docs/API.md): timeouts and retries.
 - [Amazon Route 53](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-failover.html): the TTL for failover records.
 - [CloudFront Origin Shield](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/origin-shield.html): a shared cache in front of the origin.
 - [Netflix Open Connect](https://openconnect.netflix.com/en/): video caches inside the networks of internet providers.
