@@ -25,7 +25,7 @@ In short: the server relied on a number that was already out of date. Here are t
 
 **“Ask twice, then write”** makes the gap between the read and the write shorter but does not remove it. The mistake (a race condition) stays possible until the database checks during the write that the number has not changed, or holds a lock from the read to the write.
 
-An ordinary transaction around `SELECT` and `UPDATE` is not enough. At READ COMMITTED, the default in PostgreSQL, two transactions can still read the same number. You need a row lock, one command, a version check, or stricter isolation with a retry: in PostgreSQL, REPEATABLE READ is enough. SQLite in WAL mode does not lose the update. It returns a lock error to the second transaction, and you have to retry that transaction.
+An ordinary transaction around `SELECT` and `UPDATE` is not enough. At READ COMMITTED, the default in PostgreSQL, two transactions can still read the same number. You need a row lock, one command, a version check, or stricter isolation with a retry: in PostgreSQL, REPEATABLE READ is enough. If the read and the write are in one transaction, SQLite in WAL mode does not lose the update: it returns a lock error to the second transaction, and you have to retry it.
 
 **“1 server”** helps only because here it takes buyers one at a time. If the same server handles requests in parallel, a lost update is possible. “One command” does not have this problem.
 

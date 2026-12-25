@@ -108,8 +108,8 @@ You can run all the experiments below in the local panel. These numbers come fro
 
 At the top, “saved” appears as soon as the primary has the write. If the primary crashes before the replicas get it, the saved name is lost. The local panel has this experiment: 16 saves arrive just before the crash, and then the replica with the newest position is promoted to primary (failover).
 
-- **Async failover.** “Saved” comes right away. After the crash all 16 confirmed writes of that last group were gone. User #25 saved “Alex 25”, and the new primary showed “Alex”.
-- **Semi-sync failover.** “Saved” comes when at least one replica has applied the write. No confirmed write was lost, and the 16 saves of the last group got a timeout. The price is time: before the crash, half of the writes waited longer than 335.3 ms, compared with 0.9 ms.
+- **Async failover.** “Saved” comes right away. After the crash, the last 16 confirmed writes were gone. User #25 saved “Alex 25”, and the new primary showed “Alex”.
+- **Semi-sync failover.** “Saved” comes when at least one replica has applied the write. No confirmed write was lost, and the last 16 saves got a timeout. The price is time: before the crash, half of the writes waited longer than 335.3 ms, compared with 0.9 ms.
 - **Semi-sync without ACK.** Both replicas are slow and the primary is fine. None of the 24 saves was confirmed within 950 ms.
 
 A timeout does not mean that the write is lost. It may still be on the primary and reach the replicas later. The lab does not switch to async by itself, but production databases can.

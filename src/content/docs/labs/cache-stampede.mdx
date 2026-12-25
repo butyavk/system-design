@@ -115,7 +115,7 @@ The panel sends about 300 requests a second. The most popular key gets about 50 
 
 - **Unprotected.** About 55 of the errors hit readers of other items. The copy was back after a second, but the database spent several more on duplicates it had accepted.
 - **Single-flight per instance.** Four loads took the whole database for almost a second, so other items still got errors.
-- **Stale-while-revalidate.** About 49 people got the old value, the oldest one 0.83 s past its deadline.
+- **Stale-while-revalidate.** About 49 people got the old value, and the oldest value was 0.83 s past its deadline.
 - **XFetch.** The refresh began 9 s before the deadline. Only the reader who started it had to wait.
 
 Three more experiments cover many keys at once:

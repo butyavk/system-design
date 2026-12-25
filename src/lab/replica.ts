@@ -231,8 +231,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       step(reload + t(` First the server asks both copies if they have save #${n}. Both say no.`,
         ` Сначала сервер спрашивает обе копии, есть ли у них запись №${n}. Обе отвечают «нет».`), loads[0].sent, s => { crawl(s, loads[0].sent); ask(s, loads[0]); s.marks.push({ at: 0, person, load: 0, mark: 'wait', ms: 0 }); });
       open(0, t('So the server reads from the main database. The name is new.', 'Значит, сервер читает с главной базы. Имя новое.'));
-      step(late ? t(`On the next reload, copy ${ok} already has save #${n}, and copy ${bad} does not. The server reads from copy ${ok}, and the name is new again.`,
-        `Следующее обновление. У копии ${ok} запись №${n} уже есть, у копии ${bad} ещё нет. Сервер читает с копии ${ok}, и имя снова новое.`)
+      step(late ? t(`On the next reload, copy ${ok} already has save #${n}, and copy ${bad} does not. The server reads from copy ${ok}, and the name is still new.`,
+        `Следующее обновление. У копии ${ok} запись №${n} уже есть, у копии ${bad} ещё нет. Сервер читает с копии ${ok}, и имя по-прежнему новое.`)
         : t(`On the next reload, both copies have save #${n}. The server reads from copy ${l.store} and leaves the main database alone.`,
           `Следующее обновление. Теперь запись №${n} есть у обеих копий. Сервер читает с копии ${l.store} и не трогает главную.`),
       l.left, s => { crawl(s, l.left); ask(s, l, 2.6 * F); read(s, 1, 2.6 * F); });

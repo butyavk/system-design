@@ -44,9 +44,9 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
 
   protected outcome(run: Run) {
     if (run.who === 'each') return this.t(`${run.requests} requests hit the database for the same page. It can only handle ${WORKERS} at a time.`,
-      `За одной и той же страницей в базу пришёл ${run.requests} запрос. А выполняет она только ${WORKERS} сразу.`);
+      `За одной и той же страницей в базу пришёл ${run.requests} запрос. А выполнять она может только ${WORKERS} одновременно.`);
     if (run.who === 'server') return run.errors
-      ? this.t(`${run.servers} servers sent ${run.requests} identical requests. The database can only handle ${WORKERS} at a time.`, `${run.servers} серверов прислали ${run.requests} одинаковых запросов. А выполняет база только ${WORKERS} сразу.`)
+      ? this.t(`${run.servers} servers sent ${run.requests} identical requests. The database can only handle ${WORKERS} at a time.`, `${run.servers} серверов прислали ${run.requests} одинаковых запросов. А выполнять база может только ${WORKERS} одновременно.`)
       : this.t(`${run.servers} servers sent ${run.requests} identical requests, and the database handled them all at the same time. The longest wait was ${this.wait(run.longest)}.`,
         `${run.servers} сервера прислали ${run.requests} одинаковых запроса, и база выполнила их одновременно. Дольше всех ждали ${this.wait(run.longest)}.`);
     return run.old ? this.t(`One request went to the database. While it was running, ${run.old} people saw the old page.`, `В базу ушёл один запрос. Пока она собирала новую страницу, старую увидел ${this.people(run.old)}.`)
@@ -68,7 +68,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     if (run.who === 'server' && run.errors) return prev.who === 'server' ? this.t(`More servers, more identical requests. The database works on ${WORKERS}, and the other ${run.requests - WORKERS} wait too long.`, `Больше серверов — больше одинаковых запросов. База выполняет ${WORKERS}, остальные ${run.requests - WORKERS} ждут слишком долго.`)
       : prev.who === 'each' ? this.t(`Far fewer requests, but still too many: the database works on ${WORKERS}, and the other ${run.requests - WORKERS} wait too long.`, `Запросов намного меньше, но и это много: база выполняет ${WORKERS}, остальные ${run.requests - WORKERS} ждут слишком долго.`)
       : this.t(`The servers no longer coordinate. Each sends its own request, and ${run.requests - WORKERS} of them wait too long.`, `Серверы больше не договариваются между собой. Каждый шлёт свой запрос, и ${run.requests - WORKERS} из них ждут слишком долго.`);
-    if (run.who === 'server') return prev.who === 'server' || prev.who === 'each' ? this.t(`Each server sends one request, and the database can build exactly ${WORKERS} pages at once.`, `Каждый сервер шлёт один запрос, а база как раз может собирать ${WORKERS} страницы сразу.`)
+    if (run.who === 'server') return prev.who === 'server' || prev.who === 'each' ? this.t(`Each server sends one request, and the database can build exactly ${WORKERS} pages at once.`, `Каждый сервер шлёт один запрос, а база как раз может собирать ${WORKERS} страницы одновременно.`)
       : prev.who === 'one' ? this.t('People see no difference, but the database does the same work four times.', 'Люди разницы не заметят, но база делает одну и ту же работу четыре раза.')
       : this.t('The old copy is no longer shown, so people wait. And each server sends its own request.', 'Старую копию больше не показывают, и люди ждут. А каждый сервер шлёт свой запрос.');
     if (prev.who === run.who) return this.t(`There are ${more ? 'more' : 'fewer'} servers, but still one request: they all see the same flag in the cache.`, `Серверов ${more ? 'больше' : 'меньше'}, а запрос по-прежнему один: все видят одну метку в кэше.`);
@@ -90,7 +90,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       `Страница собирается долго, и пока она не готова, её заново просит каждый, кто пришёл. ${run.requests} запрос вместо одного.`);
     if (run.who === 'server') return run.errors ? this.t('People on one server share a request, but the servers know nothing about each other. The more servers, the more identical requests.',
       'На одном сервере люди ждут общий запрос, но серверы друг о друге не знают. Чем больше серверов, тем больше одинаковых запросов.')
-      : this.t('There are 4 servers, and the database can build exactly 4 pages at once. That is luck, not protection.', 'Серверов 4, и база собирает как раз 4 страницы сразу. Это совпадение, а не защита.');
+      : this.t('There are 4 servers, and the database can build exactly 4 pages at once. That is luck, not protection.', 'Серверов 4, и база собирает как раз 4 страницы одновременно. Это совпадение, а не защита.');
     return run.old ? this.t(`The catch: for ${this.wait(run.filled)} people saw the old page. That is fine for a product description. For a price or the last item in stock it may not be.`,
       `Минус: ${this.wait(run.filled)} люди видели старую страницу. Для описания товара это не страшно, а для цены или последнего товара на складе может быть нельзя.`)
       : this.t(`All servers see the flag in the cache, so their number does not matter. The cost: people wait until the page is ready, up to ${this.wait(run.longest)}.`,
