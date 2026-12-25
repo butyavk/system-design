@@ -210,7 +210,10 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
 
   private toRuns() {
     this.moved = performance.now();
-    this.reveal(this.$('log'));
+    // The latest run has to be on the screen even when the table is long.
+    const log = this.$('log'), last = this.querySelector('tbody .last')!;
+    if (last.getBoundingClientRect().bottom - log.getBoundingClientRect().top > innerHeight - 80) this.reveal(last, 'end');
+    else this.reveal(log);
     this.$('log').querySelector('h2')!.focus({ preventScroll: true });
   }
 

@@ -219,7 +219,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     // A fresh copy is already in the cache: the clock still counts from the moment the previous one expired.
     const replaced = copy === 'fresh' && now >= 0, ago = this.seconds(now);
     out.push(label(2, H + 21, replaced ? wide ? this.t(`The previous copy expired ${ago} ago`, `Прежняя копия устарела ${ago} назад`) : this.t(`Old copy expired ${ago} ago`, `Прежняя устарела ${ago} назад`) : now < 0 ? this.t(`Expires in ${this.seconds(-now)}`, `Устареет через ${this.seconds(-now)}`) : now < 50 ? this.t('Has just expired', 'Только что устарела') : this.t(`Expired ${this.seconds(now)} ago`, `Устарела ${this.seconds(now)} назад`), small, gray),
-      label(W - 2, H + 21, this.t(`Longest wait: ${this.wait(longest)}`, wide ? `Дольше всех ждали: ${this.wait(longest)}` : longest < 50 ? 'Никто не ждал' : `Ждали до ${this.wait(longest)}`), small, gray, 500, 'end'));
+      label(W - 2, H + 21, waiting.length && longest < 50 ? this.t('Waiting for under 0.1 s', 'Ждут меньше 0,1 с') : this.t(`Longest wait: ${this.wait(longest)}`, wide ? `Дольше всех ждали: ${this.wait(longest)}` : longest < 50 ? 'Никто не ждал' : `Ждали до ${this.wait(longest)}`), small, gray, 500, 'end'));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 28}`);
     svg.innerHTML = out.join('');

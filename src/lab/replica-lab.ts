@@ -48,7 +48,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
     const checks: [string, number, number][] = this.checks(prev) || this.checks(run) ? [[this.t('Copy checks', 'Проверок копий'), this.checks(prev), this.checks(run)]] : [];
     return [[this.t('Saw the old name', 'Увидели старое имя'), prev.old, run.old], [this.t('Reads from the main database', 'Чтений с главной базы'), prev.primary, run.primary],
-      [this.t('Slowest page', 'Самая долгая страница'), this.seconds(prev.longest), this.seconds(run.longest)], ...checks];
+      [this.t('Slowest page', 'Дольше всего ждали'), this.seconds(prev.longest), this.seconds(run.longest)], ...checks];
   }
 
   /** Why the numbers differ from the earlier run: it must be true for this very pair. */
@@ -161,7 +161,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     lines.forEach((s, i) => middle(H / 2 - 4 + i * 21, s, small, i ? undefined : grey, i ? 650 : 500));
     if (!scene.site) {
       const longest = Math.max(0, ...opened.map(m => m.ms));
-      const name = wide ? [this.t('slowest', 'самая долгая'), this.t('page', 'страница')] : this.t('slowest page', 'самая долгая страница').split(' ');
+      const name = wide ? [this.t('slowest', 'дольше всего'), this.t('page', 'ждали')] : this.t('slowest page', 'дольше всего ждали').split(' ');
       name.forEach((word, i) => middle(H / 2 - 18 + i * 17, word, small, grey));
       middle(H / 2 + (wide ? 36 : 44), longest ? this.seconds(longest) : '–', wide ? 32 : 22, longest >= SLOW ? 'var(--wait)' : undefined, 700);
     }
