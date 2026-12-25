@@ -198,9 +198,9 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
         `Бот шлёт ${pack} запроса, по ${each} на каждый вход. Вход считает только свои ${each} при лимите ${LIMIT}. Проходят все ${pack}.`),
       reserve: t(`Every gate keeps its own reserve of ${RESERVE} requests for the bot. The bot sends ${pack}, ${each} to each gate, and there is plenty for all of them.`,
         `У каждого входа свой запас для бота, ${RESERVE} запросов. Бот шлёт ${pack}, по ${each} на вход, и запаса хватает на все.`),
-    }[how], wave('bot', true));
+    }[how] + t(' The server is already short of room.', ' Серверу уже не хватает мест.'), wave('bot', true));
     step(how === 'clock' ? t('The new second has begun', 'Началась новая секунда') : later, {
-      clock: t(`Every gate starts from zero and lets the next ${pack} requests in. But the server has no room for so many.`, `Входы начинают счёт с нуля и пропускают ещё ${pack} запроса. А у сервера столько мест нет.`),
+      clock: t(`Every gate starts from zero and lets the next ${pack} requests in. The server has no room for so many and turns away even more.`, `Входы начинают счёт с нуля и пропускают ещё ${pack} запроса. Столько мест у сервера нет, и отказов становится больше.`),
       last: t(`The bot sends ${pack} more. Over the last second every gate has seen ${each} + ${each} = ${2 * each}. That is exactly the limit, so all of them get through. No gate knows that there are ${BOT} in total.`,
         `Бот шлёт ещё ${pack}. За последнюю секунду каждый вход видит ${each} + ${each} = ${2 * each}. Это ровно лимит, и проходят все. А что всего их ${BOT}, не знает ни один вход.`),
       reserve: t(`The bot sends ${pack} more, and every gate still has enough. Four gates mean four reserves: ${GATES * RESERVE} requests instead of ${RESERVE}.`,

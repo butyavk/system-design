@@ -64,7 +64,9 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
   protected figures(prev: Run, run: Run): Figure[] {
     const [a, b] = [totals(prev), totals(run)], share = this.t(`${b.share} people in 100`, `${this.people(b.share)} из 100`);
     return [[this.t('Errors', 'Ошибки'), a.errors, b.errors], [this.t('Pages that changed servers', 'Сменили сервер, страниц'), prev.moved, run.moved],
-      [this.t('Peak at the database', 'Пик в базе'), a.peak, b.peak], [this.t('Busiest server', 'Самый занятый сервер'), a.share === b.share ? share : a.share, share]];
+      [this.t('Peak at the database', 'Пик в базе'), a.peak, b.peak],
+      // While no server was overloaded, a few people more or fewer mean nothing and would only look like a price.
+      ...(a.full || b.full ? [[this.t('Busiest server', 'Самый занятый сервер'), a.share === b.share ? share : a.share, share] as Figure] : [])];
   }
 
   protected reason(prev: Run, run: Run) {
@@ -255,7 +257,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       label(bx, wide ? 72 : 60, String(most), wide ? 42 : 36, hot ? 'var(--bad)' : undefined, 700));
     const per = [this.t(most === 1 ? 'request' : 'requests', plural(most, 'запрос', 'запроса', 'запросов')), early ? this.t(`in ${passed} s`, `за ${String(passed).replace('.', ',')} с`) : this.t('a second', 'в секунду')];
     if (wide) out.push(label(bx + String(most).length * 25 + 8, 55, per[0], 14), label(bx + String(most).length * 25 + 8, 72, per[1], 14), label(bx, 95, early ? this.t(`limit for this time: ${limit}`, `предел за это время: ${limit}`) : this.t(`at the peak (limit: ${DB_RATE})`, `на пике (предел: ${DB_RATE})`), 13.5, gray));
-    else out.push(label(bx, 77, per[0], 12.5), label(bx, 92, per[1], 12.5), label(bx, 109, this.t(`limit: ${limit}`, `предел: ${limit}`), 12.5, gray));
+    else out.push(label(bx, 77, per[0], 12.5), label(bx, 92, per[1], 12.5), label(bx, 109, early ? this.t(`limit: ${limit}`, `предел: ${limit}`) : this.t(`peak, limit ${limit}`, `пик, предел ${limit}`), 12.5, gray));
     const box = wide ? 15 : 14.5, slot = (x: number, y: number, on: boolean) => out.push(`<rect x="${x}" y="${y}" width="${box - 2}" height="${box - 2}" rx="2.5" stroke="var(--${on ? 'wait' : 'sl-color-gray-4'})" fill="${on ? 'var(--wait)' : 'none'}"/>`);
     const y1 = wide ? 122 : 128, y2 = wide ? 172 : 164;
     out.push(label(bx, y1, this.t('working on', 'в работе'), wide ? 13.5 : 12.5, gray), label(bx, y2, this.t('in line', 'в очереди'), wide ? 13.5 : 12.5, gray));

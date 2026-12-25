@@ -13,7 +13,7 @@ export interface Text { title: string; text: string }
 export type Figure = [name: string, before: string | number, now: string | number, more?: boolean];
 export interface Step<S extends Scene = Scene> extends Text { scene: S }
 
-interface Line { text: string; worse: boolean; main: boolean }
+interface Line { text: string; worse: boolean; better: boolean; main: boolean }
 
 export abstract class LabShell<Setup extends object, Run extends Setup, S extends Scene> extends HTMLElement {
   protected ru = false;
@@ -420,6 +420,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     const [main, ...others] = figures.map(([name, before, now, more], i) => ({
       text: `${name}: ${before === now ? this.t(`still ${now}`, `${now}, как и\u00a0было`) : `${before} → ${now}`.replaceAll(' ', '\u00a0')}`,
       worse: more ? size(now) < size(before) : size(now) > size(before),
+      better: before !== now && (more ? size(now) > size(before) : size(now) < size(before)),
       main: !i, same: before === now, grew: size(now) / size(before),
     }));
     // Then the biggest price: a smaller one may have to give way.
@@ -439,7 +440,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.$('text').textContent = text;
     this.$('text').hidden = false;
     for (const place of this.querySelectorAll<HTMLElement>('[data-figures]')) {
-      place.replaceChildren(...figures.map(({ text, worse, main }) => Object.assign(document.createElement('span'), { textContent: text, className: [worse && 'worse', main && 'chief'].filter(Boolean).join(' ') })));
+      place.replaceChildren(...figures.map(({ text, worse, better, main }) => Object.assign(document.createElement('span'), { textContent: text, className: [worse && 'worse', better && 'better', main && 'chief'].filter(Boolean).join(' ') })));
       place.hidden = !figures.length;
       place.classList.remove('lead');
     }
@@ -464,9 +465,9 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       panel.classList.toggle('lead', n > 0);
       stage.hidden = n === stage.children.length;
     };
-    // One line of the price goes up even when it does not fit.
+    // One line of the price goes up even when it does not fit, and what it was paid for goes with it.
     let n = panel.children.length;
-    const least = +!!panel.querySelector('.worse');
+    const least = !panel.querySelector('.worse') ? 0 : panel.querySelector('.chief.better') ? 2 : 1;
     for (show(n); !this.generous && n > least && guide.offsetHeight > this.tallest + 1;) show(--n);
     if (n > 1) for (const place of [panel, stage]) place.prepend(...place.querySelectorAll('.chief'));
   }
