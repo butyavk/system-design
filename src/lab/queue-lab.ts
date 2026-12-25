@@ -123,6 +123,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     if (run.rule === 'all' && next.rule === 'all' && next.workers === 9) return this.t('What if there are more workers?', 'А если взять больше работников?');
     if (run.rule === 'all' && next.rule === 'limit' && run.workers > PLACES) return this.t('Go back to three workers and change what the queue does.', 'Верните трёх работников и измените то, что делает очередь.');
     if (run.rule === 'all' && next.rule !== 'all' && next.workers === run.workers) return this.t('Now change what the queue does.', 'Теперь измените то, что делает очередь.');
+    if (next.workers === run.workers && next.rule === 'drop') return this.t('Now let the queue also throw out late videos.', 'Теперь пусть очередь ещё и выбрасывает опоздавшие видео.');
     if (next.workers === run.workers) return this.t(`Now try ${this.name(next.rule)}.`, `Теперь попробуйте ${this.name(next.rule)}.`);
     if (next.rule === run.rule) return this.t(`Now try the same with ${this.crew(next.workers)}.`, `Теперь попробуйте то же самое с ${next.workers} работниками.`);
     return this.t(`To compare, try ${this.runName(next)}.`, `Для сравнения попробуйте ${this.runName(next)}.`);

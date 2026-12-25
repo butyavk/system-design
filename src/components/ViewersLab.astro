@@ -15,8 +15,8 @@ const kinds = [
 ];
 ---
 <SettingsLab tag="viewers-lab" lang={lang}
-  story={tie(t('A show streams from three servers near its viewers. A video player asks a directory for a server’s address and remembers it for a while. In the middle of the show, server 1 goes down.',
-    'Сериал раздают три узла — серверы рядом со зрителями. Плеер узнаёт адрес узла у справочной и запоминает на время. Посреди серии узел 1 выключится.'))}
+  story={tie(t('A show streams from three servers near its viewers. A video player asks a directory for a server’s address and remembers it for a while. Partway through the show, server 1 goes down.',
+    'Сериал раздают три узла — серверы рядом со зрителями. Плеер узнаёт адрес узла у справочной и запоминает на время. По ходу показа узел 1 выключится.'))}
   about={t('What the player does', 'Что делает плеер')}
   settings={[
     { name: 'memory', legend: t('The player remembers the address for', 'Плеер помнит адрес'), options: (['long', 'short'] as const).map(x => [x, w.memory[x]]) },

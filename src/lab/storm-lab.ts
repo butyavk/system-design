@@ -196,8 +196,8 @@ class StormLab extends LabShell<Setup, Run, Scene> {
 
     const line = Math.round(count(run, Count.line, t)), stale = Math.round(count(run, Count.stale, t)), wasted = Math.round(count(run, Count.wasted, t)), refused = Math.round(count(run, Count.refused, t));
     const frozen = t >= run.freeze && t < run.heal, full = line > PLACES - 12;
-    // A new figure four times a second: the arrivals are random, and a number that never rests cannot be read. At the end, the average since the repair.
-    const beat = part >= 1 ? t : Math.floor(t / 1250) * 1250, since = ended ? run.heal : Math.max(0, beat - 2500);
+    // A new figure four times a second: the arrivals are random, and a number that never rests cannot be read. At the end of the run and of a step, the average since the repair, as in the text.
+    const calm = part >= 1 && (ended || this.step >= 0), beat = !calm ? Math.floor(t / 1250) * 1250 : ended ? t : run.back ?? END, since = calm ? run.heal : Math.max(0, beat - 2500);
     const rate = (column: Count) => beat > since ? Math.round((count(run, column, beat) - count(run, column, since)) / (beat - since) * 1000) : 0;
     const flying = scene.messages, sentBy = (from: Place, to: Place) => flying.filter(m => m.from === from && m.to === to && m.a <= v).length;
 
@@ -207,7 +207,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       const stream = (times: number[], road: 'app' | 'server', back: boolean, delay: number, colour: string, hollow = false) => times.forEach((time, i) => {
         const k = (t - time - delay * trip) / trip;
         if (k < 0 || k > 1) return;
-        const [x, y] = spot(road, back ? 1 - k : k, !wide && road === 'app' ? back ? -5 : 7 + (i * 7 % 5 - 2) * 2.6 : back ? -13 : 9 + (i * 7 % 5 - 2) * 3.4);
+        const [x, y] = spot(road, back ? 1 - k : k, !wide && road === 'app' ? back ? flat ? -2 : -5 : flat ? 10 + (i * 7 % 5 - 2) * 1.8 : 7 + (i * 7 % 5 - 2) * 2.6 : back ? -13 : 9 + (i * 7 % 5 - 2) * 3.4);
         out.push(`<circle cx="${x}" cy="${y}" r="${hollow ? 3.6 : 3.4}" fill="${hollow ? 'none' : `var(--${colour})`}" stroke="var(--${colour})" stroke-width="1.5"/>`);
       });
       stream(dots.calls, 'app', false, -1, 'wait');
@@ -261,7 +261,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       const road = m.from === 'app' || m.to === 'app' ? 'app' : 'server', back = m.to === 'app' || m.from === 'server', r = wide ? 11 : 10;
       // A message stops before the box, not on its text.
       const [[x0, y0], [x1, y1]] = roads[road], edge = (r + 2) / Math.hypot(x1 - x0, y1 - y0), k = edge + (1 - 2 * edge) * ease;
-      const [x, y] = spot(road, back ? 1 - k : k, !back ? 11 : wide || road === 'server' ? -11 : flat ? -1 : -4), colour = `var(--${COLOUR[m.tone]})`, hollow = m.tone === 'lost';
+      const [x, y] = spot(road, back ? 1 - k : k, !back ? 11 : wide || road === 'server' ? -11 : flat ? 2 : -4), colour = `var(--${COLOUR[m.tone]})`, hollow = m.tone === 'lost';
       out.push(`<circle cx="${x}" cy="${y}" r="${r}" fill="${hollow ? 'var(--sl-color-bg)' : colour}" stroke="${colour}" stroke-width="1.75"/>`,
         label(x, y + 4.5, m.label, 12.5, hollow ? colour : 'var(--sl-color-black)', 700, 'middle'));
     }

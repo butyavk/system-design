@@ -164,14 +164,14 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
         label(x2 + pad, y(n) + (wide ? 24 : 18), this.t(`Server ${n}`, `Узел ${n}`), big, undefined, 650));
       const status = dead ? wide ? this.t('✕ is down', '✕ выключен') : this.t('✕ down', '✕ выключен') : this.t('works', 'работает');
       if (wide) out.push(label(x2 + pad + (this.ru ? 54 : 68), y(n) + 24, status, small, dead ? 'var(--bad)' : gray, dead ? 650 : 500));
-      else out.push(label(x2 + pad, y(n) + 32, status, small, dead ? 'var(--bad)' : gray, dead ? 650 : 500));
+      else out.push(label(x2 + pad, y(n) + 31, status, small, dead ? 'var(--bad)' : gray, dead ? 650 : 500));
       if (dead) {
         const k = scene.knocks.filter(x => x <= v).length;
         out.push(wide ? label(x2 + pad, y(n) + 53, String(k), 24, 'var(--bad)', 700) + label(x2 + pad + 10 + 14 * String(k).length, y(n) + 52, this.t('no answer', 'без ответа'), small, gray)
-          : label(x2 + pad, y(n) + 48, String(k), 16, 'var(--bad)', 700) + label(x2 + pad, y(n) + 61, this.t('no answer', 'без ответа'), 12.5, gray));
+          : label(x2 + pad, y(n) + 46, String(k), 16, 'var(--bad)', 700) + label(x2 + pad, y(n) + 59, this.t('no answer', 'без ответа'), 12.5, gray));
       } else if (down) {
         const text = `20 → ${counts[n - 1]}`;
-        out.push(wide ? label(x2 + pad, y(n) + 50, this.t(`viewers: ${text}`, `зрителей: ${text}`), small, counts[n - 1] > 20 ? 'var(--wait)' : gray, 620) : label(x2 + pad, y(n) + 47, this.t('viewers', 'зрителей'), 12.5, gray) + label(x2 + pad, y(n) + 61, text, small, counts[n - 1] > 20 ? 'var(--wait)' : gray, 620));
+        out.push(wide ? label(x2 + pad, y(n) + 50, this.t(`viewers: ${text}`, `зрителей: ${text}`), small, counts[n - 1] > 20 ? 'var(--wait)' : gray, 620) : label(x2 + pad, y(n) + 45, this.t('viewers', 'зрителей'), 12.5, gray) + label(x2 + pad, y(n) + 59, text, small, counts[n - 1] > 20 ? 'var(--wait)' : gray, 620));
       }
     }
 
