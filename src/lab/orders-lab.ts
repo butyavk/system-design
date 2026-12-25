@@ -54,7 +54,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
     const rows: [string, string | number, string | number][] = [[this.t('Longest wait', 'Дольше всех ждали'), this.wait(prev.wait), this.wait(run.wait)],
       [this.t('Mixed-up statuses', 'Перепутано статусов'), prev.mixed, run.mixed], [this.t('Idle workers', 'Работников без дела'), this.idlers(prev), this.idlers(run)]];
-    if (prev.overtaken !== run.overtaken) rows.push([this.t('Orders overtaken by a newer one', 'Заказов обогнали более новые'), prev.overtaken, run.overtaken]);
+    if (prev.overtaken !== run.overtaken) rows.push([this.t('Overtaken orders', 'Заказов обогнали'), prev.overtaken, run.overtaken]);
     return rows;
   }
 

@@ -67,7 +67,7 @@ export function path(route: Route, ru: boolean, before: Route = route) {
     [t('The store sends a message about an order', 'Магазин присылает сообщение о заказе')],
     { store: [t('The store’s number picks the queue', 'Очередь выбирают по номеру магазина'), 'hash(store) % 4'], any: [t('It goes to the next queue in turn', 'Сообщение идёт в следующую по кругу очередь'), 'n++ % 4'],
       order: [t('The order’s number picks the queue', 'Очередь выбирают по номеру заказа'), 'hash(order) % 4'] }[r],
-    [t('That queue’s worker takes messages one by one', 'Работник этой очереди берёт сообщения по одному')],
+    [t('That queue’s worker takes messages one by one', 'Работник очереди берёт их по одному')],
     [t('The customer sees the status from the message', 'Покупатель видит статус из сообщения'), "status = 'paid'"],
   ];
   const known = steps(before).map(x => x[0]);
