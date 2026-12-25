@@ -33,7 +33,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
   protected hurrying() { return { title: this.t('The rest is calm', 'Дальше всё спокойно'), text: this.t('People are watching to the end, so we sped this up.', 'Люди досматривают видео. Показываем быстрее.') }; }
   protected question() { return this.t('Whose video will freeze, and how often will players ask the directory?', 'У кого встанет видео и как часто будут спрашивать справочную?'); }
   protected resultTitle(run: Run) {
-    return run.stopped ? this.t(`The video froze for ${run.stopped === 1 ? 'one person' : `${run.stopped} people`} out of ${PEOPLE}`, `Видео вставало у ${run.stopped === 1 ? 'одного человека' : `${run.stopped} ${plural(run.stopped, 'человека', 'человек', 'человек')}`} из ${PEOPLE}`)
+    return run.stopped ? this.t(`The video froze for ${run.stopped === 1 ? 'one person' : `${run.stopped} people`} out of ${PEOPLE}`, `Видео вставало у ${run.stopped === 1 ? 'одного человека' : `${run.stopped} ${plural(run.stopped, 'человека', 'человек', 'человек')}`} из ${PEOPLE}`)
       : this.t('The video did not freeze for anyone', 'Видео ни у кого не встало');
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
@@ -42,11 +42,11 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
   protected outcome(run: Run) {
     const sent = this.t(`Players sent ${this.knocks(run.knocks)} to server 1 after it went down.`, `К выключенному узлу 1 ушло ${this.knocks(run.knocks)}.`);
     if (!run.stopped) return `${sent} ${this.t('Nobody answered, and each of those players went straight to the spare server.', 'Ответа не было, и плееры сразу шли к запасному узлу.')}`;
-    return `${sent} ${this.t(`The longest pause was ${this.seconds(run.longest)}.`, `Самая долгая пауза — ${this.seconds(run.longest)}.`)}`;
+    return `${sent} ${this.t(`The longest pause was ${this.seconds(run.longest)}.`, `Самая долгая пауза — ${this.seconds(run.longest)}.`)}`;
   }
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
-    return [[this.t('Viewers with a pause', 'Зрителей с паузой'), prev.stopped, run.stopped], [this.t('Requests to the server that is down', 'Запросов к выключенному узлу'), prev.knocks, run.knocks],
+    return [[this.t('Viewers with a pause', 'Зрителей с паузой'), prev.stopped, run.stopped], [this.t('Requests with no answer', 'Запросов без ответа'), prev.knocks, run.knocks],
       [this.t('Questions to the directory before the shutdown', 'Вопросов справочной до выключения'), prev.asked, run.asked]];
   }
 

@@ -38,7 +38,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     const n = wasted(run);
     if (run.rule === 'all') return this.t(`${this.people(n)} waited for nothing`, `${this.people(n)} ${plural(n, 'ждал', 'ждали', 'ждали')} зря`);
     if (n) return this.t(`${run.ok} got a thumbnail in time, ${n} waited for nothing`, `${this.people(run.ok)} ${plural(run.ok, 'получил', 'получили', 'получили')} обложку вовремя, ${n} ${plural(n, 'ждал', 'ждали', 'ждали')} зря`);
-    return this.t(`${run.ok} got a thumbnail in time, ${run.refused} were refused at once`, `${this.people(run.ok)} ${plural(run.ok, 'получил', 'получили', 'получили')} обложку вовремя, ${run.refused} — отказ`);
+    return this.t(`${run.ok} got a thumbnail in time, ${run.refused} were refused at once`, `${this.people(run.ok)} ${plural(run.ok, 'получил', 'получили', 'получили')} обложку вовремя, ${run.refused} — отказ`);
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
 
@@ -106,7 +106,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     if (run.workers > PLACES) return run.rule === 'limit' ? this.t('The queue is short, but the workers get in each other’s way at the artist.', 'Очередь короткая, но у художника работники мешают друг другу.')
       : this.t('Throwing videos out saves the artist’s time, but it does not fix the cause: too many workers for three places.', 'Выбрасывать опоздавшие полезно: художник не тратит на них время. Но причина осталась: работников слишком много для трёх мест.');
     return this.t(`The price is ${run.refused} refusals. The artist cannot draw for everyone anyway, but now people learn it at once and can decide: try later or go on without a thumbnail.`,
-      `Цена — ${run.refused} ${plural(run.refused, 'отказ', 'отказа', 'отказов')}. На всех художника всё равно не хватит, но теперь люди узнают это сразу и решают сами: попробовать позже или обойтись без обложки.`);
+      `Цена — ${run.refused} ${plural(run.refused, 'отказ', 'отказа', 'отказов')}. На всех художника всё равно не хватит, но теперь люди узнают это сразу и решают сами: попробовать позже или обойтись без обложки.`);
   }
 
   /** The run worth trying next: one change from what the reader has seen, so that they can tell what made the difference. */
@@ -139,7 +139,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
   protected reply(choice: string) {
     return { right: choice === 'stop', html: {
       couriers: this.t('<b>Not quite.</b> Couriers deliver what is ready, and there is still one oven. They will stand next to it and wait, like the extra workers here.', '<b>Не совсем.</b> Курьеры развозят готовое, а печь по-прежнему одна. Они будут стоять рядом с ней, как лишние работники в лабе.'),
-      stop: this.t('<b>Yes.</b> Those who have ordered will get their pizza soon, and the rest will know right away and can go elsewhere. The cost is lost orders. If this happens every evening, it is time for a second oven.', '<b>Верно.</b> Кто успел заказать, скоро получит пиццу, а остальные сразу узнают и пойдут в другое место. Цена — потерянные заказы. Если так каждый вечер, пора ставить вторую печь.'),
+      stop: this.t('<b>Yes.</b> Those who have ordered will get their pizza soon, and the rest will know right away and can go elsewhere. The cost is lost orders. If this happens every evening, it is time for a second oven.', '<b>Верно.</b> Кто успел заказать, скоро получит пиццу, а остальные сразу узнают и пойдут в другое место. Цена — потерянные заказы. Если так каждый вечер, пора ставить вторую печь.'),
       all: this.t('<b>Not quite.</b> The oven will not bake faster, and the line will grow. Most people will wait for hours and find out only at the end.', '<b>Не совсем.</b> Печь быстрее не станет, а очередь вырастет. Многие прождут несколько часов и узнают об этом только в конце.'),
     }[choice]! + ' ' + this.t('The lesson is the same: an early no is better than a late yes.', 'Вывод тот же: лучше сразу «нет», чем слишком позднее «да».') };
   }

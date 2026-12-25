@@ -87,7 +87,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   private lesson(run: Run) {
     if (run.where === 'own') return this.t(`There are four gates, and each one gives the bot a separate limit. Together that is four times as much, and no gate can see it.`, 'Входов четыре, и каждый даёт боту отдельный лимит. Вместе выходит вчетверо больше, и ни один вход этого не видит.');
     if (run.how === 'clock') return this.t(`“${LIMIT} in each second on the clock” is not the same as “${LIMIT} in any one second.” Around the change of seconds twice as much gets through, and a chart by seconds shows ${LIMIT} and ${LIMIT}.`,
-      `«${LIMIT} в каждую секунду на часах» и «${LIMIT} за любую секунду» — разные обещания. На стыке секунд проходит вдвое больше, а график по секундам показывает ${LIMIT} и ${LIMIT}.`);
+      `«${LIMIT} в каждую секунду на часах» и «${LIMIT} за любую секунду» — разные обещания. На стыке секунд проходит вдвое больше, а график по секундам показывает ${LIMIT} и ${LIMIT}.`);
     const price = this.t(`every request waits about ${this.seconds(run.check, 3)} for the shared counter`, `каждый запрос ждёт общий счётчик, около ${this.seconds(run.check, 3)}`);
     return run.how === 'last' ? this.t(`The cost: an honest app that needs ${APP} answers at once misses out on ${APP - run.app}. And ${price}.`, `Цена: честное приложение, которому нужны ${APP} ответов сразу, ${APP - run.app} из них не получает. И ${price}.`)
       : this.t(`Up to ${RESERVE} at once, then ${LIMIT} per second. Good for apps that start with a burst, but the server must cope with such a burst from anyone. And ${price}.`,

@@ -166,10 +166,10 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
         + label(x + pad, base(i), body, size, l.friend === 'missed' ? 'var(--bad)' : 'var(--sl-color-white)') + (sign ? label(x + width2 - pad, base(i), sign, size, colour, 750, 'end') : '')
         + (sign && wide ? label(x + width2 + 8, base(i), word, size, colour, 600) : '');
     };
-    const cut = (x: number, slot: number) => `<circle cx="${x}" cy="${y(slot)}" r="${wide ? 9 : 8}" fill="var(--sl-color-black)" stroke="var(--bad)" stroke-width="1.5"/>` + label(x, y(slot) + 4.5, '✕', 12.5, 'var(--bad)', 700, 'middle');
+    const cut = (x: number, slot: number, tint = 'var(--bad)') => `<circle cx="${x}" cy="${y(slot)}" r="${wide ? 9 : 8}" fill="var(--sl-color-black)" stroke="${tint}" stroke-width="1.5"/>` + label(x, y(slot) + 4.5, '✕', 12.5, tint, 700, 'middle');
     s.lines.forEach((l, i) => {
       const o = faded(i);
-      out.push(`<g opacity="${o}">${mine(l, i)}</g><g opacity="${blind ? .2 : o}">${stored(l, i)}${theirs(l, i)}${l.lost ? cut(gap(0), i) : ''}${l.friend === 'missed' || l.friend === 'late' ? cut(gap(1), i) : ''}</g>`);
+      out.push(`<g opacity="${o}">${mine(l, i)}</g><g opacity="${blind ? .2 : o}">${stored(l, i)}${theirs(l, i)}${l.lost ? cut(gap(0), i) : ''}${l.friend === 'missed' || l.friend === 'late' ? cut(gap(1), i, l.friend === 'late' ? grey : undefined) : ''}</g>`);
     });
     out.push(`<g opacity="${blind ? .2 : 1}">${label(mid(1), H - 11, this.t(`requests: ${s.requests}`, `запросов: ${s.requests}`), size, grey, 500, 'middle')}</g>`);
 
@@ -194,7 +194,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
     if (this.$('tally').innerHTML !== tally) this.$('tally').innerHTML = tally;
 
     const key: [string, string, string][] = [['✓', 'good', wide ? this.t('the server has it', 'сервер сохранил') : this.t('on server', 'на сервере')], ['×2', 'bad', wide ? this.t('extra copy', 'лишняя копия') : this.t('copy', 'копия')],
-      ['✕', 'bad', wide ? this.t('did not get through', 'не дошло') : this.t('lost', 'не дошло')], ['↓', 'ask', wide ? this.t('arrived later', 'дошло позже') : this.t('later', 'позже')]];
+      ['✕', 'bad', wide ? this.t('connection broke', 'связь прервалась') : this.t('cut off', 'обрыв')], ['↓', 'ask', wide ? this.t('arrived later', 'дошло позже') : this.t('later', 'позже')]];
     const html = key.map(([sign, colour, name]) => `<span><i class="line" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
   }

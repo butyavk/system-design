@@ -97,7 +97,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     if (run.leave === 'kill') return this.t('The new copies start work on time. But an old one still has people inside, and more are on the way.', 'Новые копии вступают в работу вовремя. Но у старой остаются люди, и к ней ещё идут новые.');
     const fast = find({ start: 'now', leave: run.leave }).took;
     return this.t(`The price is time: ${this.seconds(run.took)} instead of ${this.seconds(fast)}. The three new copies warm up one after another, ${this.seconds(WARMUP)} each, and there has to be room for extra copies.`,
-      `Цена — время: ${this.seconds(run.took)} вместо ${this.seconds(fast)}. Три новые копии прогреваются по очереди, каждая ${this.seconds(WARMUP)}, и всё это время нужно место для лишних копий.`);
+      `Цена — время: ${this.seconds(run.took)} вместо ${this.seconds(fast)}. Три новые копии прогреваются по очереди, каждая ${this.seconds(WARMUP)}, и всё это время нужно место для лишних копий.`);
   }
 
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */
@@ -169,7 +169,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
       const name = old ? this.t(`Old copy ${number}`, `Старая ${number}`) : this.t(`New copy ${number}`, `Новая ${number}`);
       const state = !there ? this.t('not started', 'не запущена') : dead ? this.t('✕ switched off', '✕ выключена')
         : cold ? this.t('warming up', 'прогревается') : leaving && !n ? this.t('leaving', 'уходит') : leaving ? this.t(wide ? `leaving, finishing: ${n}` : `finishing: ${n}`, wide ? `уходит, доделывает: ${n}` : `доделывает: ${n}`)
-          : !sends && !old ? this.t('✓ ready', '✓ готова') : this.t(`✓ serving: ${n}`, `✓ в работе: ${n}`);
+          : !sends && !old ? this.t('✓ ready', '✓ готова') : this.t(`✓ serving: ${n}`, `✓ отвечает: ${n}`);
       out.push(`<g opacity="${fade}"><rect x="${x + 1}" y="${y + 1}" width="${boxW - 2}" height="${boxH - 2}" rx="9" fill="${there && !dead ? 'var(--sl-color-gray-7)' : 'none'}" stroke="var(--${colour === 'none' ? 'sl-color-gray-4' : colour})" stroke-width="${there ? 1.75 : 1}" ${there && !dead ? '' : 'stroke-dasharray="5 4"'}/>`,
         label(x + pad, y + (wide ? 24 : 19), name, wide ? 15 : 13, there && !dead ? undefined : gray, 650),
         label(x + pad, y + (wide ? 43 : 35), state, small, `var(--${colour === 'none' ? 'sl-color-gray-3' : colour})`, 600));
@@ -207,7 +207,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     const done = scene.report <= v, before = now < 0;
     out.push(label(2, H + 21, before ? this.t(`The update starts in ${this.seconds(-now)}`, `До обновления ${this.seconds(-now)}`) : done ? this.t(`✓ Reported done in ${this.seconds(this.took)}`, `✓ Обновлено за ${this.seconds(this.took)}`)
       : this.t(`Updating for ${this.seconds(now)}`, `Обновляется ${this.seconds(now)}`), small, done ? 'var(--good)' : gray, done ? 620 : 500),
-    label(W - 2, H + 21, this.t(`Copies running: ${total}`, `Копий работает: ${total}`), small, total > OLD ? 'var(--wait)' : gray, total > OLD ? 620 : 500, 'end'));
+    label(W - 2, H + 21, this.t(`Copies switched on: ${total}`, `Копий включено: ${total}`), small, total > OLD ? 'var(--wait)' : gray, total > OLD ? 620 : 500, 'end'));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 28}`);
     svg.innerHTML = out.join('');

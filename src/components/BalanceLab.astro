@@ -64,7 +64,8 @@ const kinds = [
   balance-lab .counts b { font-size: 1.125rem; }
   balance-lab .counts .wrong:not(.zero) { color: var(--bad); }
   balance-lab .counts .zero { color: var(--sl-color-gray-3); }
-  balance-lab .key i.dot { min-width: .7rem; width: .7rem; height: .7rem; }
+  balance-lab .key i.dot, balance-lab .key i.box { min-width: .7rem; width: .7rem; height: .7rem; }
+  balance-lab .key i.box { border-radius: .15rem; }
   @media (forced-colors: active) {
     balance-lab .bar i { forced-color-adjust: none; }
   }

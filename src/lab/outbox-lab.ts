@@ -99,10 +99,10 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
       + (run.memory ? this.t(' Shipping’s memory cannot help: there was nothing to remember.', ' Память доставки не поможет: ей нечего вспоминать.') : '');
     if (run.way === 'tell') return this.t('The gap is still there, it just causes a different mistake: the package is on its way, and the shop has no such order.', 'Промежуток никуда не делся, другой стала ошибка: посылка едет, а заказа у магазина нет.')
       + (run.memory ? this.t(' Shipping’s memory cannot help: it was told only once.', ' Память доставки не поможет: сообщили ей один раз.') : '');
-    if (!run.memory) return this.t('A shop crash is no longer a problem: the note stays in the database. But the helper has two steps as well: tell shipping, then cross out the note. If it crashes in between, it tells shipping again.', 'Сбой магазина больше не страшен: заметка лежит в базе. Но у помощника тоже два дела: сообщить и вычеркнуть заметку. Упал между ними — сообщит ещё раз.');
+    if (!run.memory) return this.t('A shop crash is no longer a problem: the note stays in the database. But the helper has two steps as well: tell shipping, then cross out the note. If it crashes in between, it tells shipping again.', 'Сбой магазина больше не страшен: заметка лежит в базе. Но у помощника тоже два дела: сообщить и вычеркнуть заметку. Упал между ними — сообщит ещё раз.');
     const plain = find({ way: 'save', memory: true });
     return this.t(`The note keeps an order from being forgotten, and memory keeps it from being shipped twice. The cost: one more program, and while it is down, orders wait: up to ${this.sec(run.wait)} instead of ${this.sec(plain.wait)}.`,
-      `Заметка не даёт забыть о заказе, а память — отправить его дважды. Цена: ещё одна программа, и пока она лежит, заказы ждут: до ${this.sec(run.wait)} вместо ${this.sec(plain.wait)}.`);
+      `Заметка не даёт забыть о заказе, а память — отправить его дважды. Цена: ещё одна программа, и пока она лежит, заказы ждут: до ${this.sec(run.wait)} вместо ${this.sec(plain.wait)}.`);
   }
   private sec(ms: number) { return this.seconds(ms, 2); }
 

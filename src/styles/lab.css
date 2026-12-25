@@ -30,6 +30,7 @@ html:has(.settings-lab) { overflow-anchor: none; }
 .settings-lab .guide { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.2rem; margin: 1.1rem 0 .7rem; min-height: 7.9rem; padding: .8rem 1rem; border-radius: .7rem; background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); scroll-margin-top: 0; }
 .settings-lab .say b { display: block; font-size: 1.0625rem; margin-bottom: .15rem; }
 .settings-lab .say p { margin: 0; text-wrap: pretty; }
+.settings-lab .say b { text-wrap: balance; }
 .settings-lab .say .deltas { display: flex; flex-wrap: wrap; gap: 0 1.3rem; margin-top: .3rem; font-weight: 620; font-variant-numeric: tabular-nums; }
 .settings-lab figcaption { text-wrap: pretty; }
 .settings-lab .guide.bad { background: color-mix(in srgb, var(--bad) 9%, var(--sl-color-bg)); color: var(--sl-color-white); }

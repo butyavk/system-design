@@ -169,7 +169,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       }
     });
     out.push(`<path d="M0 ${top + high + .5}H${W}" stroke="var(--sl-color-gray-4)"/>`,
-      label(0, H - 3, this.t('Each bar: people who came in one second', 'Столбик — кто пришёл за одну секунду'), size, gray), label(W, H - 3, this.t(`${END / 1000} s`, `${END / 1000} с`), size, gray, 500, 'end'));
+      label(0, H - 3, this.t('Each bar: people who came in one second', 'Столбик — кто пришёл за одну секунду'), size, gray), label(W, H - 3, this.t(`${END / 1000} s`, `${END / 1000} с`), size, gray, 500, 'end'));
     const svg = this.$('crowd');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = out.join('');
