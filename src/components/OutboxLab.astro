@@ -56,9 +56,11 @@ const w = words(ru);
   @container (min-width: 45.01rem) {
     outbox-lab .setup.setup { grid-template-columns: 1fr auto; }
   }
-  @media (max-height: 30rem) and (min-width: 42rem) {
+  @media (max-height: 30rem) and (min-width: 40rem) {
     outbox-lab .duo .result { margin-bottom: .3rem; font-size: .8125rem; }
     outbox-lab .duo .row { aspect-ratio: auto; margin-top: .25rem; }
+    /* The low picture is wider than an upright one. */
+    outbox-lab.settings-lab .duo .stage > svg { max-width: 26rem; }
     outbox-lab .duo .row svg { max-height: 2.6rem; max-width: none; }
   }
   @container (max-width: 35rem) {

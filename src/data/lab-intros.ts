@@ -33,7 +33,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['With 128 tokens per node, the ring moves only keys claimed by the new node. Changing the divisor reshuffles most keys.', 'На кольце со 128 токенами на узел переезжают только ключи нового узла. Смена делителя перераспределяет большинство ключей.'],
   },
   'dual-write-outbox': {
-    question: ['Can a saved order disappear before shipping?', 'Может ли сохранённый заказ потеряться до отгрузки?'],
+    question: ['How can a saved order never reach shipping?', 'Почему доставка может не узнать о записанном заказе?'],
     before: ['Two writes', 'Две записи'], after: ['Outbox + ID', 'Outbox + ID'], metrics: [0, 1, 3], alternative: 2,
     takeaway: ['Saving the event with the order prevents gaps. Checking its ID protects against a second shipment on redelivery.', 'Событие сохраняется вместе с заказом и не теряется при сбое. Проверка ID защищает от повторной отгрузки.'],
   },

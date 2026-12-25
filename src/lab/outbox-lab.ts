@@ -163,7 +163,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected draw() {
-    const { scene, at: v, wide, setup } = this, kind = wide ? 'wide' : innerHeight <= 480 && innerWidth >= 672 ? 'low' : 'tall', low = kind === 'low', tall = kind === 'tall';
+    const { scene, at: v, wide, setup } = this, kind = wide ? 'wide' : innerHeight <= 480 && this.$('scene').parentElement!.clientWidth >= 400 ? 'low' : 'tall', low = kind === 'low', tall = kind === 'tall';
     const s = scene.states.filter(x => x.at <= v).at(-1)!, { W, H, lines, count, ...boxes } = LAYOUTS[kind], noted = setup.way === 'note';
     const gray = 'var(--sl-color-gray-3)', small = wide ? 14 : 12.5, head = wide ? 15 : 13, big = wide ? 38 : 30, pad = wide ? 12 : 9, gap = wide ? 21 : 18;
     const out: string[] = [], text = (x: number, y: number, words: string, size = small, fill?: string, weight?: number, anchor?: string) => out.push(label(x, y, words, size, fill, weight, anchor));

@@ -31,7 +31,8 @@ const stories = {
   },
   'dual-write-outbox': {
     icons: ['orders', 'stream', 'box'],
-    beats: [scenes['dual-write-outbox'].gap[2], 'The service stops|Сервис остановился'],
+    nodes: ['Shop|Магазин', 'Message|Сообщение', 'Shipping|Доставка'],
+    beats: ['The order is saved|Заказ записан', 'The shop crashes|Магазин упал'],
     effect: 'gap',
   },
   'replication-lag': {
