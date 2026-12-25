@@ -262,7 +262,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     const full = this.find(setup).rows.some(r => r[4] === 'full'), over = this.find(setup).rows.some(r => r[4] === 'limit');
     const html = (over ? `<span><i class="cross">✕</i>${this.t('over the limit', 'сверх лимита')}</span>` : '') + (full ? `<span><i class="cross">!</i>${this.t('no room at the server', 'на сервере нет места')}</span>` : '')
       + (one && this.step >= 0 ? `<span><i class="ask">5?</i>${this.t('let 5 in?', 'пустить 5?')}</span><span><i class="yes">✓3</i>${this.t('yes, 3 of them', 'можно 3')}</span>` : '')
-      + `<span><i class="sent"></i>${this.t('sent', 'прислали')}</span><span><i class="in"></i>${this.t('got in', 'прошло')}</span><span><i class="at"></i>${this.t('now', 'сейчас')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
+      + `<span><i class="sent"></i>${this.t('sent', 'прислали')}</span><span><i class="in"></i><i class="in app"></i>${this.t('got in', 'прошло')}</span><span><i class="at"></i>${this.t('now', 'сейчас')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
     this.drawPeople();
   }
@@ -281,9 +281,11 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     for (const [who, t] of [['bot', PACKS[0]], ['bot', PACKS[1]], ['app', LAUNCH]] as const) {
       const pack = scene.asks.filter(a => a.who === who && Math.abs(a.came - t) < 40), known = pack.filter(a => a.decided <= v);
       if (!known.length) continue;
+      // On the other side the number would stand under the change of seconds or under the line of the clock.
+      const before = t !== PACKS[1];
       const n = known.filter(a => a.passed).length, h = tall * pack.length / (BOT / 2), full = tall * n / (BOT / 2), left = x(t) - bar / 2;
       out.push(`<rect x="${left}" y="${base - h}" width="${bar}" height="${h}" fill="none" stroke="${COLOUR[who]}" stroke-dasharray="2 2"/><rect x="${left}" y="${base - full}" width="${bar}" height="${full}" fill="${COLOUR[who]}"/>`,
-        label(t === PACKS[0] ? left - 6 : left + bar + (wide ? 11 : 6), base - 5, String(n), wide ? 17 : 15, 'var(--sl-color-white)', 700, t === PACKS[0] ? 'end' : 'start'));
+        label(before ? left - 6 : left + bar + (wide ? 11 : 6), base - 5, String(n), wide ? 17 : 15, 'var(--sl-color-white)', 700, before ? 'end' : 'start'));
     }
     // It starts under the labels: next to the change of seconds it would cross them out.
     if (started) out.push(`<path d="M${x(now)} ${top + 16}V${base + 4}" stroke="var(--sl-color-gray-1)" stroke-width="2"/>`);

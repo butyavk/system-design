@@ -18,6 +18,8 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
   protected solved(run: Run) { return run.rule === 'atomic'; }
   private ruleName(rule: Rule) { return this.w.rules[rule]; }
   private shareName(share: number) { return share === 100 ? this.t('all through the new service', 'все через новую службу') : share ? this.t('every fourth through the new service', 'каждая четвёртая через новую службу') : this.t('none through the new service', 'ни одной через новую службу'); }
+  /** On the narrowest phone long words would take a second line in the middle of the run and move the picture. */
+  private either(long: string, slim: string) { return `<span class="long">${long}</span><span class="slim">${slim}</span>`; }
   private quoted(name: string) { return this.t(`“${name}”`, `«${name}»`); }
   protected option(setting: 'rule' | 'share', s: Setup) { return setting === 'rule' ? this.quoted(this.ruleName(s.rule)) : this.t(`through the new service ${this.quoted(this.w.shares[s.share])}`, `через новую службу ${this.quoted(this.w.shares[s.share])}`); }
   protected change(setting: 'rule' | 'share', from: Setup, to: Setup) {
@@ -209,17 +211,17 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
       el.querySelector('b')!.textContent = b.end <= v ? sign[b.kind] : '';
     });
     const ended = here.filter(b => b.end <= v), through = ended.filter(b => b.kind === 'paid' && b.n <= COUNT || b.kind === 'extra').length, silent = ended.filter(b => b.kind === 'silent').length;
-    this.$('through').innerHTML = this.t(`${wide ? 'Eight purchases, one account. Went through' : 'One account, paid'}: <b>${through}</b>`, `${wide ? 'Восемь покупок с одного счёта. Прошло' : 'С одного счёта прошло'}: <b>${through}</b>`);
+    this.$('through').innerHTML = this.t(`${wide ? 'Eight purchases, one account. Went through' : this.either('One account, paid', 'Paid')}: <b>${through}</b>`, `${wide ? 'Восемь покупок с одного счёта. Прошло' : this.either('С одного счёта прошло', 'Прошло')}: <b>${through}</b>`);
     this.$('left').innerHTML = this.t(`Balance: <b>${this.money(left)}</b>`, `Остаток: <b>${this.money(left)}</b>`);
     this.$('left').classList.toggle('bad', left < 0);
-    this.$('later').textContent = wide ? this.t('Later the service freezes, eight other people pay', 'Позже служба зависает, платят восемь других людей')
-      : later ? this.t('Service frozen, 8 others pay', 'Служба зависла, платят другие') : this.t('Later 8 other people pay', 'Позже платят другие люди');
+    this.$('later').innerHTML = wide ? this.t('Later the service freezes, eight other people pay', 'Позже служба зависает, платят восемь других людей')
+      : later ? this.either(this.t('Service frozen, 8 others pay', 'Служба зависла, платят другие'), this.t('8 other people', 'Другие люди')) : this.either(this.t('Later 8 other people pay', 'Позже платят другие люди'), this.t('8 other people', 'Другие люди'));
     this.$('later').classList.toggle('off', !later);
     this.$('silent').innerHTML = this.t(`No answer: <b>${silent}</b>`, `Без ответа: <b>${silent}</b>`);
     this.$('silent').classList.toggle('slow', silent > 0);
 
     const read = setup.rule === 'read';
-    const key: [string, string, string, string?][] = [['✓', 'good', this.t('went through', 'прошла')]];
+    const key: [string, string, string, string?][] = [['', 'wait', this.t('waiting for an answer', 'ждёт ответа'), 'line dash'], ['✓', 'good', this.t('went through', 'прошла')]];
     if (read) key.push(['!', 'bad', this.t('went over the balance', 'прошла сверх остатка')]);
     else key.push(['–', 'none', this.t('declined', 'отказ')]);
     if (setup.share) key.push(['?', 'wait', this.t('no answer', 'без ответа')]);

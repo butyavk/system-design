@@ -158,8 +158,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     // A moment when the other three have nothing to do and the fourth takes the next message.
     const next = run.events.find(e => e[2] === created[2] && e[4] > created[3] && !run.events.some(x => x[2] !== e[2] && x[3] <= e[4] && x[5] >= e[4] - 1))!;
     step(extra ? t('Eight workers, four queues', 'Работников восемь, очередей четыре') : t('Who can help', 'Кто может помочь'), extra
-      ? t(`Only one worker reads each queue. Workers 1–\u20604 got the four queues, workers 5–8 got none. Queue ${Q} still has only worker ${Q}.`,
-        `Каждую очередь читает только один работник. Очереди достались работникам 1–\u20604, а работникам 5–8 ничего. Очередь ${Q} по-прежнему разбирает только работник ${Q}.`)
+      ? t(`Only one worker reads each queue. Workers 1–\u20604 got the four queues, workers 5–\u20608 got none. Queue ${Q} still has only worker ${Q}.`,
+        `Каждую очередь читает только один работник. Очереди достались работникам 1–\u20604, а работникам 5–\u20608 ничего. Очередь ${Q} по-прежнему разбирает только работник ${Q}.`)
       : t(`Only one worker reads each queue. Worker ${Q} takes messages one by one. Workers 1–3 are free right now, but they may not take anything from queue ${Q}.`,
         `Каждую очередь читает только один работник. Работник ${Q} берёт сообщения по одному. Работники 1–3 сейчас свободны, но брать из очереди ${Q} им нельзя.`),
     piece(run, next[4] - 1, next[4], 100, F, { [run.events.indexOf(next)]: w.steps[next[1]] }), [HERO]);
@@ -171,11 +171,11 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     return steps;
   }
 
-  const idle = t(' Workers 5–8 have no queue.', ' Работникам 5–8 очереди не досталось.');
+  const idle = t(' Workers 5–\u20608 have no queue.', ' Работникам 5–\u20608 очереди не досталось.');
   if (run.route === 'any') {
     step(t('Three messages, one order', 'Три сообщения о заказе'),
-      t(`The store sends three messages about order ${N}. Messages from all the stores take the queues in turn, and others came in between, so ${q(created) === q(paid) ? `“created” and “paid” went to queue ${q(paid)}` : `“created” went to queue ${q(created)}, “paid” to queue ${q(paid)}`}, and “shipped” to queue ${q(shipped)}.`,
-        `Магазин присылает три сообщения о заказе ${N}. Сообщения всех магазинов идут в очереди по кругу, а между этими тремя пришли чужие. Поэтому ${q(created) === q(paid) ? `«создан» и «оплачен» попали в очередь ${q(paid)}` : `«создан» попал в очередь ${q(created)}, «оплачен» в очередь ${q(paid)}`}, а «отправлен» в очередь ${q(shipped)}.`),
+      t(`The store sends three messages about order ${N}. Messages from all the stores take the queues in turn, so ${q(created) === q(paid) ? `“created” and “paid” went to queue ${q(paid)}` : `“created” went to queue ${q(created)}, “paid” to queue ${q(paid)}`}, and “shipped” to queue ${q(shipped)}.`,
+        `Магазин присылает три сообщения о заказе ${N}. Очереди берут сообщения всех магазинов по кругу. Поэтому ${q(created) === q(paid) ? `«создан» и «оплачен» попали в очередь ${q(paid)}` : `«создан» попал в очередь ${q(created)}, «оплачен» в очередь ${q(paid)}`}, а «отправлен» в очередь ${q(shipped)}.`),
       piece(run, created[3] - 1, shipped[3], 230, F, labels), [HERO], [created[2], paid[2], shipped[2]]);
     step(t('Who finishes first', 'Кто закончит раньше'),
       t(`Worker ${q(paid)} is busy with “paid” for ${sec(paid[5] - paid[4])}: some messages take longer. Worker ${q(shipped)} takes “shipped” and is done in ${sec(shipped[5] - shipped[4])}. The customer sees “shipped”.`,

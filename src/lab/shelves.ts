@@ -213,8 +213,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   }
   if (how === 'rest' && !brief) {
     const all = run.what === 'all';
-    step(all ? t('The same with the others', 'То же с остальными') : t('The fifth server joins', 'Подключили пятый сервер'), (all ? '' : t('The page number used to be divided by 4, and now it is divided by 5. ', 'Номер страницы делили на 4, а теперь делят на 5. ')) + t(`${moved} of ${PAGES} pages changed servers. Nobody carried the copies over. They are still on the old servers, but nobody looks there any more, and the new places are empty.`,
-      `Сервер сменился у ${moved} страниц из ${PAGES}. Сами копии никто не перевозил: они лежат на старых серверах, но там их больше не ищут. А на новых местах пусто.`), joining(), 2100);
+    step(all ? t('The same with the others', 'То же с остальными') : t('The fifth server joins', 'Подключили пятый сервер'), (all ? '' : t('The page number used to be divided by 4, now it is by 5. ', 'Номер страницы делили на 4, теперь на 5. ')) + t(`${moved} of ${PAGES} pages changed servers. The copies are still on the old servers, where nobody looks any more, and the new places are empty.`,
+      `Сервер сменился у ${moved} страниц из ${PAGES}. Копии остались на старых, где их больше не ищут, а на новых местах пусто.`), joining(), 2100);
   }
   if (how === 'rest' && run.what === 'all') {
     missing(t('The first person', 'Первый человек'), (page, server, wait) => t(`Someone opens page ${page}. Server ${server} does not have it, so it asks the database. The person waits ${wait} s: first in line at the server, then for the database, which takes 0.13 s. A copy stays on the server.`,
@@ -271,10 +271,10 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     s.join = -1;
     s.focus = [server];
     s.clock = () => came;
-    const again = how === 'rest' ? t('Back to the moment the fifth server joined. ', 'Вернёмся к подключению пятого сервера. ') : '';
+    const again = how === 'rest' ? t('Back to the start. ', 'Вернёмся к началу. ') : '';
     step(t('The popular page', 'Популярная страница'), again + (old === server
-      ? t(`40 people in 100 open page ${HOT}. It is on server ${server}, as it was before the fifth server came. They all go there and stand in line.`,
-        `40 человек из 100 открывают страницу ${HOT}. Она на сервере ${server}, как и до подключения пятого. Все они идут туда и встают в очередь.`)
+      ? t(`40 people in 100 open page ${HOT}. As before, it is on server ${server}. They all go there and stand in line.`,
+        `40 человек из 100 открывают страницу ${HOT}. Она, как и раньше, на сервере ${server}. Все они идут туда и встают в очередь.`)
       : t(`40 people in 100 open page ${HOT}. Its place on the scale now belongs to server ${server}. They used to crowd at server ${old}, and now they all come here.`,
         `40 человек из 100 открывают страницу ${HOT}. Её место на шкале теперь у сервера ${server}. Раньше все они шли на сервер ${old}, а теперь идут сюда.`)), s);
     crowded(t('One server for everyone', 'Один сервер на всех'), n => t(`Together with the other pages, server ${n} gets ${sum.share} people in 100 and can handle ${SERVER_RATE}. The line is full, so the next person gets an error. Nobody looks for this page on the other servers.`,

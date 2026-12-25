@@ -6,6 +6,7 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
 @media (min-width: 1024px) and (min-height: 700px) { html:has(.settings-lab) { font-size: min(100%, max(20px, min(1.25vw, 2.2vh))); } }
 /* The text around the lab has no picture to push away: it is as large as the reader asked. */
 .sl-markdown-content:has(.settings-lab) > :is(p, ul, ol, details, table) { font-size: medium; }
+html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em; --sl-text-xs: .8125em; --sl-text-sm: .875em; --sl-text-base: 1em; --sl-text-lg: 1.125em; }
 @media (max-height: 480px) and (min-width: 640px) { html:has(.settings-lab) { font-size: min(100%, 16px); } }
 .settings-lab { display: block; container-type: inline-size; font-size: 1rem; line-height: 1.45; color: var(--sl-color-gray-1); --good: #147d4f; --bad: #c5352b; --wait: #9a5900; --ask: #2f6aa3; --mark: #7a45b8; --none: var(--sl-color-gray-3); }
 :root:not([data-theme='light']) .settings-lab { --good: #4ccf94; --bad: #ff7a6b; --wait: #f2b84b; --ask: #7fb2e5; --mark: #c3a1f7; }
@@ -240,6 +241,9 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
   /* Both buttons on one line each: a second line would move the picture. */
   .settings-lab .buttons button { font-size: .9375rem; padding-inline: .3rem; }
   .settings-lab .buttons .back { font-size: .875rem; padding-inline: .5rem; }
+  /* A word under its number: next to a longer number it would jump to a new line in the middle of a run. */
+  shelves-lab .counts { flex-wrap: nowrap; }
+  shelves-lab .counts .less { display: block; line-height: 1.2; }
 }
 /* The same phone with large letters: long words must stay inside their options. */
 @container (max-width: 17rem) { .settings-lab .setup label span { font-size: .775rem; } }

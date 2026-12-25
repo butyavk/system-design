@@ -75,7 +75,8 @@ const late = LATE * TICK / 1000;
   orders-lab .buyers i.mine { outline: 2px solid var(--sl-color-white); outline-offset: 1px; }
   orders-lab .legend { display: flex; flex-wrap: wrap; gap: .1rem .9rem; margin: .4rem 0 .5rem; font-size: .8125rem; color: var(--sl-color-gray-3); }
   orders-lab .legend i { display: inline-block; width: 1.1rem; margin-inline-end: .3rem; vertical-align: -.1em; }
-  orders-lab .key i { min-width: .7rem; width: .7rem; height: .7rem; border-radius: .15rem; }
+  orders-lab.settings-lab .key i { display: inline-block; min-width: 0; width: .75rem; height: .75rem; border-radius: 1rem; vertical-align: -.05rem; }
+  orders-lab.settings-lab .key i.own { min-width: .35rem; width: .35rem; height: .95rem; border-radius: 0; background: var(--sl-color-white); vertical-align: -.1rem; }
   /* The numbers and the card share one place, so the picture does not jump between a run and its explanation. */
   orders-lab .facts { display: grid; }
   orders-lab .facts > * { grid-area: 1 / 1; }

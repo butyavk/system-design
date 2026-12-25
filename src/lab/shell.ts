@@ -32,6 +32,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private explained = false;
   /** The height the panel keeps while a run or its steps are shown. */
   private tallest = 0;
+  /** The same for the steps: there may be less above the picture then, and more room for the text. */
+  private walkTallest = 0;
   /** The longest text would push the picture off a phone, so the letters are a little smaller. */
   private tight = false;
   /** Measuring the panel with all the numbers in it. */
@@ -137,7 +139,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       if (innerWidth === this.span) return;
       const busy = this.playing || this.step >= 0 || this.settled && !this.explained;
       if (busy) this.reserve();
-      else Object.assign(this, { tallest: 0, tight: false });
+      else Object.assign(this, { tallest: 0, walkTallest: 0, tight: false });
       this.update();
       if (busy && this.seenNow) this.toStage(true);
       this.span = innerWidth;
@@ -247,7 +249,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
    * of the longest text at once: the result and the steps are known before the show.
    */
   private reserve() {
-    const { history, playing, explained, steps, step, scene } = this, guide = this.querySelector<HTMLElement>('.guide')!;
+    const { history, playing, explained, steps, step, scene, at } = this, guide = this.querySelector<HTMLElement>('.guide')!;
     if (!this.settled) this.history = [...history, this.find(this.setup)];
     const whole = this.whole(this.last!), walk = this.walk(this.last!), views = [{ playing: true, step: -1 }, { playing: false, step: -1 }, ...walk.map((_, i) => ({ playing: false, step: i }))];
     this.fit(() => views.map(view => {
@@ -256,7 +258,18 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       this.update();
       return guide.offsetHeight;
     }));
-    Object.assign(this, { history, playing, explained, steps, step, scene });
+    let longest = 0, room = Infinity;
+    walk.forEach(({ scene }, step) => {
+      Object.assign(this, { playing: false, scene, step, at: 0 });
+      this.update();
+      this.draw();
+      const box = guide.getBoundingClientRect();
+      longest = Math.max(longest, box.height);
+      room = Math.min(room, this.space - (this.$('scene').getBoundingClientRect().bottom - box.bottom));
+    });
+    this.walkTallest = Math.max(this.tallest, Math.floor(Math.min(longest, room)));
+    Object.assign(this, { history, playing, explained, steps, step, scene, at });
+    this.draw();
   }
 
   /** The height of the window under the header when the guide stands at the top. */
@@ -267,7 +280,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
 
   private fit(measure: () => number[]) {
     const guide = this.querySelector<HTMLElement>('.guide')!;
-    this.tallest = 0;
+    this.tallest = this.walkTallest = 0;
     this.tight = false;
     this.classList.remove('cramped');
     let heights = measure();
@@ -500,7 +513,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     // The picture must not jump while it moves: the panel keeps its height when its text gets shorter.
     const kept = this.playing || walking || result && !this.explained;
     guide.classList.toggle('tight', kept && this.tight);
-    guide.style.minHeight = kept && this.tallest ? `${this.tallest}px` : '';
+    guide.style.minHeight = kept && this.tallest ? `${walking ? this.walkTallest : this.tallest}px` : '';
     const { button } = this.start, skip = this.t('Skip to the result', 'Сразу к итогу');
     if (this.playing) {
       // The settings are above the screen by now, so the title names what is running.

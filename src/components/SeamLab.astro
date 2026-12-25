@@ -12,7 +12,7 @@ const chips = (from: number) => Array.from({ length: COUNT }, (_, i) => from + i
 ---
 <SettingsLab tag="seam-lab" lang={lang}
   story={t('An account holds $10, and eight $7 purchases hit it at the same moment. The store is moving charges from its old program to a new service, which later freezes for 3 seconds.',
-    'На счёте 10 $, и с него разом оплачивают восемь покупок по 7 $. Списания переносят из старой программы в новую службу, а та потом зависнет на 3 секунды.')}
+    'На счёте 10 $, и с него разом оплачивают восемь покупок по 7 $. Списания переносят из старой программы в новую службу, а та потом зависнет на 3 секунды.')}
   about={t('How the store takes money', 'Как магазин списывает деньги')}
   settings={[
     { name: 'rule', legend: t('How the money is taken', 'Как списываем'), options: [['read', w.rules.read], ['atomic', w.rules.atomic]] },
@@ -50,6 +50,8 @@ const chips = (from: number) => Array.from({ length: COUNT }, (_, i) => from + i
   seam-lab .buyers p { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; margin: 0; font-variant-numeric: tabular-nums; }
   seam-lab .buyers p b { font-size: 1.125rem; }
   seam-lab .buyers p :last-child { white-space: nowrap; }
+  seam-lab .slim { display: none; }
+  @container (max-width: 21.5rem) { seam-lab .slim { display: inline; } seam-lab .long { display: none; } }
   seam-lab .buyers .bad { color: var(--bad); font-weight: 650; }
   seam-lab .buyers .slow { color: var(--wait); font-weight: 650; }
   seam-lab .buyers .off { color: var(--sl-color-gray-3); }
@@ -59,6 +61,7 @@ const chips = (from: number) => Array.from({ length: COUNT }, (_, i) => from + i
   seam-lab .chips i b:empty { display: none; }
   seam-lab .chips .busy { border: 1.5px dashed var(--wait); color: var(--sl-color-gray-1); }
   seam-lab .chips :is(.paid, .extra, .silent) { color: var(--sl-color-black); border-color: var(--c); background: var(--c); }
+  seam-lab.settings-lab .key i.dash { display: inline-block; min-width: 0; width: 1.15rem; height: .95rem; border-style: dashed; border-radius: .3rem; vertical-align: -.15rem; }
   seam-lab .chips .paid { --c: var(--good); }
   seam-lab .chips .extra { --c: var(--bad); }
   seam-lab .chips .silent { --c: var(--wait); }

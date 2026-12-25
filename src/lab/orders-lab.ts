@@ -157,7 +157,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     });
 
     for (let i = 0; i < QUEUES; i++) {
-      const items = queued[i], y = top(i), long = items.length > 30;
+      const items = queued[i], y = top(i), long = items.some(x => now - x.made > LATE), slow = scene.items.some(x => x.queue === i && x.done - x.made > LATE);
       const bar = queueW - 2 * pad, cell = Math.min(wide ? 9 : 7, bar / Math.max(1, items.length)), by = y + rowH - (wide ? 19 : 18);
       out.push(`<g opacity="${fade(i)}"><line x1="${queueX + queueW}" x2="${workX}" y1="${mid(i)}" y2="${mid(i)}" stroke="var(--sl-color-gray-4)" stroke-width="2"/>
         <rect x="${queueX}" y="${y + 1}" width="${queueW}" height="${rowH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${long ? 'bad' : 'sl-color-gray-4'})" stroke-width="${long ? 2 : 1}"/>
@@ -169,7 +169,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
           const x = queueX + queueW - pad - (n + 1) * cell, mine = scene.orders?.includes(item.order);
           return `<rect x="${x}" y="${mine ? by - 3 : by}" width="${Math.max(1, cell - (cell > 4 ? 1.5 : .4))}" height="${mine ? 14 : 11}" fill="var(--${item.sale ? 'mark' : 'ask'})"${mine ? ' stroke="var(--sl-color-white)" stroke-width="1.5"' : ''}/>`;
         }).join('')}
-        ${scene.peaks && v >= scene.length ? label(queueX + pad, by + 8, this.t(`peak: ${scene.peaks[i]}`, `в пике: ${scene.peaks[i]}`), small, scene.peaks[i] > 30 ? 'var(--bad)' : gray, scene.peaks[i] > 30 ? 650 : 500) : ''}</g>`);
+        ${scene.peaks && v >= scene.length ? label(queueX + pad, by + 8, this.t(`peak: ${scene.peaks[i]}`, `в пике: ${scene.peaks[i]}`), small, slow ? 'var(--bad)' : gray, slow ? 650 : 500) : ''}</g>`);
 
       const item = holds[i], little = share(i) < IDLE, lazy = little && v >= scene.length, on = walking ? !!item : v >= scene.length && now > 0 && !little;
       const percent = Math.round(share(i) * 100);
@@ -186,7 +186,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
         label(x + pad, y + 21, this.t(`Worker ${i + 1}`, `Работник ${i + 1}`), 12.5, gray, 650), label(x + pad, y + 40, this.t('no queue', 'нет очереди'), 12.5, gray));
     } else if (extra) {
       // One line and no box: with eight workers the picture still has to fit on the screen of a phone.
-      out.push(label(W - 2, H + 17, this.t('Workers 5–8: no queue, nothing to do', 'Работники 5–8: очереди нет, без дела'), 12.5, gray, 650, 'end'));
+      out.push(label(W - 2, H + 17, this.t('Workers 5–\u20608: no queue, nothing to do', 'Работники 5–\u20608: очереди нет, без дела'), 12.5, gray, 650, 'end'));
       bottom = H + 19;
     }
 
@@ -196,11 +196,11 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
       const colour = `var(--${m.sale ? 'mark' : 'ask'})`, size = wide ? 14 : 12.5, w = m.label ? m.label.length * size * .58 + 16 : 0, h = wide ? 26 : 22;
       // A message with its name on it is wider than the gap: it stays in the middle of it and fades out instead of covering the boxes.
       const named = m.label ? m.toWorker ? (queueX + queueW + workX) / 2 : (storeW + queueX) / 2 : 0, drift = m.label ? wide ? 6 : 3 : 0;
-      const [x1, y1, x2] = m.toWorker ? [named ? named - drift : queueX + queueW - pad, mid(m.queue), named ? named + drift : workX + 4] : [named ? named - drift : storeW, (m.sale ? 0 : half + gap) + half / 2, named ? named + drift : queueX + 4];
+      const [x1, y1, x2] = m.toWorker ? [named ? named - drift : queueX + queueW, mid(m.queue), named ? named + drift : workX + 4] : [named ? named - drift : storeW, (m.sale ? 0 : half + gap) + half / 2, named ? named + drift : queueX + 4];
       const seen = m.label && m.end === m.b ? Math.min(1, p / .15, (1 - p) / .2) : 1;
       const x = x1 + (x2 - x1) * k, y = y1 + (mid(m.queue) - y1) * k;
       if (m.label) out.push(`<g opacity="${seen}"><rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${colour}"/>${label(x, y + size * .35, m.label, size, 'var(--sl-color-black)', 620, 'middle')}</g>`);
-      else out.push(`<circle cx="${x}" cy="${y}" r="${wide ? 5 : 4}" fill="${m.sale ? colour : 'var(--sl-color-bg)'}" stroke="${colour}" stroke-width="2" opacity="${walking ? .45 : 1}"/>`);
+      else out.push(`<circle cx="${x}" cy="${y}" r="${wide ? 6 : 5}" fill="${colour}" opacity="${walking ? .45 : 1}"/>`);
     }
 
     out.push(label(2, bottom + 21, this.t(`Time: ${this.seconds(Math.max(0, now) * TICK)}`, `Прошло: ${this.seconds(Math.max(0, now) * TICK)}`), small, gray),
@@ -208,7 +208,8 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${bottom + 28}`);
     svg.innerHTML = out.join('');
-    const html = [['mark', this.t('message from the sale', 'сообщение распродажи')], ['ask', this.t('from other stores', 'других магазинов')]].map(([colour, text]) => `<span><i style="--c:var(--${colour})"></i>${text}</span>`).join('');
+    const own = scene.orders?.length === 1 ? `<span><i class="own"></i>${this.t(`messages of order ${scene.orders[0] + 1}`, `сообщения заказа ${scene.orders[0] + 1}`)}</span>` : '';
+    const html = [['mark', this.t('message from the sale', 'сообщение распродажи')], ['ask', this.t('from other stores', 'других магазинов')]].map(([colour, text]) => `<span><i style="--c:var(--${colour})"></i>${text}</span>`).join('') + own;
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
     this.crowd(now, busy);
   }
@@ -230,7 +231,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     const state = orders.map(({ came, shown, late, waits }) => {
       shown.sort((a, b) => a.rank - b.rank);
       if (shown.some((item, i) => i && item.step < Math.max(...shown.slice(0, i).map(x => x.step)))) { mixed++; return 'mixed'; }
-      return late ? 'late' : waits ? 'waits' : shown.length ? 'ok' : came ? 'new' : '';
+      return late ? 'late' : waits ? 'waits' : shown.length === this.w.steps.length ? 'ok' : came ? 'new' : '';
     });
     const cells = this.querySelectorAll<HTMLElement>('[data-cells] i');
     let a = 0, b = SALE;
