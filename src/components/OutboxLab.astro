@@ -51,8 +51,12 @@ const w = words(ru);
   outbox-lab .result .good { --c: var(--good); }
   outbox-lab .result .bad { --c: var(--bad); color: var(--bad); font-weight: 650; }
   outbox-lab .result .line i { background: none; border: 1.5px dashed var(--c); color: var(--c); }
+  /* The orders above the picture and the picture belong together. */
+  outbox-lab.settings-lab .stage { display: flex; flex-direction: column; }
+  outbox-lab.settings-lab .stage :is(.key, figcaption) { order: 2; }
+  outbox-lab.settings-lab .stage svg { order: 1; }
+  outbox-lab.settings-lab .stage .key { margin: .3rem 0 0; }
   outbox-lab .row { margin-top: .4rem; aspect-ratio: 700 / 48; }
-  outbox-lab.settings-lab .key { display: none; }
   @container (min-width: 45.01rem) {
     outbox-lab .setup.setup { grid-template-columns: 1fr auto; }
   }

@@ -247,7 +247,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     for (const m of scene.messages) {
       if (v < m.a || v > m.end) continue;
       const [x0, y0, x1, y1] = lines[m.route], across = x0 !== x1, note = m.route === 'note', colour = note ? 'var(--wait)' : 'var(--ask)';
-      const name = low || kind === 'wide' && noted ? this.t(`#${m.order}`, `№ ${m.order}`) : note ? this.t(`note ${m.order}`, `заметка ${m.order}`) : this.t(`order ${m.order}`, `заказ ${m.order}`);
+      const name = low || wide && noted ? this.t(`#${m.order}`, `№ ${m.order}`) : note ? this.t(`note ${m.order}`, `заметка ${m.order}`) : this.t(`order ${m.order}`, `заказ ${m.order}`);
       const h = wide ? 26 : 22, w = name.length * small * .58 + 14, edge = across ? Math.min(w / 2 + 3, (x1 - x0) / 2) : 0;
       const p = Math.min(1, (v - m.a) / (m.b - m.a)), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
       const x = Math.min(W - w / 2 - 2, x0 + edge + (x1 - x0 - 2 * edge) * ease), y = y0 + (y1 - y0) * ease;
@@ -256,6 +256,10 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = out.join('');
+    // Elsewhere what moves is named in full.
+    const key = low || wide && noted ? [['ask', this.t('a message about an order', 'сообщение о заказе')], ...(noted ? [['wait', this.t('a note', 'заметка')]] : [])] : [];
+    const html = key.map(([colour, name]) => `<span><i style="--c:var(--${colour})">${this.t('#', '№')}</i>${name}</span>`).join('');
+    if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
     this.row(s);
   }
 

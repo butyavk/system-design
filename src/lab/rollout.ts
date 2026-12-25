@@ -207,8 +207,8 @@ export function walk(run: Run, ru: boolean, seen: { start: boolean; leave: boole
       `Старая копия 1 уходит, но ещё секунду остаётся включённой. Диспетчер по старой памяти шлёт к ней людей ещё ${news}, и все получают ответ.`), visit(late()), [0]);
     step(t('The new copy is not ready', 'Новая копия не готова'), t(`The dispatcher already sends people to the new copy, but it needs ${sec(WARMUP)} to warm up. Until then everyone who comes to it gets an error.`,
       `Диспетчер уже шлёт людей к новой копии, а ей нужно ${sec(WARMUP)}, чтобы прогреться. До тех пор каждый, кто к ней пришёл, получает ошибку.`), visit(first('cold')), [OLD]);
-    step(t('Only cold copies are left', 'Остались только непрогретые'), t(`The old copies finish what they started and take no new people. Everyone else goes to the new ones, and none of them is ready. That makes ${run.cold} errors.`,
-      `Старые копии доделывают начатое и новых людей не берут. Все идут к новым, а из них не готова ни одна. Отсюда ${run.cold} ${plural(run.cold, 'ошибка', 'ошибки', 'ошибок')}.`), film(run, 330, 1900, 2.5, 260));
+    step(t('Only cold copies are left', 'Остались только непрогретые'), t(`The old copies finish what they started and take no new people. Everyone else went to the new ones, which needed ${sec(WARMUP)} to warm up. That made ${run.cold} errors.`,
+      `Старые копии доделывают начатое и новых людей не берут. Все пошли к новым, а тем нужно было ${sec(WARMUP)}, чтобы прогреться. Отсюда ${run.cold} ${plural(run.cold, 'ошибка', 'ошибки', 'ошибок')}.`), film(run, 330, 1900, 2.5, 260));
     return steps;
   }
 

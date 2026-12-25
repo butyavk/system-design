@@ -205,8 +205,10 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     }
 
     const done = scene.report <= v, before = now < 0;
-    out.push(label(2, H + 21, before ? this.t(`The update starts in ${this.seconds(-now)}`, `До обновления ${this.seconds(-now)}`) : done ? this.t(`✓ Reported done in ${this.seconds(this.took)}`, `✓ Обновлено за ${this.seconds(this.took)}`)
-      : this.t(`Updating for ${this.seconds(now)}`, `Обновляется ${this.seconds(now)}`), small, done ? 'var(--good)' : gray, done ? 620 : 500),
+    // The report may come long before the update is really over.
+    const settled = done && scene.copies.every((c, i) => i < OLD ? c.dead <= v : c.from <= v && c.warm <= v) ? '✓ ' : '';
+    out.push(label(2, H + 21, before ? this.t(`The update starts in ${this.seconds(-now)}`, `До обновления ${this.seconds(-now)}`) : done ? this.t(`${settled}Reported done in ${this.seconds(this.took)}`, `${settled}Отчёт: готово за ${this.seconds(this.took)}`)
+      : this.t(`Updating for ${this.seconds(now)}`, `Обновляется ${this.seconds(now)}`), small, settled ? 'var(--good)' : gray, done ? 620 : 500),
     label(W - 2, H + 21, this.t(`Copies switched on: ${total}`, `Копий включено: ${total}`), small, total > OLD ? 'var(--wait)' : gray, total > OLD ? 620 : 500, 'end'));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 28}`);
@@ -216,7 +218,6 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     const key: [string, string, string, string?][] = [['', 'none', this.t('a person on the way', 'человек в пути'), 'dot'], ['', 'bad', this.t('sent in vain', 'отправлен зря'), 'dash']];
     const html = key.map(([sign, colour, name, kind]) => `<span><i class="${kind ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
-    this.$('key').classList.toggle('off', this.step >= 0);
 
     const here = scene.people.filter(p => p.come <= v), ended = here.filter(p => p.end <= v);
     const groups = { ok: ended.filter(p => p.kind === 'ok').length, cold: ended.filter(p => p.kind === 'cold').length, lost: ended.filter(p => p.kind === 'dropped' || p.kind === 'refused').length };

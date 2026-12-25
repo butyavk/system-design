@@ -47,7 +47,6 @@ html:has(.settings-lab) { overflow-anchor: none; }
 .settings-lab:not([data-ready]) svg { aspect-ratio: var(--ratio, 700 / 292); }
 .settings-lab .main { scroll-margin-bottom: 1rem; }
 .settings-lab .key { display: flex; flex-wrap: wrap; gap: .2rem .9rem; margin: .3rem 0 0; font-size: .8125rem; color: var(--sl-color-gray-3); }
-.settings-lab .key.off { visibility: hidden; }
 .settings-lab .key i { display: inline-grid; place-items: center; min-width: 1.15rem; height: 1.15rem; margin-inline-end: .3rem; border-radius: 1rem; font: 650 .75rem/1 var(--sl-font); color: var(--sl-color-black); background: var(--c); }
 .settings-lab .key i.line { background: none; border: 1.5px solid var(--c); color: var(--c); }
 .settings-lab figcaption { margin: .5rem 0 0; font-size: .8125rem; color: var(--sl-color-gray-3); }
@@ -162,7 +161,7 @@ html:has(.settings-lab) { overflow-anchor: none; }
   .settings-lab .less { display: inline; }
 }
 @container (max-width: 35rem) {
-  .settings-lab .say .deltas { flex-direction: column; }
+  .settings-lab .say .deltas { flex-direction: column; font-size: .875rem; line-height: 1.35; }
   /* Large letters need the whole width even on a phone on its side. */
   .settings-lab .duo { display: block; }
   .settings-lab .duo .guide { margin-bottom: .7rem; }

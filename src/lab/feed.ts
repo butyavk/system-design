@@ -210,8 +210,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       fly(s, 'friend', 'store', F, 'friend', post);
       s.saved = [F, 2 * F];
       s.arrived = 2 * F;
-      step(t('Both of them post', 'Пишут оба'), t('Each post is saved once, and that is all. There are no copies, so your friend’s post has nothing to wait for.',
-        'Каждый пост сохранили один раз, и всё. Копий никто не делает, и посту друга нечего ждать.'), s, ['star', 'friend', 'store']);
+      step(t('Both of them post', 'Пишут оба'), t('Each post is saved once. There are no copies, so your friend’s post has nothing to wait for. But the store is already busy: people are opening their feeds.',
+        'Каждый пост сохранили один раз. Копий никто не делает, и посту друга нечего ждать. Но хранилище уже занято: люди открывают ленты.'), s, ['star', 'friend', 'store']);
     }
     const good = mine(run).find(o => !o[3])!, { s, cell } = before(good), n = authors(run.who);
     const job = run.jobs.find(j => j[3] === n && j[2] !== null && Math.abs(j[2] - good[0] - good[1]) < 12 && j[0] >= good[0])!;

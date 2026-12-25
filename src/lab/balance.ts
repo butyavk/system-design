@@ -245,8 +245,9 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       people.forEach((_, k) => { let m = 0; while (people[k + m]?.[2] === 'error') m++; if (m > length) [best, length] = [k, m]; });
       const row = before(best);
       for (let k = 0; k < length; k++) reply(row, best + k, send(row, best + k, k * 260, 600), k === length - 1, 600);
-      step(t(`${length} errors in a row`, `${length} ${plural(length, 'ошибка', 'ошибки', 'ошибок')} подряд`), t(`At one point ${length} people in a row went to the broken server. In all it got ${run.sick} people out of ${PEOPLE}, and ${run.errors} of them saw an error.`,
-        `Был момент, когда на сломанный сервер ушли ${length} ${plural(length, 'человек', 'человека', 'человек')} подряд. Всего ему ${plural(run.sick, 'достался', 'достались', 'досталось')} ${run.sick} из ${PEOPLE}, и ${run.errors} из них увидели ошибку.`), row);
+      const earlier = people[best][0] < people[n][0], when = sec(people[best][0]);
+      step(t(`${length} errors in a row`, `${length} ${plural(length, 'ошибка', 'ошибки', 'ошибок')} подряд`), t(`${earlier ? 'A little earlier' : 'Later'}, ${when} after the start, ${length} people in a row went to the broken server. In all it got ${run.sick} people out of ${PEOPLE}, and ${run.errors} of them saw an error.`,
+        `${earlier ? 'Чуть раньше' : 'Позже'}, через ${when} после начала, на сломанный сервер ушли ${length} ${plural(length, 'человек', 'человека', 'человек')} подряд. Всего ему ${plural(run.sick, 'достался', 'достались', 'досталось')} ${run.sick} из ${PEOPLE}, и ${run.errors} из них увидели ошибку.`), row);
       return steps;
     }
   }

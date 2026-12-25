@@ -31,7 +31,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
 
   protected get start() { return this.w.start; }
   protected running() { return this.t('Shown 3× slower. Watch where people go and what happens to them at server 3.', 'Замедлено в 3 раза. Следите, куда идут люди и что с ними на сервере 3.'); }
-  protected hurrying() { return { title: this.t('Nobody new is coming', 'Новых людей больше нет'), text: this.t('The last ones are still waiting for server 3, so we sped this up.', 'Последние ещё ждут сервер 3. Показываем быстрее.') }; }
+  protected hurrying() { return { title: this.t('Nobody new is coming', 'Новых людей больше нет'), text: this.t('The last ones are still waiting for their page, so we sped this up.', 'Последние ещё ждут свою страницу. Показываем быстрее.') }; }
   protected question() { return this.t('How many people will go to server 3, and how many will leave without the page?', 'Сколько людей уйдёт к серверу 3 и сколько останется без страницы?'); }
   protected resultTitle(run: Run) {
     const n = lost(run);
@@ -200,7 +200,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
         label(x + right - pad, y + (wide ? 44 : 40), String(mine.filter(p => p.at <= v).length), wide ? 34 : 27, bad ? tint : undefined, 700, 'end'),
         label(x + right - pad, y + (wide ? 63 : 56), this.t('arrived', 'пришло'), wide ? 13.5 : 12.5, gray, 500, 'end'));
 
-      const cell = wide ? 16 : 14, step = wide ? 11.5 : 9, r = wide ? 4.6 : 3.8;
+      const cell = wide ? 16 : 14, step = wide ? 11.5 : 7.8, r = wide ? 4.6 : 3.3;
       const sx = wide ? x + pad + 74 : x + pad, sy = y + (wide ? 33 : 26), lx = wide ? sx + 4 : sx + 2 * cell + 10, ly = wide ? y + 60 : y + 30;
       const late = (p: { came: number }) => now - p.came > LONG;
       if (wide) out.push(label(x + pad, sy + 12, this.t('working', 'в работе'), 13.5, gray), label(x + pad, y + 70, this.t('in line', 'в очереди'), 13.5, gray));
@@ -210,7 +210,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
         out.push(`<rect x="${cx}" y="${sy}" width="${cell - 2}" height="${cell - 2}" rx="3" fill="${p && !useless ? colour : 'none'}" stroke="${colour}"/>`);
         if (useless) out.push(`<path d="M${cx + 3} ${sy + 3}l${cell - 8} ${cell - 8}m0 ${8 - cell}l${8 - cell} ${cell - 8}" stroke="var(--bad)" stroke-width="1.5"/>`);
       }
-      const across = wide ? 18 : 12;
+      const across = wide ? 18 : 14;
       line.forEach((p, i) => out.push(`<circle cx="${lx + i % across * step}" cy="${ly + Math.floor(i / across) * (step + .5)}" r="${r}" fill="${late(p) ? 'var(--wait)' : 'var(--ask)'}"/>`));
       if (gone) out.push(label(wide ? sx + 2 * cell + 16 : x + pad, wide ? y + 45 : y + boxH - 7, ill === 'fail' ? this.t(`errors: ${gone}`, `ошибок: ${gone}`) : this.t(`gave up: ${gone}`, `не дождались: ${gone}`), small, 'var(--bad)', 650));
     }
@@ -239,10 +239,9 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
     const key: [string, string, string, string?][] = [...(wide ? [['', 'ask', this.t('a person', 'человек'), 'dot']] : [['', 'ask', this.t('being served', 'в работе'), 'box'], ['', 'ask', this.t('in line', 'в очереди'), 'dot']]) as [string, string, string, string][], ['', 'wait', this.t('waiting for over 0.3 s', 'ждёт дольше 0,3 с'), 'dot']];
     if (wide) key.push(['✓', 'good', this.t('got the page', 'получил страницу')]);
     if (wide) key.push(['!', 'bad', this.t('no page', 'без страницы')]);
-    if (wide && rule === 'turn' && ill === 'slow') key.push(['✕', 'bad', this.t('work for someone who left', 'работа для того, кто ушёл'), 'line']);
+    if (rule === 'turn' && ill === 'slow') key.push(['✕', 'bad', wide ? this.t('work for someone who left', 'работа для того, кто ушёл') : this.t('left', 'ушёл'), 'line']);
     const html = key.map(([sign, colour, name, line]) => `<span><i class="${line ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
-    this.$('key').classList.toggle('off', wide && this.step >= 0);
 
     const count = (...kinds: string[]) => here.filter(p => p.back <= v && kinds.includes(p.kind)).length;
     const groups = { now: count('quick'), waited: count('waited'), wrong: count('late', 'error'), wait: here.filter(p => p.back > v).length };

@@ -343,7 +343,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     const run = this.last, setup = this.setup, walking = this.step >= 0, { settled } = this;
     const result = settled && !this.playing && !walking;
     const invited = result && this.explained ? this.suggest(run!) : [];
-    const guide = this.querySelector('.guide')!;
+    const guide = this.querySelector<HTMLElement>('.guide')!;
     guide.classList.toggle('fresh', !run || this.playing);
     this.classList.toggle('start', !run && !this.playing);
     guide.classList.toggle('bad', result && !this.explained && this.bad(run!));
@@ -360,6 +360,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.$('note').textContent = this.note(settled && !this.playing ? run : undefined);
     this.log();
 
+    // The picture must not jump while it moves: the panel keeps its height when its text gets shorter.
+    guide.style.minHeight = this.playing && this.hurry ? `${guide.offsetHeight}px` : '';
     const { button } = this.start, skip = this.t('Skip to the result', 'Сразу к итогу');
     if (this.playing) {
       // The settings are above the screen by now, so the title names what is running.

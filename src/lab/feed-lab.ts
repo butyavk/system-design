@@ -211,7 +211,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     const ways = (m: Scene['messages'][number], w: number): [number, number, number, number] => {
       if (m.from === 'you' || m.to === 'you') {
         const place = m.from === 'you' ? m.to : m.from, down = m.from === 'you', x = m.label || m.spot === undefined ? centre(place)[0] : along(place, m.spot);
-        const [top, bottom] = w ? [12, lane - (wide ? 4 : 2)] : [3, lane - 5];
+        const [top, bottom] = w ? [12, lane - (wide ? 4 : 2)] : [8, lane - 5];
         return down ? [x, top, x, bottom] : [x, bottom, x, top];
       }
       const [x, y] = m.from === 'queue' && m.spot !== undefined ? [along('queue', m.spot), 0] : centre(m.from);
@@ -219,7 +219,8 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
       if (m.to === 'store') return [x + half * .3, y2 + (m.from === 'friend' ? author + 20 : 8), x + half * .3, lane + h1 + 4];
       return [x2 + (w ? w / 2 - (wide ? 20 : 30) : 4), y, half - (w ? w / 2 - 14 : 6), y];
     };
-    for (const m of scene.messages) {
+    // What has a caption goes on top of the crowd.
+    for (const m of [...scene.messages].sort((a, b) => Number(!!(a.label || a.mine)) - Number(!!(b.label || b.mine)))) {
       if (v < m.a || v > m.end) continue;
       const p = Math.min(1, (v - m.a) / (m.b - m.a)), k = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
       const s = wide ? 14 : 12.5, h = wide ? 26 : 22, text = m.label ?? (m.mine ? this.t('you', 'вы') : ''), w = text ? text.length * s * .58 + 16 : 0;
@@ -233,13 +234,12 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = out.join('');
 
-    const key: [string, string, string, string?][] = [['✓', 'good', this.t(wide ? 'friend’s post is there' : 'post is there', wide ? 'пост друга есть' : 'пост есть')], ['–', 'wait', this.t(wide ? 'no friend’s post' : 'no post', wide ? 'поста друга нет' : 'поста нет'), 'line']];
-    if (how === 'open') key.push(['!', 'bad', this.t('did not open', 'не открылась')]);
+    const key: [string, string, string, string?][] = [['✓', 'good', this.t(wide ? 'friend’s post is there' : 'has the post', wide ? 'пост друга есть' : 'пост есть')], ['–', 'wait', this.t(wide ? 'no friend’s post' : 'no', wide ? 'поста друга нет' : 'нет'), 'line']];
+    if (how === 'open') key.push(['!', 'bad', wide ? this.t('did not open', 'не открылась') : this.t('refused', 'отказ')]);
     if (how === 'copy') key.push(['', 'ask', this.t(`${PACK} copies`, `${PACK} копий`), 'pack']);
-    if (wide) key.push(['', 'none', this.t('other people open their feeds', 'другие люди открывают ленты'), 'dot line']);
+    key.push(['', 'none', wide ? this.t('other people open their feeds', 'другие люди открывают ленты') : this.t('others', 'другие'), 'dot line']);
     const html = key.map(([sign, colour, name, shape]) => `<span><i class="${shape ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
-    this.$('key').classList.toggle('off', this.step >= 0);
 
     // Our reader's feed: every cell is one open, half a second apart.
     const opened = scene.cells.filter(c => c.at <= v), last = opened.at(-1), over = this.step < 0 && scene.length > 0 && v >= scene.length && opened.length === CELLS;
