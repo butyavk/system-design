@@ -236,7 +236,8 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     if (rule === 'primary' || rule === 'window') key.push([this.t('0.9', '0,9'), 'wait', this.t('new name, but took 0.3 s or more', 'имя новое, но ждали от 0,3 с'), 'line']);
     if (rule === 'primary' || rule === 'window') key.push(['+N', 'ask', this.t('N more in line', 'ещё N в очереди'), 'bare']);
     key.push(['…', 'none', this.t('waiting for the page', 'ждёт страницу'), 'line']);
-    key.push(['5', 'wait', this.t('person 5 saves', 'человек 5 сохраняет')], ['5', 'ask', this.t('person 5 reloads', 'человек 5 обновляет'), 'line'], ['•', 'wait', this.t('a save goes to a copy', 'запись идёт на копию')]);
+    const numbered = this.scene.logs.some(m => m.label);
+    key.push(['5', 'wait', this.t('person 5 saves', 'человек 5 сохраняет')], ['5', 'ask', this.t('person 5 reloads', 'человек 5 обновляет'), 'line'], [numbered ? '4' : '', 'wait', this.t('a save goes to a copy', 'запись идёт на копию'), numbered ? undefined : 'dot']);
     if (!wide) key.push([this.t('#4', '№4'), 'none', this.t('last save in a database', 'последняя запись в базе'), 'bare']);
     if (rule === 'caught') key.push(['?', 'ask', this.t('do you have it?', 'запись уже есть?'), 'line']);
     const html = key.map(([sign, c, name, line]) => `<span><i class="${line ?? ''}" style="--c:var(--${c})">${sign}</i>${name}</span>`).join('');

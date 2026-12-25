@@ -185,7 +185,8 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
     svg.innerHTML = out.join('');
 
     const atomic = this.setup.rule === 'atomic';
-    const key: [string, string, string, string?][] = [['✓', 'good', this.t('ticket', 'билет')], ['!', 'bad', this.t('extra ticket', 'лишний билет')]];
+    const key: [string, string, string, string?][] = [['✓', 'good', this.t('ticket', 'билет')]];
+    if (!atomic) key.push(['!', 'bad', this.t('extra ticket', 'лишний билет')]);
     if (atomic) key.push(['–', 'none', this.t('sold out', 'мест нет')], ['+1', 'wait', this.t('add one if seats are left', 'прибавь один, если есть места')]);
     else {
       key.push(['?', 'ask', this.t('how many are sold?', 'сколько продано?'), 'line'], ['5', 'ask', this.t('answer', 'ответ'), 'line'], ['6', 'wait', this.t('write the new number', 'запиши новое число')]);

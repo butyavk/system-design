@@ -78,10 +78,12 @@ const kinds = [
     stampede-lab .duo .counts { line-height: 1.25; }
     stampede-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
   }
+  @container (max-width: 42rem) {
+    stampede-lab .counts { display: grid; grid-template-columns: 5fr 4fr; gap: 0 .4rem; }
+  }
   @container (max-width: 35rem) {
     stampede-lab .crowd { margin-bottom: .45rem; font-size: .8125rem; }
     stampede-lab .bar { height: .75rem; margin: .2rem 0 .25rem; }
-    stampede-lab .counts { display: grid; grid-template-columns: 5fr 4fr; gap: 0 .4rem; }
     stampede-lab .counts b { font-size: 1rem; }
     stampede-lab.settings-lab .options label { flex-basis: 40%; }
   }
