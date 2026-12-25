@@ -15,7 +15,7 @@ NAMES = {
     "orders": ["Orders", "Заказы"],
     "couriers": ["Couriers dispatched", "Отправлено курьеров"],
     "duplicates": ["Duplicate dispatches", "Лишние выезды"],
-    "timeouts": ["Timeouts", "Таймауты"],
+    "timeouts": ["Timeouts", "Тайм-ауты"],
     "retries": ["Retries", "Повторы"],
 }
 METRICS = [dict(key=k, label=v, chart=True, better="none" if k == "orders" else "lower")
@@ -43,12 +43,12 @@ def caption(en, ru, **options):
 
 VOCAB = {
     "submit": caption("The shop submits order {order}.", "Магазин передаёт заказ {order}."),
-    "call": caption("The service calls the provider without a key.", "Сервис вызывает провайдера без ключа."),
-    "key": caption("The service sends Idempotency-Key: {key}.", "Сервис отправляет Idempotency-Key: {key}."),
+    "call": caption("The order service calls the provider without a key.", "Сервис вызывает провайдера без ключа."),
+    "key": caption("The order service sends Idempotency-Key: {key}.", "Сервис отправляет Idempotency-Key: {key}."),
     "dispatch": caption("The provider sends courier #{dispatch}.", "Провайдер отправляет курьера №{dispatch}."),
-    "timeout": caption("The service stops waiting without a reply.", "Сервис не дождался ответа.", tone="warn"),
-    "retry": caption("The service retries without a key.", "Сервис повторяет вызов без ключа.", tone="warn"),
-    "retry-key": caption("The service retries with Idempotency-Key: {key}.",
+    "timeout": caption("The order service stops waiting without a reply.", "Сервис не дождался ответа.", tone="warn"),
+    "retry": caption("The order service retries without a key.", "Сервис повторяет вызов без ключа.", tone="warn"),
+    "retry-key": caption("The order service retries with Idempotency-Key: {key}.",
                          "Сервис повторяет вызов с Idempotency-Key: {key}.", tone="warn"),
     "extra": caption("The provider sends another courier, #{dispatch}, for the same order.",
                      "На тот же заказ выезжает ещё один курьер №{dispatch}.", tone="bad"),
@@ -56,7 +56,7 @@ VOCAB = {
                     "Первый вызов ещё выполняется. Повтор с тем же ключом ждёт результата.", tone="warn"),
     "replay": caption("The provider finds the original dispatch #{dispatch} by key.",
                       "По ключу провайдер находит исходный вызов №{dispatch}.", tone="good"),
-    "reply": caption("The service receives dispatch #{dispatch}.", "Сервис получает номер вызова {dispatch}."),
+    "reply": caption("The order service receives dispatch #{dispatch}.", "Сервис получает номер вызова {dispatch}."),
     "ok": caption("The shop receives confirmation.", "Магазин получает подтверждение.", tone="good"),
     "duplicate": caption("The shop sees a confirmation despite the extra dispatch.",
                          "Магазин получает подтверждение, хотя выехал лишний курьер.", tone="bad"),
@@ -177,7 +177,7 @@ def build_run(name, start, stop, events, live):
                source="panel", duration=duration, samples=samples, requests=requests, totals=readings(count),
                causes=causes(name, first, duration))
     if "timeout" in first:
-        run["trigger"] = dict(t=first["timeout"], label=["First timeout", "Первый таймаут"])
+        run["trigger"] = dict(t=first["timeout"], label=["First timeout", "Первый тайм-аут"])
     if live:
         run.update(live=True, now=duration)
     return run

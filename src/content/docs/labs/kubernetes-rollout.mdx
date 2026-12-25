@@ -170,7 +170,7 @@ spec:
 
 ### B. Readiness, preStop and a graceful shutdown
 
-When SIGTERM came, the old copies still had 2, 1 and 1 slow requests in progress. The app finished them and exited. The Service never had fewer than three endpoints that could answer.
+When SIGTERM came, each old copy still had one slow request in progress. The app finished it and exited. The Service never had fewer than three endpoints that could answer.
 
 <details>
 <summary>The same settings as a Deployment</summary>

@@ -16,7 +16,8 @@ import time
 LAB = Path(__file__).resolve().parent
 START = {"now": {}, "ready": dict(readiness=True)}
 LEAVE = {"kill": {}, "finish": dict(prestop=True, drain=True)}
-KIND = dict(ok="ok", cold="cold", refused="refused", dropped="dropped")
+# No pod is slow enough for a timeout: it means that the computer itself could not keep up.
+KIND = dict(ok="ok", cold="cold", refused="refused", dropped="dropped", timeout="timeout")
 # Traffic starts a little before the update and goes on until the slowest one is over.
 BEFORE, AFTER = 500, 7000
 REPEATS = 15
@@ -82,7 +83,7 @@ async def record(start, leave):
     alive = lambda t: sum((p["created"] is None or p["created"] <= t) and (p["dead"] is None or p["dead"] > t) for p in pods)
     result = dict(start=start, leave=leave, errors=len(people) - count("ok"), cold=count("cold"), dropped=count("dropped"),
                   refused=count("refused"), took=ms(cluster.complete_at), people=people, pods=pods)
-    if recorder.lag >= 25:
+    if recorder.lag >= 25 or count("timeout"):
         return None, recorder.lag
     # An error on a new pod means it was cold, an error on an old one means it was gone.
     assert all((kind == "cold") == (pod >= c.REPLICAS) for _, _, kind, pod in people if kind != "ok"), result

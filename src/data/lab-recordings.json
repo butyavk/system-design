@@ -289,7 +289,7 @@
       ["Orders", "Заказы"],
       ["Couriers dispatched", "Отправлено курьеров"],
       ["Duplicate dispatches", "Лишние выезды"],
-      ["Timeouts", "Таймауты"],
+      ["Timeouts", "Тайм-ауты"],
       ["Retries", "Повторы"]
     ],
     "runs": {

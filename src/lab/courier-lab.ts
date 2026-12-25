@@ -79,7 +79,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */
   private advice(run: Run) {
     if (!run.retry && !this.tried({ retry: true })) return this.t(' Now let the shop send it again.', ' Теперь пусть магазин отправит заявку ещё раз.');
-    if (!this.tried({ retry: true, key: 'order' })) return !run.retry ? this.t(' Now turn the retry back on.', ' Теперь снова включите повтор.')
+    if (!this.tried({ retry: true, key: 'order' })) return !run.retry ? this.t(' Now choose “Send it again”.', ' Теперь выберите «Отправить ещё раз».')
       : this.t(' Now change what the shop puts in the request. What could help?', ' Теперь измените, что магазин пишет в заявке. Что поможет?');
     const missed = [{ retry: false, key: 'none' }, { retry: true, key: 'none' }, { retry: true, key: 'attempt' }]
       .filter(s => !this.tried(s.retry ? s as Setup : { retry: false })).map(s => this.t(`“${this.w.short(s as Setup)}”`, `«${this.w.short(s as Setup)}»`));

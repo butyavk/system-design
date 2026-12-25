@@ -45,7 +45,7 @@ In short: the database and the message broker do not share a transaction, so the
 
 **What we simplified.** Messages go through a broker, a separate process with a log, which the picture leaves out. Buyers do not order again after a crash. Each order has a single event, so the order number is also the event ID. Orders usually have several events, and the consumer has to remember event IDs. This experiment does not show everything crashing at once, a lost disk or a broker outage; the outage is in the detailed recordings.
 
-**What you see on the screen.** The sequence and the results come from the run. Time is stretched three times, and the trip of a message even more: on one computer it takes milliseconds. A package appears together with the message, while in the run shipping picks it up from the log a few milliseconds later.
+**What you see on the screen.** The sequence and the results come from the run. Time is stretched three times, and the trip of a message even more: on one computer it takes milliseconds. In the run shipping picks a message up from the log a few milliseconds after it was sent. With “Tell shipping first” the shop has already saved the order or crashed by then, and the picture shows it that way. With a note, the picture shows the package a little early: in the run the note is usually crossed out first.
 
 We repeated each of the six combinations 10 times. The orders, packages and messages were the same every time. The longest wait varied: 0.33 to 0.44 s with the relay and 0.02 to 0.04 s without it.
 
@@ -89,7 +89,7 @@ In [event streaming](/async/event-streaming/), the offset is the consumer’s po
 
 This is another experiment, with 44 orders and more kinds of failures: rollbacks in the database, a one-second broker outage, lost replies, and crashes of the relay and of shipping.
 
-When the service wrote to the database first and published after that, shipping never heard about 7 of the 44 orders. With an outbox no event was lost, but repeats led to 12 extra shipments: 49 for 37 saved orders. When shipping remembers event IDs, 13 repeats arrive in its recording, and there are no extra shipments. There are 37 saved orders, not 44, because 7 writes were rolled back, and those have no events either.
+When the service wrote to the database first and published after that, shipping never heard about 7 of the 44 orders. With an outbox no event was lost, but repeats led to 12 extra shipments: 49 for 37 saved orders. When shipping remembers event IDs, there are no extra shipments: 13 repeats arrived in the recording below and 12 in another run, and all were skipped. There are 37 saved orders, not 44, because 7 writes were rolled back, and those have no events either.
 
 </div>
 

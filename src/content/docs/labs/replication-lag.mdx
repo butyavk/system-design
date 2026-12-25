@@ -42,7 +42,7 @@ This approach has a limit. If both replicas fall behind, all such reads go to th
 
 **What we chose.** A copy applies a save after about 0.27 to 0.36 s, and the slow copy 2.7 s later than that. Every database takes 0.12 s to make a page. A copy makes up to four pages at once, the main database just one. This is our assumption: a real primary also handles all the writes of the site and has less capacity left for reads. If your primary has plenty of spare capacity, the line will appear later, under a higher load. With the same four places, the main database would have no line in this experiment at all.
 
-**What we measured.** We ran each combination 40 more times. With any copy on an ordinary day, 3 or 4 people saw the old name, and with a slow copy all 12 did. One second on the main database still left 10 or 11 people with the old name when a copy was slow. The slowest page took 0.92 to 0.95 s with the main database only, and 0.12 to 0.16 s with a copy that has caught up.
+**What we measured.** We ran each combination 40 more times. With any copy on a normal day, 3 or 4 people saw the old name, and with a slow copy all 12 did. One second on the main database still left 10 or 11 people with the old name when a copy was slow. The slowest page took 0.92 to 0.95 s with the main database only, and 0.12 to 0.16 s with a copy that has caught up.
 
 **What you see on the screen.** The order of events and the content of every answer come from the run. The trip of each message is stretched so that you can see it, and the clock slows down at those moments.
 

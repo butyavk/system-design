@@ -93,8 +93,8 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
         'p99 учитывает запросы горячего ключа с момента истечения копии. Каждая ошибка считается за 1500 мс: столько ждёт покупатель. Сервер ждёт базу не дольше 1250 мс.')}</p>
       <details>
         <summary>{tr('Compare with the recordings', 'Сравнить с записями')}</summary>
-        <p>{tr('Recordings use 300 req/s, 900 ms, 4 servers and 4 workers. Other-item errors include timeouts.',
-          'В записях 300 запр/с, 900 мс, 4 сервера и 4 воркера. Ошибки по другим товарам включают тайм-ауты.')}</p>
+        <p>{tr('Recordings use 300 req/s, 900 ms, 4 servers and 4 workers. Other-item errors include timeouts. Further down the page is a recording of another run, where the queue with a lease peaked at 2.',
+          'В записях 300 запр/с, 900 мс, 4 сервера и 4 воркера. Ошибки по другим товарам включают тайм-ауты. Ниже на странице есть запись другого прогона: там очередь с арендой доходила до 2.')}</p>
         <table>
           <thead><tr><th scope="col">{tr('Metric', 'Показатель')}</th><th scope="col">{tr('Model', 'Модель')}</th>
             {metadata.runs.map(r => <th scope="col">{r.label[ru ? 1 : 0]}</th>)}</tr></thead>

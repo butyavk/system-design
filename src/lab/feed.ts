@@ -71,6 +71,8 @@ export function words(ru: boolean) {
       text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
     /** How long the friend's post took. */
     delay: (ms: number) => ms < 50 ? `0 ${t('s', 'с')}` : seconds(ms, 1),
+    /** The upper limit of something that took this long: rounded up, or “up to” would not be true. */
+    top: (ms: number) => ms < 10 ? ms : Math.ceil(ms / 10) * 10,
     /** How long a feed took to open: much shorter, so with one more digit. */
     open: (ms: number) => ms < 10 ? `<${seconds(10, 2)}` : seconds(ms, 2),
     /** The same inside a sentence. */

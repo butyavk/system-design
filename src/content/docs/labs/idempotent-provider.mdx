@@ -19,7 +19,7 @@ import LabFlow from '~/components/LabFlow.astro';
 <details>
 <summary>Why it happens and how the service recognises a retry</summary>
 
-Below, the shop is called the order service, and the delivery service is also called the provider. In short: a timeout does not say whether the work was done. A retry is safe only if the receiver can recognise it. Here are the details.
+Below, the delivery service is also called the provider. In the recordings the shop’s side is split in two: the shop takes the order, and its order service calls the provider. In short: a timeout does not say whether the work was done. A retry is safe only if the receiver can recognise it. Here are the details.
 
 **“Do nothing”.** The request got lost or the reply did, and the shop sees the same thing: a timeout. Closing the connection cannot call back a courier who has already left. This is at-most-once delivery: no duplicates, but some orders are lost.
 

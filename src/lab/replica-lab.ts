@@ -55,8 +55,8 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
   protected reason(prev: Run, run: Run) {
     const late = run.lag === 'late', same = prev.rule === run.rule;
     if (run.rule === 'any') {
-      if (same) return late ? this.t('Half of the reads go to copy 2, and it is now 3 s behind.', 'Половина чтений идёт на копию 2, а она теперь отстаёт на 3 с.') : this.t('Both copies catch up in 0.3 s again, so only the fastest reloads are too early.', 'Обе копии снова догоняют за 0,3 с, и старое имя видят только самые быстрые.');
-      if (!late && prev.rule === 'window' && prev.lag === 'late') return this.t('Both copies catch up in 0.3 s again, so fewer people see the old name, and the line is gone. But the server does not check the copy, so the fastest reloads are still too early.', 'Обе копии снова догоняют за 0,3 с, поэтому старое имя видят меньше людей, и очереди больше нет. Но копию сервер не проверяет, и самые быстрые всё ещё успевают раньше записи.');
+      if (same) return late ? this.t('Half of the reads go to copy 2, and it is now 3 s behind.', 'Половина чтений идёт на копию 2, а она теперь отстаёт на 3 с.') : this.t('Both copies catch up in 0.3 s again, so only people who reload right after saving see the old name.', 'Обе копии снова догоняют за 0,3 с, и старое имя видят только те, кто обновил страницу сразу.');
+      if (!late && prev.rule === 'window' && prev.lag === 'late') return this.t('Both copies catch up in 0.3 s again, so fewer people see the old name, and the line is gone. But the server does not check the copy, so people who reload right after saving still see it.', 'Обе копии снова догоняют за 0,3 с, поэтому старое имя видят меньше людей, и очереди больше нет. Но копию сервер не проверяет, и те, кто обновил страницу сразу, всё ещё его видят.');
       if (late && prev.rule === 'window' && prev.lag === 'late') return this.t('The main database no longer covers the first second, and half of the reads go to copy 2, which is 3 s behind.', 'Главная больше не прикрывает первую секунду, и половина чтений идёт на копию 2, а она отстаёт на 3 с.');
       if (late && prev.rule === 'caught' && prev.lag === 'late') return this.t('The server no longer asks the copies if they have the save. Half of the reads go to copy 2, which is 3 s behind.', 'Сервер больше не спрашивает копии, есть ли у них запись. Половина чтений идёт на копию 2, а она отстаёт на 3 с.');
       if (!late && prev.rule === 'window') return this.t('The main database no longer covers the first second, so the fastest reloads come before the save has reached the copy.', 'Главная больше не прикрывает первую секунду, и самые быстрые обновления приходят раньше, чем запись дойдёт до копии.');
@@ -133,8 +133,8 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected note(run?: Run) {
-    if (run?.rule === 'any' && run.lag === 'usual') return this.t(' In a new run a slightly different number of people may see the old name: we got 3 or 4.', ' В новом прогоне старое имя может увидеть чуть другое число людей: у нас выходило 3 или 4.');
-    return run?.rule === 'window' && run.lag === 'late' ? this.t(' In a new run a slightly different number of people may see the old name: we got 10 or 11.', ' В новом прогоне старое имя может увидеть чуть другое число людей: у нас выходило 10 или 11.') : '';
+    if (run?.rule === 'any' && run.lag === 'usual') return this.t(' If you run the program itself again, a slightly different number of people may see the old name: we got 3 or 4.', ' Если прогнать саму программу заново, старое имя может увидеть чуть другое число людей: у нас выходило 3 или 4.');
+    return run?.rule === 'window' && run.lag === 'late' ? this.t(' If you run the program itself again, a slightly different number of people may see the old name: we got 10 or 11.', ' Если прогнать саму программу заново, старое имя может увидеть чуть другое число людей: у нас выходило 10 или 11.') : '';
   }
   protected sceneLabel(run?: Run) {
     return this.t('The site, the main database and its two copies', 'Сайт, главная база и две её копии') + (run ? this.t(`. Saw the old name: ${run.old} of ${PEOPLE}, pages from the main database: ${run.primary} of ${PAGES}`, `. Увидели старое имя: ${run.old} из ${PEOPLE}, страниц с главной: ${run.primary} из ${PAGES}`) : '');

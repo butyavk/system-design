@@ -66,7 +66,7 @@ export function path(who: Who, ru: boolean, before: Who = who) {
   const mark = [t('No fresh copy: try to set an “I am on it” flag in the cache', 'Свежей копии нет: попробовать поставить в кэше метку «собираю»'), 'set flag if absent'];
   const steps: Record<Who, string[][]> = {
     each: [look, [t('No fresh copy: have the database build one, 0.9 s', 'Свежей копии нет: собрать её в базе, 0,9 с'), 'SELECT …'], save],
-    server: [look, [t('No fresh copy: if this server is already getting one, wait for it', 'Свежей копии нет: если этот сервер за ней уже пошёл, подождать')], [t('If not, have the database build one, 0.9 s', 'Если нет, собрать её в базе, 0,9 с'), 'SELECT …'], save],
+    server: [look, [t('No fresh copy: if this server is already getting one, wait for it', 'Свежей копии нет: если этот сервер за ней уже пошёл, подождать')], [t('If not, have the database build one, 0.9 s', 'Если ещё не пошёл, собрать её в базе, 0,9 с'), 'SELECT …'], save],
     one: [look, mark, [t('It worked: have the database build a copy. Already there: wait', 'Получилось: собрать копию в базе. Уже стоит: подождать'), 'SELECT …'], save],
     old: [look, [t('The copy is old: show it right away', 'Копия старая: сразу показать её')], [t('Also try to set an “I am on it” flag in the cache', 'Заодно попробовать поставить в кэше метку «собираю»'), 'set flag if absent'], [t('It worked: build a new copy and put it in the cache', 'Получилось: собрать новую копию и положить в кэш'), 'SELECT …, set page']],
   };
@@ -212,7 +212,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   if (run.who === 'each') {
     asks(p, t(`The cache has deleted the expired copy. A person comes to ${server(A)}, and there is nothing to show. The server asks the database to build the page. That takes 0.9 s.`,
       `Кэш удалил устаревшую копию. Человек приходит на ${server(A)}, а показать нечего. Сервер просит базу собрать страницу. На это нужно 0,9 с.`), seen);
-    asks(q, t(`A moment later the same thing happens on ${server(B)}. The page is not ready yet, so it asks the database to build the same page.`,
+    asks(q, t(`A moment later the same thing happens on ${server(B)}. The page is not ready yet, so this server asks the database to build the same page.`,
       `Через мгновение то же самое на сервере ${B + 1}. Страница ещё не готова, и он просит базу собрать её же.`), t('The next person', 'Следующий человек'));
     const n = run.jobs.findIndex(j => j[2] === null), who = run.jobs[n][0], C = byServer(run, who);
     const s = moment(run, before(who));
@@ -226,8 +226,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       t(`${n} requests are already in. The database works on ${WORKERS}, and ${QUEUE} wait in line. There is no more room, so the next person gets an error right away.`,
         `Пришло уже ${n} запросов: база выполняет ${WORKERS}, ещё ${QUEUE} ждут в очереди. Мест больше нет, и следующий человек сразу получает ошибку.`), s, [C]);
     const end = arrives(), waiting = end.people.filter(x => x.come < 0 && x.end === never).length;
-    finish(t(`The page is ready, and new people get it from the cache. But ${refused(run)} were turned away, and ${waiting} still wait: their servers no longer look in the cache. ${waiting - late(run)} will get the page, ${late(run)} will give up. That makes ${run.errors} errors.`,
-      `Страница готова, и новые люди берут её из кэша. Но ${refused(run)} уже получили отказ, а ${waiting} ещё ждут базу: их серверы в кэш больше не заглядывают. Дождутся ${waiting - late(run)}, а ${late(run)} сдадутся. Итого ${run.errors} ошибок.`), end);
+    finish(t(`The first person has the page, and new people get it from the cache. But ${refused(run)} were turned away, and ${waiting} still wait: their servers no longer look in the cache. ${waiting - late(run)} more will get the page, ${late(run)} will give up. That makes ${run.errors} errors.`,
+      `Первый человек страницу получил, новые берут её из кэша. Но ${refused(run)} уже отказали, а ${waiting} ждут базу: их серверы в кэш больше не заглядывают. Дождутся ещё ${waiting - late(run)}, а ${late(run)} сдадутся. Итого ${run.errors} ошибок.`), end);
     return steps;
   }
 

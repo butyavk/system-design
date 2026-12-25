@@ -19,8 +19,8 @@ export const intros: Record<keyof typeof recordings, Intro> = {
   },
   'cache-stampede': {
     question: ['What happens to the database when the ready copy of a page expires?', 'Что будет с базой, когда готовая копия страницы устареет?'],
-    before: ['No lock', 'Без защиты'], after: ['Lease', 'Аренда'], metrics: [0, 2, 3],
-    takeaway: ['One application instance refills the cache. Compare the queue and errors even when the database reaches the same concurrency limit.', 'Кэш заполняет один экземпляр приложения. При том же пике в четыре запроса очередь стала короче, а ошибки по другим товарам исчезли.'],
+    before: ['Unprotected', 'Без защиты'], after: ['Lease', 'Аренда'], metrics: [0, 2, 3],
+    takeaway: ['One application instance refills the cache. With the same peak of four running queries, the queue is shorter and the errors on other items are gone.', 'Кэш заполняет один экземпляр приложения. При том же пике в четыре запроса очередь стала короче, а ошибки по другим товарам исчезли.'],
   },
   'chat-delivery': {
     question: ['Why did one message arrive twice and two never arrive?', 'Почему одно сообщение пришло дважды, а два не пришли?'],

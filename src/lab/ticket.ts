@@ -58,7 +58,7 @@ export function path(rule: Rule, ru: boolean, before: Rule = rule) {
   const t = (en: string, russian: string) => ru ? russian : en;
   const ask = [t('Ask how many are sold', 'Спросить, сколько продано'), 'SELECT sold'];
   const work = [t('Prepare the order, 0.1 s', 'Подготовить заказ, 0,1 с')];
-  const write = [t('If fewer than 20 are sold, write the answer plus 1 and issue a ticket', 'Если продано меньше 20, записать на 1 больше и выдать билет'), t('UPDATE … SET sold = answer + 1', 'UPDATE … SET sold = ответ + 1')];
+  const write = [t('If fewer than 20 are sold, write the answer plus 1 and issue a ticket', 'Если продано меньше 20, записать ответ плюс 1 и выдать билет'), t('UPDATE … SET sold = answer + 1', 'UPDATE … SET sold = ответ + 1')];
   const steps: Record<Rule, string[][]> = { read: [ask, work, write], recheck: [ask, work, [t('Ask again', 'Спросить ещё раз'), 'SELECT sold'], write],
     atomic: [work, [t('In one command: add 1 if fewer than 20 are sold. If it worked, issue a ticket', 'Одной командой: прибавить 1, если продано меньше 20. Если получилось, выдать билет'), 'UPDATE … SET sold = sold + 1 WHERE sold < 20']] };
   const old = steps[before].map(x => x[0]);
@@ -247,7 +247,7 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
         `Сервер посылает одну команду: прибавь 1, если продано меньше 20. База сама проверяет и сразу записывает: было 0, стало 1.`));
       second = true;
       write(b, t(`Then the next buyer, same command: 1 becomes 2. All 60 people wait in one line.`,
-        `Потом следующий покупатель и та же команда: был 1, стал 2. Все 60 человек ждут в одной очереди.`));
+        `Потом следующий покупатель и та же команда: было 1, стало 2. Все 60 человек ждут в одной очереди.`));
       return steps;
     }
     step(t(`${name(A)} and ${small(B)} send the same command almost together: add 1 if fewer than 20 are sold. Nobody asks for the number first.`,

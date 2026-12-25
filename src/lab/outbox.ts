@@ -29,12 +29,16 @@ export const RECORDED = data.recorded;
 /** The run is shown this many times slower. */
 export const SLOWER = 3;
 
-/** A package appears as soon as shipping gets the message; in the recording its own work takes a few milliseconds more. */
-function together(events: Event[]) {
+/**
+ * A package appears as soon as shipping gets the message; in the recording its own work takes a few milliseconds more.
+ * A shop that tells shipping first does not wait for it: by then it has saved the order or gone down.
+ */
+function together(events: Event[], way: Way) {
   const packed = events.filter(e => e[1] === 'shipping'), rest = events.filter(e => e[1] !== 'shipping');
-  return rest.flatMap(e => e[2] === 'send' ? [e, packed.splice(packed.findIndex(p => p[3] === e[3]), 1)[0]] : [e]);
+  const parcel = (order?: number) => packed.splice(packed.findIndex(p => p[3] === order), 1)[0];
+  return rest.flatMap((e, i) => way === 'tell' ? rest[i - 1]?.[2] === 'send' ? [e, parcel(rest[i - 1][3])] : [e] : e[2] === 'send' ? [e, parcel(e[3])] : [e]);
 }
-const runs = (data.runs as unknown as Run[]).map(r => ({ ...r, events: together(r.events) }));
+const runs = (data.runs as unknown as Run[]).map(r => ({ ...r, events: together(r.events, r.way) }));
 export const find = (s: Setup) => runs.find(r => r.way === s.way && r.memory === s.memory)!;
 /** The orders on which a program went down: the event before the crash names the order. */
 const crashes = (run: Run, who: Who) => run.events.flatMap((e, i) => e[1] === who && e[2] === 'down' ? [run.events.slice(0, i).findLast(p => p[1] === who)![3]] : []);
@@ -61,8 +65,8 @@ export function path(setup: Setup, ru: boolean, before = setup) {
   const t = (en: string, russian: string) => ru ? russian : en;
   const save = t('The shop saves the order in its database', 'Магазин записывает заказ в базу'), tell = t('The shop tells shipping', 'Магазин сообщает доставке');
   const parcel = ({ memory }: Setup) => memory ? t('Shipping sends a package if this order is new to it', 'Доставка отправляет посылку, если о заказе ещё не слышала') : t('Shipping sends a package', 'Доставка отправляет посылку');
-  /** In the order in which it happens in the recording: shipping acts as soon as it is told. */
-  const steps = (s: Setup) => ({ save: [save, tell, parcel(s)], tell: [tell, parcel(s), save], note: [
+  /** In the order in which it happens in the recording. */
+  const steps = (s: Setup) => ({ save: [save, tell, parcel(s)], tell: [tell, save, parcel(s)], note: [
       t('The shop saves the order and a note “tell shipping” in one go', 'Магазин одним действием записывает заказ и заметку «сообщить»'),
       t('A helper reads the note and tells shipping', 'Помощник читает заметку и сообщает доставке'),
       parcel(s),
@@ -97,7 +101,7 @@ function play(run: Run, from: number, to: number, focus?: number[]): Scene {
     if (kind === 'order') set(start, () => ({ shop: ['start', order] }));
     else if (kind === 'saved') {
       if (!quiet) end = start + pace.work;
-      set(end, s => ({ shop: ['saved', order], saved: [...s.saved, order], notes: way === 'note' ? [...s.notes, order] : s.notes, over: way === 'tell' ? [...s.over, order] : s.over }));
+      set(end, s => ({ shop: ['saved', order], saved: [...s.saved, order], notes: way === 'note' ? [...s.notes, order] : s.notes }));
       if (!quiet) end += pace.pause;
     } else if (kind === 'take') {
       if (!quiet) fly('note', pace.take);
@@ -108,15 +112,15 @@ function play(run: Run, from: number, to: number, focus?: number[]): Scene {
       set(end, s => ({ [who]: ['told', order], messages: s.messages + 1, over: way === 'save' ? [...s.over, order] : s.over }));
       if (!quiet) end += pace.pause;
     } else if (kind === 'parcel' || kind === 'repeat') {
-      end = past ? 0 : arrived;
-      set(end, s => ({ shipping: [kind === 'repeat' ? 'known' : s.parcels[order - 1] ? 'second' : 'parcel', order], parcels: s.parcels.map((n, j) => n + +(kind === 'parcel' && j === order - 1)) }));
+      end = past ? 0 : way === 'tell' ? free.shop : arrived;
+      set(end, s => ({ shipping: [kind === 'repeat' ? 'known' : s.parcels[order - 1] ? 'second' : 'parcel', order], parcels: s.parcels.map((n, j) => n + +(kind === 'parcel' && j === order - 1)), over: way === 'tell' ? [...s.over, order] : s.over }));
     } else if (kind === 'marked') {
       if (!quiet && focus) end = start + pace.work;
       set(end, s => ({ helper: ['marked', order], notes: s.notes.filter(n => n !== order) }));
       if (!quiet) end += pace.pause;
     } else if (kind === 'down') {
       if (focus && !past) end = start + pace.work;
-      set(end, s => ({ [who]: ['down', last], over: who === 'shop' && way !== 'note' ? [...s.over, last!] : s.over }));
+      set(end, s => ({ [who]: ['down', last], over: way === 'save' ? [...s.over, last!] : s.over }));
       if (focus && !past) end += pace.pause;
     } else {
       set(end, () => ({ [who]: ['up'] }));
@@ -175,13 +179,13 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       : t(`The shop takes order ${next}. Nothing in the database says that shipping still has to hear about order ${A}.`, `Магазин берётся за заказ ${next}. В базе нигде не сказано, что о заказе ${A} доставка ещё не знает.`), down + 1, last, [next, A]);
     return steps;
   }
-  if (brief) step(name(A), t(`The same thing happens: the shop tells shipping about order ${A} and crashes before saving it.`, `Всё повторяется: магазин сообщил о заказе ${A} и упал, не успев его записать.`), at('order', A), down + 1, [A]);
+  if (brief) step(name(A), t(`The same thing happens: the shop tells shipping about order ${A} and crashes before saving it.`, `Всё повторяется: магазин сообщил о заказе ${A} и упал, не успев его записать.`), at('order', A), down + 2, [A]);
   else {
-    step(name(A), t(`The shop tells shipping about order ${A} first, and the package goes out. Now the order has to be saved.`, `О заказе ${A} магазин сначала сообщает доставке, и посылка уезжает. Теперь заказ надо записать.`), at('order', A), down, [A]);
-    step(name(A), t('But the program crashes right here, before it saves anything.', 'Но в этот момент программа падает и записать ничего не успевает.'), down, down + 1, [A]);
+    step(name(A), t(`The shop tells shipping about order ${A} first. Now the order has to be saved.`, `О заказе ${A} магазин сначала сообщает доставке. Теперь заказ надо записать.`), at('order', A), down, [A]);
+    step(name(A), t('But the program crashes right here, before it saves anything. Shipping already has the message and sends a package.', 'Но в этот момент программа падает и записать ничего не успевает. А сообщение уже у доставки, и посылка уезжает.'), down, down + 2, [A]);
   }
   step(restart, memory
     ? t(`The shop takes order ${next}. Shipping remembers order ${A}, but that does not help: it was told only once, and the order is still missing from the shop’s database.`, `Магазин берётся за заказ ${next}. Доставка помнит заказ ${A}, но это не помогает: сообщили о нём один раз, а в базе магазина его по-прежнему нет.`)
-    : t(`The shop takes order ${next}. Package ${A} is on its way, but the shop’s database knows nothing about it.`, `Магазин берётся за заказ ${next}. Посылка ${A} уже едет, а в базе магазина такого заказа нет.`), down + 1, last, [next, A]);
+    : t(`The shop takes order ${next}. Package ${A} is on its way, but the shop’s database knows nothing about it.`, `Магазин берётся за заказ ${next}. Посылка ${A} уже едет, а в базе магазина такого заказа нет.`), down + 2, last, [next, A]);
   return steps;
 }
