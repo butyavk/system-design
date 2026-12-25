@@ -23,7 +23,8 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
   protected get start() { return this.w.start; }
   protected running(run: Run) {
     const slower = Math.round(this.scene.length / this.scene.clock!(Infinity));
-    return this.t(`Shown about ${slower}× slower. Watch the last save in each database.`, `Замедлено примерно в ${slower} ${slower < 5 ? 'раза' : 'раз'}. Следите, до какой записи дошла каждая база.`);
+    return this.t(`Shown about ${slower}× slower. `, `Замедлено примерно в ${slower} ${slower < 5 ? 'раза' : 'раз'}. `)
+      + (run.rule === 'primary' ? this.t('Watch the line at the main database.', 'Следите за очередью у главной базы.') : this.t('Watch the number of the last save in each database.', 'Следите за номером последней записи в каждой базе.'));
   }
   protected hurrying(run: Run) { return { title: this.runName(run), text: this.running(run) }; }
   protected question() { return this.t('How many people will see the old name now, and how long will a page take?', 'Сколько человек увидят старое имя и долго ли ждать страницу?'); }
@@ -38,7 +39,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     if (run.rule === 'any' && run.lag === 'usual') return this.t('They reloaded before the new name reached the copy. The next reload was already fine.', 'Они обновили страницу раньше, чем новое имя дошло до копии. При следующем обновлении всё уже в порядке.');
     if (run.rule === 'any') return this.t(`For ${this.people(run.back)} the new name appeared first and then the old one came back.`, `У ${run.back} из них сначала появилось новое имя, а потом вернулось старое.`);
     if (run.old) return this.t('Each of them saw the new name first, and then the old one came back.', 'Каждый из них сначала увидел новое имя, а потом вернулось старое.');
-    if (run.rule === 'primary') return this.t(`One database serves all ${PAGES} pages. The slowest took ${longest} instead of ${this.seconds(find({ rule: 'any', lag: run.lag }).longest)}.`, `Все ${PAGES} страниц отдаёт одна база. Самая долгая открывалась ${longest} вместо ${this.seconds(find({ rule: 'any', lag: run.lag }).longest)}.`);
+    if (run.rule === 'primary') return this.t(`One database serves all ${PAGES} pages. The slowest took ${longest}. Without the line it would be ${this.seconds(find({ rule: 'any', lag: run.lag }).longest)}.`, `Все ${PAGES} страниц отдаёт одна база. Самая долгая открывалась ${longest}. Без очереди хватило бы ${this.seconds(find({ rule: 'any', lag: run.lag }).longest)}.`);
     return this.t(`The main database served ${run.primary} of ${PAGES} pages. The slowest took ${longest}.`, `Главная отдала ${run.primary} из ${PAGES} страниц. Самая долгая открывалась ${longest}.`);
   }
 
@@ -63,15 +64,16 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     if (run.rule === 'window') {
       if (late) return same ? this.t('The main database covers only the first second, and copy 2 is 3 s behind.', 'Главная прикрывает только первую секунду, а копия 2 отстаёт на 3 с.')
         : prev.rule === 'any' ? this.t('Right after the save the name is new. But there is now a line at the main database, and 1 s later the server goes back to the copies, where copy 2 is 3 s behind.', 'Сразу после сохранения имя новое, хотя у главной теперь очередь. Но через секунду сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.')
+        : prev.rule === 'caught' ? this.t('For the first second only the main database answers, and a line builds up there. After that the server goes to the copies again, and copy 2 is 3 s behind.', 'Первую секунду теперь отвечает только главная, и у неё очередь. А потом сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.')
         : this.t('After 1 s the server goes to the copies again, and copy 2 is 3 s behind.', 'Через секунду сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.');
       return same ? this.t('The copies catch up in 0.3 s again, so one second is enough.', 'Копии снова догоняют за 0,3 с, и одной секунды хватает.')
-        : prev.rule === 'any' ? this.t('For the first second the main database answers, and then the copies have caught up. But now there is a line at the main one.', 'Первую секунду отвечает главная, а потом копии уже догнали. Зато у главной появилась очередь.')
+        : prev.rule === 'any' ? this.t('For the first second the main database answers, and then the copies have caught up. But now there is a line at the main one.', 'Первую секунду отвечает главная, а потом копии уже догнали. Но у главной появилась очередь.')
         : prev.rule === 'primary' ? this.t('Only the reads of the first second go to the main database, so the line is shorter.', 'К главной идут только чтения первой секунды, поэтому очередь короче.')
         : this.t('Now the main database answers for a whole second, even when a copy already has the save. So a line builds up there.', 'Теперь главная отвечает целую секунду, даже если запись уже есть на копии. Поэтому у неё появилась очередь.');
     }
     if (run.rule === 'primary') return same ? this.t('Nobody reads from the copies, so their delay changes nothing.', 'С копий никто не читает, поэтому их отставание ничего не меняет.')
-      : prev.rule === 'caught' ? this.t('Nobody reads from the copies anymore, and every read waits in one line.', 'С копий больше никто не читает, и все чтения стоят в одной очереди.')
-      : prev.old ? this.t('The name is read from the same place it was written to. But now every read waits in one line.', 'Имя читают оттуда же, куда записали. Зато теперь все чтения стоят в одной очереди.')
+      : prev.rule === 'caught' ? this.t('Nobody reads from the copies any more, so all of them go to one database, and almost all wait in line.', 'С копий больше никто не читает: все идут в одну базу, и почти все ждут в очереди.')
+      : prev.old ? this.t('The name is read from the same place it was written to. But now all reads go to one database, and almost all wait in line.', 'Имя читают оттуда же, куда записали. Но теперь все чтения идут в одну базу, и почти все ждут в очереди.')
       : this.t('Now reads go to the main database all the time, not just for one second, and the line is longer.', 'Теперь к главной идут всё время, а не одну секунду, и очередь длиннее.');
     if (same) return late ? this.t('Copy 2 does not have the saves, so the server skips it. Copy 1 does almost all the work.', 'На копии 2 нужных записей нет, и сервер её обходит. Почти всю работу делает копия 1.') : this.t('Both copies catch up quickly, so the server can read from either of them again.', 'Обе копии быстро догоняют, и читать снова можно с любой.');
     return prev.rule === 'primary' ? this.t('The copies serve most of the pages again, and the line is gone.', 'Большую часть страниц снова отдают копии, и очередь исчезла.')
@@ -90,7 +92,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
       : this.t('A save needs about 0.3 s to reach the copies. Whoever reloads right after saving may get a page without it.', 'Запись доходит до копий примерно за 0,3 с. Кто обновил страницу сразу, мог получить её без нового имени.');
     if (run.rule === 'window') return late ? this.t('One second was enough for a normal day. The copy fell 3 s behind, and the old name came back.', 'Секунды хватало для обычного дня. Копия отстала на 3 с, и старое имя вернулось.')
       : this.t('The copies need 0.3 s, and the server reads from the main database for a whole second. This works while they are less than 1 s behind. The cost: a line at the main database.', 'Копиям нужно 0,3 с, а сервер целую секунду читает с главной. Это работает, пока они отстают меньше чем на секунду. Цена: очередь у главной.');
-    if (run.rule === 'primary') return this.t(`The name is always there: it was written to this database. But ${PAGES} reads wait in line for one database while both copies sit idle. With spare capacity, a line would form only under a heavier load.`, `Новое имя здесь есть сразу: его сюда и записали. Но все ${PAGES} чтений ждут одну базу, а копии простаивают. С запасом мощности очередь появилась бы только при большей нагрузке.`);
+    if (run.rule === 'primary') return this.t(`The main database always has the new name: it was written there. But all ${PAGES} reads go to one database, which serves them one at a time, while both copies sit idle. With spare capacity, a line would form only under a heavier load.`, `На главной базе новое имя есть сразу: его туда и записали. Но все ${PAGES} чтений идут в одну базу, она отдаёт их по одному, а копии простаивают. С запасом мощности очередь появилась бы только при большей нагрузке.`);
     return this.t(`The server does not guess how long to wait. It asks the copies. The cost: ${this.checks(run)} quick checks for ${PAGES} pages. And if both copies fall behind, everyone reads from the main database again.`, `Сервер не гадает, сколько ждать, а спрашивает копии. Цена: ${this.checks(run)} коротких вопроса на ${PAGES} страниц. А если отстанут обе копии, все снова пойдут к главной.`);
   }
 
@@ -128,8 +130,8 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected note(run?: Run) {
-    if (run?.rule === 'any' && run.lag === 'usual') return this.t(' In a new run the number of people may change a little: we got 3 or 4.', ' В новом прогоне число людей может немного измениться: у нас выходило 3 или 4.');
-    return run?.rule === 'window' && run.lag === 'late' ? this.t(' In a new run the number of people may change a little: we got 10 or 11.', ' В новом прогоне число людей может немного измениться: у нас выходило 10 или 11.') : '';
+    if (run?.rule === 'any' && run.lag === 'usual') return this.t(' In a new run a slightly different number of people may see the old name: we got 3 or 4.', ' В новом прогоне старое имя может увидеть чуть другое число людей: у нас выходило 3 или 4.');
+    return run?.rule === 'window' && run.lag === 'late' ? this.t(' In a new run a slightly different number of people may see the old name: we got 10 or 11.', ' В новом прогоне старое имя может увидеть чуть другое число людей: у нас выходило 10 или 11.') : '';
   }
   protected sceneLabel(run?: Run) {
     return this.t('The site, the main database and its two copies', 'Сайт, главная база и две её копии') + (run ? this.t(`. Saw the old name: ${run.old} of ${PEOPLE}, pages from the main database: ${run.primary} of ${PAGES}`, `. Увидели старое имя: ${run.old} из ${PEOPLE}, страниц с главной: ${run.primary} из ${PAGES}`) : '');
@@ -238,7 +240,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     const seen = scene.marks.filter(m => m.at <= v), old = new Set(seen.filter(m => m.mark === 'old').map(m => m.person)).size, slow = seen.filter(m => m.mark === 'slow').length;
     this.$('people').innerHTML = scene.person !== undefined ? this.t(`What person ${scene.person + 1} sees`, `Что видит человек ${scene.person + 1}`)
       : `<span class="${old ? 'over' : ''}">${this.t(`Saw the old name: ${old} of ${PEOPLE}`, `Увидели старое имя: ${old} из ${PEOPLE}`)}</span>`
-        + (slow ? `<span class="slow">${wide ? this.t(`Pages slower than ${this.seconds(SLOW)}: ${slow}`, `Страниц дольше ${this.seconds(SLOW)}: ${slow}`) : this.t(`Slow pages: ${slow}`, `Долгих страниц: ${slow}`)}</span>` : '');
+        + (slow ? `<span class="slow">${wide ? this.t(`Pages that took ${this.seconds(SLOW)} or more: ${slow}`, `Страниц, где ждали от ${this.seconds(SLOW)}: ${slow}`) : this.t(`Slow pages: ${slow}`, `Долгих страниц: ${slow}`)}</span>` : '');
     const cells = this.$('grid').children;
     for (let p = 0; p < PEOPLE; p++) {
       const column = cells[p].children, saved = scene.saved.some(s => s.person === p && s.at <= v);

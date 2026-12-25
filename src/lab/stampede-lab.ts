@@ -19,7 +19,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
   protected path(setup: Setup, before?: Setup) { return path(setup.who, this.ru, before?.who); }
 
   protected bad(run: Run) { return run.errors > 0; }
-  /** One request for everyone: the number of servers does not matter anymore. */
+  /** One request for everyone: the number of servers does not matter any more. */
   protected solved(run: Run) { return run.requests === 1; }
   private name(who: Who) { return this.t(`“${this.w.who[who]}”`, `«${this.w.who[who]}»`); }
   protected option(setting: 'who' | 'servers', s: Setup) { return setting === 'who' ? this.name(s.who) : this.w.servers(s.servers); }
@@ -91,7 +91,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       'На одном сервере люди ждут общий запрос, но серверы друг о друге не знают. Чем больше серверов, тем больше одинаковых запросов.')
       : this.t('There are 4 servers, and the database can build exactly 4 pages at once. That is luck, not protection.', 'Серверов 4, и база собирает как раз 4 страницы сразу. Это совпадение, а не защита.');
     return run.old ? this.t(`The catch: for ${this.wait(run.filled)} people saw the old page. That is fine for a product description. For a price or the last item in stock it may not be.`,
-      `Зато ${this.wait(run.filled)} люди видели старую страницу. Для описания товара это не страшно, а для цены или последнего товара на складе может быть нельзя.`)
+      `Цена: ${this.wait(run.filled)} люди видели старую страницу. Для описания товара это не страшно, а для цены или последнего товара на складе может быть нельзя.`)
       : this.t(`All servers see the flag in the cache, so their number does not matter. The cost: people wait until the page is ready, up to ${this.wait(run.longest)}.`,
         `Метку в кэше видят все серверы, поэтому их число уже не важно. Цена: пока страница не готова, люди ждут, до ${this.wait(run.longest)}.`);
   }

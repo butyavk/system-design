@@ -18,7 +18,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['Compare issued tickets with the counter used to admit the next buyer. Count refusals separately.', 'Сравните число выданных билетов со счётчиком, по которому принимают следующего покупателя. Отдельно посчитайте отказы.'],
   },
   'cache-stampede': {
-    question: ['How many requests reach the database when a popular key expires?', 'Сколько запросов дойдёт до базы, когда истечёт срок жизни популярной записи?'],
+    question: ['What happens to the database when the ready copy of a page expires?', 'Что будет с базой, когда готовая копия страницы устареет?'],
     before: ['No lock', 'Без защиты'], after: ['Lease', 'Аренда'], metrics: [0, 2, 3],
     takeaway: ['One application instance refills the cache. Compare the queue and errors even when the database reaches the same concurrency limit.', 'Кэш заполняет один экземпляр приложения. При том же пике в четыре запроса очередь стала короче, а ошибки по другим товарам исчезли.'],
   },
@@ -38,7 +38,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['Saving the event with the order prevents gaps. Checking its ID protects against a second shipment on redelivery.', 'Событие сохраняется вместе с заказом и не теряется при сбое. Проверка ID защищает от повторной отгрузки.'],
   },
   'idempotent-provider': {
-    question: ['What changed when the order became the key?', 'Что изменилось, когда ключом стал ID заказа?'],
+    question: ['Why can one order bring two couriers?', 'Почему на один заказ могут приехать два курьера?'],
     before: ['No key', 'Без ключа'], after: ['Order key', 'Ключ заказа'], metrics: [0, 1, 2, 3, 4],
     takeaway: ['The same replies arrived late. A stable key let the provider return the original dispatch on every retry.', 'Опоздали те же ответы. С постоянным ключом провайдер при каждом повторе возвращал номер исходного вызова.'],
   },

@@ -213,7 +213,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   }
   if (how === 'rest' && !brief) {
     const all = run.what === 'all';
-    step(all ? t('The same with the others', 'То же с остальными') : t('The fifth server joins', 'Подключили пятый сервер'), (all ? '' : t('The page number used to be divided by 4, and now it is divided by 5. ', 'Номер страницы делили на 4, а теперь делят на 5. ')) + t(`${moved} of ${PAGES} pages changed servers. The copies themselves did not go anywhere. They are still on the old servers, but nobody looks there anymore, and the new places are empty.`,
+    step(all ? t('The same with the others', 'То же с остальными') : t('The fifth server joins', 'Подключили пятый сервер'), (all ? '' : t('The page number used to be divided by 4, and now it is divided by 5. ', 'Номер страницы делили на 4, а теперь делят на 5. ')) + t(`${moved} of ${PAGES} pages changed servers. The copies themselves did not go anywhere. They are still on the old servers, but nobody looks there any more, and the new places are empty.`,
       `Другой сервер теперь у ${moved} страниц из ${PAGES}. Сами копии никуда не уехали: они лежат на старых местах, но там их больше не ищут. А на новых местах пусто.`), joining(), 2100);
   }
   if (how === 'rest' && run.what === 'all') {

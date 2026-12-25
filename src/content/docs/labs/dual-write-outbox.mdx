@@ -39,7 +39,7 @@ In short: the database and the message broker do not share a transaction, so the
 
 **“Does shipping remember past messages?”** That is an idempotent consumer. It inserts the event ID into a table with a unique key and creates the shipment in the same transaction. If the ID is already there, it skips the event. Without one transaction the window would be back: the ID is saved and the shipment is not.
 
-**What memory does not do.** It recognizes a repeat, but it cannot know about an event that never came. That is why it did not help the first two options here. Real systems get repeats with those options too, because a broker can deliver a message twice. So a consumer needs a memory however the events are published.
+**What memory does not do.** It recognises a repeat, but it cannot know about an event that never came. That is why it did not help the first two options here. Real systems get repeats with those options too, because a broker can deliver a message twice. So a consumer needs a memory however the events are published.
 
 **What we set up in advance.** The order service crashes on orders 2 and 9, right after its first action. The relay crashes on orders 4, 7 and 11, when the event is published and the row is not marked yet. The process ends with `os._exit`, with no handlers and no cleanup, and is started again 0.5 s later. The databases stay on disk.
 

@@ -104,7 +104,7 @@ export function rush(run: Run): Scene {
       send(server, 'db', false, at, 'no');
       return { server, at, start: never, done: never, left: never, refused: true };
     }
-    // Nobody waits anymore for a page that is built after its server has given up.
+    // Nobody waits any more for a page that is built after its server has given up.
     const useless = kind === 'late', end = inDb(done!);
     if (!useless) {
       const back = send(server, 'db', false, end, 'page');
@@ -210,8 +210,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   };
 
   if (run.who === 'each') {
-    asks(p, t(`A person comes to ${server(A)}, and the cache is empty. The server asks the database to build the page. That takes 0.9 s.`,
-      `Человек приходит на ${server(A)}, а в кэше пусто. Сервер просит базу собрать страницу. На это нужно 0,9 с.`), seen);
+    asks(p, t(`The cache has deleted the expired copy. A person comes to ${server(A)}, and there is nothing to show. The server asks the database to build the page. That takes 0.9 s.`,
+      `Кэш удалил устаревшую копию. Человек приходит на ${server(A)}, а показать нечего. Сервер просит базу собрать страницу. На это нужно 0,9 с.`), seen);
     asks(q, t(`A moment later the same thing happens on ${server(B)}. The page is not ready yet, so it asks the database to build the same page.`,
       `Через мгновение то же самое на сервере ${B + 1}. Страница ещё не готова, и он просит базу собрать её же.`), t('The next person', 'Следующий человек'));
     const n = run.jobs.findIndex(j => j[2] === null), who = run.jobs[n][0], C = byServer(run, who);
@@ -225,14 +225,14 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     step(t(`${sec((run.people[who][0] / 1000).toFixed(2))} s after expiry`, `Прошло ${sec((run.people[who][0] / 1000).toFixed(2))} с`),
       t(`${n} requests are already in. The database works on ${WORKERS}, and ${QUEUE} wait in line. There is no more room, so the next person gets an error right away.`,
         `Пришло уже ${n} запросов: база выполняет ${WORKERS}, ещё ${QUEUE} ждут в очереди. Мест больше нет, и следующий человек сразу получает ошибку.`), s, [C]);
-    finish(t(`The first page is ready, and new people get it from the cache. But ${refused(run)} people were turned away, and ${late(run)} more will wait in vain: a server gives up after about ${(PATIENCE / 1000).toFixed(1)} s. That makes ${run.errors} errors.`,
-      `Первая страница готова, новые люди берут её из кэша. Но ${refused(run)} человек получили отказ, а ещё ${late(run)} не дождутся: примерно через ${sec((PATIENCE / 1000).toFixed(1))} с сервер сдаётся. Итого ${run.errors} ошибок.`), arrives());
+    finish(t(`The first page is ready, and new people get it from the cache. But ${refused(run)} people have already been turned away, and ${late(run)} more wait for the database: their servers no longer look in the cache and give up after ${(PATIENCE / 1000).toFixed(1)} s. That makes ${run.errors} errors.`,
+      `Первая страница готова, новые люди берут её из кэша. Но ${refused(run)} человек уже получили отказ, а ещё ${late(run)} ждут базу: их серверы не заглядывают в кэш и через ${sec((PATIENCE / 1000).toFixed(1))} с сдаются. Итого ${run.errors} ошибок.`), arrives());
     return steps;
   }
 
   if (run.who === 'server') {
-    if (!brief) asks(p, t(`A person comes to ${server(A)}, and the cache is empty. The server asks the database to build the page.`,
-      `Человек приходит на ${server(A)}, а в кэше пусто. Сервер просит базу собрать страницу.`), seen);
+    if (!brief) asks(p, t(`The cache has deleted the expired copy. A person comes to ${server(A)}, and there is nothing to show. The server asks the database to build the page.`,
+      `Кэш удалил устаревшую копию. Человек приходит на ${server(A)}, а показать нечего. Сервер просит базу собрать страницу.`), seen);
     const others = moment(run, run.people[p][0] + 1);
     run.jobs.slice(1).forEach(([person], i) => {
       const a = i * (run.servers === 4 ? 350 : 110);
@@ -258,7 +258,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     served.forEach(([person], i) => {
       const n = byServer(run, person), a = i * 200;
       all.jobs[i].done = a;
-      fly(all, n, 'db', false, a, 'page', page);
+      fly(all, n, 'db', false, a, 'page', run.servers > 4 ? '✓' : page);
       all.people.forEach(x => { if (x.server === n && x.kind === 'waited') { if (x.come > 0) x.come = 0; x.end = a + F; } });
       if (!i) fly(all, n, 'cache', true, F, 'page', page);
     });
@@ -293,10 +293,10 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   requested(p, 4 * F, s);
   tick(s, run.people[p][0], run.people[p][0]);
   step(seen, stale
-    ? t(`But the old copy is still in the cache. ${Server(A)} shows it to the person right away, sets an “I am on it” flag and goes to the database for a new page.`,
-      `Но старая копия ещё лежит в кэше. ${Server(A)} сразу показывает её человеку, а сам ставит метку «собираю» и идёт в базу за новой.`)
-    : t(`${Server(A)} finds no copy, sets an “I am on it” flag in the cache and asks the database to build the page.`,
-      `${Server(A)} не находит копию, ставит в кэше метку «собираю» и просит базу собрать страницу.`), s, [A]);
+    ? t(`Here the cache does not delete an expired copy right away. ${Server(A)} shows it to the person, sets an “I am on it” flag and goes to the database for a new page.`,
+      `Здесь кэш не удаляет устаревшую копию сразу. ${Server(A)} показывает её человеку, а сам ставит метку «собираю» и идёт в базу за новой.`)
+    : t(`The cache has deleted the expired copy. ${Server(A)} finds nothing, sets an “I am on it” flag in the cache and asks the database to build the page.`,
+      `Кэш удалил устаревшую копию. ${Server(A)} ничего не находит, ставит в кэше метку «собираю» и просит базу собрать страницу.`), s, [A]);
   const next = moment(run, before(q));
   next.people[q].come = 0;
   fly(next, B, 'cache', true, 0, 'ask', ask);

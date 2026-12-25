@@ -279,7 +279,7 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
       `Сервер спрашивает базу, сколько продано. Ответ: 0.`));
     if (twice) read(0, a.value!, t(`The order is ready, and the server asks again. Still 0: nobody else sells.`,
       `Заказ готов, и сервер спрашивает ещё раз. Ответ снова 0: больше никто не продаёт.`));
-    write(a, t(`It adds one and writes 1. Nobody else could change the number in the meantime.`,
+    write(a, t(`The server adds one and writes 1. Nobody else could change the number in the meantime.`,
       `Сервер прибавляет 1 и записывает 1. Больше никто число не менял.`));
     second = true;
     step(t(`Only now does the next buyer get a turn. The server asks${twice ? ' twice' : ''} and gets the fresh number: 1.`,

@@ -83,7 +83,7 @@ Read about [replication](/data/replication/), [consistency patterns](/fundamenta
 
 This is another experiment with another load, so its numbers differ from the ones at the top. 24 people arrive before replica B falls another 2.8 s behind, and 24 more after. Each one saves a name and reloads seven times. The primary handles up to four reads at once, and the fifth gets an error right away.
 
-Over the whole run the 48 people reloaded the page 336 times. When any copy could answer, the old name came back 156 times, and in 48 of them the person had already seen the new one. When the server read only from a copy that had the save, the old name never came back. The price: 84 reads went to the primary, and it refused 15 of them.
+Over the whole run the 48 people reloaded the page 336 times. When any copy could answer, the page showed the old name 156 times, and in 48 of those cases the person had already seen the new one. When the server read only from a copy that had the save, the old name never appeared. The price: 84 reads went to the primary, and it refused 15 of them.
 
 </div>
 

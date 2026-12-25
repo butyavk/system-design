@@ -74,7 +74,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
   private lesson(run: Run) {
     if (run.rule === 'read') return run.share
       ? this.t(`The new service takes money from the same account in the same way, so the move did not fix the balance. It did add a risk: when the service froze, ${this.people(run.silent)} got no answer.`,
-        `Новая служба списывает с того же счёта и так же, как старая программа, поэтому переезд минус не убрал. Зато добавил риск: служба зависла, и ${this.people(run.silent)} ${plural(run.silent, 'остался', 'остались', 'остались')} без ответа.`)
+        `Новая служба списывает с того же счёта и так же, как старая программа, поэтому переезд минус не убрал. Но добавил риск: служба зависла, и ${this.people(run.silent)} ${plural(run.silent, 'остался', 'остались', 'остались')} без ответа.`)
       : this.t('Each purchase checks the balance first and takes the money later. In between, the others check it too.', 'Каждая покупка сначала проверяет остаток, а списывает позже. За это время его успевают проверить и остальные.');
     if (!run.share) return this.t('The database checks the money at the very moment it takes it. But the move to the new service has not started yet.', 'База проверяет деньги в тот же момент, когда их списывает. Но переезд в новую службу ещё не начался.');
     return run.share === 100

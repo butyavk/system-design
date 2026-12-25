@@ -30,7 +30,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     return this.t('Shown about 4× slower. Watch the lines at the servers and at the database.', 'Замедлено примерно в 4 раза. Следите за очередями у серверов и у базы.');
   }
   protected hurrying() {
-    return { title: this.t('All copies are in place again', 'Все копии снова на местах'), text: this.t('Nobody needs the database anymore, so we sped this up.', 'В базу больше никто не ходит. Показываем быстрее.') };
+    return { title: this.t('All copies are in place again', 'Все копии снова на местах'), text: this.t('Nobody needs the database any more, so we sped this up.', 'В базу больше никто не ходит. Показываем быстрее.') };
   }
   protected question() { return this.t('How many pages will change servers, and who will be overloaded?', 'У скольких страниц сменится сервер и кто окажется перегружен?'); }
   protected resultTitle(run: Run) {
@@ -84,9 +84,9 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       : this.t(`The popular page is on the server with the biggest piece. ${share} people in 100 go there.`, `Популярная страница попала на сервер с самым большим куском. Туда идут ${this.people(share)} из 100.`);
     return what === 'all'
       ? prev.how === 'rest' ? this.t('The new server took a little from each of the others. The rest of the copies stayed where they were, so the database keeps up.', 'Новый сервер взял понемногу у каждого. Остальные копии остались на местах, и база справляется.')
-        : this.t('More pages changed servers, but the database keeps up. And nobody has a big piece anymore.', 'Сервер сменился у большего числа страниц, но база справляется. Зато большого куска ни у кого нет.')
+        : this.t('More pages changed servers, but the database keeps up. And nobody has a big piece any more.', 'Сервер сменился у большего числа страниц, но база справляется. Зато большого куска ни у кого нет.')
       : prev.how === 'rest' ? this.t(`The database keeps up now. But the popular page is still on one server, and server ${server} cannot keep up.`, `База теперь справляется. Но популярная страница по-прежнему лежит на одном сервере, и сервер ${server} не успевает.`)
-        : this.t(`Nobody has a big piece anymore. But the popular page is still on one server, and server ${server} cannot keep up.`, `Большого куска ни у кого нет. Но популярная страница по-прежнему лежит на одном сервере, и сервер ${server} не успевает.`);
+        : this.t(`Nobody has a big piece any more. But the popular page is still on one server, and server ${server} cannot keep up.`, `Большого куска ни у кого нет. Но популярная страница по-прежнему лежит на одном сервере, и сервер ${server} не успевает.`);
   }
 
   protected conclusion(run: Run) {

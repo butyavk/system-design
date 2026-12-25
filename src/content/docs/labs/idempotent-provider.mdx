@@ -17,9 +17,9 @@ import LabFlow from '~/components/LabFlow.astro';
 ## For engineers
 
 <details>
-<summary>Why it happens and how the service recognizes a retry</summary>
+<summary>Why it happens and how the service recognises a retry</summary>
 
-Below, the shop is called the order service, and the delivery service is also called the provider. In short: a timeout does not say whether the work was done. A retry is safe only if the receiver can recognize it. Here are the details.
+Below, the shop is called the order service, and the delivery service is also called the provider. In short: a timeout does not say whether the work was done. A retry is safe only if the receiver can recognise it. Here are the details.
 
 **“Do nothing”.** The request got lost or the reply did, and the shop sees the same thing: a timeout. Closing the connection cannot call back a courier who has already left. This is at-most-once delivery: no duplicates, but some orders are lost.
 
@@ -36,7 +36,7 @@ Idempotency-Key: "321"
 
 The draft standard puts the value in quotes, but many APIs take it without them: the provider sets the format. The service looks the key up. If the work for it is already done, the service returns the saved reply and does not do the work again.
 
-**What a key does not do.** It does not deliver the request. Without a retry the result is the same with any key or none: 2 houses with no courier and 5 orders without a reply. The extra traffic stays too: 17 requests with any key.
+**What a key does not do.** It does not deliver the request. Without a retry the result is the same with any key or none: 2 houses with no courier and 5 orders without a reply. The extra traffic stays too: with a retry there are 17 requests instead of 12, whatever the key.
 
 **What we simplified.** The losses are set in advance: houses 5 and 9 lose the first request, houses 3, 6 and 10 lose the first reply. The second try leaves 0.25 s after the timeout and always gets through. In real life it can be lost as well, so two tries do not guarantee “at least once”, and even with a key some orders have an unknown outcome and need reconciliation. “Lost” here means that the relay stayed silent: TCP itself resends a single lost packet. The body of the request holds only the house number, in a field called `order`. The service does not look for repeats by it on purpose: one house may be expecting two different packages. The shop sends orders one at a time. The service sends a courier in 0.1 s, so the first attempt is finished by the time of the retry. The detailed recordings below show a retry that comes earlier. The numbers have three digits to make them easy to compare; real systems use UUIDs.
 
@@ -65,7 +65,7 @@ The draft standard puts the value in quotes, but many APIs take it without them:
 
 **What if the provider ignores the key?** Explain why a unique row in your own database cannot stop the provider from sending another courier. Ask about a status lookup or a unique merchant reference. If neither exists, mark the order as unresolved. What is left is the provider’s report, the invoice or a phone call. Whether to retry blindly is a business decision: what costs more, a missed order or a second courier?
 
-In [chat delivery](/labs/chat-delivery/) our server recognizes a repeated message. In [dual write and outbox](/labs/dual-write-outbox/) our consumer handles redelivery. Here the provider sends the courier, so it must recognize the operation too. Read more about [idempotency keys](/reliability/resilience-patterns/#idempotency-keys) and [safe retries in RPC and REST](/communication/rpc-and-rest/#versioning-pagination-and-idempotency).
+In [chat delivery](/labs/chat-delivery/) our server recognises a repeated message. In [dual write and outbox](/labs/dual-write-outbox/) our consumer handles redelivery. Here the provider sends the courier, so it must recognise the operation too. Read more about [idempotency keys](/reliability/resilience-patterns/#idempotency-keys) and [safe retries in RPC and REST](/communication/rpc-and-rest/#versioning-pagination-and-idempotency).
 
 </details>
 

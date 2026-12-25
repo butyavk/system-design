@@ -53,8 +53,8 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
 
   protected reason(prev: Run, run: Run) {
     const parts = [];
-    if (run.number !== prev.number) parts.push(run.number ? this.t('The server recognized the repeated message by its number and did not save it again.', 'Сервер узнал повтор по номеру и второй раз сообщение не сохранил.')
-      : this.t('Without a number the server did not recognize the repeated message and saved it again.', 'Без номера сервер не узнал повтор и сохранил сообщение ещё раз.'));
+    if (run.number !== prev.number) parts.push(run.number ? this.t('The server recognised the repeated message by its number and did not save it again.', 'Сервер узнал повтор по номеру и второй раз сообщение не сохранил.')
+      : this.t('Without a number the server did not recognise the repeated message and saved it again.', 'Без номера сервер не узнал повтор и сохранил сообщение ещё раз.'));
     if (run.ask !== prev.ask) parts.push(run.ask ? this.t('Your friend’s phone asked what it had missed and got both messages. That is one more request.', 'Телефон друга спросил, что пропустил, и получил оба сообщения. Это ещё один запрос.')
       : this.t('Your friend’s phone did not ask what it had missed: one request fewer, but two messages stayed on the server.', 'Телефон друга не спросил о пропущенном: одним запросом меньше, но два сообщения остались на сервере.'));
     if (run.ask === prev.ask && !run.ask) parts.push(this.t('The two messages your friend missed while offline are still missing: the number has nothing to do with them.', 'Двух сообщений, пропущенных без сети, у друга по-прежнему нет: номер на это не влияет.'));
@@ -67,9 +67,9 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
   }
 
   private lesson(run: Run) {
-    if (this.solved(run)) return this.t(`The number let the server recognize the repeat, and the question brought back what was missed. The cost: the server stores message numbers and history, and your friend’s phone makes one more request each time it reconnects.`,
+    if (this.solved(run)) return this.t(`The number let the server recognise the repeat, and the question brought back what was missed. The cost: the server stores message numbers and history, and your friend’s phone makes one more request each time it reconnects.`,
       'По номеру сервер узнал повтор, а вопрос вернул пропущенное. Цена: сервер хранит номера и переписку, а телефон друга при каждом возвращении в сеть делает лишний запрос.');
-    if (run.number) return this.t('The number only helps to recognize a repeat. The two missed messages are safe on the server, but nobody has asked for them.', 'Номер помогает только узнать повтор. Два пропущенных сообщения лежат на сервере целыми, но их никто не спросил.');
+    if (run.number) return this.t('The number only helps to recognise a repeat. The two missed messages are safe on the server, but nobody has asked for them.', 'Номер помогает только узнать повтор. Два пропущенных сообщения лежат на сервере целыми, но их никто не спросил.');
     if (run.ask) return this.t('The question brings back what was missed but does not remove the copy: for the server these are two different messages.', 'Вопрос возвращает пропущенное, но копию не убирает: для сервера это два разных сообщения.');
     return this.t('These are two separate failures. The reply got lost, and the repeat became a second copy. Your friend was offline, and two messages stayed on the server.', 'Это два разных сбоя. Потерялся ответ, и повтор стал второй копией. Друг был без сети, и два сообщения остались на сервере.');
   }

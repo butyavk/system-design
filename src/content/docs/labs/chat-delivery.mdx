@@ -37,7 +37,7 @@ If the row is already there, the server gives the same reply as the first time a
 
 **“Asks what it missed”.** Every row in the log gets a sequence number. The phone keeps the number of the last row it received (a cursor) and, once connected, asks for everything after it. [Last-Event-ID in Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html#the-last-event-id-header) and the `since` parameter in [Matrix sync](https://spec.matrix.org/latest/client-server-api/#syncing) are built on the same idea.
 
-**Two numbers, not one.** The sender's phone makes up the message number, and it is there to recognize a retry. The server assigns the row number, and it is there for order and catching up. The picture above shows only the first one.
+**Two numbers, not one.** The sender's phone makes up the message number, and it is there to recognise a retry. The server assigns the row number, and it is there for order and catching up. The picture above shows only the first one.
 
 **What the check mark does not promise.** Here it means “the server has saved it”. To show “delivered” you need one more reply, this time from the friend's phone.
 

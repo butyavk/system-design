@@ -74,11 +74,11 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     const { lost } = this, same = prev.way === run.way, swapped = !same && prev.way !== 'note' && run.way !== 'note';
     const aside = swapped && prev.memory !== run.memory ? this.t(' Memory made no difference: nothing was sent twice.', ' Память тут ни при чём: повторов не было.') : '';
     if (run.way === 'note') {
-      if (same) return run.memory ? this.t(`The helper crashes just as before and sends ${run.messages} messages instead of ${ORDERS}. But shipping recognizes the order number and does not send a second package.`, `Помощник падает так же и шлёт ${run.messages} сообщений вместо ${ORDERS}. Но доставка узнаёт номер заказа и вторую посылку не отправляет.`)
-        : this.t(`The helper sends the same ${run.messages} messages. Shipping used to recognize the repeated ones, and now it sends a package for each.`, `Помощник шлёт те же ${run.messages} сообщений. Раньше доставка узнавала повторы, а теперь на каждое отправляет посылку.`);
+      if (same) return run.memory ? this.t(`The helper crashes just as before and sends ${run.messages} messages instead of ${ORDERS}. But shipping recognises the order number and does not send a second package.`, `Помощник падает так же и шлёт ${run.messages} сообщений вместо ${ORDERS}. Но доставка узнаёт номер заказа и вторую посылку не отправляет.`)
+        : this.t(`The helper sends the same ${run.messages} messages. Shipping used to recognise the repeated ones, and now it sends a package for each.`, `Помощник шлёт те же ${run.messages} сообщений. Раньше доставка узнавала повторы, а теперь на каждое отправляет посылку.`);
       return (prev.way === 'save' ? this.t('The note was saved together with the order, so after the shop crashed, the helper still told shipping.', 'Заметка записана вместе с заказом, и после сбоя магазина по ней сообщил помощник.')
         : this.t('Shipping hears only about orders that are already saved, because the note is saved together with the order.', 'Доставка узнаёт только о записанных заказах: заметка попадает в базу вместе с заказом.'))
-        + (run.memory ? this.t(' The helper crashed too and repeated itself three times, but shipping recognized the numbers.', ' Помощник тоже падал и трижды повторил сообщение, но доставка узнала номера.')
+        + (run.memory ? this.t(' The helper crashed too and repeated itself three times, but shipping recognised the numbers.', ' Помощник тоже падал и трижды повторил сообщение, но доставка узнала номера.')
           : this.t(' But the helper crashed too: three times it told shipping, did not cross out the note, and told it again.', ' Но падал и помощник: трижды сообщил, не успел вычеркнуть заметку и сообщил ещё раз.'));
     }
     if (same) return !run.memory ? this.t('Shipping no longer remembers, but that did not help before either: nothing was sent twice.', 'Памяти больше нет, но она и раньше не помогала: повторов здесь не было.')

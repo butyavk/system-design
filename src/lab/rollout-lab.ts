@@ -65,7 +65,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
   protected reason(prev: Run, run: Run) {
     const waits = run.start === 'ready', polite = run.leave === 'finish';
     if (prev.leave === run.leave) return waits
-      ? this.t('Now people come to a new copy only after it has warmed up. But the copies wait for each other, and that takes longer.', 'Теперь к новой копии идут, только когда она прогрелась. Зато копии ждут друг друга, и это дольше.') + this.drift(prev, run)
+      ? this.t('Now people come to a new copy only after it has warmed up. But the copies wait for each other, and that takes longer.', 'Теперь к новой копии идут, только когда она прогрелась. Но копии ждут друг друга, и это дольше.') + this.drift(prev, run)
       : this.t('The update no longer waits for the new copies to warm up. It is faster, but people come to them too early.', 'Обновление больше не ждёт, пока новые копии прогреются. Это быстрее, но люди приходят к ним слишком рано.') + this.drift(prev, run);
     if (prev.start === run.start) return (polite
       ? this.t('An old copy now stays on until it has answered everyone who came to it.', 'Теперь старая копия выключается, только когда ответит всем, кто к ней пришёл.')

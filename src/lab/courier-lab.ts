@@ -52,13 +52,13 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
   protected reason(prev: Run, run: Run) {
     if (!run.retry && prev.two) return this.t('The shop does not send anything twice: no second couriers, but the lost requests never got through either.', 'Магазин ничего не шлёт повторно: вторые курьеры не выезжают, но и потерянные заявки так и не дошли.');
     if (!run.retry) return prev.retry ? this.t('The shop does not send anything twice, so the lost requests never got through.', 'Магазин ничего не шлёт повторно, и потерянные заявки так и не дошли.')
-      : this.t('A number helps to recognize a repeated request, and nothing is repeated here.', 'Номер нужен, чтобы узнать повторную заявку, а здесь ничего не повторяют.');
-    if (run.key === 'order') return prev.retry ? this.t('The service recognizes the repeated request by the order number and does not send a second courier.', 'Служба узнаёт повторную заявку по номеру заказа и второго курьера не отправляет.')
-      : this.t('The lost requests got through on the second try, and the service recognized the other repeats by the order number.', 'Потерянные заявки дошли со второго раза, а остальные повторы служба узнала по номеру заказа.');
+      : this.t('A number helps to recognise a repeated request, and nothing is repeated here.', 'Номер нужен, чтобы узнать повторную заявку, а здесь ничего не повторяют.');
+    if (run.key === 'order') return prev.retry ? this.t('The service recognises the repeated request by the order number and does not send a second courier.', 'Служба узнаёт повторную заявку по номеру заказа и второго курьера не отправляет.')
+      : this.t('The lost requests got through on the second try, and the service recognised the other repeats by the order number.', 'Потерянные заявки дошли со второго раза, а остальные повторы служба узнала по номеру заказа.');
     if (!prev.retry) return this.t(`The lost requests got through on the second try. But a second courier left for the ${this.homes(run.two)} where only the reply was lost.`, `Потерянные заявки дошли со второго раза. Но в ${this.homes(run.two)}, где терялся только ответ, выехал второй курьер.`);
-    if (run.key === 'attempt') return prev.key === 'order' ? this.t('Every request has a new number, so the service does not recognize the repeated one.', 'У каждой заявки новый номер, и повторную служба не узнаёт.')
+    if (run.key === 'attempt') return prev.key === 'order' ? this.t('Every request has a new number, so the service does not recognise the repeated one.', 'У каждой заявки новый номер, и повторную служба не узнаёт.')
       : this.t('There is a number now, but the repeated request has a different one, so the service treats it as a new order.', 'Номер появился, но у повторной заявки он другой, и служба считает её новым заказом.');
-    return prev.key === 'order' ? this.t('Without a number the service cannot recognize the repeated request.', 'Без номера служба не узнаёт повторную заявку.')
+    return prev.key === 'order' ? this.t('Without a number the service cannot recognise the repeated request.', 'Без номера служба не узнаёт повторную заявку.')
       : this.t('There is no number now, but it did not help before either: every request had a new one.', 'Номера больше нет, но он и раньше не помогал: у каждой заявки был новый.');
   }
 
@@ -68,7 +68,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
 
   private lesson(run: Run) {
     if (!run.retry) return this.t('No reply does not mean no courier: either the request or the reply was lost, and the shop cannot tell which.', 'Нет ответа — ещё не значит, что нет курьера. Могла потеряться заявка, а мог только ответ, и магазину этого не видно.')
-      + (run.key === 'none' ? '' : this.t(' The number changed nothing: here it is only used to recognize a repeat.', ' Номер ничего не изменил: по нему здесь только узнают повтор.'));
+      + (run.key === 'none' ? '' : this.t(' The number changed nothing: here it is only used to recognise a repeat.', ' Номер ничего не изменил: по нему здесь только узнают повтор.'));
     if (run.key === 'none') return this.t('The retry saved the orders whose request was lost. But from the address alone, the service cannot tell a retry from a new order.', 'Повтор спас заказы, где потерялась заявка. Но по одному адресу служба не отличит повтор от нового заказа.');
     if (run.key === 'attempt') return this.t(`The number marks a request, not an order. The service remembers ${run.couriers} numbers, and none of them ever came twice.`,
       `Номер здесь у заявки, а не у заказа. Служба запомнила ${plural(run.couriers, 'номер', 'номера', 'номеров')}, и ни один не пришёл дважды.`);
@@ -99,7 +99,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
       press: this.t('<b>Not quite.</b> The second press looks like a new purchase, just like a new request number. If only the reply was lost the first time, the customer is charged twice.', '<b>Не совсем.</b> Второе нажатие выглядит как новая покупка, как и заявка с новым номером. Если в первый раз потерялся только ответ, деньги спишут дважды.'),
       purchase: this.t('<b>Yes.</b> The bank finds the same number and returns the first result instead of charging again.', '<b>Верно.</b> Банк найдёт тот же номер и вернёт первый результат, а не спишет деньги ещё раз.'),
       minute: this.t('<b>Not quite.</b> A minute later, it is still unknown whether the first payment went through, so the second press is just as risky.', '<b>Не совсем.</b> Через минуту всё так же неизвестно, прошёл ли первый платёж, и второе нажатие так же опасно.'),
-    }[choice]! + ' ' + this.t('The pattern is always the same: there is no reply, and nobody knows whether the job was done. So the receiver must be able to recognize a repeated request.', 'Признак везде один: ответа нет, и неизвестно, сделано ли дело. Поэтому повтор нужно сделать узнаваемым.') };
+    }[choice]! + ' ' + this.t('The pattern is always the same: there is no reply, and nobody knows whether the job was done. So the receiver must be able to recognise a repeated request.', 'Признак везде один: ответа нет, и неизвестно, сделано ли дело. Поэтому повтор нужно сделать узнаваемым.') };
   }
 
   protected sceneLabel(run?: Run) {

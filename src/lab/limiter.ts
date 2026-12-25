@@ -35,7 +35,7 @@ export const BOT = all('bot').length;
 export const APP = all('app').length;
 export const LAUNCH = all('app')[0][2];
 export const FROM = runs[0].rows[0][2];
-/** Nobody comes after this moment, so the counters do not change anymore. */
+/** Nobody comes after this moment, so the counters do not change any more. */
 export const END = 900;
 /** When the bot sends its two packs. */
 export const PACKS = [...new Set(all('bot').map(r => r[2] < 0))].map(early => all('bot').find(r => r[2] < 0 === early)![2]);
