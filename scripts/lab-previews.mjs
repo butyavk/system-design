@@ -47,7 +47,8 @@ const stories = {
   },
   'news-feed-fan-out': {
     icons: ['orders', 'gateway', 'stream'],
-    beats: [scenes['news-feed-fan-out'].write[2], 'A friend posts next|Следом пишет друг'],
+    nodes: ['Posts|Посты', 'Copies|Копии', 'Feed|Лента'],
+    beats: ['A celebrity posts|Пишет знаменитость', 'A friend posts next|Следом пишет друг'],
     effect: 'queue',
   },
   'rate-limiter': {

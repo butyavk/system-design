@@ -41,7 +41,7 @@ const t = (en: string, ru: string) => lang === 'ru' ? ru : en;
   <noscript><p>{t('The lab needs JavaScript to run.', 'Чтобы запустить лабу, включите JavaScript.')}</p></noscript>
   <div class="duo">
   <div class="guide fresh">
-    <div class="say" aria-live="polite"><b data-title>{start.title}</b><p data-text>{start.text}</p><p class="figures" data-figures hidden></p></div>
+    <div class="say" aria-live="polite"><b data-title>{start.title}</b><p data-text>{start.text}</p><p class="deltas" data-figures hidden></p></div>
     <div class="buttons">
       <button type="button" class="main" data-main>{start.button}</button>
       <button type="button" class="back" data-back hidden>{t('Back', 'Назад')}</button>
