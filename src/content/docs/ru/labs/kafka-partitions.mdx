@@ -30,7 +30,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 **«Весь магазин в одну очередь».** Ключ — номер магазина. Всё, что касается магазина, идёт по порядку, но распродажа целиком попадает в одну партицию. Это **горячий ключ (hot key)**. Работник 4 занят 89% времени, остальные трое — 5–8%. Вместе с распродажей ждут и другие магазины, чьи номера указали на ту же партицию.
 
-**«По кругу».** Нагрузка делится ровно, но порядок шагов одного заказа ничем не защищён. Настоящий продюсер Kafka без ключа ведёт себя иначе: он [пишет в одну партицию, пока не наберёт пачку](https://kafka.apache.org/43/configuration/producer-configs/#producerconfigs_partitioner.class), и лишь потом берёт другую. Строго по кругу пишет `RoundRobinPartitioner`. Порядок шагов заказа не гарантируют оба способа.
+**«По кругу».** Нагрузка делится ровно, но порядок шагов одного заказа ничем не защищён. Настоящий продюсер Kafka без ключа ведёт себя иначе: он [пишет в одну партицию, пока не наберёт пачку](https://kafka.apache.org/43/configuration/producer-configs/#producerconfigs_partitioner.class), и лишь потом берёт другую. Строго по кругу пишет `RoundRobinPartitioner` (в клиентах до 4.0 из-за ошибки KAFKA-9965 выходило неровно). Порядок шагов заказа не гарантируют оба способа.
 
 **«Весь заказ в одну очередь».** Ключ — номер заказа. Шаги одного заказа попадают в одну партицию и идут по порядку, а разных заказов много, и они расходятся по всем партициям. Порядок между заказами одного магазина теряется.
 
@@ -189,7 +189,7 @@ docker compose up --build --wait
 - [Настройки продюсера](https://kafka.apache.org/43/configuration/producer-configs/): как выбирается партиция с ключом и без него.
 - [Изменение топика](https://kafka.apache.org/43/operations/basic-kafka-operations/#modifying-topics): что происходит с ключами при добавлении партиций.
 - [Настройки потребителя](https://kafka.apache.org/43/configuration/consumer-configs/): `max.poll.interval.ms` и `partition.assignment.strategy`.
-- [KIP-429](https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=103092072) про частичное перераспределение и [KIP-848](https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=217387038) про новый протокол групп.
+- [KIP-429](https://cwiki.apache.org/confluence/spaces/KAFKA/pages/103090108/KIP-429+Kafka+Consumer+Incremental+Rebalance+Protocol) про частичное перераспределение и [KIP-848](https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=217387038) про новый протокол групп.
 - [Kafka: A Distributed Messaging System for Log Processing](https://cwiki.apache.org/confluence/download/attachments/27822226/Kafka-netdb-06-2011.pdf) про исходное устройство журнала.
 
 </details>

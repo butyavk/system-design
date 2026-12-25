@@ -30,7 +30,7 @@ This is how Apache Kafka works. A queue here is a **partition**, a worker is a *
 
 **“Same queue for the whole store.”** The key is the store ID. Everything about a store stays in order, but the whole sale lands in one partition. This is a **hot key**. Worker 4 is busy 89% of the time, and the other three 5% to 8%. Other stores whose IDs point to the same partition get stuck behind the sale.
 
-**“Next queue in turn.”** The load is split evenly, but nothing protects the order of steps within an order. A real Kafka producer without a key behaves differently: it [sticks to one partition until it fills a batch](https://kafka.apache.org/43/configuration/producer-configs/#producerconfigs_partitioner.class) and then moves on. To go strictly in turn, there is `RoundRobinPartitioner`. Neither way guarantees the order of steps within an order.
+**“Next queue in turn.”** The load is split evenly, but nothing protects the order of steps within an order. A real Kafka producer without a key behaves differently: it [sticks to one partition until it fills a batch](https://kafka.apache.org/43/configuration/producer-configs/#producerconfigs_partitioner.class) and then moves on. To go strictly in turn, there is `RoundRobinPartitioner` (before client version 4.0, a bug, KAFKA-9965, made it uneven). Neither way guarantees the order of steps within an order.
 
 **“Same queue for the whole order.”** The key is the order ID. All steps of an order go to one partition and stay in sequence. There are many orders, so they spread over all the partitions. The order between different orders of a store is lost.
 
@@ -189,7 +189,7 @@ The panel has the six experiments from the previous section. The one with three 
 - [Producer configs](https://kafka.apache.org/43/configuration/producer-configs/): how a partition is chosen with and without a key.
 - [Modifying topics](https://kafka.apache.org/43/operations/basic-kafka-operations/#modifying-topics): what happens to keys when partitions are added.
 - [Consumer configs](https://kafka.apache.org/43/configuration/consumer-configs/): `max.poll.interval.ms` and `partition.assignment.strategy`.
-- [KIP-429](https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=103092072) on cooperative rebalancing and [KIP-848](https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=217387038) on the new group protocol.
+- [KIP-429](https://cwiki.apache.org/confluence/spaces/KAFKA/pages/103090108/KIP-429+Kafka+Consumer+Incremental+Rebalance+Protocol) on cooperative rebalancing and [KIP-848](https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=217387038) on the new group protocol.
 - [Kafka: A Distributed Messaging System for Log Processing](https://cwiki.apache.org/confluence/download/attachments/27822226/Kafka-netdb-06-2011.pdf) on the original design of the log.
 
 </details>

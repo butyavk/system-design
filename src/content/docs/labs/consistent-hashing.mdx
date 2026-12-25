@@ -26,7 +26,7 @@ In short: the rule for finding a key depended on the number of servers. The numb
 
 **“One big piece each”** is **consistent hashing** with one point per server on the ring. The ring is our scale with its end joined to its start. A key belongs to the server whose point comes next around the circle. A new server takes keys from one neighbour only. But the points land at random, so the pieces come out very uneven.
 
-We used the same server names as in earlier versions of this lab and did not pick them for the effect. To see how random the size of a piece is, we tried 2,000 other sets of names. The busiest server got anywhere from 24 to 95 pages out of 100, and in half of the cases it got 44 or more. The new server took anywhere from 0 to 92 pages, and in half of the cases 15 or fewer.
+We used the same server names as in earlier versions of this lab and did not pick them for the effect. To see how random the size of a piece is, we tried 2,000 other sets of names. The busiest server got anywhere from 24 to 95 pages out of 100, and in half of the cases it got 44 or more. The new server took anywhere from 0 to 92 pages, and in half of the cases 15 or fewer. The number of errors is a matter of chance too: in a model of this experiment, half of the sets gave no more than 16 errors, and about a quarter gave none. Our set is one of the unlucky ones.
 
 **“Many small pieces each”** is the same ring with 128 points per server, known as **virtual nodes**. The pieces average out. The new server takes about one part in N + 1, or 20%, a little from everyone. Here it took 25 pages out of 100: with so few pages, chance still shows. With 200 other sets of names it took from 9 to 32, and with 10,000 keys in the detailed recording below it took 19%.
 

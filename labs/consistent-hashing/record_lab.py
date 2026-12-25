@@ -3,9 +3,11 @@
 
 Every combination runs 13 times: the first run is saved, the other 12 show how much the number of errors varies.
 `python3 record_lab.py 10` makes ten runs of each and prints the spread without saving anything.
-`python3 record_lab.py names` shows how much the size of one big piece depends on the names of the servers.
+`python3 record_lab.py names` shows how much the size of one big piece and the number of errors depend on the names of the servers.
 """
 import asyncio
+import heapq
+import itertools
 import json
 import os
 import random
@@ -130,16 +132,69 @@ def scale(how):
     return sorted([position(f"node:{node}:{i}") * 10_000 >> 64, node + 1] for node in NODES for i in range(TOKENS[how]))
 
 
+def model(before, after, crowd):
+    """The number of errors in the same run without waiting for it: the lines of `lab/services.py` on a clock of their own."""
+    events, order, errors = [], itertools.count(), 0
+    free, lines = [WORKERS, 1, 1, 1, 1, 1], [[] for _ in range(6)]  # the database, then the servers
+    copies, asked = set(zip(PAGES, before)), {}
+
+    def plan(at, what, *details):
+        heapq.heappush(events, (at, next(order), what, details))
+
+    def join(now, place, pause, served, refused):
+        if free[place]:
+            free[place] -= 1
+            plan(now + pause, finish, place, pause, served)
+        elif len(lines[place]) == QUEUE:
+            refused()
+        else:
+            lines[place].append(served)
+
+    def finish(now, place, pause, served):
+        if lines[place]:
+            plan(now + pause, finish, place, pause, lines[place].pop(0))
+        else:
+            free[place] += 1
+        served(now)
+
+    def visit(now, page):
+        server = (before if now < 0 else after)[page - 1]
+        wanted = page, server
+
+        def fail(people):
+            nonlocal errors
+            errors += people
+
+        def look(now):
+            if wanted in copies:
+                return
+            asked[wanted] = asked.get(wanted, 0) + 1
+            if asked[wanted] == 1:
+                join(now, 0, QUERY, lambda _: (copies.add(wanted), asked.pop(wanted)), lambda: fail(asked.pop(wanted)))
+
+        join(now, server, ANSWER, look, lambda: fail(1))
+
+    for due, page in crowd:
+        plan(due, visit, page)
+    while events:
+        now, _, what, details = heapq.heappop(events)
+        what(now, *details)
+    return errors
+
+
 def names():
-    """The largest share and the number of moved pages for 2000 other sets of names."""
+    """The largest share, the number of moved pages and of errors for 2000 other sets of names."""
+    crowd = visits("all")
     for how in TOKENS:
-        moved, largest = [], []
+        moved, largest, errors = [], [], []
         for seed in range(2000 if how == "one" else 200):
             sets = [f"set{seed}-{i}" for i in NODES]
             before, after = place(how, sets[:4]), place(how, sets)
             moved.append(sum(a != b for a, b in zip(before, after)))
             largest.append(max(map(after.count, range(1, 6))))
-        for title, values in ("moved", moved), ("largest", largest):
+            errors.append(model(before, after, crowd))
+        print(how, f"without errors: {errors.count(0) / len(errors):.0%}")
+        for title, values in ("moved", moved), ("largest", largest), ("errors", errors):
             values.sort()
             tenth = len(values) // 10
             print(how, title, f"{values[0]}–{values[-1]}, median {statistics.median(values):g}, "

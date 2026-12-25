@@ -43,7 +43,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['The same replies arrived late. A stable key let the provider return the original dispatch on every retry.', 'Опоздали те же ответы. С постоянным ключом провайдер при каждом повторе возвращал номер исходного вызова.'],
   },
   'kafka-partitions': {
-    question: ['How does a sale in one store hold up everyone else?', 'Как распродажа в одном магазине задерживает остальных?'],
+    question: ['Why do orders wait when most workers are free?', 'Почему заказы ждут, когда почти все работники свободны?'],
     before: ['One key', 'Один ключ'], after: ['Four keys', 'Четыре ключа'], metrics: [0, 1, 3],
     takeaway: ['Splitting one key across four partitions cuts lag, but orders from the store can now arrive out of sequence.', 'Четыре партиции обрабатывают заказы параллельно. Отставание сокращается, но порядок заказов магазина может нарушиться.'],
   },

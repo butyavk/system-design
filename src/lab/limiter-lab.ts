@@ -78,7 +78,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       : this.t(`There is no reserve now, just ${LIMIT} in each second on the clock. The bot caught two seconds, the app only one.`, `Запаса больше нет, есть по ${LIMIT} в каждую секунду на часах. Бот попал в две секунды, а приложение в одну.`);
     if (run.how === 'last') return prev.how === 'clock' ? this.t('The new second on the clock no longer helps the bot: its first burst is still in the last second.', 'Новая секунда на часах боту больше не помогает: первая пачка всё ещё в последней секунде.')
       : this.t(`There is no reserve now: ${LIMIT} requests in any one second, for the bot and the app alike.`, `Запаса больше нет: за любую секунду проходит не больше ${LIMIT} запросов, и от бота, и от приложения.`);
-    return this.t(`A client that has been quiet may send ${RESERVE} at once. That is what the app needed, and the bot used it too. Bigger bursts mean more waiting.`, `Кто молчал, может прислать сразу ${RESERVE}. Приложению этого хватило, но и бот этим воспользовался. Пачки больше, поэтому люди ждут чаще.`);
+    return this.t(`A client that has been quiet may send ${RESERVE} at once. That is what the app needed. The bot used its reserve too and got ${run.bot - RESERVE} more that had refilled. Bigger bursts mean more waiting.`, `Кто молчал, может прислать сразу ${RESERVE}. Приложению этого хватило. Бот тоже потратил запас, и ещё ${run.bot - RESERVE} успел накопиться. Пачки больше, поэтому люди ждут чаще.`);
   }
 
   protected conclusion(run: Run) {

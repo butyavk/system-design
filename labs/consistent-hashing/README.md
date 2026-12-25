@@ -18,7 +18,7 @@ servers and a fifth one that joins, three ways to split the pages and two kinds 
 These are real processes, so the numbers move a little from run to run.
 `python3 record_lab.py` runs every combination 13 times, saves the first run and the spread of errors.
 `python3 record_lab.py 5` repeats every combination 5 times and only prints the numbers.
-`python3 record_lab.py names` prints how the sizes of the pieces change with other server names.
+`python3 record_lab.py names` prints how the sizes of the pieces and the number of errors change with other server names.
 Record on an idle machine with Python 3.11 or later.
 
 ## Re-record the trace
