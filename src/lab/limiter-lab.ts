@@ -45,7 +45,11 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
 
   protected outcome(run: Run) {
     const waited = this.t(`${this.people(run.slow)} waited longer than ${this.wait}`, `${this.people(run.slow)} ${plural(run.slow, 'ждал', 'ждали', 'ждали')} дольше ${this.wait}`);
-    if (run.where === 'own') return this.t(`The limiter did not stop a single request from the bot. ${this.people(run.errors)} got an error, and ${waited}.`, `Ни одного запроса бота не остановили. ${this.people(run.errors)} ${plural(run.errors, 'получил', 'получили', 'получили')} ошибку, ещё ${waited}.`);
+    if (run.where === 'own') {
+      const turned = run.rows.filter(r => r[0] === 'bot' && r[4] === 'full').length;
+      return this.t(`The limit did not stop a single request from the bot. But the server ran out of room: ${turned} of those requests and ${this.people(run.errors)} got an error. ${waited}.`,
+        `Лимит не остановил ни одного запроса бота. Но серверу не хватило мест: ошибку получили ${turned} ${plural(turned, 'запрос', 'запроса', 'запросов')} бота и ${this.people(run.errors)}. Ещё ${waited}.`);
+    }
     if (run.how === 'clock') return this.t(`And all of that in ${this.gap}. There are no errors, but ${waited}.`, `И всё это за ${this.gap}. Ошибок нет, но ${waited}.`);
     if (run.how === 'last') return this.t(`Nobody waited longer than ${this.wait}. But the app got only ${run.app} answers out of ${APP}.`, `Никто не ждал дольше ${this.wait}. Но и приложению ответили только ${run.app} раз из ${APP}.`);
     return this.t(`The app got all ${run.app} answers. The bot got ${run.bot} requests through, and ${waited}.`, `Приложение получило все ${run.app} ответов. От бота прошёл ${run.bot} запрос, и ${waited}.`);
@@ -247,7 +251,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       else out.push(shape(m.who, x, y, wide ? 5 : 4.5));
     }
     const svg = this.$('scene');
-    svg.setAttribute('viewBox', `0 0 ${W} ${H + (wide ? 82 : 76)}`);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H + (wide ? 66 : 62)}`);
     svg.innerHTML = out.join('');
 
     const html = `<span><i class="cross">✕</i>${this.t('refused', 'отказ')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
@@ -265,14 +269,14 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       out.push(`<rect x="${x(from)}" y="${top + 2}" width="${Math.max(0, x(now) - x(from))}" height="42" fill="var(--sl-color-accent)" opacity=".2"/>`);
     }
     out.push(`<path d="M2 ${base}H${W - 2}" stroke="var(--sl-color-gray-4)" stroke-width="1.5"/><path d="M${zero} ${top}V${base + 6}" stroke="var(--sl-color-gray-2)" stroke-width="1.5" stroke-dasharray="4 3"/>`,
-      label(zero - 8, base + 17, this.t('one second', 'одна секунда'), size, gray, 500, 'end'), label(zero + 8, base + 17, this.t('the next second', 'следующая секунда'), size, gray));
+      label(zero - 8, top + 12, this.t('one second', 'одна секунда'), size, gray, 500, 'end'), label(zero + 14, top + 12, this.t('the next second', 'следующая секунда'), size, gray));
     const bar = wide ? 18 : 13, tall = 26;
     for (const [who, t] of [['bot', PACKS[0]], ['bot', PACKS[1]], ['app', LAUNCH]] as const) {
       const pack = scene.asks.filter(a => a.who === who && Math.abs(a.came - t) < 40), known = pack.filter(a => a.decided <= v);
       if (!known.length) continue;
       const n = known.filter(a => a.passed).length, h = tall * pack.length / (BOT / 2), full = tall * n / (BOT / 2), left = x(t) - bar / 2;
       out.push(`<rect x="${left}" y="${base - h}" width="${bar}" height="${h}" fill="none" stroke="${COLOUR[who]}" stroke-dasharray="2 2"/><rect x="${left}" y="${base - full}" width="${bar}" height="${full}" fill="${COLOUR[who]}"/>`,
-        label(t === PACKS[0] ? left - 5 : left + bar + 5, base - 8, String(n), wide ? 17 : 15, COLOUR[who], 700, t === PACKS[0] ? 'end' : 'start'));
+        label(t === PACKS[0] ? left - 6 : left + bar + 6, base - 5, String(n), wide ? 17 : 15, 'var(--sl-color-white)', 700, t === PACKS[0] ? 'end' : 'start'));
     }
     if (started) out.push(`<path d="M${x(now)} ${top + 2}V${base + 4}" stroke="var(--sl-color-gray-1)" stroke-width="2"/>`);
   }

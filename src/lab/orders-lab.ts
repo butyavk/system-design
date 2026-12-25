@@ -54,7 +54,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
     const rows: [string, string | number, string | number][] = [[this.t('Longest wait', 'Дольше всех ждали'), this.wait(prev.wait), this.wait(run.wait)],
       [this.t('Mixed-up statuses', 'Перепутано статусов'), prev.mixed, run.mixed], [this.t('Idle workers', 'Работников без дела'), this.idlers(prev), this.idlers(run)]];
-    if (prev.overtaken !== run.overtaken) rows.push([this.t('Overtaken by a newer order', 'Заказов обогнали более новые'), prev.overtaken, run.overtaken]);
+    if (prev.overtaken !== run.overtaken) rows.push([this.t('New orders that overtook older ones', 'Новые заказы обогнали старые'), prev.overtaken, run.overtaken]);
     return rows;
   }
 
@@ -225,7 +225,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     const state = orders.map(({ came, shown, late, waits }) => {
       shown.sort((a, b) => a.rank - b.rank);
       if (shown.some((item, i) => i && item.step < Math.max(...shown.slice(0, i).map(x => x.step)))) { mixed++; return 'mixed'; }
-      return waits ? 'waits' : late ? 'late' : came ? 'ok' : '';
+      return waits ? 'waits' : late ? 'late' : shown.length ? 'ok' : came ? 'new' : '';
     });
     const cells = this.querySelectorAll<HTMLElement>('[data-cells] i');
     let a = 0, b = SALE;

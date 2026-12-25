@@ -44,10 +44,11 @@ const late = LATE * TICK / 1000;
       <div><span>{t(`Others: ${ORDERS - SALE}`, `Другие: ${ORDERS - SALE}`)}</span><div class="cells">{Array.from({ length: ORDERS - SALE }, () => <i></i>)}</div></div>
     </div>
     <p class="legend" aria-hidden="true">
+      <span><i class="new"></i>{t('waiting', 'ждёт')}</span>
       <span><i class="ok"></i>{t('on time', 'вовремя')}</span>
-      <span class="more"><i class="waits"></i>{t(`waiting over ${late} s`, `ждёт дольше ${late} с`)}</span>
+      <span><i class="mixed"></i>{t('mixed up', 'перепутан')}</span>
+      <span><i class="waits"></i>{t(`waiting over ${late} s`, `ждёт дольше ${late} с`)}</span>
       <span><i class="late"></i>{t(`waited over ${late} s`, `ждал дольше ${late} с`)}</span>
-      <span><i class="mixed"></i>{t('mixed-up status', 'перепутан')}</span>
     </p>
     <div class="facts">
       <div class="numbers" data-numbers>
@@ -67,6 +68,7 @@ const late = LATE * TICK / 1000;
   orders-lab .groups > :last-child .cells { grid-template-columns: repeat(7, 1fr); }
   orders-lab .buyers i { display: block; height: .7rem; border-radius: 3px; border: 1.5px solid var(--sl-color-gray-4); }
   orders-lab .buyers i.ok { background: var(--good); border-color: var(--good); }
+  orders-lab .buyers i.new { background: var(--sl-color-gray-4); }
   orders-lab .buyers i.waits { border: 2px solid var(--wait); }
   orders-lab .buyers i.late { border-color: var(--wait); background: repeating-linear-gradient(90deg, var(--wait) 0 3px, transparent 3px 5px); }
   orders-lab .buyers i.mixed { border-color: var(--bad); background: repeating-linear-gradient(135deg, var(--bad) 0 4px, color-mix(in srgb, var(--bad) 45%, var(--sl-color-bg)) 4px 6px); }
@@ -99,19 +101,18 @@ const late = LATE * TICK / 1000;
     orders-lab .numbers b { display: block; font-size: 1.25rem; }
     orders-lab .card { font-size: .9375rem; flex-direction: column; align-items: start; justify-content: center; }
   }
-  @media (max-height: 30rem) and (min-width: 42rem) {
+  @media (max-height: 30rem) and (min-width: 40rem) {
     orders-lab .duo .buyers { margin-bottom: .4rem; font-size: .8125rem; }
     orders-lab .duo .buyers i { height: .5rem; }
-    orders-lab .duo .legend { display: none; }
+    orders-lab .duo .legend { gap: 0 .6rem; margin: .2rem 0 0; font-size: .75rem; }
+    orders-lab .duo .buyers:has(.off) .legend { display: none; }
     orders-lab .duo .buyers > .groups > div > span { display: block; line-height: 1.1; }
     orders-lab .duo .cells { gap: 2px 3px; }
     orders-lab .duo .facts { margin-top: .3rem; }
-    orders-lab .duo .numbers { grid-template-columns: 1.15fr 1fr 1.15fr; gap: .4rem; line-height: 1.2; }
+    orders-lab .duo .numbers { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1.15fr); gap: .4rem; line-height: 1.2; }
     orders-lab .duo .numbers.off { display: none; }
     orders-lab .duo .numbers b { display: inline; font-size: 1rem; }
     orders-lab .duo .card { font-size: .875rem; flex-direction: row; justify-content: start; }
-    /* The strip about workers 5–8 makes the picture taller, not smaller. */
-    orders-lab .duo svg { max-height: 15.8rem; }
   }
 </style>
 

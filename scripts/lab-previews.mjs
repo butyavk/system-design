@@ -36,6 +36,7 @@ const stories = {
   },
   'replication-lag': {
     icons: ['clients', 'database', 'read'],
+    nodes: ['Customer|Клиент', 'Copy|Копия', 'Read|Чтение'],
     beats: [scenes['replication-lag'].stale[2], 'Read the name again|Снова читаем имя'],
   },
   'queues-back-pressure': {
@@ -50,7 +51,8 @@ const stories = {
   },
   'rate-limiter': {
     icons: ['bot', 'speed', 'service'],
-    beats: ['12 requests in a row|12 запросов подряд', 'A new second begins|Начало новой секунды'],
+    nodes: ['Bot|Бот', 'Gates|Входы', 'Server|Сервер'],
+    beats: ['Limit: 12 a second|Лимит 12 в секунду', 'The bot sends 48|Бот шлёт 48 запросов'],
     effect: 'burst',
   },
   'video-premiere-cdn': {
@@ -60,12 +62,14 @@ const stories = {
   },
   'kafka-partitions': {
     icons: ['orders', 'stream', 'worker'],
-    beats: ['One busy store|Заказы одного магазина', 'One key for every order|У всех заказов один ключ'],
+    nodes: ['Orders|Заказы', 'Queues|Очереди', 'Workers|Работники'],
+    beats: ['One store has a sale|В магазине распродажа', 'All in the same queue|Всё идёт в одну очередь'],
     effect: 'queue',
   },
   'consistent-hashing': {
-    icons: ['key', 'hash', 'service'],
-    beats: ['Four cache nodes|Четыре узла кэша', scenes['consistent-hashing'].modulo[2]],
+    icons: ['read', 'hash', 'service'],
+    nodes: ['Pages|Страницы', 'Rule|Правило', 'Servers|Серверы'],
+    beats: ['Four servers with copies|Четыре сервера с копиями', 'Add a fifth server|Подключаем пятый'],
   },
   'chat-delivery': {
     icons: ['chat', 'database', 'device'],
@@ -92,7 +96,7 @@ const stories = {
   },
   'load-balancing': {
     icons: ['clients', 'gateway', 'service'],
-    nodes: ['Traffic|Трафик', 'Balancer|Балансир', 'Servers|Серверы'],
+    nodes: ['People|Люди', 'Balancer|Балансир', 'Servers|Серверы'],
     beats: ['Three servers share traffic|Запросы идут на три сервера', 'One server slows down|Один сервер замедляется'],
     effect: 'queue',
   },

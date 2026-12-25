@@ -28,7 +28,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['The server recognises the message ID and returns the existing row. Two attempts produce one message.', 'Сервер узнаёт ID сообщения и возвращает номер существующей записи. Две попытки дают одно сообщение.'],
   },
   'consistent-hashing': {
-    question: ['How many keys move when a fifth node joins?', 'Сколько ключей переедет при добавлении пятого узла?'],
+    question: ['How many pages change servers when a fifth one joins?', 'Сколько страниц сменят сервер, когда подключат пятый?'],
     before: ['Modulo', 'Остаток'], after: ['Ring', 'Кольцо'], metrics: [0, 1], alternative: 2,
     takeaway: ['With 128 tokens per node, the ring moves only keys claimed by the new node. Changing the divisor reshuffles most keys.', 'На кольце со 128 токенами на узел переезжают только ключи нового узла. Смена делителя перераспределяет большинство ключей.'],
   },
@@ -43,7 +43,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['The same replies arrived late. A stable key let the provider return the original dispatch on every retry.', 'Опоздали те же ответы. С постоянным ключом провайдер при каждом повторе возвращал номер исходного вызова.'],
   },
   'kafka-partitions': {
-    question: ['How can one busy store slow down a whole partition?', 'Как один популярный магазин задерживает целую партицию?'],
+    question: ['How does a sale in one store hold up everyone else?', 'Как распродажа в одном магазине задерживает остальных?'],
     before: ['One key', 'Один ключ'], after: ['Four keys', 'Четыре ключа'], metrics: [0, 1, 3],
     takeaway: ['Splitting one key across four partitions cuts lag, but orders from the store can now arrive out of sequence.', 'Четыре партиции обрабатывают заказы параллельно. Отставание сокращается, но порядок заказов магазина может нарушиться.'],
   },
@@ -53,7 +53,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['Readiness keeps cold pods out of the Service, and preStop plus a graceful drain let old pods finish their requests. The rollout takes longer, but no request fails.', 'Readiness не пускает холодные поды в Service, а preStop и плавное завершение дают старым подам доработать запросы. Выкатка длится дольше, но ни один запрос не падает.'],
   },
   'load-balancing': {
-    question: ['Which backend takes the slow requests when one of three slows down?', 'Куда уходят запросы, когда один из трёх бэкендов замедлился?'],
+    question: ['What happens to people when one server in three slows down?', 'Что будет с людьми, если один сервер из трёх замедлится?'],
     before: ['Round robin', 'По кругу'], after: ['Least outstanding', 'Наименьшая очередь'], metrics: [0, 1, 2, 3, 4, 5],
     takeaway: ['Round robin keeps sending every third request to the slow backend, so its line grows until requests time out. Counting unfinished requests steers traffic away from it.', 'Круговой обход продолжает слать каждый третий запрос на медленный бэкенд, и очередь там растёт до тайм-аутов. Подсчёт незавершённых запросов уводит трафик от него.'],
   },
@@ -68,7 +68,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['A full bounded queue rejects new work early. Fewer jobs get in, but admitted jobs finish sooner.', 'Заполненная очередь с лимитом сразу отклоняет новые задачи. Принятых задач меньше, зато они завершаются быстрее.'],
   },
   'rate-limiter': {
-    question: ['Can 24 requests pass a limit of 12 per second?', 'Могут ли пройти 24 запроса при лимите 12 в секунду?'],
+    question: ['How does a bot get 48 requests past a limit of 12 a second?', 'Как бот проводит 48 запросов при лимите 12 в секунду?'],
     before: ['Fixed', 'Фикс. окно'], after: ['Sliding', 'Скользящее'], metrics: [0, 1],
     takeaway: ['A fixed window resets at the boundary. A sliding window still counts requests from just before it.', 'На границе фиксированного окна счётчик обнуляется. Скользящее окно продолжает учитывать запросы за последнюю секунду.'],
   },

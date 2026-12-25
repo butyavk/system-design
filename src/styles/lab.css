@@ -30,6 +30,7 @@ html:has(.settings-lab) { overflow-anchor: none; }
 .settings-lab .guide { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.2rem; margin: 1.1rem 0 .7rem; min-height: 7.9rem; padding: .8rem 1rem; border-radius: .7rem; background: var(--sl-color-accent-low); color: var(--sl-color-accent-high); scroll-margin-top: 0; }
 .settings-lab .say b { display: block; font-size: 1.0625rem; margin-bottom: .15rem; }
 .settings-lab .say p { margin: 0; text-wrap: pretty; }
+.settings-lab .say .figures { display: flex; flex-wrap: wrap; gap: 0 1.3rem; margin-top: .3rem; font-weight: 620; font-variant-numeric: tabular-nums; }
 .settings-lab figcaption { text-wrap: pretty; }
 .settings-lab .guide.bad { background: color-mix(in srgb, var(--bad) 9%, var(--sl-color-bg)); color: var(--sl-color-white); }
 .settings-lab .guide.bad b { color: var(--bad); }
@@ -89,10 +90,16 @@ html:has(.settings-lab) { overflow-anchor: none; }
   html:has(.settings-lab) .sl-menu-button { display: flex; }
   html:has(.settings-lab) .page > .header { padding-inline-end: calc(var(--sl-nav-gap) + var(--sl-nav-pad-x) + var(--sl-menu-button-size)); }
 }
+/* On a low screen the header would take the place of the picture, so it stays at the top of the page. */
+@media (max-height: 30rem) and (min-width: 40rem) {
+  html:has(.settings-lab) { scroll-padding-top: 0; }
+  html:has(.settings-lab) .page > .header, html:has(.settings-lab) .sl-menu-button { position: absolute; }
+}
 /* The text and the picture stand next to each other. */
-@media (max-height: 30rem) and (min-width: 42rem) {
-  .settings-lab .duo { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: .8rem; align-items: start; margin-top: 1rem; scroll-margin-top: -1.2rem; }
-  .settings-lab .duo svg { max-height: 13.6rem; }
+@media (max-height: 30rem) and (min-width: 40rem) {
+  .settings-lab .duo { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: .8rem; align-items: start; margin-top: 1rem; scroll-margin-top: .5rem; }
+  /* The labels keep the size they have on an upright phone. */
+  .settings-lab .duo .stage > svg { max-width: 21.5rem; margin-inline: auto; }
   .settings-lab .duo .guide { flex-direction: column; margin: 0; min-height: 0; padding: .7rem; font-size: .9375rem; }
   .settings-lab .duo .buttons { width: 100%; display: flex; order: -1; }
   .settings-lab .duo .buttons button { flex: 1 1 auto; padding: .4rem .5rem; }
@@ -100,7 +107,7 @@ html:has(.settings-lab) { overflow-anchor: none; }
 }
 
 @media (max-width: 42rem) {
-  .content-panel:has(+ .content-panel .settings-lab) { padding-block: .9rem .7rem; }
+  .content-panel:has(+ .content-panel .settings-lab) { padding-block: .6rem .5rem; }
   .content-panel:has(+ .content-panel .settings-lab) h1#_top { font-size: 1.5rem; }
   .content-panel:has(.settings-lab) { padding-top: .8rem; }
 }
@@ -116,6 +123,10 @@ html:has(.settings-lab) { overflow-anchor: none; }
   .settings-lab .less { display: inline; }
 }
 @container (max-width: 35rem) {
+  .settings-lab .say .figures { flex-direction: column; }
+  /* Large letters need the whole width even on a phone on its side. */
+  .settings-lab .duo { display: block; }
+  .settings-lab .duo .guide { margin-bottom: .7rem; }
   .settings-lab .story { margin-bottom: .5rem; }
   .settings-lab .setup { grid-template-columns: 1fr; gap: .45rem; }
   .settings-lab legend { margin-bottom: .15rem; font-size: .8125rem; }
@@ -127,7 +138,7 @@ html:has(.settings-lab) { overflow-anchor: none; }
   .settings-lab .options label { flex: 1 1 5rem; }
   .settings-lab .setup label span { min-height: 2.75rem; padding: .35rem .4rem; font-size: .875rem; }
   .settings-lab .guide { flex-direction: column; align-items: stretch; justify-content: space-between; gap: .6rem; margin-top: .7rem; min-height: 12.3rem; padding: .7rem .8rem; }
-  .settings-lab .guide.fresh { min-height: 0; }
+  .settings-lab .guide.fresh { min-height: 0; gap: .45rem; padding-block: .55rem .65rem; }
   .settings-lab .buttons { width: 100%; display: flex; flex-wrap: wrap; }
   .settings-lab .main { flex: 1; order: 2; padding-inline: .6rem; }
   .settings-lab .back { padding-inline: .7rem; font-size: .9375rem; }

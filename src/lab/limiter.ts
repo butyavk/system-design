@@ -63,9 +63,9 @@ export function path({ how, where }: Setup, ru: boolean, before: Setup = { how, 
   const t = (en: string, russian: string) => ru ? russian : en;
   const steps = (s: Setup) => [
     s.where === 'own' ? [t('Look at this gate’s own counter', 'Посмотреть в свой счётчик')] : [t('Ask the shared counter and wait for the answer', 'Спросить общий счётчик и дождаться ответа')],
-    ...{ clock: [[t('How many requests from this client got through in the current second on the clock?', 'Сколько запросов этого клиента прошло в эту секунду на часах?'), 'count[client, 10:00:01]'],
+    ...{ clock: [[t('How many from this client in this second?', 'Сколько прошло от клиента в эту секунду?'), 'count[client, 10:00:01]'],
       [t(`Fewer than ${LIMIT}: let it in. Already ${LIMIT}: refuse`, `Меньше ${LIMIT}: пропустить. Уже ${LIMIT}: отказать`)]],
-    last: [[t('How many requests from this client got through in the last second, up to this moment?', 'Сколько запросов этого клиента прошло за последнюю секунду, считая от этого момента?'), 'times[client] > now - 1s'],
+    last: [[t('How many from this client in the last second, up to this moment?', 'Сколько прошло от клиента за последнюю секунду, до этого момента?'), 'times[client] > now - 1s'],
       [t(`Fewer than ${LIMIT}: let it in. Already ${LIMIT}: refuse`, `Меньше ${LIMIT}: пропустить. Уже ${LIMIT}: отказать`)]],
     reserve: [[t(`How much does this client have in reserve? It holds up to ${RESERVE} and gains ${LIMIT} per second`, `Сколько у этого клиента в запасе? Там до ${RESERVE} запросов, и он растёт на ${LIMIT} в секунду`), 'reserve[client]'],
       [t('Something left: take one and let it in. Empty: refuse', 'Есть: взять один и пропустить. Пусто: отказать')]] }[s.how],
@@ -166,23 +166,23 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     s.length = inside + 500;
     return s;
   };
-  const early = t(`${sec(-PACKS[0], 2)} s before the new second`, `За ${sec(-PACKS[0], 2)} с до новой секунды`), later = t(`${sec(PACKS[1] - PACKS[0], 1)} s after the first burst`, `Через ${sec(PACKS[1] - PACKS[0], 1)} с после первой пачки`);
-  const first = passed(run, 'bot', true), second = passed(run, 'bot', false), [byBot, byApp] = slowed(run);
+  const early = t(`${sec(-PACKS[0], 2)} s to a new second`, `За ${sec(-PACKS[0], 2)} с до новой секунды`), later = t(`${sec(PACKS[1] - PACKS[0], 1)} s after the first burst`, `Через ${sec(PACKS[1] - PACKS[0], 1)} с после первой пачки`);
+  const first = passed(run, 'bot', true), second = passed(run, 'bot', false), [, byApp] = slowed(run);
   const people = (n: number) => t(n === 1 ? 'person' : 'people', plural(n, 'человек', 'человека', 'человек'));
   const wait = sec(SLOW, 2);
 
   if (!one) {
     const each = pack / GATES;
     if (!brief) step(early, {
-      clock: t(`The bot sends ${pack} requests. They spread over the four gates, ${each} to each. Every gate counts only its own: ${each} of ${LIMIT}. Nobody is over the limit, so all ${pack} get through.`,
-        `Бот шлёт ${pack} запроса. Они расходятся по четырём входам, по ${each} на каждый. Вход считает только свои: ${each} из ${LIMIT}. Лимит нигде не превышен, и проходят все ${pack}.`),
+      clock: t(`The bot sends ${pack} requests, ${each} to each gate. Every gate sees only its own: ${each} of ${LIMIT}. They let all of them in.`,
+        `Бот шлёт ${pack} запроса, по ${each} на каждый вход. Вход видит только свои: ${each} из ${LIMIT}. Пропускают все.`),
       last: t(`The bot sends ${pack} requests, ${each} to each gate. Every gate counts only its own: ${each} of ${LIMIT}. All ${pack} get through.`,
         `Бот шлёт ${pack} запроса, по ${each} на каждый вход. Вход считает только свои: ${each} из ${LIMIT}. Проходят все ${pack}.`),
       reserve: t(`Every gate keeps its own reserve of ${RESERVE} requests for the bot. The bot sends ${pack}, ${each} to each gate, and there is plenty for all of them.`,
         `У каждого входа свой запас для бота, ${RESERVE} запросов. Бот шлёт ${pack}, по ${each} на вход, и запаса хватает на все.`),
     }[how], wave('bot', true));
     step(how === 'clock' ? t('The new second has begun', 'Началась новая секунда') : later, {
-      clock: t(`Every gate starts counting from zero. The bot sends ${pack} more, again ${each} to each gate, and all of them get through.`, `Все входы начинают счёт с нуля. Бот шлёт ещё ${pack}, снова по ${each} на вход, и проходят все.`),
+      clock: t(`Every gate starts from zero and lets the next ${pack} requests in. But the server has no room for so many.`, `Входы начинают счёт с нуля и пропускают ещё ${pack} запроса. А у сервера на столько мест нет.`),
       last: t(`The bot sends ${pack} more. Over the last second every gate has seen ${each} + ${each} = ${2 * each}. That is exactly the limit, so all of them get through. No gate knows that there are ${BOT} in total.`,
         `Бот шлёт ещё ${pack}. За последнюю секунду каждый вход видит ${each} + ${each} = ${2 * each}. Это ровно лимит, и проходят все. А что всего их ${BOT}, не знает ни один вход.`),
       reserve: t(`The bot sends ${pack} more, and every gate still has enough. Four gates mean four reserves: ${GATES * RESERVE} requests instead of ${RESERVE}.`,
@@ -197,8 +197,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     fly(s, 'person', 'server', lost[1], 2 * F, t('no room', 'мест нет'), true);
     fly(s, 'person', lost[1], 'person', 3 * F, t('error', 'ошибка'), true);
     s.length = 4 * F + 400;
-    step(t('A person opens a page', 'Человек открывает страницу'), t(`The server works on ${SLOTS} requests at once, and ${PLACES} more can wait. The bot has taken almost every place, so this person gets an error. There were ${run.errors} errors in the whole run. ${byBot + byApp} more people waited longer than ${wait} s: the bot held up ${byBot} of them, and the app held up ${byApp}.`,
-      `Сервер выполняет ${SLOTS} запроса сразу, ещё ${PLACES} могут ждать. Почти все места занял бот, и человек получает ошибку. Всего ошибок ${run.errors}. Ещё ${byBot + byApp} ${people(byBot + byApp)} ждали дольше ${wait} с: ${byBot} задержал бот, ${byApp} — приложение.`), s);
+    step(t('A person comes', 'Приходит человек'), t(`The server works on ${SLOTS} requests, and ${PLACES} more can wait. The bot has taken almost every place, so this person gets an error.`,
+      `Сервер выполняет ${SLOTS} запроса, ещё ${PLACES} могут ждать. Почти все места занял бот, и человек получает ошибку.`), s);
     return steps;
   }
 

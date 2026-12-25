@@ -164,7 +164,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   /** Something to compare, including a good result. */
   private get complete() { return this.runs.length > 1 && this.runs.some(r => this.solved(r)); }
   /** A phone on its side: the settings and the conclusion do not fit together. */
-  private get low() { return innerHeight <= 480 && innerWidth >= 672; }
+  private get low() { return innerHeight <= 480 && innerWidth >= 640; }
 
   private reset() {
     this.scene = this.idle(this.find(this.setup));
@@ -310,18 +310,16 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   /** The latest run that differs from this setup in one setting only; otherwise simply the latest one. */
   private base(setup: Setup, runs = this.history) { return runs.findLast(r => this.differs(r, setup).length === 1) ?? runs.at(-1)!; }
 
-  /** What changed since an earlier run, in numbers, and the reason in one sentence. */
-  private compare(run: Run) {
+  /** What changed since an earlier run: the reason in a sentence or two, then the numbers one by one. */
+  private compare(run: Run): [text: string, figures: string[]] {
     const earlier = this.history.slice(0, -1).filter(r => !this.same(r, run)), prev = this.base(run, earlier);
     const parts = [];
     if (prev !== earlier.at(-1)) parts.push(this.t(`Compared with ${this.runName(prev)}.`, `Сравниваем с ${this.runName(prev)}.`));
     else if (this.differs(prev, run).length > 1) parts.push(this.t('You changed two settings at once.', 'Изменили сразу две настройки.'));
-    for (const [name, before, now] of this.figures(prev, run)) {
-      // The numbers stay on one line. Names are left to wrap: a glued line wider than a phone would break inside a word.
-      parts.push(`${name}: ${before === now ? this.t(`still ${now}`, `${now}, как и\u00a0было`) : `${before} → ${now}`.replaceAll(' ', '\u00a0')}.`);
-    }
     parts.push(this.reason(prev, run));
-    return parts.join(' ');
+    // The numbers stay on one line. Names are left to wrap: a glued line wider than a phone would break inside a word.
+    return [parts.join(' '), this.figures(prev, run).map(([name, before, now]) =>
+      `${name}: ${before === now ? this.t(`still ${now}`, `${now}, как и\u00a0было`) : `${before} → ${now}`.replaceAll(' ', '\u00a0')}`)];
   }
 
   private answer(choice: string) {
@@ -331,9 +329,11 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     if (reply.getBoundingClientRect().bottom > innerHeight) this.reveal(reply, 'end');
   }
 
-  private say({ title, text }: Text, main: string) {
+  private say({ title, text }: Text, main: string, figures: string[] = []) {
     this.$('title').textContent = title;
     this.$('text').textContent = text;
+    this.$('figures').replaceChildren(...figures.map(line => Object.assign(document.createElement('span'), { textContent: line })));
+    this.$('figures').hidden = !figures.length;
     const button = this.$('main') as HTMLButtonElement;
     button.hidden = !main;
     button.textContent = main;
@@ -378,8 +378,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       else this.say({ title: this.t(`We will compare with ${this.runName(base)}`, `Сравним с ${this.runName(base)}`), text: this.t(`One difference: ${parts}. `, `Отличие одно: ${parts}. `) + this.question() }, button);
     } else if (!this.explained) {
       const first = !this.history.some(r => !this.same(r, run));
-      this.say({ title: this.resultTitle(run), text: this.repeat ? `${this.again()} ${this.outcome(run)}` : first ? this.outcome(run) : this.compare(run) },
-        this.bad(run) ? this.t('Show why', 'Показать почему') : this.t('How it works', 'Как это работает'));
+      const [text, figures] = this.repeat ? [`${this.again()} ${this.outcome(run)}`] : first ? [this.outcome(run)] : this.compare(run);
+      this.say({ title: this.resultTitle(run), text }, this.bad(run) ? this.t('Show why', 'Показать почему') : this.t('How it works', 'Как это работает'), figures);
     } else this.say(this.conclusion(run), complete ? this.t('Compare the runs', 'Сравнить запуски') : this.low ? this.t('Back to settings', 'К настройкам') : '');
   }
 

@@ -171,7 +171,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     fly(s, server, 'db', true, F, 'ask', want(page));
     Object.assign(job, { at: 2 * F, start: 2 * F, done: 3 * F, back: 4 * F });
     fly(s, server, 'db', false, 3 * F, 'page', ready);
-    fly(s, server, 'people', true, 4 * F, 'page', ready, true);
+    fly(s, server, 'people', true, 4 * F, 'page', ready);
     s.clock = between([[0, came], [2 * F, came], [3 * F, run.people[i][0] + run.people[i][5]], [1e7, run.people[i][0] + run.people[i][5]]]);
     step(title, text(page, server), s);
   };
@@ -254,7 +254,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       job.done = 0;
       job.back = F;
       fly(s, job.server, 'db', false, 0, 'page', ready);
-      fly(s, job.server, 'people', true, F, 'page', ready, true);
+      fly(s, job.server, 'people', true, F, 'page', ready);
       s.people[i].end = 2 * F;
       s.focus = [job.server];
       s.clock = () => last[3]!;
@@ -262,7 +262,9 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
         `Новый сервер собрал все свои копии. На пике в базу приходило ${sum.peak} запросов в секунду, а успевает она ${DB_RATE}, поэтому отказов нет. Цена: ${sum.waited} ${plural(sum.waited, 'человек ждал', 'человека ждали', 'человек ждали')}.`), s);
     }
   } else {
-    const i = index(p => p[0] > 0 && p[1] === HOT && p[6] !== 'full'), [came, , server] = run.people[i], s = moment(run, came - 1);
+    // Someone who came at the very moment a place became free would make the line look longer than it can be.
+    const room = (came: number, server: number) => moment(run, came - 1).people.filter(p => p.server === server && !p.full && p.come < 0 && p.turn > 0).length < QUEUE;
+    const i = index(p => p[0] > 0 && p[1] === HOT && p[6] !== 'full' && room(p[0], p[2])), [came, , server] = run.people[i], s = moment(run, came - 1);
     const old = before[HOT - 1];
     fly(s, server, 'people', false, 0, 'ask', want(HOT));
     Object.assign(s.people[i], { come: F, turn: never, served: never, end: never });

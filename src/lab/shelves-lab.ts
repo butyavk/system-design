@@ -61,7 +61,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
     const [a, b] = [totals(prev), totals(run)];
     return [[this.t('Errors', 'Ошибки'), a.errors, b.errors], [this.t('Pages moved', 'Переехало страниц'), prev.moved, run.moved],
-      [this.t('Peak at the database', 'Пик в базе'), a.peak, b.peak], [this.t('Busiest server', 'Самый занятый сервер'), a.share, this.t(`${b.share} people in 100`, `${b.share} из 100 человек`)]];
+      [this.t('Peak at the database', 'Пик в базе'), a.peak, b.peak], [this.t('Busiest server', 'Самый занятый сервер'), a.share, this.t(`${b.share} people in 100`, `${b.share} из 100`)]];
   }
 
   protected reason(prev: Run, run: Run) {
@@ -204,7 +204,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     const cell = (page: number, x: number, y: number, look: 'full' | 'empty' | 'asked' | 'left', opacity: number) => {
       const large = scene.big.includes(page), size = (large ? side : 1) * pitch - (wide ? 2 : 1.5), colour = look === 'full' ? 'good' : look === 'left' ? 'none' : 'wait';
       const lit = look !== 'left' && flash.has(page), grow = lit && !large ? 1.5 : 0;
-      out.push(`<g opacity="${opacity}"><rect x="${x - grow}" y="${y - grow}" width="${size + 2 * grow}" height="${size + 2 * grow}" rx="${large ? 4 : 2}" fill="${look === 'full' || look === 'left' ? `var(--${colour})` : look === 'asked' ? 'color-mix(in srgb, var(--wait) 45%, transparent)' : 'none'}" stroke="var(--${lit ? 'sl-color-white' : colour})" stroke-width="${lit ? 1.75 : 1}" ${look === 'empty' && (wide || large) ? 'stroke-dasharray="2.5 2"' : ''}/>
+      out.push(`<g opacity="${opacity}"><rect x="${x - grow}" y="${y - grow}" width="${size + 2 * grow}" height="${size + 2 * grow}" rx="${large ? 4 : 2}" fill="${look === 'left' && large ? 'var(--sl-color-gray-6)' : look === 'full' || look === 'left' ? `var(--${colour})` : look === 'asked' ? 'color-mix(in srgb, var(--wait) 45%, transparent)' : 'none'}" stroke="var(--${lit ? 'sl-color-white' : colour})" stroke-width="${lit ? 1.75 : 1}" ${look === 'empty' && (wide || large) ? 'stroke-dasharray="2.5 2"' : ''}/>
         ${large ? label(x + size / 2, y + size / 2 + 4.5, String(page), page > 99 ? 11 : 13, look === 'full' ? 'var(--sl-color-black)' : 'var(--sl-color-gray-1)', 700, 'middle') : ''}</g>`);
     };
     for (let page = 1; page <= PAGES; page++) {
@@ -216,7 +216,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       else if (!moved) cell(page, ax + (bx - ax) * k, ay + (by - ay) * k, 'full', faint);
       else {
         // In the step about a single page its old copy stays in sight.
-        const ghost = scene.only === page ? Math.max(.45, 1 - k) : 1 - k;
+        const ghost = scene.only === page ? 1 : 1 - k;
         if (ghost > 0) cell(page, ax, ay, 'left', ghost);
         cell(page, ax + (bx - ax) * k, ay + (by - ay) * k, landed.has(page) ? 'full' : asked.has(page) ? 'asked' : 'empty', faint);
       }
@@ -250,8 +250,12 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       } else {
         // People are above the picture: their requests come down between the servers and the database.
         // On a phone the label is wider than the gap, so it leans on the servers and keeps the database readable.
+        // There it also stays off the first line of the server, where the numbers are.
+        const low = wide ? sy : sy + 11;
         x = Math.min(mid, x2 - 3 - w / 2);
-        y = 14 + (sy - 14) * (m.out ? 1 - ease : ease);
+        y = 14 + (low - 14) * (m.out ? 1 - ease : ease);
+        // An answer that stays on the screen stays next to the server that gave it.
+        if (m.end > m.b) { x += (ease - 1) * (wide ? 40 : 16); y = low; }
       }
       if (m.label) out.push(`<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="var(--${colour})" stroke="var(--sl-color-bg)" stroke-width="1.5"/>`, label(x, y + size * .35, m.label, size, 'var(--sl-color-black)', 620, 'middle'));
       else out.push(`<circle cx="${x}" cy="${y}" r="${wide ? 9 : 7.5}" fill="var(--${colour})"/>`, label(x, y + 4.5, m.tone === 'no' ? '!' : m.tone === 'page' ? '✓' : '?', 12.5, 'var(--sl-color-black)', 700, 'middle'));
