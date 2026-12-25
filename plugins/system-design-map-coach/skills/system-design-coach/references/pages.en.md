@@ -103,7 +103,7 @@ Every page with its address. Link to these when you explain or assign reading.
 - [Lab: A video premiere, CDN edges, an origin shield and DNS failover](https://butyavk.github.io/system-design/labs/video-premiere-cdn/)
 - [More workers, same wait](https://butyavk.github.io/system-design/labs/kafka-partitions/)
 - [We added a server and things got worse](https://butyavk.github.io/system-design/labs/consistent-hashing/)
-- [Lab: Chat retries and delivery after reconnect](https://butyavk.github.io/system-design/labs/chat-delivery/)
+- [Sent once, seen twice or never](https://butyavk.github.io/system-design/labs/chat-delivery/)
 - [Ticket sales for a concert](https://butyavk.github.io/system-design/labs/ticket-oversell/)
 - [One order, two couriers](https://butyavk.github.io/system-design/labs/idempotent-provider/)
 - [Both versions work, but the update causes errors](https://butyavk.github.io/system-design/labs/kubernetes-rollout/)

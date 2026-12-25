@@ -21,6 +21,13 @@ and updates the recording and its public copy. To reuse a running panel, add
 `--panel http://127.0.0.1:18200`. The flow follows three modeled devices through
 the same connection changes. Counts in the comparison refer to the phone.
 
+## Record the lab on the site
+
+The [interactive lab](https://butyavk.github.io/system-design/labs/chat-delivery/) shows a different run: six messages, one lost reply and a friend who goes offline for two messages.
+`python3 labs/chat-delivery/record_lab.py` (Python 3.11+, standard library only) starts `panel/delivery.py`, a small chat server with a SQLite log, as a separate process.
+The script plays both phones over real sockets, runs the four combinations of settings in both languages and writes `flow/lab.json`.
+The lost reply and the offline messages are set at the top of the script. Add `--repeat 20` to record every combination again and compare.
+
 ## Live WebSocket messenger
 
 After launch, open **Live WebSocket messenger** in the panel header. Four devices connect in one tab. Alice sends the messages.

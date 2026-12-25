@@ -1,0 +1,60 @@
+---
+import { RECORDED, path, words } from '../lab/chat';
+import SettingsLab from './SettingsLab.astro';
+
+interface Props { lang: 'en' | 'ru' }
+const { lang } = Astro.props;
+const ru = lang === 'ru';
+const t = (en: string, russian: string) => ru ? russian : en;
+const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
+const w = words(ru);
+---
+<SettingsLab tag="chat-lab" lang={lang}
+  story={t('On the way to a friend, you send them 6 messages. The connection is bad: once the server’s reply does not reach you, and later your friend goes offline.',
+    'Вы едете к другу и пишете ему 6 сообщений. Связь плохая: один раз до вас не доходит ответ сервера, а потом друг остаётся без интернета.')}
+  about={t('How the messages are delivered', 'Как доставляются сообщения')}
+  settings={[
+    { name: 'number', legend: t('What your phone sends', 'Что шлёт ваш телефон'), options: [['no', w.number(false)], ['yes', w.number(true)]] },
+    { name: 'ask', legend: t('What your friend’s phone does when it is back online', 'Друг снова в сети, его телефон'), options: [['no', w.ask(false)], ['yes', w.ask(true)]] },
+  ]}
+  path={{ title: t('What happens to your messages', 'Что происходит с сообщениями'), html: path({ number: false, ask: false }, ru) }}
+  start={w.start}
+  scene={t('Your phone, the server and your friend’s phone', 'Ваш телефон, сервер и телефон друга')}
+  caption={t(`A recording of a real run made on ${date}: the server is one program with a database, and another program plays both phones on the same computer. Where the connection breaks was chosen in advance and is the same in every run. The second try always gets through. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: сервер — отдельная программа с базой данных, а за оба телефона на том же компьютере работает вторая. Где рвётся связь, выбрано заранее и одинаково во всех запусках. Вторая попытка всегда доходит. Если запустить снова, покажем ту же запись.`)}
+  columns={[
+    { short: t('Extra copies', 'Лишних копий') },
+    { short: t('Missing', 'Не дошло') },
+    { short: t('Requests', 'Запросов'), rest: t(' to the server', ' к серверу') },
+  ]}
+  quiz={{
+    question: t('You are back from a hike with no signal. How can your mail app show every letter and none of them twice?',
+      'Вы вернулись из похода, где не было связи. Как почте показать все письма и ни одного дважды?'),
+    options: [
+      ['new', t('Show the letters that arrive from now on', 'Показывать письма, которые придут с этой минуты')],
+      ['all', t('Download everything again and add it to the list', 'Скачать всё заново и добавить в список')],
+      ['after', t('Ask for everything after the last letter and compare the numbers', 'Спросить всё, что было после последнего письма, и сверить номера')],
+    ],
+  }}>
+  <p class="tally" data-tally><span>&nbsp;</span></p>
+</SettingsLab>
+
+<style is:global>
+  chat-lab { --ratio: 700 / 265; --ratio-narrow: 340 / 249; }
+  chat-lab .tally { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.1rem; margin: 0 0 .5rem; min-height: 1.9rem; font-size: .9375rem; line-height: 1.9rem; }
+  chat-lab .tally b { font-size: 1.375rem; }
+  chat-lab .tally .good b { color: var(--good); }
+  chat-lab .tally .bad { color: var(--bad); font-weight: 600; }
+  @media (max-height: 30rem) and (min-width: 42rem) {
+    chat-lab .duo .tally { margin-bottom: .1rem; font-size: .875rem; }
+    chat-lab.settings-lab .duo svg { max-height: 15.6rem; }
+  }
+  @container (max-width: 35rem) {
+    chat-lab .setup .path code { display: inline; }
+    chat-lab .tally { gap: 0 .7rem; font-size: .875rem; }
+    chat-lab .tally b { font-size: 1.25rem; }
+    chat-lab.settings-lab .key { gap: .15rem .55rem; }
+  }
+</style>
+
+<script>import '../lab/chat-lab';</script>

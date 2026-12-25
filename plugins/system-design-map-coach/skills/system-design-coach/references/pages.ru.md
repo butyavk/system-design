@@ -103,7 +103,7 @@
 - [Лаба: видеопремьера, узлы CDN, щит источника и переключение через DNS](https://butyavk.github.io/system-design/ru/labs/video-premiere-cdn/)
 - [Работников добавили, а заказы стоят](https://butyavk.github.io/system-design/ru/labs/kafka-partitions/)
 - [Добавили сервер, а стало хуже](https://butyavk.github.io/system-design/ru/labs/consistent-hashing/)
-- [Лабораторная: повторы и доставка сообщений после переподключения](https://butyavk.github.io/system-design/ru/labs/chat-delivery/)
+- [Сообщение пришло дважды или не пришло](https://butyavk.github.io/system-design/ru/labs/chat-delivery/)
 - [Продажа билетов на концерт](https://butyavk.github.io/system-design/ru/labs/ticket-oversell/)
 - [Один заказ, два курьера](https://butyavk.github.io/system-design/ru/labs/idempotent-provider/)
 - [Обе версии исправны, а при обновлении сыплются ошибки](https://butyavk.github.io/system-design/ru/labs/kubernetes-rollout/)
