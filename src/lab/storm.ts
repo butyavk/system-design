@@ -144,7 +144,7 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
     fly(good, 'site', 'app', good.length + F, 'ok', '✓', true);
     step(t(`${revival(run)} s after the repair`, `Прошло ${revival(run)} с после починки`), (n > 1
       ? t(`This person's first request did not make it in 0.5 s, but there was a retry to spare, and it worked. `, 'Первый запрос этого человека не уложился в 0,5 с, но повтор нашёлся, и он успел. ')
-      : t('The line is short again, and this person gets an answer right away. ', 'Очередь снова короткая, и этот человек сразу получает ответ. '))
+      : t('The line is short again, and this person gets an answer in time. ', 'Очередь снова короткая, и этот человек успевает получить ответ. '))
       + t('From here on, everyone gets an answer.', 'С этого момента отвечают всем.'), good);
     return steps;
   }

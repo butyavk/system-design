@@ -40,7 +40,7 @@ The server works on two requests at a time, 0.1 s each, so it handles 20 a secon
 
 **The cost.** Most people caught in the outage got one attempt and an error after 0.5 s. It shows in small glitches too: once the budget is spent, a person sees an error where a second request would have worked. The app does not retry at all here, so a dropped connection between the phone and the site is left to the person.
 
-**When it would be different.** This holds for a steady flow of people and little spare capacity. If the server could handle 60 requests a second, “Only the site” might recover on its own. With a line much shorter than the timeout, say 5 places instead of 400, the service would recover even with all the retries: answers would not be late. The price is a few refusals in ordinary bursts. Ten places are not enough: 0.5 s in line plus 0.1 s of work is longer than the site waits. If people stopped coming, the line would drain with any of these settings.
+**When it would be different.** This holds for a steady flow of people and little spare capacity. If the server could handle 60 requests a second, “Only the site” might recover on its own. With a line much shorter than the timeout, say 5 places instead of 400, the service would recover even with all the retries: answers would not be late. The price is a few refusals in ordinary bursts. If people stopped coming, the line would drain with any of these settings.
 
 **What we count.** “Requests per person” are all requests from the site to the server, including the ones turned away, divided by the number of people. “Service works again” is the moment after which everyone who came got an answer.
 
@@ -119,7 +119,7 @@ The figures come from separate runs in the panel. “Calls per new request” is
 - **The circuit breaker** counts calls over the last second. When at least half of ten or more fail, it stops calling the server for 2 s and fails right away, then lets one trial call through. The client still retries, but the retries never reach the server.
 - **Deadlines and load shedding.** The server skips a request it cannot finish in time and refuses right away when ten are already waiting. Answers are not late in a short line, so the server survives aggressive retries.
 - **Fast failure.** For five seconds the server answers everything with a 503. There are just as many retries, but no line builds up, and the service recovers by itself. A slow failure is more dangerous: work piles up where nobody sees it.
-- In this run the budget brought the service back more slowly than at the top. The time depends on the length of the line and on how many people arrive meanwhile.
+- In this run the budget brought the service back more slowly than at the top. In four more runs everyone got an answer after 15 to 30 s. The time depends on the length of the line and on how many people arrive meanwhile.
 
 </details>
 
