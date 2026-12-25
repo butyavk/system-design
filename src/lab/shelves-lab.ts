@@ -273,7 +273,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       const since = here.filter(p => p.came >= 0), seen = since.slice(0, Math.floor(since.length / 50) * 50);
       const top = this.step >= 0 && joined ? totals(run) : seen.length >= 100 ? busiest(seen.map(p => p.server)) : undefined, over = !!top && top.share > SERVER_RATE;
       out.push(label(2, F + 20, this.t('Changed servers', 'Сменили сервер'), small, gray), label(2, F + (wide ? 42 : 38), this.t(`${joined ? run.moved : 0} of ${PAGES} pages`, `${joined ? run.moved : 0} из ${PAGES} страниц`), wide ? 17 : 14, undefined, 680),
-        label(W - 2, F + 20, wide ? this.t(`Busiest server, limit ${SERVER_RATE} people in 100`, `Самый занятый сервер, предел ${SERVER_RATE} человек из 100`) : this.t(`Busiest server, limit ${SERVER_RATE}`, `Самый занятый, предел ${SERVER_RATE}`), small, gray, 500, 'end'),
+        label(W - 2, F + 20, wide ? this.t(`Busiest server, can do ${SERVER_RATE} people in 100`, `Самый занятый сервер, успевает ${SERVER_RATE} человек из 100`) : this.t(`Busiest server, can do ${SERVER_RATE}`, `Самый занятый, успевает ${SERVER_RATE}`), small, gray, 500, 'end'),
         label(W - 2, F + (wide ? 42 : 38), top ? this.t(`server ${top.server}: ${top.share} in 100`, `сервер ${top.server}: ${top.share} из 100`) : '—', wide ? 17 : 14, over ? 'var(--bad)' : undefined, 680, 'end'));
     }
     const svg = this.$('scene');

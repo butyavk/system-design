@@ -54,6 +54,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   /** The result worth ending with: after it the reader can compare the runs and answer the question. */
   protected abstract solved(run: Run): boolean;
   protected abstract option(setting: keyof Setup & string, value: Setup): string;
+  /** “From → to” for one changed setting. */
+  protected change(setting: keyof Setup & string, from: Setup, to: Setup) { return `${this.option(setting, from)} → ${this.option(setting, to)}`; }
   protected abstract runName(run: Setup): string;
   /** The variant on its own, as a heading; `runName` stands inside a sentence. */
   protected heading(run: Setup) { return this.runName(run); }
@@ -393,7 +395,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
         this.step === this.steps.length - 1 ? this.t('See the conclusion', 'К выводу') : this.t('Next step', 'Дальше'));
     } else if (!run) this.say(this.start, button);
     else if (!settled) {
-      const base = this.base(setup), parts = this.differs(base, setup).map(n => `${this.option(n, base)} → ${this.option(n, setup)}`);
+      const base = this.base(setup), parts = this.differs(base, setup).map(n => this.change(n, base, setup));
       const you = this.t('You changed: ', 'Вы изменили: ') + parts.join('; ');
       if (parts.length > 1) this.say({ title: you, text: this.t('Two settings at once. You will not know which one made the difference.', 'Сразу две настройки. Будет непонятно, какая из них повлияла.') }, button);
       else if (base === run) this.say({ title: you, text: this.t('Everything else stays the same. ', 'Всё остальное как было. ') + this.question() }, button);

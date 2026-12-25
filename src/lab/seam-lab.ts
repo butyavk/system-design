@@ -20,6 +20,9 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
   private shareName(share: number) { return share === 100 ? this.t('all on the new service', 'все через новую службу') : share ? this.t('every fourth on the new service', 'каждая четвёртая через новую службу') : this.t('none on the new service', 'ни одной через новую службу'); }
   private quoted(name: string) { return this.t(`“${name}”`, `«${name}»`); }
   protected option(setting: 'rule' | 'share', s: Setup) { return setting === 'rule' ? this.quoted(this.ruleName(s.rule)) : this.t(`through the new service ${this.quoted(this.w.shares[s.share])}`, `через новую службу ${this.quoted(this.w.shares[s.share])}`); }
+  protected change(setting: 'rule' | 'share', from: Setup, to: Setup) {
+    return setting === 'share' ? `${this.option('share', from)} → ${this.quoted(this.w.shares[to.share])}` : super.change(setting, from, to);
+  }
   protected runName(r: Setup) { return `${this.option('rule', r)}, ${this.shareName(r.share)}`; }
   private money(n: number) { return money(n, this.ru); }
   private people(n: number) { return this.t(`${n} people`, `${n} ${plural(n, 'человек', 'человека', 'человек')}`); }

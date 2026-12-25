@@ -186,8 +186,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     s.people[i].end = 3 * F;
     s.focus = [server];
     s.clock = () => came;
-    step(t(`${sec(came, 1)} s later`, `Прошло ${sec(came, 1)} с`), t(`${n + 1} requests have already come to the database. It is working on ${WORKERS}, and ${QUEUE} more wait in line. There is no more room, so this person gets an error. No copy is made, and somebody will have to ask for this page again.`,
-      `В базу пришло уже ${n + 1} ${plural(n + 1, 'запрос', 'запроса', 'запросов')}. Она выполняет ${WORKERS}, ещё ${QUEUE} ждут в очереди. Мест больше нет, и этот человек получает ошибку. Копия не появится, и за этой страницей придут снова.`), s);
+    step(t(`${sec(came, 1)} s later`, `Прошло ${sec(came, 1)} с`), t(`${run.what === 'all' ? 'Another person' : 'Someone'} opens page ${page}. The database is already working on ${WORKERS} requests, ${QUEUE} more wait in line, and there is no more room. The person gets an error, and no copy is made.`,
+      `${run.what === 'all' ? 'Другой человек' : 'Кто-то'} открывает страницу ${page}. База уже выполняет ${WORKERS} запроса, ещё ${QUEUE} ждут, и мест больше нет. Человек получает ошибку, а копия не появится.`), s);
   };
   /** The first person a busy server turns away after the fifth one has joined. */
   const crowded = (title: string, text: (server: number, page: number) => string, since = 0) => {
