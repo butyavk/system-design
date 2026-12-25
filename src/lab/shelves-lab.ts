@@ -20,7 +20,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
   /** A popular page overloads one server whichever way the pages are split, so only this run ends well. */
   protected solved(run: Run) { return !this.bad(run); }
   private name(how: How) { return this.t(`“${this.w.how[how]}”`, `«${this.w.how[how]}»`); }
-  private lower(what: What) { const s = this.w.what[what]; return s[0].toLowerCase() + s.slice(1); }
+  private lower(what: What) { const s = what === 'same' ? this.t(this.w.what[what], '40 из 100 открывают одну страницу') : this.w.what[what]; return s[0].toLowerCase() + s.slice(1); }
   protected option(setting: 'how' | 'what', s: Setup) { return setting === 'how' ? this.name(s.how) : this.t(`“${this.w.what[s.what]}”`, `«${this.w.what[s.what]}»`); }
   protected runName(r: Setup) { return `${this.name(r.how)}, ${this.lower(r.what)}`; }
   private people(n: number) { return `${n} ${plural(n, 'человек', 'человека', 'человек')}`; }
@@ -84,6 +84,8 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     }
     if (how === 'rest') return what === 'all'
       ? this.t('The number of servers is part of this rule. It changed, almost every page changed servers, and the database cannot keep up.', 'В это правило входит число серверов. Оно изменилось, сервер сменился почти у всех страниц, и база не справляется.')
+      : prev.how === 'one' && prev.what === 'same' ? this.t(`The popular page is no longer on the server with the biggest piece, so there are fewer errors. But now two things are overloaded: server ${server} with that page, and the database, because almost every page changed servers.`,
+        `Популярная страница больше не на сервере с самым большим куском, и ошибок меньше. Но теперь перегружены и сервер ${server} с этой страницей, и база: сервер сменился почти у всех страниц.`)
       : this.t(`Now two things are overloaded: the database, because almost every page changed servers, and server ${server} with the popular page.`, `Теперь перегружены и база, потому что сервер сменился почти у всех страниц, и сервер ${server} с популярной страницей.`);
     if (how === 'one') return what === 'all'
       ? prev.how === 'rest' ? this.t(`The new server took a piece from one server only, so the database is fine. But server ${server} has more than half of the pages, and now it is the one that cannot keep up.`, `Новый сервер отрезал кусок только у одного, и базе легко. Но у сервера ${server} больше половины страниц, и теперь не справляется он.`)
@@ -109,8 +111,8 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     const { server, share, waited } = totals(run);
     if (run.what === 'same') return this.t(`One page is always on one server, and 40 people in 100 want it. What helps is to keep copies of this page on several servers.${run.how === 'rest' ? ' And dividing by the number of servers overloads the database as well.' : run.how === 'one' ? ` Here server ${server} also has the biggest piece.` : ''}`,
       `Страница целиком лежит на одном сервере, а нужна она 40 людям из 100. Помогут её копии на нескольких серверах.${run.how === 'rest' ? ' А деление на число серверов перегружает ещё и базу.' : run.how === 'one' ? ` А здесь у сервера ${server} ещё и самый большой кусок.` : ''}`);
-    if (run.how === 'rest') return this.t('The rule divides by the number of servers. The number changed, so almost every page changed servers, and the database has to build those pages again all at once. After a second and a half the copies are back and the errors stop.',
-      'Правило делит на число серверов. Число изменилось, и сервер сменился почти у всех страниц. Базе пришлось собирать их заново почти разом. Через полторы секунды копии собраны, и ошибки прекращаются.');
+    if (run.how === 'rest') return this.t('The rule divides by the number of servers. The number changed, so almost every page changed servers, and the database has to build those pages again all at once. After a second and a half, half of the copies are back, the database keeps up again, and the errors stop.',
+      'Правило делит на число серверов. Число изменилось, и сервер сменился почти у всех страниц. Базе пришлось собирать их заново почти разом. Через полторы секунды собрана половина копий, база снова успевает, и ошибки прекращаются.');
     if (run.how === 'one') return this.t(`The size of a piece is a matter of chance. The fifth server took ${this.pages(run.moved)} and did nothing for server ${server}, which gets ${share} people in 100. This will not go away on its own: the errors go on as long as people come.`,
       `Размер куска — дело случая. Пятый сервер забрал ${this.pages(run.moved)} и ничем не помог серверу ${server}, куда идут ${this.people(share)} из 100. Само это не пройдёт: ошибки идут, пока приходят люди.`);
     return this.t(`The busiest server gets ${share} people in 100 and can handle ${SERVER_RATE}. The cost: the new server starts empty. ${waited} people waited, almost all of them for its first copies.`,
@@ -140,7 +142,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       six: this.t('<b>Not quite.</b> The remainder will change for 80 of the 100 possible endings, so almost all the parcels will have to change hands.', '<b>Не совсем.</b> Остаток сменится у 80 из 100 возможных окончаний, и почти все посылки придётся перекладывать.'),
       share: this.t('<b>Yes.</b> Only the parcels that go to the new courier change hands, about one in six. The cost: somebody has to keep the list and make sure that everyone uses the same version.', '<b>Верно.</b> Переложить придётся только то, что достанется новичку, примерно каждую шестую посылку. Цена: список надо хранить и следить, чтобы у всех он был один и тот же.'),
       night: this.t('<b>Not quite.</b> There will be less of a rush, but almost all the parcels will still have to change hands.', '<b>Не совсем.</b> Спешки будет меньше, но перекладывать всё равно придётся почти всё.'),
-    }[choice]! + ' ' + this.t('The warning sign is always the same: the rule contains the total number, and when it changes, almost everything changes its place.', 'Примета этой ошибки везде одна: в правило входит общее число, и когда оно меняется, своё место меняет почти всё.') };
+    }[choice]! + ' ' + this.t('The warning sign is always the same: the rule contains the total number, and when it changes, almost everything has to move.', 'Примета этой ошибки везде одна: в правило входит общее число, и когда оно меняется, переезжает почти всё.') };
   }
 
   protected sceneLabel(run?: Run) {
@@ -250,8 +252,8 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       label(bx, wide ? 25 : 20, this.t('Database', 'База данных'), wide ? 15 : 13, undefined, 650),
       label(bx, wide ? 72 : 60, String(most), wide ? 42 : 36, hot ? 'var(--bad)' : undefined, 700));
     const per = [this.t(most === 1 ? 'request' : 'requests', plural(most, 'запрос', 'запроса', 'запросов')), this.t('a second', 'в секунду')];
-    if (wide) out.push(label(bx + String(most).length * 25 + 8, 55, per[0], 14), label(bx + String(most).length * 25 + 8, 72, per[1], 14), label(bx, 95, this.t(`at the peak, can do ${DB_RATE}`, `на пике, успевает ${DB_RATE}`), 13.5, gray));
-    else out.push(label(bx, 77, per[0], 12.5), label(bx, 92, per[1], 12.5), label(bx, 109, this.t(`can do ${DB_RATE}`, `успевает ${DB_RATE}`), 12.5, gray));
+    if (wide) out.push(label(bx + String(most).length * 25 + 8, 55, per[0], 14), label(bx + String(most).length * 25 + 8, 72, per[1], 14), label(bx, 95, this.t(`at the peak (limit: ${DB_RATE})`, `на пике (предел: ${DB_RATE})`), 13.5, gray));
+    else out.push(label(bx, 77, per[0], 12.5), label(bx, 92, per[1], 12.5), label(bx, 109, this.t(`limit: ${DB_RATE}`, `предел: ${DB_RATE}`), 12.5, gray));
     const box = wide ? 15 : 14.5, slot = (x: number, y: number, on: boolean) => out.push(`<rect x="${x}" y="${y}" width="${box - 2}" height="${box - 2}" rx="2.5" stroke="var(--${on ? 'wait' : 'sl-color-gray-4'})" fill="${on ? 'var(--wait)' : 'none'}"/>`);
     const y1 = wide ? 122 : 128, y2 = wide ? 172 : 164;
     out.push(label(bx, y1, this.t('working on', 'в работе'), wide ? 13.5 : 12.5, gray), label(bx, y2, this.t('in line', 'в очереди'), wide ? 13.5 : 12.5, gray));
@@ -292,7 +294,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       const since = here.filter(p => p.came >= 0), seen = since.slice(0, Math.floor(since.length / 50) * 50);
       const top = this.step >= 0 && joined ? totals(run) : seen.length >= 100 ? busiest(seen.map(p => p.server)) : undefined, over = !!top && top.share > SERVER_RATE;
       out.push(label(2, F + 20, this.t('Changed servers', 'Сменили сервер'), small, gray), label(2, F + (wide ? 42 : 38), this.t(`${joined ? run.moved : 0} of ${PAGES} pages`, `${joined ? run.moved : 0} из ${PAGES} страниц`), wide ? 17 : 14, undefined, 680),
-        label(W - 2, F + 20, wide ? this.t(`Busiest server, can do ${SERVER_RATE} people in 100`, `Самый занятый сервер, успевает ${SERVER_RATE} человек из 100`) : this.t(`Busiest server, can do ${SERVER_RATE}`, `Самый занятый, успевает ${SERVER_RATE}`), small, gray, 500, 'end'),
+        label(W - 2, F + 20, wide ? this.t(`Busiest server (limit: ${SERVER_RATE} people in 100)`, `Самый занятый сервер (предел: ${SERVER_RATE} человек из 100)`) : this.t(`Busiest server (limit: ${SERVER_RATE})`, `Самый занятый (предел: ${SERVER_RATE})`), small, gray, 500, 'end'),
         label(W - 2, F + (wide ? 42 : 38), top ? this.t(`server ${top.server}: ${top.share} in 100`, `сервер ${top.server}: ${top.share} из 100`) : '—', wide ? 17 : 14, over ? 'var(--bad)' : undefined, 680, 'end'));
     }
     const svg = this.$('scene');

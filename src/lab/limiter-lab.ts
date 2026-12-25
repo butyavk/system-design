@@ -35,7 +35,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       : this.t('Slowed down, most of all around the new second. Watch the counters at the gates.', 'Запись замедлена, сильнее всего у новой секунды. Следите за счётчиками на входах.');
   }
   protected hurrying(run: Run) { return { title: this.runName(run), text: this.running(run) }; }
-  protected question() { return this.t('How many of the bot’s requests will get through, and will the app start?', 'Сколько запросов бота пройдёт и запустится ли приложение?'); }
+  protected question() { return this.t('How many of the bot’s requests will get through, and will the app get all 20 answers?', 'Сколько запросов бота пройдёт и получит ли приложение все 20 ответов?'); }
   protected resultTitle(run: Run) {
     if (run.where === 'own') return run.how === 'reserve' ? this.t(`A reserve of ${RESERVE} at every gate, and all ${run.bot} got through`, `Запас ${RESERVE} на каждом входе, и прошли все ${run.bot}`)
       : this.t(`The limit is ${LIMIT}, but all ${run.bot} got through`, `Лимит ${LIMIT}, а прошли все ${run.bot}`);
@@ -51,7 +51,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       return this.t(`The limit did not stop a single request from the bot. But the server ran out of room: ${turned} of those requests and ${this.people(run.errors)} got an error. ${waited}.`,
         `Лимит не остановил ни одного запроса бота. Но серверу не хватило мест: ошибку получили ${turned} ${plural(turned, 'запрос', 'запроса', 'запросов')} бота и ${this.people(run.errors)}. Ещё ${waited}.`);
     }
-    if (run.how === 'clock') return this.t(`And all of that in ${this.gap}. There are no errors, but ${waited}.`, `И всё это за ${this.gap}. Ошибок нет, но ${waited}.`);
+    if (run.how === 'clock') return this.t(`All ${run.bot} got through within ${this.gap}. There are no errors, but ${waited}.`, `Все ${run.bot} прошли за ${this.gap}. Ошибок нет, но ${waited}.`);
     if (run.how === 'last') return this.t(`Nobody waited longer than ${this.wait}. But the app got only ${run.app} answers out of ${APP}.`, `Никто не ждал дольше ${this.wait}. Но и приложению ответили только ${run.app} раз из ${APP}.`);
     return this.t(`The app got all ${run.app} answers. The bot got ${run.bot} requests through, and ${waited}.`, `Приложение получило все ${run.app} ответов. От бота прошёл ${run.bot} запрос, и ${waited}.`);
   }
@@ -71,7 +71,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       clock: this.t(`One counter now sees everything the bot sends. But it starts from zero with the new second, so ${LIMIT} got through twice. The app needed ${APP} within one second and got ${LIMIT}.`,
         `Один счётчик видит все запросы бота. Но с новой секундой он начинает с нуля, и ${LIMIT} прошло дважды. Приложению нужно было ${APP} за одну секунду, а дали ${LIMIT}.`),
       last: this.t('One counter now sees everything that came in the last second through any gate. The app hit the same limit.', 'Один счётчик видит всё, что пришло за последнюю секунду через любой вход. В тот же лимит упёрлось и приложение.'),
-      reserve: prev.how === 'reserve' ? this.t(`The bot now has one reserve of ${RESERVE} for all the gates, not four. The app needs exactly ${APP}.`, `Теперь у бота один запас на все входы, ${RESERVE} запросов, а не четыре. Приложению как раз столько и нужно.`)
+      reserve: prev.how === 'reserve' ? this.t(`The bot now has one reserve of ${RESERVE} for all the gates instead of four reserves. The app needs exactly ${APP}.`, `Теперь у бота не четыре запаса, а один на все входы: ${RESERVE} запросов. Приложению как раз столько и нужно.`)
         : this.t(`One counter now covers all the gates and gives each client a reserve of ${RESERVE}. The app needs exactly ${APP}.`, `Счётчик теперь один на все входы и даёт каждому клиенту запас в ${RESERVE} запросов. Приложению как раз столько и нужно.`),
     }[run.how];
     if (run.how === 'clock') return prev.how === 'last' ? this.t(`The counter starts from zero with the new second again, and the bot gets ${LIMIT} more.`, `Счётчик снова начинает с нуля в новую секунду, и бот получает ещё ${LIMIT}.`)
@@ -92,8 +92,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       `«${LIMIT} в каждую секунду на часах» и «${LIMIT} за любую секунду» — разные обещания. На стыке секунд проходит вдвое больше, хотя в каждой секунде на часах только ${LIMIT}.`);
     const price = this.t(`every request waits about ${this.seconds(run.check, 3)} for the shared counter`, `каждый запрос ждёт общий счётчик, около ${this.seconds(run.check, 3)}`);
     return run.how === 'last' ? this.t(`The cost: an honest app that needs ${APP} answers at once misses out on ${APP - run.app}. And ${price}.`, `Цена: честное приложение, которому нужны ${APP} ответов сразу, ${APP - run.app} из них не получает. И ${price}.`)
-      : this.t(`Up to ${RESERVE} at once, then ${LIMIT} per second. Good for apps that start with a burst, but the server must cope with such a burst from anyone. And ${price}.`,
-        `До ${RESERVE} сразу, а дальше ${LIMIT} в секунду. Удобно приложениям, которые на старте шлют пачку, но такую пачку сервер должен выдержать от любого. И ${price}.`);
+      : this.t(`Good for apps that start with a burst, but the server must cope with such a burst from anyone. And ${price}.`,
+        `Удобно приложениям, которые на старте шлют пачку, но такую пачку сервер должен выдержать от любого. И ${price}.`);
   }
 
   /** The most useful run that is still missing, one change away where possible. */

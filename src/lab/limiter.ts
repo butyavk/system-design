@@ -215,8 +215,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     fly(s, 'person', 'server', lost[1], 2 * F, t('no room', 'мест нет'), true);
     fly(s, 'person', lost[1], 'person', 3 * F, t('error', 'ошибка'), true);
     s.length = 4 * F + 400;
-    step(t('A person comes', 'Приходит человек'), t(`The server works on ${SLOTS} requests, and ${PLACES} more can wait. The bot has taken almost every place, so this person gets an error.`,
-      `Сервер выполняет ${SLOTS} запроса, ещё ${PLACES} могут ждать. Почти все места занял бот, и человек получает ошибку.`), s);
+    step(t('A person comes', 'Приходит человек'), t(`The server works on ${SLOTS} requests, and ${PLACES} more can wait. There are no places left, and the bot has taken almost all of them, so this person gets an error.`,
+      `Сервер выполняет ${SLOTS} запроса, ещё ${PLACES} могут ждать. Свободных мест нет, почти все занял бот, и человек получает ошибку.`), s);
     return steps;
   }
 

@@ -50,7 +50,7 @@ def record(retry, key):
     count = Counter(kind for _, _, kind, *_ in events)
     homes = Counter(order for _, order, kind, *_ in events if kind == "dispatch")
     assert count["lost-request"] == len(LOST_REQUESTS) and count["lost-reply"] == len(LOST_REPLIES)
-    assert count["timeout"] == len(LOST_REQUESTS + LOST_REPLIES)
+    assert count["timeout"] == len(LOST_REQUESTS + LOST_REPLIES), "A reply took longer than 0.5 s: the computer is busy. Run it again."
     assert count["send"] - count["lost-request"] == count["dispatch"] + count["replay"]
     assert count["dispatch"] + count["replay"] - count["lost-reply"] == count["reply"]
     return dict(retry=retry, key=key, couriers=count["dispatch"], none=c.ORDERS - len(homes),

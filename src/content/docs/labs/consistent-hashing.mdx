@@ -40,7 +40,7 @@ We used the same server names as in earlier versions of this lab and did not pic
 
 **What we measured.** We repeated every combination 12 more times. Dividing by the number of servers gave from 45 to 49 errors, and with the popular page from 59 to 63. One big piece each gave 48 or 49 errors, and with the popular page 108. Many small pieces gave 0 errors every time, and 43 with the popular page. We threw away and repeated any run in which the program that plays the people was 4 ms late or more.
 
-**What we simplified.** We divide the page number itself, so that you can check the remainder in your head. Real systems hash the key first. Here the cache server goes to the database, once for everyone who is waiting. With memcached it is usually the application that does this. Everyone learns about the fifth server at the same instant. In real life some clients keep using the old list for a while.
+**What we simplified.** All the copies are ready before the start, and they never expire. We divide the page number itself, so that you can check the remainder in your head. Real systems hash the key first. Here the cache server goes to the database, once for everyone who is waiting. With memcached it is usually the application that does this. Everyone learns about the fifth server at the same instant. In real life some clients keep using the old list for a while.
 
 **What you see on the screen.** Who came when, which server they reached and what they got all come from the run. A message takes about a millisecond in the run, so its trip is stretched. When the fifth server joins, the display of people pauses for a little over a second.
 

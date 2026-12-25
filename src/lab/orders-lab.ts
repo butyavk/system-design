@@ -29,7 +29,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   protected running(run: Run) {
     const faster = (TICK / PACE).toFixed(1);
     return this.t(`Shown about ${faster}× faster than the recording. `, `Показываем примерно в ${faster.replace('.', ',')} раза быстрее записи. `)
-      + (run.route === 'store' ? this.t(`Watch queue ${SALE_QUEUE + 1}.`, `Следите за очередью ${SALE_QUEUE + 1}.`) : this.t('Watch the queues and the customers’ statuses.', 'Следите за очередями и статусами покупателей.'));
+      + (run.route === 'store' ? this.t(`Watch queue ${SALE_QUEUE + 1}.`, `Следите за очередью ${SALE_QUEUE + 1}.`) : this.t('Watch the queues and the order statuses.', 'Следите за очередями и статусами заказов.'));
   }
   protected hurrying() {
     return { title: this.t('No new orders', 'Новых заказов больше нет'), text: this.t(`Worker ${SALE_QUEUE + 1} is still clearing its queue, so we sped this up.`, `Работник ${SALE_QUEUE + 1} ещё разбирает свою очередь, поэтому показываем быстрее.`) };
@@ -71,7 +71,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     if (to === 'any') return from === 'store' ? this.t('The sale is spread over all the queues. But messages about one order go to different workers, and a later one can finish first.', 'Распродажа разошлась по всем очередям. Но сообщения одного заказа попадают к разным работникам, и более позднее могут обработать раньше.')
       : this.t('Messages about one order now go to different workers, and a later one can finish first.', 'Сообщения одного заказа теперь попадают к разным работникам, и более позднее могут обработать раньше.');
     return from === 'store' ? this.t('Orders from the sale are spread over all the queues, and messages about one order stay together.', 'Заказы распродажи разошлись по всем очередям, а сообщения одного заказа остались вместе.')
-      : this.t('All messages about one order now go through one queue, so they cannot overtake each other. The split is a bit less even, so the longest wait grew slightly.', 'Все сообщения одного заказа теперь идут через одну очередь и не обгоняют друг друга. Нагрузка делится чуть менее ровно, поэтому самое долгое ожидание немного выросло.');
+      : this.t('All messages about one order now go through one queue, so they cannot overtake each other. But messages about several orders can pile up in one queue, so the longest wait grew slightly.', 'Все сообщения одного заказа теперь идут через одну очередь и не обгоняют друг друга. Но сообщения нескольких заказов могут скопиться в одной очереди, поэтому самое долгое ожидание немного выросло.');
   }
 
   protected conclusion(run: Run) {
