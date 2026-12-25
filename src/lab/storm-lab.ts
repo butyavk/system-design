@@ -186,6 +186,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     // A service that never recovered is still at work at the end of the recording, so the last people are still waiting.
     const over = ended && run.back !== null;
     this.crowd(t, over);
+    this.$('crowd').classList.toggle('aside', !scene.flow);
 
     const W = wide ? 700 : flat ? this.lowWidth : 340, H = wide ? 196 : flat ? 198 : 236, boxW = wide ? 132 : 126, boxH = wide ? 108 : flat ? 50 : 62, boxY = wide ? 44 : 0;
     const siteX = wide ? 236 : W - boxW, sx = wide ? 462 : 0, sy = wide ? 0 : flat ? 84 : 108, sw = W - sx, sh = H - sy, out: string[] = [];
@@ -205,15 +206,16 @@ class StormLab extends LabShell<Setup, Run, Scene> {
 
     if (scene.flow && scene.to) {
       if (this.streams?.run !== run) this.streams = { run, dots: { calls: passes(run, Count.calls), sent: passes(run, Count.sent), useful: passes(run, Count.useful), wasted: passes(run, Count.wasted) } };
-      const speed = (scene.to - scene.from || END) / (scene.length || 1), trip = 620 * speed, { dots } = this.streams;
+      const speed = (scene.to - scene.from || END) / (scene.length || 1), trip = 500 * speed, { dots } = this.streams;
       const stream = (times: number[], road: 'app' | 'server', back: boolean, delay: number, colour: string, hollow = false) => times.forEach((time, i) => {
         const k = (t - time - delay * trip) / trip;
         if (k < 0 || k > 1) return;
         const [x, y] = spot(road, back ? 1 - k : k, !wide && road === 'app' ? back ? flat ? -2 : -5 : flat ? 10 + (i * 7 % 5 - 2) * 1.8 : 7 + (i * 7 % 5 - 2) * 2.6 : back ? -13 : 9 + (i * 7 % 5 - 2) * 3.4);
         out.push(`<circle cx="${x}" cy="${y}" r="${hollow ? 3.6 : 3.4}" fill="${hollow ? 'none' : `var(--${colour})`}" stroke="var(--${colour})" stroke-width="1.5"/>`);
       });
-      stream(dots.calls, 'app', false, -1, 'wait');
-      stream(dots.sent, 'server', false, -1, 'wait');
+      // A dot leaves when its request is sent, so no wave is seen before its cause. At the usual pace the road holds what was sent in 2.5 s, the same span as in the figure above it.
+      stream(dots.calls, 'app', false, 0, 'wait');
+      stream(dots.sent, 'server', false, 0, 'wait');
       stream(dots.useful, 'server', true, 0, 'good');
       stream(dots.useful, 'app', true, 1, 'good');
       stream(dots.wasted, 'server', true, 0, 'bad', true);
@@ -228,7 +230,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
 
     // How many requests go down each road.
     const amount = (road: 'app' | 'server', column: Count) => {
-      const n = scene.flow ? rate(column) : road === 'app' ? sentBy('app', 'site') : sentBy('site', 'server'), hot = road === 'server' && (scene.flow ? n > SPEED : n > 4);
+      const n = scene.flow ? rate(column) : road === 'app' ? sentBy('app', 'site') : sentBy('site', 'server'), hot = road === 'server' && (scene.flow ? n > SPEED && t >= run.freeze : n > 4);
       if (!scene.flow && !flying.length || n === 0 && !scene.flow) return;
       const unit = scene.flow ? this.t('per second', 'в секунду') : this.t(n === 1 ? 'request' : 'requests', plural(n, 'запрос', 'запроса', 'запросов')), colour = hot ? 'var(--bad)' : undefined;
       const [x, y] = spot(road, .5, 0);
@@ -276,9 +278,12 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 26}`);
     svg.innerHTML = out.join('');
 
-    const key = [['wait', 'dot,cell', this.t(`${GRAIN} requests`, `${GRAIN} запросов`)], ['good', 'dot', this.t('answers', 'ответы')], ['bad', 'dot line', this.t(wide ? 'late answers' : 'late', wide ? 'ответы с опозданием' : 'опоздали')],
-      ['bad', 'cell gone', wide ? this.t('no longer needed', 'уже никто не ждёт') : this.t('not needed', 'не ждут')]];
-    const html = key.map(([colour, shapes, name]) => `<span>${shapes.split(',').map(shape => `<i class="${shape}" style="--c:var(--${colour})"></i>`).join('')}${name}</span>`).join('');
+    const old = ['bad', 'cell gone', wide ? this.t('no longer needed', 'уже никто не ждёт') : this.t('not needed', 'не ждут')], has = (tone: Message['tone']) => flying.some(m => m.tone === tone);
+    // A step shows every request of one person; the dots of the whole recording stand for ten.
+    const key = scene.flow ? [['wait', 'dot,cell', this.t(`${GRAIN} requests`, `${GRAIN} запросов`)], ['good', 'dot', this.t('answers', 'ответы')], ['bad', 'dot line', this.t(wide ? 'late answers' : 'late', wide ? 'ответы с опозданием' : 'опоздали')], old]
+      : [...has('ask') ? [['wait', '', this.t('one request', 'один запрос'), '1']] : [], ...has('ok') ? [['good', '', this.t('answer', 'ответ'), '✓']] : [], ...has('no') ? [['bad', '', this.t('refused', 'отказ'), '!']] : [],
+        ...has('lost') ? [['bad', 'line', this.t('late answer', 'ответ опоздал'), '✕']] : [], ['wait', 'cell', wide ? this.t(`${GRAIN} requests in line`, `${GRAIN} запросов в очереди`) : this.t(`${GRAIN} in line`, `${GRAIN} в очереди`)], old];
+    const html = key.map(([colour, shapes, name, sign]) => `<span>${shapes.split(',').map(shape => `<i class="${shape}" style="--c:var(--${colour})">${sign ?? ''}</i>`).join('')}${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
   }
 }

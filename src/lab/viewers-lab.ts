@@ -197,7 +197,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     for (const m of scene.messages) {
       if (v < m.a || v >= m.end) continue;
       const p = m.b > m.a ? Math.min(1, (v - m.a) / (m.b - m.a)) : 1, ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
-      const c = `var(--${COLOUR[m.tone]})`, walking = this.step >= 0 && scene.focus !== undefined, text = wide ? m.label : undefined, r = walking ? 10.5 : 4;
+      const c = `var(--${COLOUR[m.tone]})`, walking = this.step >= 0 && scene.focus !== undefined, addresses = walking && m.tone === 'address' ? (m.label ?? '').replace(/\D+/g, ' ').trim().replace(' ', '+') : '', text = wide ? m.label : undefined, r = walking ? 10.5 : 4;
       const w = text ? text.length * 14 * .57 + 18 : 2 * r;
       let x = lane, cy = 0;
       if (!m.node) {
@@ -212,8 +212,10 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
       if (text) out.push(`<rect x="${x - w / 2}" y="${cy - 13}" width="${w}" height="26" rx="13" fill="${c}"/>`, label(x, cy + 5, text, 14, 'var(--sl-color-black)', 620, 'middle'));
       else {
         const radius = m.tone === 'silent' && !walking ? 6.5 : r;
-        out.push(`<circle cx="${x}" cy="${cy}" r="${radius}" fill="${c}"/>`);
-        if (walking || m.tone === 'silent') out.push(label(x, cy + (walking ? 5 : 4), SIGN[m.tone], walking ? 14 : 11, 'var(--sl-color-black)', 750, 'middle'));
+        // On a phone there is room only for the numbers of the servers.
+        if (addresses.length > 1) out.push(`<rect x="${x - 16}" y="${cy - r}" width="32" height="${2 * r}" rx="${r}" fill="${c}"/>`);
+        else out.push(`<circle cx="${x}" cy="${cy}" r="${radius}" fill="${c}"/>`);
+        if (walking || m.tone === 'silent') out.push(label(x, cy + (walking ? 5 : 4), addresses || SIGN[m.tone], walking ? 14 : 11, 'var(--sl-color-black)', 750, 'middle'));
       }
     }
 

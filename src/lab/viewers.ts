@@ -180,7 +180,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const F = 900, steps: Step[] = [], who = hero(run.memory), p = run.people[who];
   const sec = (ms: number) => { const s = fixed(ms).replace(/\.0$/, ''); return ru ? `${s.replace('.', ',')} с` : `${s} s`; };
   const label = (tone: Tone, node: number, spare: number) => ({
-    question: t('where to?', 'куда идти?'), address: spare ? t(`${node}, spare ${spare}`, `${node}, запасной ${spare}`) : t(`server ${node}`, `узел ${node}`),
+    question: t('where to?', 'куда идти?'), address: spare ? t(`${node} and ${spare}`, `${node} и ${spare}`) : t(`server ${node}`, `узел ${node}`),
     request: t('video?', 'видео?'), video: t('video', 'видео'), silent: t('no answer', 'нет ответа'),
   })[tone];
   /** Shows the recording between the given moments; only this viewer's messages are drawn unless the step is about everybody. */

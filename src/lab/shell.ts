@@ -247,6 +247,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     const guide = this.querySelector<HTMLElement>('.guide')!;
     this.tallest = 0;
     this.tight = false;
+    this.classList.remove('cramped');
     let heights = measure();
     // Not at the cost of the picture: on a small phone it matters more than a steady button.
     const bar = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
@@ -255,6 +256,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       this.tight = true;
       heights = measure();
     }
+    this.classList.toggle('cramped', !this.low && Math.max(...heights) > room + 1);
     this.tallest = Math.min(Math.max(...heights), Math.max(Math.min(...heights), room));
   }
 
@@ -347,13 +349,13 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
 
   /** Brings the guide and the stage into view, with the settings if they fit too; says whether the page had to move. */
   private toStage(force = false) {
-    const setup = this.querySelector('.setup')!, bottom = this.$('scene').getBoundingClientRect().bottom;
+    const setup = this.querySelector('.setup')!, bottom = this.$('scene').getBoundingClientRect().bottom, legend = Math.max(bottom, this.$('key').getBoundingClientRect().bottom);
     const hidden = force || this.querySelector('.stage')!.getBoundingClientRect().bottom > innerHeight;
     const bar = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0, space = innerHeight - bar;
     // On the smallest phones a run needs its picture and its button more than the title above them.
     this.raised = this.playing && !this.low && bottom - this.querySelector('.guide')!.getBoundingClientRect().top > space && bottom - this.$('main').getBoundingClientRect().top < space;
     if (this.raised) this.reveal(this.$('scene'), 'end');
-    else if (hidden) this.reveal(bottom - setup.getBoundingClientRect().top < innerHeight - bar ? setup : this.querySelector(this.low ? '.duo' : '.guide')!);
+    else if (hidden) this.reveal(legend - setup.getBoundingClientRect().top < space ? setup : this.querySelector(this.low ? '.duo' : '.guide')!);
     return hidden;
   }
 

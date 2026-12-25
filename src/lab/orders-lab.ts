@@ -37,7 +37,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   protected question() { return this.t('How long will customers wait, and will the statuses be right?', 'Сколько теперь будут ждать и верны ли будут статусы?'); }
   protected resultTitle(run: Run) {
     return run.late ? this.t(`Customers waited up to ${this.wait(run.wait)}`, `Покупатели ждали до ${this.wait(run.wait)}`)
-      : run.mixed ? this.t(`Fast, but ${run.mixed} orders got mixed-up statuses`, `Быстро, но у ${run.mixed} ${plural(run.mixed, 'заказа', 'заказов', 'заказов')} перепутан статус`)
+      : run.mixed ? this.t('Fast, but statuses got mixed up', 'Быстро, но статусы перепутаны')
       : this.t('Fast, and every status is right', 'Быстро, и все статусы верны');
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
@@ -45,8 +45,8 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   protected outcome(run: Run) {
     if (run.route === 'store') return this.t(`The whole sale is in queue ${SALE_QUEUE + 1}. ${this.orders(run.late)} waited more than ${LATE * TICK / 1000} s for a new status, while ${run.idle} of ${run.workers} workers did almost nothing.`,
       `Вся распродажа стоит в очереди ${SALE_QUEUE + 1}. ${this.orders(run.late)} ${plural(run.late, 'ждал', 'ждали', 'ждали')} новый статус дольше ${LATE * TICK / 1000} с, а ${run.idle} из ${run.workers} работников почти ничего не делали.`);
-    if (run.route === 'any') return this.t(`The longest wait was ${this.wait(run.wait)}. But old statuses came after newer ones, such as “paid” after “shipped”. ${run.wrong} orders still show the wrong status.`,
-      `Дольше всех ждали ${this.wait(run.wait)}. Но старый статус приходил после нового, например «оплачен» после «отправлен». У ${run.wrong} ${plural(run.wrong, 'заказа', 'заказов', 'заказов')} неверный статус так и остался.`);
+    if (run.route === 'any') return this.t(`The longest wait was ${this.wait(run.wait)}. But for ${run.mixed} orders an old status came after a newer one. ${run.wrong} of them still show the wrong status.`,
+      `Дольше всех ждали ${this.wait(run.wait)}. Но у ${run.mixed} ${plural(run.mixed, 'заказа', 'заказов', 'заказов')} старый статус пришёл после нового. У ${run.wrong} из них неверный статус так и остался.`);
     return this.t(`The longest wait was ${this.wait(run.wait)}, and every order went through its steps in order. The cost: ${this.orders(run.overtaken)} were handled after a newer one from the same store.`,
       `Дольше всех ждали ${this.wait(run.wait)}, и у каждого заказа шаги шли по порядку. Цена: более новые заказы того же магазина обогнали ${this.orders(run.overtaken)}.`);
   }
