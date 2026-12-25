@@ -90,8 +90,8 @@ export function path(how: How, ru: boolean, before: How = how) {
   const steps: Record<How, string[][]> = {
     rest: [[t('Divide the page number by the number of servers', 'Разделить номер страницы на число серверов'), '11 % 5 = 1'],
       [t('The remainder is the server, 0 means the last one', 'Остаток — это номер сервера. Остаток 0 — последний сервер')], load],
-    one: [spot, [t('See whose piece of the scale it is on. Each server has one', 'Посмотреть, в чей кусок шкалы оно попало. У сервера один кусок')], load],
-    many: [spot, [t('See whose piece of the scale it is on. Each server has 128', 'Посмотреть, в чей кусок шкалы оно попало. У сервера 128 кусков')], load],
+    one: [spot, [t('The scale is cut into pieces, one per server. Find whose piece the page is on', 'Шкала поделена на куски, по одному на сервер. Найти, в чей попала страница')], load],
+    many: [spot, [t('The scale is cut into small pieces, 128 per server. Find whose piece the page is on', 'Шкала поделена на мелкие куски, по 128 на сервер. Найти, в чей попала страница')], load],
   };
   const old = steps[before].map(x => x[0]);
   return steps[how].map(([text, code]) => `<li class="${old.includes(text) ? '' : 'new'}">${text}${code ? `<code>${code}</code>` : ''}</li>`).join('');

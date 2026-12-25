@@ -31,7 +31,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
 
   protected get start() { return this.w.start; }
   protected running(run: Run) {
-    return run.where === 'one' ? this.t('Slowed down, most of all around the new second. Watch the shared counter.', 'Запись замедлена, сильнее всего у новой секунды. Следите за общим счётчиком.')
+    return run.where === 'one' ? this.t('Slowed down, most of all around the new second, and the dots fly even slower. Watch the shared counter.', 'Запись замедлена, сильнее всего у новой секунды, а точки летят ещё медленнее. Следите за общим счётчиком.')
       : this.t('Slowed down, most of all around the new second. Watch the counters at the gates.', 'Запись замедлена, сильнее всего у новой секунды. Следите за счётчиками на входах.');
   }
   protected hurrying(run: Run) { return { title: this.runName(run), text: this.running(run) }; }
