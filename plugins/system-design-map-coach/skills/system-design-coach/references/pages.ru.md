@@ -101,7 +101,7 @@
 - [Лаба: новостная лента, рассылка и популярные авторы](https://butyavk.github.io/system-design/ru/labs/news-feed-fan-out/)
 - [Лаба: ограничение частоты запросов, окна и общий счётчик](https://butyavk.github.io/system-design/ru/labs/rate-limiter/)
 - [Лаба: видеопремьера, узлы CDN, щит источника и переключение через DNS](https://butyavk.github.io/system-design/ru/labs/video-premiere-cdn/)
-- [Лаба: потоки событий, партиции и группы потребителей](https://butyavk.github.io/system-design/ru/labs/kafka-partitions/)
+- [Работников добавили, а заказы стоят](https://butyavk.github.io/system-design/ru/labs/kafka-partitions/)
 - [Добавили сервер, а стало хуже](https://butyavk.github.io/system-design/ru/labs/consistent-hashing/)
 - [Лабораторная: повторы и доставка сообщений после переподключения](https://butyavk.github.io/system-design/ru/labs/chat-delivery/)
 - [Продажа билетов на концерт](https://butyavk.github.io/system-design/ru/labs/ticket-oversell/)

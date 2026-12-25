@@ -33,6 +33,12 @@ PRESETS = {
     "longer": dict(rate=15, partitions=3, consumers=3, batch=12, work=1, poll=76, trigger="slow"),
 }
 
+# The experiment on the web page (record_lab.py): orders with three events each.
+HOT_ORDERS, COLD_ORDERS = 60, 20
+SALE_END = 230                     # the last order is placed before this tick
+STEP_GAP = (4, 12)                 # ticks between created, paid and shipped
+QUICK, SLOW, SLOW_EVERY = 2, 8, 10  # most events take QUICK ticks, about one in SLOW_EVERY takes SLOW
+
 
 def validate(settings):
     if settings.keys() - DEFAULTS.keys():

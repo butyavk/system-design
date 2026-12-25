@@ -1,37 +1,158 @@
 ---
-title: 'Lab: Event streaming, partitions, consumer groups and rebalancing'
-description: 'Trace delayed order notifications to hot partitions, watch a group rebalance and measure what an offset commit can lose or replay.'
+title: 'More workers, same wait'
+description: 'Why eight workers clear a queue no faster than four, and how the order of events depends on what shares a queue. All numbers come from real runs.'
+tableOfContents: false
 sidebar:
   order: 10
-  label: 'Event streaming'
+  label: 'More workers, same wait'
   badge:
     text: New
     variant: tip
 ---
 
-import LabQuick from '~/components/LabQuick.astro';
+import OrdersLab from '~/components/OrdersLab.astro';
 import LabFlow from '~/components/LabFlow.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-<LabQuick slug="kafka-partitions" />
+<div id="quick">
+  <OrdersLab lang="en" />
+</div>
 
-Store #3 starts sending three quarters of all orders. The customers at that store can wait more than eight seconds for an order to reach the store view, even though three consumers have spare capacity. Can the group help without changing the key?
+## For engineers
 
 <details>
-<summary>Preview the local panel</summary>
+<summary>Why it happens and how the options differ</summary>
 
-![Hot-key run. After the dashed trigger, P4 pulls away from the other partitions and reaches 123 orders of committed lag. The oldest unprocessed order reaches 8.2 seconds.](../../../assets/labs/kafka-partitions-en.png)
+In short: order is kept only inside one queue, and each queue has one worker. So the choice of a queue decides two things at once: what stays in order and what can be done in parallel.
+
+This is how Apache Kafka works. A queue here is a **partition**, a worker is a **consumer** in a consumer group, and the number that picks the queue is the **record key**. In a regular group, each partition is [read by exactly one consumer](https://kafka.apache.org/43/design/design/#consumer-position). If there are more consumers than partitions, the extra ones get nothing.
+
+**“Same queue for the whole store.”** The key is the store ID. Everything about a store stays in order, but the whole sale lands in one partition. This is a **hot key**. Worker 4 is busy 89% of the time, and the other three 5% to 8%. Other stores whose IDs point to the same partition get stuck behind the sale.
+
+**“Next queue in turn.”** The load is split evenly, but nothing protects the order of steps within an order. A real Kafka producer without a key behaves differently: it [sticks to one partition until it fills a batch](https://kafka.apache.org/43/configuration/producer-configs/#producerconfigs_partitioner.class) and then moves on. To go strictly in turn, there is `RoundRobinPartitioner`. Neither way keeps the steps of an order in sequence.
+
+**“Same queue for the whole order.”** The key is the order ID. All steps of an order go to one partition and stay in sequence. There are many orders, so they spread over all the partitions. The order between different orders of a store is lost.
+
+**When the order between orders matters.** Statuses do not need it. But if orders share something, such as the last item in stock, whoever is handled first gets it. It is usually safer to protect the stock with a [conditional update in the database](/labs/ticket-oversell/) than with a queue. If you do want a queue for this, the product ID can be the key.
+
+**What if we add queues?** With an even load it helps: in the local panel, eight partitions with eight consumers handled 52.1 orders a second instead of 32.6. It does not help a hot key, which still goes to one partition. And after you add partitions, [the same key may point to a different one](https://kafka.apache.org/43/operations/basic-kafka-operations/#modifying-topics), while old records stay where they were. Until those are processed, order for that key is not guaranteed.
+
+**Several workers on one queue.** Since version 4.2, Kafka has production-ready [share groups](https://kafka.apache.org/43/design/design/#the-share-consumer). Several consumers can read the same partition there, [at the expense of record order](https://kafka.apache.org/43/javadoc/org/apache/kafka/clients/consumer/KafkaShareConsumer.html).
+
+**The load in this experiment.** 80 orders in 11.5 s: 60 from the store with the sale and 20 from eight other stores. Each next step of an order comes 0.2 to 0.6 s after the previous one. In real life, hours pass between payment and shipping, so with short queues the steps would get mixed up far less often. But once one queue falls behind, the problem is back.
+
+**The delays we set.** Handling a message takes 0.1 s, and about one in ten takes 0.4 s. Here 20 of the 240 messages were slow. A hash of the order number and the step decides which ones, and they are the same in every option. We did not swap anything by hand: an old status arrives last when a slow message holds up one worker while another one is free. If handling times are almost equal, 0.1 to 0.15 s, there is hardly any mix-up under this load: at most one order out of 80 in each of 60 runs. That is still not a guarantee.
+
+**What we count.** The wait is the time from the store’s message to the new status on the customer’s screen. A status is mixed up if an earlier step was shown after a later one. An order was overtaken if its “created” was handled after the “created” of a newer order from the same store. A worker is idle if it was busy for less than a quarter of the whole run.
+
+**How stable the numbers are.** The processes share a model clock, so the same stream of orders always gives the same result. We tried 60 different streams and show the one with the median number of mixed-up statuses.
+
+| How messages are split | Longest wait | Mixed-up statuses | Stayed wrong | Overtaken by a newer order |
+|---|---:|---:|---:|---:|
+| Same queue for the whole store | 14.1–16.7 s | 0 | 0 | 0 |
+| Next queue in turn | 0.8–1.7 s | 3–23 | 1–17 | 8–20 |
+| Same queue for the whole order | 1–1.8 s | 0 | 0 | 12–24 |
+
+With eight workers all these numbers are the same.
+
+**What you see on the screen.** The times, the order and the content of the messages come from the run. In the run a message arrives instantly. On the screen its trip is stretched so that you can see it.
+
+**What we simplified.** The customer’s screen just shows the last message that arrived. The log is kept in memory, and there is one broker and no replication. Crashes, offset commits and rebalances have their own experiments below.
 
 </details>
 
-## Goal
+<details>
+<summary>How to fix it in production</summary>
 
-- Find a hot partition using lag, event age and consumer assignments.
-- Compare the cost of changing the key, adding partitions and changing how a group hands off work.
-- Count missed orders and extra notifications after a crash, then distinguish a slow consumer from a dead one.
+- Before you add consumers, check the lag of each partition. An average over the group hides the one that is stuck.
+- Ask the product owner which events must stay in order. If it is only the steps of one order, the order ID can be the key.
+- Test the new key: count how often the steps of one order arrive out of sequence.
+- When you change the key or the number of partitions, let the consumers finish the old events first. Otherwise new events in another partition will get ahead of them.
+- Put a step number or a version in the event, and do not let the receiver replace a newer status with an older one: `UPDATE … WHERE version < :version`. This also covers repeated delivery.
+- If you want to keep the store in the key and one store is hot, add one of several suffixes to it (key salting). The load spreads out, but the store as a whole is no longer in order. Derive the suffix from the order ID rather than picking it at random: then the steps of one order stay together.
+- If order does not matter at all, use share groups or a regular task queue.
 
-## Run it
+</details>
+
+<details>
+<summary>Interview questions</summary>
+
+Four consumers are idle while one partition falls behind. How can several consumers handle the orders of one store, and what keeps things in order then?
+
+- There were four partitions, and now there are eight. What happens to the events of an order that started before the change?
+- A consumer hands records from one partition to its own threads. Is the order kept, and when is it safe to commit an offset?
+- Committed offsets are close to the end of the log, but old orders are still missing from the view. Which commit policy could hide that wait?
+- Heartbeats keep coming, but there is no next `poll`. Which timeout will fire?
+
+Read about [event streaming](/async/event-streaming/), [partitioning and sharding](/data/partitioning-and-sharding/) and [queues](/async/queues-and-back-pressure/). In the [outbox lab](/labs/dual-write-outbox/) duplicates come from the sender, and the [queues lab](/labs/queues-back-pressure/) covers poison messages.
+
+</details>
+
+<details>
+<summary>Detailed recordings: one order’s path, a hot key and a crash</summary>
+
+<div id="recordings">
+
+This is another experiment with another load, so its numbers differ from the ones at the top. Each order here has a single event. 24 orders arrive every second, and from the sixth second about three quarters of them come from one store.
+
+With the store ID as the key, one partition fell 123 orders behind, and the oldest order waited 8.2 s. With one of four suffixes added to the store ID, no partition was ever more than 4 orders behind. But 59 of that store’s 180 orders reached the view after a newer one.
+
+</div>
+
+<LabFlow slug="kafka-partitions" />
+
+</details>
+
+<details>
+<summary>Crashes, offset commits and rebalances: six experiments in the local panel</summary>
+
+One model step is 50 ms. Orders arrive until second 16, and a run ends at second 20. All the numbers below come from our runs.
+
+**1. A hot key.** The lag of P4 reached 123 orders, while the other partitions were never more than three behind. Consumer C4 was busy 92% of the time and the others 38% each. By the end, 103 of the 180 orders from Store #3 had reached the view.
+
+**2. More consumers than partitions.** The input is an even 52 orders a second.
+
+| Partitions and consumers | Handled per second | Oldest order | Commits |
+|---|---:|---:|---:|
+| 4 and 4 | 32.6 | 7.6 s | 60 |
+| 4 and 8 | 32.6 | 7.6 s | 60 |
+| 8 and 8 | 52.1 | 0.4 s | 352 |
+
+**3. A salted key.** Peak lag fell from 123 orders to 4, and the age of the oldest order from 8.2 to 0.4 s. All 180 orders reached the view, but 59 of them came after a newer one. Without the salt there were none.
+
+**4. Joining and leaving the group.** A fourth consumer joins at second 6 and leaves at second 11. With an eager rebalance, each of the four partitions stood still for 1.4 s. With a cooperative one, only P2 did, and there were 155 commits instead of 116.
+
+**5. A crash in the middle of a batch.** A consumer handles part of a batch and goes silent. A second later its partition goes to another consumer, which starts from the last committed offset.
+
+| When the offset is committed | In the view, out of 328 | Lost | Extra notifications | Handled again |
+|---|---:|---:|---:|---:|
+| Before processing | 320 | 8 | 0 | 0 |
+| After processing | 328 | 0 | 3 | 3 |
+| After, and the receiver drops repeats | 328 | 0 | 0 | 3 |
+
+Committing before processing means at-most-once, and committing after means at-least-once. In production, save the event ID in the same transaction as the result, or pass an idempotency key along.
+
+**6. A batch takes longer than the poll interval.** At second 6 another 72 orders arrive, and the work per order slows down from 50–100 to 150–200 ms.
+
+| Batch and `poll` interval | Rebalances | Repeats | Oldest order | Lag at the end | Commits |
+|---|---:|---:|---:|---:|---:|
+| 12 orders, 1.3 s | 30 | 85 | 13.95 s | 222 | 90 |
+| 4 orders, 1.3 s | 0 | 0 | 4.6 s | 4 | 145 |
+| 12 orders, 3.8 s | 0 | 0 | 4.2 s | 0 | 111 |
+
+The consumer still sends heartbeats but does not call `poll` in time, so it loses the partition. The new owner starts from the last commit and can miss the deadline too. A smaller batch or a longer interval stops this. But with a longer interval, a stuck consumer holds on to its partition for longer.
+
+**Reading the charts.** Committed lag is the distance from the committed offset to the end of the log. It includes records that are processed but not committed yet. Records skipped by an early commit are not in it. **Partition pause** adds up the pauses of all partitions: four pauses of 0.7 s make 2.8 s.
+
+**Limits of the model.** In a crash, the consumer stops working and sending heartbeats, but its process stays up for the next experiment. Partition assignment is simplified, the handoff pause is fixed, and there are no transactions. In Apache Kafka, clients and protocols of different versions handle acknowledgments and timeouts differently.
+
+</details>
+
+<details id="run-it">
+<summary>Run it yourself</summary>
+
+The code is in [the lab folder](https://github.com/butyavk/system-design/tree/main/labs/kafka-partitions).
 
 <Tabs>
 <TabItem label="Python 3.11+">
@@ -40,7 +161,7 @@ git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/kafka-partitions
 ./run.sh
 ```
-The launcher opens `http://localhost:8198`. Set `NO_OPEN=1` to skip opening a browser. Press Ctrl+C to stop.
+The script installs FastAPI and Uvicorn in a virtual environment and opens the panel at `http://localhost:8198`. Set `NO_OPEN=1` to skip opening the browser. Ctrl+C stops the lab.
 </TabItem>
 <TabItem label="Docker">
 ```sh
@@ -49,126 +170,26 @@ cd system-design/labs/kafka-partitions
 docker compose up --build --wait
 ```
 
-Stop with `docker compose down`. Add `--rmi local` to remove the lab image.
+Stop with `docker compose down`. Add `--rmi local` to remove the image too.
 </TabItem>
 </Tabs>
 
 <LabPanelStart port={8198} />
 
-### Trace a request
+The panel has the six experiments from the previous section. The one with three steps per order is recorded by `python3 record_lab.py`. It needs only Python 3.11 or newer and no packages. The script replaces `flow/lab.json`, and `python3 record_lab.py 60` runs 60 other streams of orders and prints the spread without saving anything. With the panel running, `python3 check_stream.py` checks all of its experiments.
 
-Follow one record and compare how lag grows when the load shifts between partitions.
+![Hot-key run. After the dashed trigger, P4 pulls away from the other partitions and reaches 123 orders of committed lag. The oldest unprocessed order reaches 8.2 seconds.](../../../assets/labs/kafka-partitions-en.png)
 
-<LabFlow slug="kafka-partitions" />
+</details>
 
-| Process | Connection | Role |
-|---|---|---|
-| Panel and producer | HTTP on port 8198 | Generates orders, advances the model clock and samples charts |
-| Broker and coordinator | Unix socket | Appends events to partition logs, holds committed offsets and assigns partitions |
-| Consumers | One Unix socket per process | Fetch and process a batch from one partition at a time |
-| Sink | Unix socket | Builds a per-store view, counts notifications and optionally suppresses repeats by event ID |
+<details>
+<summary>Sources</summary>
 
-**Run** clears the previous run, loads a preset and starts traffic. **Run with these settings** repeats the experiment with your edits. **EN/RU** switches the panel language. With the panel running, use `python3 check_stream.py` under Python 3.11 or later to check all presets without waiting for the wall-clock pace.
+- [Apache Kafka design](https://kafka.apache.org/43/design/design/): one consumer per partition, offsets, delivery semantics and share groups.
+- [Producer configs](https://kafka.apache.org/43/configuration/producer-configs/): how a partition is chosen with and without a key.
+- [Modifying topics](https://kafka.apache.org/43/operations/basic-kafka-operations/#modifying-topics): what happens to keys when partitions are added.
+- [Consumer configs](https://kafka.apache.org/43/configuration/consumer-configs/): `max.poll.interval.ms` and `partition.assignment.strategy`.
+- [KIP-429](https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=103092072) on cooperative rebalancing and [KIP-848](https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=217387038) on the new group protocol.
+- [Kafka: A Distributed Messaging System for Log Processing](https://cwiki.apache.org/confluence/download/attachments/27822226/Kafka-netdb-06-2011.pdf) on the original design of the log.
 
-## How a group processes the log
-
-An order has an event ID, a store ID and a sequence number local to the store. The producer hashes the store ID to choose a partition. With salting, it adds a rotating suffix for the hot store and chooses suffixes that land in different partitions. Within a group, each partition has at most one owner. An owner can hold several partitions and cycles through them when fetching batches.
-
-A committed offset points to the next record the group should fetch if ownership changes. Committing before applying an order can skip it on recovery. Applying before committing can replay it. The sink counts distinct orders in the view, plus notifications that were sent more than once. Its ordering counter counts each distinct event whose store sequence is lower than the highest one already observed.
-
-A run advances in 50 ms ticks. Production stops at 16 s and the model ends at 20 s. Dark dashed lines mark the scenario trigger and, for the membership experiment, the leave. The light dashed line marks the end of production. Consumers have staggered poll phases and small, reproducible variations in processing time. If the host falls behind, model time waits for the processes and the panel reports the maximum wall-clock lag.
-
-## Read the charts
-
-- **Committed lag** is log end minus committed offset for each partition. It includes applied records awaiting a commit and excludes records that were skipped by an early commit. **Oldest unprocessed order** tracks the age of the earliest order that can still reach the view.
-- **Traffic** counts arrivals and processing attempts over the latest model second. Replays count as attempts. The assignment table shows current ownership and the share of elapsed model ticks spent holding a batch.
-- **Rebalances** counts group membership changes that are handled together. **Partition pause** sums time across partitions. Four partitions paused for 0.7 s contribute 2.8 s.
-- **Notification errors** separates orders permanently skipped from extra notifications. The last chart tracks out-of-order arrivals for Store #3, with counts by store below the charts.
-
-## Experiments
-
-### 1. One hot key
-
-- **Do.** Run **One hot store**. The producer sends 24 orders/s and routes about 75% to Store #3 after 6 s.
-- **Predict.** Which consumer can help with that store's partition?
-- **Watch.** In our run, P4 peaked at 123 orders of committed lag and the oldest order reached 8.2 s. The other partitions each peaked at three orders. C4 was busy 92% of run time, versus 38% for each of the other three.
-- **Explain.** The group cannot split ownership of P4. At the end, 103 of the hot store's 180 orders had reached the view.
-
-### 2. More consumers than partitions
-
-- **Do.** Run the three **Group capacity** presets in order. All use an even input of 52 orders/s.
-- **Predict.** Which run has eight consumers doing useful work?
-- **Watch.** In our run, 4 partitions with either 4 or 8 consumers processed 32.6 orders/s during 6–16 s, and the oldest order reached 7.6 s. Four of the eight consumers had no assignment. With eight partitions and eight consumers, processing reached 52.1 orders/s in that window and peak age fell to 0.4 s.
-- **Explain.** More partitions give the group more units of parallel work. This run doubles the partition count and raises the total from 60 to 352 offset commits as consumers finish smaller batches. A live service also needs a plan for routing keys across the old and new partitions.
-
-### 3. Salt the hot key
-
-- **Do.** Compare **One hot store** with **Spread Store #3 across 4 partitions**.
-- **Predict.** Will sequence 9 always arrive before sequence 10?
-- **Watch.** In our run, peak lag across individual partitions dropped from 123 to four, and peak age from 8.2 s to 0.4 s. All 180 hot orders reached the view, and 59 arrived after a newer order from that store, up from zero.
-- **Explain.** Each suffix can advance independently. Keep the original store ID and sequence if the sink needs to re-sequence, with a buffer and a policy for missing sequences. A sink that only aggregates independent orders can tolerate the reordered arrivals.
-
-### 4. Join and leave
-
-- **Do.** Run **Eager** and **Cooperative**. A fourth member joins at 6 s and leaves at 11 s.
-- **Predict.** Which partitions lose time while P2 changes owners?
-- **Watch.** In our run, eager paused all four partitions for 1.4 s each across two handoffs. Cooperative paused only P2 for 1.4 s. Peak lag on P3 and P4 dropped from nine and ten to three each. P2 still peaked at 25.
-- **Explain.** Cooperative handoff preserves assignments that need no move. A moved partition still requires revocation before reassignment. The smoother flow here also meant more small batches, with 155 commits instead of 116.
-
-### 5. Crash halfway through a batch
-
-- **Do.** Run all three **Crash mid-batch** presets. A burst of 40 orders fills batches before a consumer stops mid-batch. The coordinator notices the missing heartbeat after 1 s and moves its partition.
-- **Predict.** Where will the replacement resume in each preset?
-- **Watch.** In our run, the 328 orders yielded the following results. The backlog drained in every case.
-
-| Offset and sink | Orders in view | Lost orders | Extra notifications | Replayed orders |
-|---|---:|---:|---:|---:|
-| Commit before | 320 | 8 | 0 | 0 |
-| Commit after | 328 | 0 | 3 | 3 |
-| Commit after + dedupe | 328 | 0 | 0 | 3 |
-
-- **Explain.** Commit-before gives at-most-once processing across this failure. Commit-after gives at-least-once processing after recovery, at the cost of replay and a peak age of 4.5 s versus 3 s for commit-before. Deduplication preserves the three replays but suppresses their extra effects, using 328 stored IDs. In a production sink, record the ID atomically with the effect or pass an idempotency key to the notification system.
-
-### 6. A consumer takes too long to poll again
-
-- **Do.** Run **Poll timeout**, **Smaller batches** and **Longer poll interval**. At 6 s a 72-order burst arrives and work per order increases from 50–100 ms to 150–200 ms.
-- **Predict.** Can one worker process a whole 12-order batch within a 1.3 s poll interval?
-- **Watch.** In our run, the timeout produced 30 rebalances and 85 repeated attempts at orders already seen by the sink. Both fixes stopped the churn.
-
-| Variant | Rebalances | Replayed | Peak oldest age | Committed lag at end, summed | Commits |
-|---|---:|---:|---:|---:|---:|
-| 12 orders, 1.3 s | 30 | 85 | 13.95 s | 222 | 90 |
-| 4 orders, 1.3 s | 0 | 0 | 4.6 s | 4 | 145 |
-| 12 orders, 3.8 s | 0 | 0 | 4.2 s | 0 | 111 |
-
-- **Explain.** A live but blocked consumer can keep heartbeating until its poll deadline. The new owner fetches from the last commit and can hit the same timeout. Smaller batches commit more often and left two distinct orders still waiting at 20 s. A longer interval lets full batches finish, but a member that keeps heartbeating without polling can hold its partitions 2.5 s longer. All three presets use the same session timeout for missing heartbeats.
-
-## What to take away
-
-- Compare lag and age per partition before scaling a consumer group.
-- Choose a key for ordering as well as throughput. Measure the cost of rebuilding order downstream.
-- Watch both the scope of rebalances and the time users spend waiting. A moved partition can be slow even when most of the group stays up.
-- Decide which side of the effect to commit on and give retries a stable ID. Alert separately on poll timeouts, missed heartbeats and late data.
-
-## How this maps to the designs
-
-The [event streaming chapter](/async/event-streaming/) covers replay and offsets in append-only logs. [Partitioning and sharding](/data/partitioning-and-sharding/) explains why hot keys survive scale-out. The [outbox lab](/labs/dual-write-outbox/) shows how a publisher produces duplicates before the consumer ever crashes. The [queues lab](/labs/queues-back-pressure/) covers poison messages and dead-letter queues.
-
-## Check yourself
-
-- Committed lag is near zero but orders are still old. Which commit policy could hide that wait?
-- Four consumers are idle while one partition is behind. What can change the number of workers serving that key, and what happens to its ordering guarantee?
-- Heartbeats keep arriving but no new polls do. What changes when you raise the session timeout? What changes when you raise the poll interval?
-
-## Limits of the lab
-
-The processes share a model clock and store their state in memory. A simulated crash stops a consumer's work and heartbeats while its process remains available for the next experiment. The model uses one broker and one group, no replication or transactions, a fixed handoff delay and a simplified sticky assignment. Each batch reads one partition. The clock serializes a handoff before the next owner can process; real protocols exchange acknowledgments and may need additional rounds. Kafka clients have version- and protocol-specific timeout behavior. The model's measurements describe this workload and its notification sink.
-
-## Further reading
-
-- [Apache Kafka design](https://kafka.apache.org/43/design/design/) explains consumer positions and delivery semantics.
-- [Apache Kafka consumer configs](https://kafka.apache.org/43/configuration/consumer-configs/) documents `max.poll.interval.ms` and `partition.assignment.strategy`.
-- [KIP-429](https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=103092072) describes incremental cooperative reassignment for the classic consumer protocol.
-- [KIP-848](https://cwiki.apache.org/confluence/pages/viewpage.action?pageId=217387038) specifies the newer broker-driven consumer group protocol.
-- [Apache Kafka introduction](https://kafka.apache.org/intro/) introduces event streams, topics and partitioned logs.
-- [Kafka: A Distributed Messaging System for Log Processing](https://cwiki.apache.org/confluence/download/attachments/27822226/Kafka-netdb-06-2011.pdf) describes the original design for consuming a partitioned log.
+</details>

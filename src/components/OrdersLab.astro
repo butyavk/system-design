@@ -1,0 +1,118 @@
+---
+import { LATE, ORDERS, RECORDED, SALE, TICK, path, words } from '../lab/orders';
+import SettingsLab from './SettingsLab.astro';
+
+interface Props { lang: 'en' | 'ru' }
+const { lang } = Astro.props;
+const ru = lang === 'ru';
+const t = (en: string, russian: string) => ru ? russian : en;
+const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
+const w = words(ru);
+const late = LATE * TICK / 1000;
+---
+<SettingsLab tag="orders-lab" lang={lang}
+  story={t('Stores send a message about every step of an order: created, paid, shipped. The messages wait in four queues. Workers pick them up and show customers the new status. Today one store has a sale.',
+    'Магазины сообщают о каждом шаге заказа: создан, оплачен, отправлен. Сообщения ждут в четырёх очередях, работники разбирают их и показывают покупателям новый статус. Сегодня в одном магазине распродажа.')}
+  about={t('How orders are handled', 'Как обрабатывают заказы')}
+  settings={[
+    { name: 'route', legend: t('How messages are split between the queues', 'Как делим сообщения между очередями'), options: (['store', 'any', 'order'] as const).map(x => [x, w.routes[x]]) },
+    { name: 'workers', legend: t('How many workers', 'Сколько работников'), options: [['4', w.workers(4)], ['8', w.workers(8)]] },
+  ]}
+  path={{ title: t('What happens to each message', 'Что происходит с каждым сообщением'), html: path('store', ru) }}
+  start={w.start}
+  scene={t('Stores, queues and workers', 'Магазины, очереди и работники')}
+  caption={t(`A recording of a real run made on ${date}: the queues and the workers are separate programs on one computer. Handling a message is a 0.1 s pause, and about one in ten takes 0.4 s. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: очереди и работники — отдельные программы на одном компьютере. Обработка сообщения — пауза 0,1 с, примерно у каждого десятого 0,4 с. Если запустить снова, покажем ту же запись.`)}
+  columns={[
+    { short: t('Wait', 'Ждали'), long: t('Longest wait', 'Дольше всех ждали') },
+    { short: t('Mixed up', 'Спутано'), long: t('Mixed-up statuses', 'Перепутано статусов') },
+    { short: t('Passed', 'Обогнали'), long: t('Handled after a newer order', 'Обогнал более новый') },
+    { short: t('Idle', 'Без дела'), long: t('Idle workers', 'Работников без дела') },
+  ]}
+  quiz={{
+    question: t('One support agent answers all the chats of a big customer, and the customer has to wait. How do you speed this up without mixing up the conversations?',
+      'В чате поддержки все сообщения одного большого клиента ведёт один оператор, и клиент ждёт. Как разгрузить оператора и не перепутать разговоры?'),
+    options: [
+      ['more', t('Hire more agents and change nothing else', 'Посадить больше операторов, а остальное не менять')],
+      ['all', t('Give each new message to whoever is free', 'Отдавать каждое сообщение любому свободному')],
+      ['talk', t('Give each conversation to one free agent', 'Отдавать каждый разговор целиком одному свободному оператору')],
+    ],
+  }}>
+  <div class="buyers">
+    <div class="groups" data-cells aria-hidden="true">
+      <div><span>{t(`Sale: ${SALE} orders`, `Распродажа: ${SALE} заказов`)}</span><div class="cells">{Array.from({ length: SALE }, () => <i></i>)}</div></div>
+      <div><span>{t(`Others: ${ORDERS - SALE}`, `Другие: ${ORDERS - SALE}`)}</span><div class="cells">{Array.from({ length: ORDERS - SALE }, () => <i></i>)}</div></div>
+    </div>
+    <p class="legend" aria-hidden="true">
+      <span><i class="ok"></i>{t('on time', 'вовремя')}</span>
+      <span class="more"><i class="waits"></i>{t(`waiting over ${late} s`, `ждёт дольше ${late} с`)}</span>
+      <span><i class="late"></i>{t(`waited over ${late} s`, `ждал дольше ${late} с`)}</span>
+      <span><i class="mixed"></i>{t('mixed-up status', 'статус перепутан')}</span>
+    </p>
+    <div class="facts">
+      <div class="numbers" data-numbers>
+        <span><b data-wait>{t('0.0 s', '0,0 с')}</b> {t('longest wait', 'самое долгое ожидание')}</span>
+        <span><b data-mixed>0</b> <span data-word>{t('mixed-up statuses', 'статусов перепутано')}</span></span>
+        <span><b data-idle>–</b> {t('workers idle', 'работников без дела')}</span>
+      </div>
+      <div class="card" data-card hidden></div>
+    </div>
+  </div>
+</SettingsLab>
+
+<style is:global>
+  orders-lab .buyers { margin-bottom: .7rem; font-size: .875rem; }
+  orders-lab .groups { display: grid; grid-template-columns: 20fr 7fr; gap: 1rem; }
+  orders-lab .cells { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; margin-top: .25rem; }
+  orders-lab .groups > :last-child .cells { grid-template-columns: repeat(7, 1fr); }
+  orders-lab .buyers i { display: block; height: .7rem; border-radius: 3px; border: 1.5px solid var(--sl-color-gray-4); }
+  orders-lab .buyers i.ok { background: var(--good); border-color: var(--good); }
+  orders-lab .buyers i.waits { border: 2px solid var(--wait); }
+  orders-lab .buyers i.late { border-color: var(--wait); background: repeating-linear-gradient(90deg, var(--wait) 0 3px, transparent 3px 5px); }
+  orders-lab .buyers i.mixed { border-color: var(--bad); background: repeating-linear-gradient(135deg, var(--bad) 0 4px, color-mix(in srgb, var(--bad) 45%, var(--sl-color-bg)) 4px 6px); }
+  orders-lab .buyers i.mine { outline: 2px solid var(--sl-color-white); outline-offset: 1px; }
+  orders-lab .legend { display: flex; flex-wrap: wrap; gap: .1rem .9rem; margin: .4rem 0 .5rem; font-size: .8125rem; color: var(--sl-color-gray-3); }
+  orders-lab .legend i { display: inline-block; width: 1.1rem; margin-inline-end: .3rem; vertical-align: -.1em; }
+  /* The numbers and the card share one place, so the picture does not jump between a run and its explanation. */
+  orders-lab .facts { display: grid; }
+  orders-lab .facts > * { grid-area: 1 / 1; }
+  orders-lab .numbers { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: .8rem; align-items: baseline; font-variant-numeric: tabular-nums; }
+  orders-lab .numbers.off { visibility: hidden; }
+  orders-lab .numbers b { font-size: 1.5rem; line-height: 1.2; }
+  orders-lab .numbers .on b { color: var(--bad); }
+  orders-lab .numbers .some b { color: var(--wait); }
+  orders-lab .card { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem 1.6rem; font-size: 1rem; }
+  orders-lab .card b { font-weight: 650; }
+  orders-lab .card .past { color: var(--sl-color-gray-3); font-weight: 500; }
+  orders-lab .card .right { color: var(--good); }
+  orders-lab .card .wrong { color: var(--bad); }
+  @media (forced-colors: active) { orders-lab .buyers i { forced-color-adjust: none; } }
+  @container (max-width: 35rem) {
+    orders-lab .buyers { margin-bottom: .45rem; font-size: .8125rem; }
+    orders-lab .groups { gap: .7rem; }
+    orders-lab .cells { gap: 2px; margin-top: .15rem; }
+    orders-lab .buyers i { height: .6rem; border-radius: 2px; }
+    orders-lab .legend { gap: 0 .7rem; margin: .25rem 0 .3rem; }
+    orders-lab .buyers:has(.off) .legend, orders-lab .numbers.off { display: none; }
+    orders-lab .buyers:has(.off) .facts { margin-top: .4rem; }
+    orders-lab .numbers { grid-template-columns: repeat(3, 1fr); gap: .5rem; line-height: 1.2; }
+    orders-lab .numbers b { display: block; font-size: 1.25rem; }
+    orders-lab .card { font-size: .9375rem; flex-direction: column; align-items: start; justify-content: center; }
+  }
+  @media (max-height: 30rem) and (min-width: 42rem) {
+    orders-lab .duo .buyers { margin-bottom: .4rem; font-size: .8125rem; }
+    orders-lab .duo .buyers i { height: .5rem; }
+    orders-lab .duo .legend { display: none; }
+    orders-lab .duo .buyers > .groups > div > span { display: block; line-height: 1.1; }
+    orders-lab .duo .cells { gap: 2px 3px; }
+    orders-lab .duo .facts { margin-top: .3rem; }
+    orders-lab .duo .numbers { grid-template-columns: 1.15fr 1fr 1.15fr; gap: .4rem; line-height: 1.2; }
+    orders-lab .duo .numbers.off { display: none; }
+    orders-lab .duo .numbers b { display: inline; font-size: 1rem; }
+    orders-lab .duo .card { font-size: .875rem; flex-direction: row; justify-content: start; }
+    /* The strip about workers 5–8 makes the picture taller, not smaller. */
+    orders-lab .duo svg { max-height: 15.8rem; }
+  }
+</style>
+
+<script>import '../lab/orders-lab';</script>

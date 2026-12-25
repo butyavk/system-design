@@ -4,6 +4,7 @@ from collections import Counter
 import os
 from pathlib import Path
 import sys
+from zlib import crc32
 
 from lab import config as c
 from lab.broker import Broker
@@ -20,6 +21,10 @@ class Consumer:
         self.done = self.due = 0
 
     def duration(self, event, tick):
+        if "route" in self.settings:
+            # The same event takes the same time in every run, whoever gets it.
+            order, step = event[4:]
+            return c.QUICK if crc32(f"{order}.{step}".encode()) % c.SLOW_EVERY else c.SLOW
         work = self.settings["work"]
         if self.settings["trigger"] == "slow" and tick >= c.TRIGGER:
             work += 2
@@ -48,9 +53,25 @@ class Sink:
         self.view = Counter()
         self.out_of_order = Counter()
         self.replayed = self.duplicates = 0
+        self.status, self.latest = {}, {}
+        self.mixed, self.newest, self.overtaken = set(), {}, set()
+
+    def show(self, store, order, step):
+        """The customer sees whatever arrived last, as in a view that simply overwrites the status."""
+        if step < self.latest.get(order, 0):
+            self.mixed.add(order)
+        self.latest[order] = max(step, self.latest.get(order, 0))
+        self.status[order] = step
+        if step == 0:
+            if order < self.newest.get(store, 0):
+                self.overtaken.add(order)
+            self.newest[store] = max(order, self.newest.get(store, 0))
+
+    def orders(self):
+        return dict(status=self.status, mixed=sorted(self.mixed), overtaken=sorted(self.overtaken))
 
     def apply(self, events):
-        for event_id, store, sequence, _ in events:
+        for event_id, store, sequence, _, *order in events:
             if event_id in self.seen:
                 self.replayed += 1
                 if not self.idempotent:
@@ -61,6 +82,8 @@ class Sink:
                 self.out_of_order[store] += 1
             self.highest[store] = max(sequence, self.highest.get(store, 0))
             self.view[store] += 1
+            if order:
+                self.show(store, *order)
         return dict(applied=len(self.seen), duplicates=self.duplicates, replayed=self.replayed,
                     out_of_order=self.out_of_order, store_count=self.view.get(c.HOT_STORE, 0),
                     dedupe_ids=len(self.seen) if self.idempotent else 0)

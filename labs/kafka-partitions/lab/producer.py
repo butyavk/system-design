@@ -1,5 +1,6 @@
 """Deterministic order events, routed by a stable hash of the store key."""
 from collections import Counter
+import random
 from zlib import crc32
 
 from lab import config as c
@@ -45,4 +46,34 @@ class Producer:
             self.by_store[store] += 1
             partition = (store_hash(store) + suffix) % self.parts
             arrivals.append((partition, (self.total, store, self.by_store[store], tick)))
+        return arrivals
+
+
+class StepProducer:
+    """Orders that send three events each: created, paid, shipped. `route` picks the partition."""
+
+    def __init__(self, settings, seed):
+        rng = random.Random(seed)
+        cold = [store for store in range(1, 10) if store != c.HOT_STORE]
+        orders = [(rng.randrange(20, c.SALE_END), c.HOT_STORE) for _ in range(c.HOT_ORDERS)]
+        orders += [(rng.randrange(c.SALE_END), cold[i % len(cold)]) for i in range(c.COLD_ORDERS)]
+        self.stores, events = [], []
+        for order, (tick, store) in enumerate(sorted(orders)):
+            self.stores.append(store)
+            for step in range(3):
+                events.append((tick, order, step, store))
+                tick += rng.randint(*c.STEP_GAP)
+        self.events = sorted(events)
+        self.route, self.parts = settings["route"], settings["partitions"]
+        self.by_store = Counter()
+        self.total = 0
+
+    def step(self, tick):
+        arrivals = []
+        while self.total < len(self.events) and self.events[self.total][0] == tick:
+            _, order, step, store = self.events[self.total]
+            index = {"store": store_hash(store), "order": store_hash(order), "any": self.total}[self.route]
+            self.total += 1
+            self.by_store[store] += 1
+            arrivals.append((index % self.parts, (self.total, store, self.by_store[store], tick, order, step)))
         return arrivals
