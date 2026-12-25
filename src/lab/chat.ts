@@ -59,12 +59,12 @@ type Words = ReturnType<typeof words>;
 export function path({ number: numbered, ask }: Setup, ru: boolean, before: Setup = { number: numbered, ask }) {
   const t = (en: string, russian: string) => ru ? russian : en;
   const steps = (s: Setup): string[][] => [
-    s.number ? [t('Your phone sends the text and a number. No reply for 0.5\u00a0s: it sends both again', 'Ваш телефон шлёт текст и номер. Нет ответа 0,5\u00a0с — шлёт ещё раз с тем же номером'), `${text(REPEATED, ru)} + ${number(REPEATED)}`]
-      : [t('Your phone sends the text. No reply for 0.5\u00a0s: it sends it again', 'Ваш телефон шлёт текст. Нет ответа 0,5\u00a0с — шлёт ещё раз')],
+    s.number ? [t('Your phone sends the text and a number. No reply for 0.5\u00a0s: it sends both again', 'Телефон шлёт текст и номер. Нет ответа 0,5\u00a0с — ещё раз с тем же номером'), `${text(REPEATED, ru)} + ${number(REPEATED)}`]
+      : [t('Your phone sends the text. No reply in 0.5\u00a0s: again', 'Телефон шлёт текст. Нет ответа 0,5\u00a0с — ещё раз')],
     [s.number ? t('The server saves the message if it does not have this number yet, and passes it on', 'Сервер сохраняет сообщение, если такого номера у него ещё нет, и передаёт другу')
-      : t('The server saves everything that arrives and passes it on', 'Сервер сохраняет всё, что пришло, и передаёт другу')],
+      : t('The server saves everything and passes it on', 'Сервер сохраняет всё и передаёт другу')],
     s.ask ? [t('Your friend is back online: their phone asks for everything after the last message it has', 'Друг снова в сети: его телефон спрашивает всё, что было после последнего полученного')]
-      : [t('Your friend is back online: their phone waits for new messages', 'Друг снова в сети: его телефон ждёт новых сообщений')],
+      : [t('Your friend is back online and waits for new ones', 'Друг снова в сети: телефон ждёт новых')],
   ];
   const old = steps(before).map(x => x[0]);
   return steps({ number: numbered, ask }).map(([line, code]) => `<li class="${old.includes(line) ? '' : 'new'}">${line}${code ? `<code>${code}</code>` : ''}</li>`).join('');

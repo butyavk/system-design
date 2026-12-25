@@ -10,8 +10,8 @@ const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day
 const w = words(ru);
 ---
 <SettingsLab tag="chat-lab" lang={lang}
-  story={t('On the way to a friend, you send them 6 messages. The connection is bad: once the server’s reply does not reach you, and later your friend goes offline.',
-    'Вы едете к другу и пишете ему 6 сообщений. Связь плохая: один раз до вас не доходит ответ сервера, а потом друг остаётся без интернета.')}
+  story={t('You send a friend 6 messages. Once the server’s reply does not reach you, and later your friend goes offline for a while.',
+    'Вы пишете другу 6 сообщений. Один раз до вас не доходит ответ сервера, а потом друг на время остаётся без интернета.')}
   about={t('How the messages are delivered', 'Как доставляются сообщения')}
   settings={[
     { name: 'number', legend: t('What your phone sends', 'Что шлёт ваш телефон'), options: [['no', w.number(false)], ['yes', w.number(true)]] },
@@ -45,9 +45,9 @@ const w = words(ru);
   chat-lab .tally b { font-size: 1.375rem; }
   chat-lab .tally .good b { color: var(--good); }
   chat-lab .tally .bad { color: var(--bad); font-weight: 600; }
-  @media (max-height: 30rem) and (min-width: 42rem) {
-    chat-lab .duo .tally { margin-bottom: .1rem; font-size: .875rem; }
-    chat-lab.settings-lab .duo svg { max-height: 15.6rem; }
+  @media (max-height: 30rem) and (min-width: 40rem) {
+    chat-lab.settings-lab .duo .tally { gap: 0 .5rem; margin-bottom: .1rem; font-size: .8125rem; }
+    chat-lab.settings-lab .duo .key { gap: .1rem .5rem; }
   }
   @container (max-width: 35rem) {
     chat-lab .setup .path code { display: inline; }

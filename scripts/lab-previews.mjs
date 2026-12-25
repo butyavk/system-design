@@ -75,8 +75,8 @@ const stories = {
   },
   'chat-delivery': {
     icons: ['chat', 'database', 'device'],
-    nodes: ['Sender|Автор', 'Log|Журнал', 'Phone|Телефон'],
-    beats: [scenes['chat-delivery'].duplicate[2], 'No reply. Send again?|Ответа нет. Повторить?'],
+    nodes: ['You|Вы', 'Server|Сервер', 'Friend|Друг'],
+    beats: ['A bad connection|Связь плохая', 'No reply. Send again?|Ответа нет. Повторить?'],
     effect: 'retry',
   },
   'ticket-oversell': {

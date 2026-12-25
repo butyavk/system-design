@@ -23,7 +23,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['One application instance refills the cache. Compare the queue and errors even when the database reaches the same concurrency limit.', 'Кэш заполняет один экземпляр приложения. При том же пике в четыре запроса очередь стала короче, а ошибки по другим товарам исчезли.'],
   },
   'chat-delivery': {
-    question: ['Will a retry deliver the same message twice?', 'Получит ли собеседник два одинаковых сообщения после повтора?'],
+    question: ['Why did one message arrive twice and two never arrive?', 'Почему одно сообщение пришло дважды, а два не пришли?'],
     before: ['Retry', 'Повтор'], after: ['Unique ID', 'Уникальный ID'], metrics: [0, 1, 2],
     takeaway: ['The server recognises the message ID and returns the existing row. Two attempts produce one message.', 'Сервер узнаёт ID сообщения и возвращает номер существующей записи. Две попытки дают одно сообщение.'],
   },
