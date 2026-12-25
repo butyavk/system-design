@@ -83,9 +83,9 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
       if (how === 'copy') return this.t('There is one line for everybody, whoever you follow: your friend’s post waits for the same copies.', 'Очередь одна на всех, на кого бы вы ни подписались: пост друга ждёт те же копии.')
         + (this.w.delay(prev.delay) === this.w.delay(run.delay) ? '' : this.t(' The small difference is chance.', ' Небольшая разница случайна.'));
       // Whose feeds were refused is chance: in the recording with 24 celebrities all of yours opened.
-      const refused = run.opens.some(o => o[4] && o[3]);
-      if (how === 'open') return who === 'many' ? this.t(`Now the store reads the posts of ${n} authors for your feed instead of ${authors(prev.who)}. That takes longer, so there is less room for the others.${refused ? '' : ' Your feed opened every time: other people were refused.'}`, `Теперь для вашей ленты хранилище читает посты ${n} авторов вместо ${authors(prev.who)}. Это дольше, и остальным чаще не хватает места.${refused ? '' : ' Ваша лента открылась каждый раз, отказали другим.'}`)
-        : this.t(`Now the store reads the posts of ${n} authors for your feed instead of ${authors(prev.who)}. But the other people’s feeds are the same, so it is still overloaded.`, `Теперь для вашей ленты хранилище читает посты ${n} авторов вместо ${authors(prev.who)}. Но у остальных людей ленты прежние, и оно по-прежнему перегружено.`);
+      const mine = run.opens.filter(o => o[4] && o[3]).length;
+      if (how === 'open') return who === 'many' ? this.t(`Now the store reads the posts of ${n} authors for your feed instead of ${authors(prev.who)}. That takes longer, so there is less room for the others.${mine ? '' : ' Your feed opened every time: other people were refused.'}`, `Теперь для вашей ленты хранилище читает посты ${n} авторов вместо ${authors(prev.who)}. Это дольше, и остальным чаще не хватает места.${mine ? '' : ' Ваша лента открылась каждый раз, отказали другим.'}`)
+        : this.t(`Now the store reads the posts of ${n} authors for your feed instead of ${authors(prev.who)}. But the other people’s feeds are the same, so it is still overloaded.${mine ? ` This time your feed was refused too, ${mine === 2 ? 'twice' : `${mine} times`}: whoever comes when there is no room is refused.` : ''}`, `Теперь для вашей ленты хранилище читает посты ${n} авторов вместо ${authors(prev.who)}. Но у остальных людей ленты прежние, и оно по-прежнему перегружено.${mine ? ` На этот раз отказали и вам, ${mine} ${plural(mine, 'раз', 'раза', 'раз')}: отказ получает тот, кто пришёл, когда места нет.` : ''}`);
       return who === 'many' ? this.t('Your friend’s post still does not wait. But for each open the store now looks up 24 celebrities instead of one.', 'Пост друга по-прежнему не ждёт. Но при каждом открытии хранилище ищет посты 24 знаменитостей, а не одной.')
         : this.t('Your friend’s post still does not wait. And for each open the store now looks up one celebrity instead of 24.', 'Пост друга по-прежнему не ждёт. А при каждом открытии хранилище ищет посты одной знаменитости, а не 24.');
     }
@@ -181,13 +181,13 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
 
     const jobs = scene.jobs.filter(j => j.at <= v), working = jobs.filter(j => j.start <= v && j.done > v).length, queued = jobs.filter(j => !j.refused && j.start > v).length, refused = jobs.filter(j => j.refused).length;
     const sx = x2 + pad, cell = wide ? 15 : 10.5, cx = sx + (wide ? 78 : 62);
-    const slot = (x: number, y: number, on: boolean) => `<rect x="${x}" y="${y}" width="${cell - 2}" height="${cell - 2}" rx="2.5" stroke="var(--${on ? 'wait' : 'sl-color-gray-4'})" fill="${on ? 'var(--wait)' : 'none'}"/>`;
-    const row = (y: number, name: string, n: number, on: number) => label(sx, y + cell - 3, name, wide ? 13.5 : 12.5, gray) + Array.from({ length: n }, (_, i) => slot(cx + i * cell, y, i < on)).join('');
+    const slot = (x: number, y: number, on: boolean, colour: string) => `<rect x="${x}" y="${y}" width="${cell - 2}" height="${cell - 2}" rx="2.5" stroke="var(--${on ? colour : 'sl-color-gray-4'})" fill="${on ? `var(--${colour})` : 'none'}"/>`;
+    const row = (y: number, name: string, n: number, on: number, colour: string) => label(sx, y + cell - 3, name, wide ? 13.5 : 12.5, gray) + Array.from({ length: n }, (_, i) => slot(cx + i * cell, y, i < on, colour)).join('');
     const posts = `${scene.saved[0] <= v ? `<tspan fill="var(--ask)">${STARS}</tspan> ` : ''}${scene.saved[1] <= v ? `<tspan fill="var(--good)">${HEART}</tspan>` : ''}`;
     group('store', [frame('store', refused ? 'bad' : 'sl-color-gray-4', refused > 0), label(sx, ry, this.t('Post store', wide ? 'Хранилище постов' : 'Хранилище'), head, undefined, 650),
       `<text x="${x2 + half - pad}" y="${ry}" font-size="${head}" font-weight="700" text-anchor="end">${posts}</text>`,
       ...how === 'copy' ? [label(sx, ry + (wide ? 24 : 20), this.t('feeds do not need it', 'для лент не нужно'), size, gray)]
-      : [row(ry + (wide ? 10 : 10), this.t('reading', 'читает'), SLOTS, working), row(ry + (wide ? 30 : 27), this.t('waiting', 'ждут'), LINE, queued)],
+      : [row(ry + (wide ? 10 : 10), this.t('reading', 'читает'), SLOTS, working, 'ask'), row(ry + (wide ? 30 : 27), this.t('waiting', 'ждут'), LINE, queued, 'wait')],
       refused ? label(sx, lane + h1 - (wide ? 10 : 7), this.t(`refused: ${refused}`, `отказов: ${refused}`), size, 'var(--bad)', 650) : '']);
 
     // The line of copies: the head of it is on the left, one square is a pack of copies.

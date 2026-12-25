@@ -236,7 +236,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const [a, b] = counts(n), s = before(n);
     reply(s, n, send(s, n, 0), true);
     step(t('Counting people', 'Диспетчер считает людей'), t(`${seen([a, b, 0])} It sends the next person to server 3, and the error comes back at once.`,
-      `${seen([a, b, 0])} Следующего он отправляет к серверу 3, и тот сразу получает ошибку.`), s);
+      `${seen([a, b, 0])} Следующего он отправляет к серверу 3, и человек сразу получает ошибку.`), s);
     if (run.rule === 'fewest') {
       const next = before(n + 1);
       Object.assign(next.people[n], { send: -1, at: -1, leave: -1, back: -1, known: -1 });

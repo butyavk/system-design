@@ -54,8 +54,7 @@ const kinds = [
   rollout-lab .crowd { margin-bottom: .8rem; font-size: .9375rem; --c: var(--good); }
   rollout-lab .bar { display: flex; height: .9rem; margin: .35rem 0 .45rem; border-radius: .3rem; overflow: hidden; box-shadow: inset 0 0 0 1px var(--sl-color-gray-4); }
   rollout-lab .bar i { flex: none; background: var(--c); }
-  rollout-lab .crowd .cold { --c: var(--wait); }
-  rollout-lab .crowd .lost { --c: var(--bad); }
+  rollout-lab .crowd :is(.cold, .lost) { --c: var(--bad); }
   rollout-lab .bar .cold { background: repeating-linear-gradient(90deg, var(--c) 0 5px, color-mix(in srgb, var(--c) 60%, var(--sl-color-bg)) 5px 7px); }
   rollout-lab .bar .lost { background: repeating-linear-gradient(135deg, var(--c) 0 4px, color-mix(in srgb, var(--c) 55%, var(--sl-color-bg)) 4px 6px); }
   rollout-lab .counts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1rem; font-variant-numeric: tabular-nums; }
@@ -89,6 +88,9 @@ const kinds = [
   @container (max-width: 21.5rem) {
     rollout-lab .counts { gap: 0 .5rem; font-size: .75rem; line-height: 1.15; }
     rollout-lab .counts i { width: 1rem; height: 1rem; margin-inline-end: .2rem; }
+  }
+  @container (max-width: 14rem) {
+    rollout-lab .counts { grid-template-columns: auto; }
   }
 </style>
 

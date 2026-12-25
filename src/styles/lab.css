@@ -149,6 +149,7 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
 @media (max-width: 21rem) and (max-height: 37rem) {
   .settings-lab.start .say p { display: none; }
   .settings-lab.start .story { line-height: 1.35; }
+  .content-panel:has(.settings-lab) { padding-top: .8rem; }
 }
 @media (max-width: 23rem), (max-width: 639.9px) and (max-height: 43rem) {
   .settings-lab.choose { display: flex; flex-direction: column; }
@@ -223,7 +224,7 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
   .settings-lab th { font-size: min(.8125rem, 4cqi); }
   /* Every column must fit on the narrowest phone: a cut number reads as another number. */
   .settings-lab :is(th, td):first-child { padding-inline-end: .3rem; }
-  .settings-lab :is(th, td):not(:first-child) { padding-inline-start: .5rem; }
+  .settings-lab :is(th, td):not(:first-child) { padding-inline-start: min(.5rem, 2.2cqi); }
 }
 /* On a narrow phone the picture takes the whole width of the screen, so that its labels stay readable. */
 @container (max-width: 21.5rem) {

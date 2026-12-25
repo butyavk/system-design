@@ -50,7 +50,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
   private why(run: Run, it = this.t('Server 3', 'Сервер 3')) {
     if (run.rule === 'turn') return run.ill === 'slow'
       ? this.t(`${it} gets every third person but answers five times slower than usual and cannot keep up.`, `${it} получает каждого третьего, но отвечает в пять раз медленнее обычного и не успевает.`)
-      : this.t(`${it} gets every third person, and once it broke, every one of them got an error.`, `${it} получает каждого третьего, и с момента поломки все они видят ошибку.`);
+      : this.t(`${it} gets every third person. The first ${run.sick - lost(run)} got the page before it broke, and all the others got an error.`, `${it} получает каждого третьего. Первые ${run.sick - lost(run)} успели до поломки, остальные получили ошибку.`);
     if (run.ill === 'slow') return run.rule === 'fewest'
       ? this.t('People pile up at the slow server, so the dispatcher sends new ones there less often.', 'У медленного сервера люди скапливаются, и диспетчер реже отправляет туда новых.')
       : this.t('People pile up at the slow server, so the dispatcher sends new ones there less often. But it does not skip it: a slow answer is not an error.', 'У медленного сервера люди скапливаются, и диспетчер реже отправляет туда новых. Но не пропускает его: медленный ответ — не ошибка.');
@@ -159,7 +159,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
       : this.t('The dispatcher and three servers', 'Диспетчер и три сервера');
   }
   protected cells(r: Run) {
-    return `<td>${this.w.rule[r.rule]}, ${this.t(`server 3 is ${this.state(r.ill)}`, `сервер 3 ${this.state(r.ill)}`)}</td><td class="${this.bad(r) ? 'bad' : lost(r) ? 'slow' : 'good'}">${lost(r)}</td>
+    return `<td>${this.w.rule[r.rule]}, ${this.t(`server 3 is ${this.state(r.ill)}`, `сервер 3 ${this.state(r.ill)}`)}</td><td class="${lost(r) ? 'bad' : 'good'}">${lost(r)}</td>
       <td class="${r.sick > PEOPLE / 3 ? 'bad' : ''}">${r.sick}</td><td class="${r.longest > LONG ? 'slow' : ''}">${this.seconds(r.longest)}</td>`;
   }
 

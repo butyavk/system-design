@@ -74,6 +74,7 @@ const kinds = [
     balance-lab .duo .crowd { margin-bottom: .4rem; font-size: .8125rem; }
     balance-lab .duo .counts { flex-wrap: nowrap; gap: .4rem; }
     balance-lab .duo .counts > span { white-space: nowrap; }
+    balance-lab .duo .counts .more { display: none; }
     balance-lab .duo .counts i { margin-inline-end: .2rem; }
     balance-lab .duo .counts b { font-size: .9375rem; }
     balance-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
@@ -94,6 +95,9 @@ const kinds = [
     balance-lab .counts { gap: 0 .15rem; font-size: .75rem; }
     balance-lab .counts i { width: 1rem; height: 1rem; }
     balance-lab .counts b { font-size: .875rem; }
+  }
+  @container (max-width: 14rem) {
+    balance-lab .counts { flex-wrap: wrap; }
   }
 </style>
 

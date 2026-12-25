@@ -20,7 +20,7 @@ export interface Run extends Setup {
 /** All times below are on the screen. */
 export interface Person { copy: number; kind: Kind; come: number; there: number; left: number; end: number }
 export interface Copy { from: number; warm: number; added: number; removed: number; stop: number; dead: number }
-export type Tone = 'ask' | 'ok' | 'cold' | 'lost' | 'check';
+export type Tone = 'ask' | 'ok' | 'cold' | 'early' | 'lost' | 'check';
 export interface Message { copy: number; out: boolean; a: number; b: number; end: number; tone: Tone; label?: string }
 export interface Scene {
   length: number; tail?: number;
@@ -74,7 +74,7 @@ export function path(setup: Setup, ru: boolean, before: Setup = setup) {
 }
 
 const never = 1e9;
-const TONE: Record<Kind, Tone> = { ok: 'ok', cold: 'cold', dropped: 'lost', refused: 'lost' };
+const TONE: Record<Kind, Tone> = { ok: 'ok', cold: 'early', dropped: 'lost', refused: 'lost' };
 
 function between(points: [number, number][]) {
   return (x: number) => {
@@ -208,8 +208,8 @@ export function walk(run: Run, ru: boolean, seen: { start: boolean; leave: boole
       `Старая копия 1 уходит, но ещё секунду остаётся включённой. Диспетчер по старой памяти шлёт к ней людей ещё ${news}, и все получают ответ.`), visit(late()), [0]);
     step(t('The new copy is not ready', 'Новая копия не готова'), t(`The dispatcher already sends people to the new copy, but it needs ${sec(WARMUP)} to warm up. Until then everyone who comes to it gets an error.`,
       `Диспетчер уже шлёт людей к новой копии, а ей нужно ${sec(WARMUP)}, чтобы прогреться. До тех пор каждый, кто к ней пришёл, получает ошибку.`), visit(first('cold')), [OLD]);
-    step(t('For over a second, nobody can answer', 'Больше секунды отвечать некому'), t(`The old copies finish what they started and take no new people. Everyone else went to the new ones, which needed ${sec(WARMUP)} to warm up. That made ${run.cold} errors.`,
-      `Старые копии доделывают начатое и новых людей не берут. Все пошли к новым, а тем нужно было ${sec(WARMUP)}, чтобы прогреться. Отсюда ${run.cold} ${plural(run.cold, 'ошибка', 'ошибки', 'ошибок')}.`), film(run, 330, 1900, 2.5, 260));
+    step(t('For over a second, nobody can answer', 'Больше секунды отвечать некому'), t(`The old copies finish what they started, and no new people are sent to them. Everyone else went to the new ones, which needed ${sec(WARMUP)} to warm up. That made ${run.cold} errors.`,
+      `Старые копии доделывают начатое, новых людей к ним уже не шлют. Все пошли к новым, а тем нужно было ${sec(WARMUP)}, чтобы прогреться. Отсюда ${run.cold} ${plural(run.cold, 'ошибка', 'ошибки', 'ошибок')}.`), film(run, 330, 1900, 2.5, 260));
     return steps;
   }
 

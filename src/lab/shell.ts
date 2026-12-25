@@ -13,7 +13,7 @@ export interface Text { title: string; text: string }
 export type Figure = [name: string, before: string | number, now: string | number, more?: boolean];
 export interface Step<S extends Scene = Scene> extends Text { scene: S }
 
-interface Line { text: string; worse: boolean }
+interface Line { text: string; worse: boolean; main: boolean }
 
 export abstract class LabShell<Setup extends object, Run extends Setup, S extends Scene> extends HTMLElement {
   protected ru = false;
@@ -413,9 +413,10 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     // What changed goes first: a phone may have room for one line only.
     const figures = this.figures(prev, run).sort((a, b) => +(a[1] === a[2]) - +(b[1] === b[2]));
     const size = (v: string | number) => parseFloat(String(v).replace(/[^\d.,−-]/g, '').replace('−', '-').replace(',', '.')) || 0;
-    return [parts.join(' '), figures.map(([name, before, now, more]) => ({
+    return [parts.join(' '), figures.map(([name, before, now, more], i) => ({
       text: `${name}: ${before === now ? this.t(`still ${now}`, `${now}, как и\u00a0было`) : `${before} → ${now}`.replaceAll(' ', '\u00a0')}`,
       worse: more ? size(now) < size(before) : size(now) > size(before),
+      main: !i,
     }))];
   }
 
@@ -431,7 +432,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.$('text').textContent = text;
     this.$('text').hidden = false;
     for (const place of this.querySelectorAll<HTMLElement>('[data-figures]')) {
-      place.replaceChildren(...figures.map(({ text, worse }) => Object.assign(document.createElement('span'), { textContent: text, className: worse ? 'worse' : '' })));
+      place.replaceChildren(...figures.map(({ text, worse, main }) => Object.assign(document.createElement('span'), { textContent: text, className: [worse && 'worse', main && 'main'].filter(Boolean).join(' ') })));
       place.hidden = !figures.length;
       place.classList.remove('lead');
     }
@@ -445,7 +446,11 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     const [panel, stage] = [...this.querySelectorAll<HTMLElement>('[data-figures]')];
     if (!this.tallest && !this.generous || panel.hidden || getComputedStyle(stage).display === 'none') return;
     // There may be room for one line only, and what got worse is the price the reader must not miss.
-    for (const place of [panel, stage]) place.prepend(...place.querySelectorAll('.worse'));
+    // The main number comes next: without it an improvement with a price looks like a plain loss.
+    for (const place of [panel, stage]) {
+      const [price, ...others] = place.querySelectorAll('.worse'), main = place.querySelector('.main');
+      place.prepend(...new Set([price, main, ...others].filter(line => !!line)));
+    }
     const show = (n: number) => {
       [...panel.children].forEach((line, i) => { (line as HTMLElement).hidden = i >= n; });
       [...stage.children].forEach((line, i) => { (line as HTMLElement).hidden = i < n; });
@@ -456,6 +461,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     let n = panel.children.length;
     const least = +!!panel.querySelector('.worse');
     for (show(n); !this.generous && n > least && guide.offsetHeight > this.tallest + 1;) show(--n);
+    if (n > 1) for (const place of [panel, stage]) place.prepend(...place.querySelectorAll('.main'));
   }
 
   private update() {

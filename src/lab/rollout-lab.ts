@@ -2,8 +2,8 @@
 import { OLD, PEOPLE, REPEATS, WARMUP, find, idle, lost, path, plural, walk, whole, words, type Leave, type Run, type Scene, type Setup, type Start, type Tone } from './rollout';
 import { LabShell, label, type Figure } from './shell';
 
-const COLOUR: Record<Tone, string> = { ask: 'none', check: 'ask', ok: 'good', cold: 'wait', lost: 'bad' };
-const SIGN: Record<Tone, string> = { ask: '', check: '?', ok: '✓', cold: '!', lost: '✕' };
+const COLOUR: Record<Tone, string> = { ask: 'none', check: 'ask', ok: 'good', cold: 'wait', early: 'bad', lost: 'bad' };
+const SIGN: Record<Tone, string> = { ask: '', check: '?', ok: '✓', cold: '…', early: '!', lost: '✕' };
 
 class RolloutLab extends LabShell<Setup, Run, Scene> {
   protected readonly settings: ('start' | 'leave')[] = ['start', 'leave'];
@@ -64,11 +64,14 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
 
   protected reason(prev: Run, run: Run) {
     const waits = run.start === 'ready', polite = run.leave === 'finish';
-    if (prev.leave === run.leave) return waits
+    if (prev.leave === run.leave) return waits && !polite
+      ? this.t('There are fewer errors: people come to a new copy only after it has warmed up. But that takes longer, and the old copies are still switched off together with the people inside.', 'Ошибок меньше: к новой копии идут, только когда она прогрелась. Но это дольше, а старые копии по-прежнему выключают вместе с людьми.') + this.drift(prev, run)
+      : waits
       ? this.t('Now people come to a new copy only after it has warmed up, and that takes longer.', 'Теперь к новой копии идут, только когда она прогрелась, и это дольше.') + this.drift(prev, run)
       : this.t('The update no longer waits for the new copies to warm up. It is faster, but people come to them too early.', 'Обновление больше не ждёт, пока новые копии прогреются. Это быстрее, но люди приходят к ним слишком рано.') + this.drift(prev, run);
     if (prev.start === run.start) return (polite
       ? this.t('An old copy now stays on until it has answered everyone who came to it.', 'Теперь старая копия выключается, только когда ответит всем, кто к ней пришёл.')
+        + (run.start === 'now' ? this.t(` The update is reported just as fast because it does not wait for them: for over a second, up to ${run.pods.length} copies are on.`, ` Отчёт приходит так же быстро: он их не ждёт, и больше секунды включено до ${run.pods.length} копий.`) : '')
       : this.t('Now the old copies are switched off together with the people they are serving, and the dispatcher keeps sending people to them for another 0.3 s.', 'Теперь старые копии выключают вместе с людьми, которым они отвечают, а диспетчер ещё 0,3 с шлёт к ним новых.')) + this.drift(prev, run);
     if (waits) return polite ? this.t('Both causes are gone: the new copies warm up first, and the old ones finish their work.', 'Ушли обе причины: новые копии сначала прогреваются, а старые доделывают начатое.')
       : this.t('The new copies now warm up first, but the old ones are switched off while still serving people. One cause has replaced the other.', 'Новые копии теперь сначала прогреваются, зато старые выключают вместе с людьми. Одна причина сменила другую.');
@@ -79,8 +82,8 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
   /** A small difference the reader may wonder about. */
   private drift(prev: Run, run: Run) {
     if (prev.leave === run.leave && lost(run) && lost(prev) !== lost(run)) return run.dropped > prev.dropped
-      ? this.t(' The old copies had time to fill up, so they lost slightly more people.', ' Старые копии успели заполниться и потеряли чуть больше людей.')
-      : this.t(' The old copies had no time to fill up, so they lost slightly fewer people.', ' Старые копии не успели заполниться и потеряли чуть меньше людей.');
+      ? this.t(' There were a few more people in them this time.', ' На этот раз людей в них было чуть больше.')
+      : this.t(' There were fewer people in the old copies this time, so they lost slightly fewer.', ' В старых копиях на этот раз было меньше людей, и ошибок от них чуть меньше.');
     if (prev.start === run.start && this.seconds(prev.took) !== this.seconds(run.took)) return this.t(' The small difference in time is due to chance.', ' Небольшая разница во времени случайна.');
     return '';
   }
