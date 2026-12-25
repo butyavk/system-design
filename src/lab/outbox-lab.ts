@@ -1,6 +1,6 @@
 /** The outbox lab: its texts and picture. */
 import { LOST, ORDERS, SLOWER, TWICE, find, path, plural, walk, whole, words, type Doing, type Route, type Run, type Scene, type Setup, type State, type Way } from './outbox';
-import { LabShell, label } from './shell';
+import { LabShell, label, type Figure } from './shell';
 import { fixed } from './glue';
 
 const LINE = 'var(--sl-color-gray-4)';
@@ -66,11 +66,11 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     return this.t('The shop crashed twice and the helper three times. Still, every order got exactly one package.', 'Магазин упал дважды, помощник трижды. И всё равно на каждый заказ вышла одна посылка.');
   }
 
-  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
+  protected figures(prev: Run, run: Run): Figure[] {
     const all: [string, number, number][] = [[this.t('Shipping was not told about', 'Доставке не сообщили'), prev.missing, run.missing], [this.t('Packages with no order', 'Посылок без заказа'), prev.stray, run.stray], [this.t('Extra packages', 'Лишних посылок'), prev.extra, run.extra]];
-    const seen: [string, string | number, string | number][] = all.filter(([, before, now]) => before || now);
+    const seen: Figure[] = all.filter(([, before, now]) => before || now);
     // The price of the note: an order waits for the helper.
-    if ((prev.way === 'note') !== (run.way === 'note')) seen.push([this.t('Longest wait for shipping', 'Заказ ждал до'), this.sec(prev.wait), this.sec(run.wait)]);
+    if ((prev.way === 'note') !== (run.way === 'note')) seen.push([this.t('Longest wait for shipping', 'Самое долгое ожидание'), this.sec(prev.wait), this.sec(run.wait)]);
     return seen;
   }
 
@@ -108,7 +108,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     if (!run.memory) return this.t('A shop crash is no longer a problem: the note stays in the database. But the helper has two steps as well: tell shipping, then cross out the note. If it crashes in between, it tells shipping again.', 'Сбой магазина больше не страшен: заметка лежит в базе. Но у помощника тоже два дела: сообщить и вычеркнуть заметку. Упал между ними — сообщит ещё раз.');
     const plain = find({ way: 'save', memory: true });
     return this.t(`The note keeps an order from being forgotten, and memory keeps it from being shipped twice. The cost: one more program, and while it is down, orders wait: up to ${this.sec(run.wait)} instead of ${this.sec(plain.wait)}.`,
-      `Заметка не даёт забыть о заказе, а память — отправить его дважды. Цена: ещё одна программа, и пока она лежит, заказы ждут: до ${this.sec(run.wait)} вместо ${this.sec(plain.wait)}.`);
+      `Заметка не даёт забыть о заказе, а память — отправить его дважды. Цена: ещё одна программа, и пока она не работает, заказы ждут: до ${this.sec(run.wait)} вместо ${this.sec(plain.wait)}.`);
   }
   private sec(ms: number) { return this.seconds(ms, 2); }
 
@@ -130,7 +130,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
 
   protected reply(choice: string) {
     return { right: choice === 'note', html: {
-      first: this.t('<b>Not quite.</b> If the doctor is interrupted after the call, the patient will come, but the visit is not in the book. The gap is still there, it just causes a different mistake.', '<b>Не совсем.</b> Если врача отвлекут после звонка, пациент придёт, а в журнале его нет. Промежуток остался, изменилась только ошибка.'),
+      first: this.t('<b>Not quite.</b> If the doctor is interrupted after the call, the patient will come, but the appointment is not in the book. The gap is still there, it just causes a different mistake.', '<b>Не совсем.</b> Если врача отвлекут после звонка, пациент придёт, а в журнале его нет. Промежуток остался, изменилась только ошибка.'),
       note: this.t('<b>Yes.</b> The note appears together with the entry, so the receptionist will find it even if the doctor has left. The worst case is a second call.', '<b>Верно.</b> Пометка появляется вместе с записью, и администратор найдёт её, даже если врач ушёл. В худшем случае пациенту позвонят дважды.'),
       patient: this.t('<b>Not quite.</b> That helps when there are two calls. Here there wasn’t even one.', '<b>Не совсем.</b> Это помогло бы, если бы позвонили дважды. А здесь не позвонили ни разу.'),
     }[choice]! + ' ' + this.t('The pattern is always the same: two steps in a row, and something can interrupt you in between. The first step has to leave a written trace, so that someone can finish the second.', 'Признак везде один: два дела подряд, и между ними могут прервать. Первое должно оставить письменный след, чтобы второе было кому доделать.') };
@@ -156,7 +156,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     switch (status) {
       case 'start': return this.t(`order ${n}`, `заказ ${n}`);
       case 'saved': return this.t(`order ${n}: saved`, `заказ ${n}: записал`);
-      case 'told': return who === 'shop' ? this.t(low ? 'told shipping' : `order ${n}: told shipping`, `заказ ${n}: сообщил`) : low ? this.t(`told: ${n}`, `сообщил: ${n}`) : this.t(`order ${n}: told shipping`, `заказ ${n}: сообщил`);
+      case 'told': return who === 'shop' ? this.t(low ? 'told shipping' : `order ${n}: told shipping`, `заказ ${n}: сообщил`) : low ? this.t(`told: ${n}`, `сообщил: ${n}`) : this.t(`told about ${n}`, `заказ ${n}: сообщил`);
       case 'took': return this.t(`note ${n}`, `заметка ${n}`);
       case 'marked': return low ? `✓ ${n}` : this.t(`crossed out ${n}`, `вычеркнул ${n}`);
       case 'up': return low ? this.t('is back', 'работает') : this.t('running again', 'снова работает');
@@ -279,18 +279,18 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     const sent = s.parcels[order - 1], saved = s.saved.includes(order), over = s.over.includes(order);
     if (sent > 1) return 'extra';
     if (sent) return saved ? 'good' : over ? 'stray' : 'busy';
-    return saved && over ? 'missing' : saved ? 'busy' : '';
+    return saved && over ? 'missing' : saved || s.shop[0] === 'told' && s.shop[1] === order ? 'busy' : '';
   }
 
   /** One package for every order: the result for people. */
   private row(s: State) {
     const { wide, scene } = this, { good, missing, stray, extra } = this.tally(s);
     const part = (cls: string, sign: string, words: string) => `<span class="${cls}"><i aria-hidden="true">${sign}</i>${words}</span>`;
-    const html = part('good', '✓', this.t('one package: ', 'одна посылка: ') + (wide ? this.t(`${good} of ${ORDERS}`, `${good} из ${ORDERS}`) : good))
+    const html = part(good ? 'good' : 'good zero', '✓', this.t('one package: ', 'одна посылка: ') + (wide ? this.t(`${good} of ${ORDERS}`, `${good} из ${ORDERS}`) : good))
       + (missing ? part('bad line', '–', (wide ? this.t('shipping was not told: ', 'доставка не знает: ') : this.t('not told: ', 'не сообщили: ')) + missing) : '')
       + (stray ? part('bad', '!', this.t('no order: ', 'без заказа: ') + stray) : '')
       + (extra ? part('bad', '×2', this.t('shipped twice: ', 'уехали дважды: ') + extra) : '');
-    const look = [wide, html, s.parcels, s.saved.length, s.over, scene.focus].join('|');
+    const look = [wide, html, s.parcels, s.saved.length, s.shop, s.over, scene.focus].join('|');
     if (this.look === look) return;
     this.look = look;
     this.$('sum').innerHTML = html;

@@ -58,7 +58,7 @@ async def record(rule, lag):
             reply = await ask("write", person, person, name=f"Name {person + 1}")
             saved, written = time.monotonic(), reply["lsn"]
             # Saves come one by one, so a person and their save share one number.
-            assert written == person + 1
+            assert written == person + 1, "The saves came out of order: the computer is busy. Run it again."
             commit = next(e["t"] for e in reply["trace"] if e["type"] == "commit")
             loads, pause = [], FIRST[person]
             for turn in range(person, person + LOADS):

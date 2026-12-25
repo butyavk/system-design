@@ -1,6 +1,6 @@
 /** The ticket lab on the page: its texts and picture. */
 import { SEATS, calls, find, gap, path, sale, walk, words, type Rule, type Run, type Scene, type Setup } from './ticket';
-import { LabShell, label } from './shell';
+import { LabShell, label, type Figure } from './shell';
 
 class TicketLab extends LabShell<Setup, Run, Scene> {
   protected readonly settings: ('rule' | 'servers')[] = ['rule', 'servers'];
@@ -43,7 +43,7 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
       : this.t(` The counter says ${run.counter}, but ${run.sold} tickets are out.`, ` В счётчике ${run.counter}, а билетов ${run.sold}.`));
   }
 
-  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
+  protected figures(prev: Run, run: Run): Figure[] {
     return [[this.t('Tickets', 'Билеты'), prev.sold, run.sold], [this.t('Calls', 'Запросы'), calls(prev), calls(run)], [this.t('Time', 'Время'), this.seconds(prev.ms), this.seconds(run.ms)]];
   }
 
@@ -73,8 +73,8 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
       const [slow, fast] = [this.seconds(run.ms), this.seconds(find({ rule: run.rule, servers: 4 }).ms)];
       if (run.rule === 'atomic') return this.t(`With one command the count is right with four servers too. One server only makes the sale longer: ${slow} instead of ${fast}.`,
         `С одной командой счёт верен и при четырёх серверах. Один сервер только растягивает продажу: ${slow} вместо ${fast}.`);
-      return this.t(`This server takes buyers strictly one by one, so nobody else changes the number. The cost: ${slow} instead of ${fast}. A real server handles many orders at once, and there the mistake is possible.`,
-        `Этот сервер берёт покупателей строго по одному, и никто другой число не меняет. Цена: ${slow} вместо ${fast}. Обычный сервер ведёт много заказов сразу, и там ошибка возможна.`);
+      return this.t(`This server takes buyers strictly one by one, so nobody else changes the number. The cost: ${slow} instead of ${fast} with four servers. A real server handles many orders at once, and there the mistake is possible.`,
+        `Этот сервер берёт покупателей строго по одному, и никто другой число не меняет. Цена: ${slow} вместо ${fast} на четырёх серверах. Обычный сервер ведёт много заказов сразу, и там ошибка возможна.`);
     }
     if (run.rule === 'atomic') return this.t('Do not rely on a number you read earlier: it may be out of date. Let the database check and write in one command.',
       'Не решайте по числу, прочитанному раньше: оно могло устареть. Пусть база проверит и запишет одной командой.');

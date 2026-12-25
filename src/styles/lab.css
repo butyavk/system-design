@@ -4,12 +4,12 @@ html:has(.settings-lab) { overflow-anchor: none; }
 /* A reader may ask the browser for large letters. In a small window they would push the picture off the screen, so there they grow less. */
 html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
 @media (max-height: 480px) and (min-width: 640px) { html:has(.settings-lab) { font-size: min(100%, 16px); } }
-.settings-lab { display: block; container-type: inline-size; font-size: 1rem; line-height: 1.45; color: var(--sl-color-gray-1); --good: #147d4f; --bad: #c5352b; --wait: #9a5900; --ask: #2f6aa3; --none: var(--sl-color-gray-3); }
-:root:not([data-theme='light']) .settings-lab { --good: #4ccf94; --bad: #ff7a6b; --wait: #f2b84b; --ask: #7fb2e5; }
+.settings-lab { display: block; container-type: inline-size; font-size: 1rem; line-height: 1.45; color: var(--sl-color-gray-1); --good: #147d4f; --bad: #c5352b; --wait: #9a5900; --ask: #2f6aa3; --mark: #7a45b8; --none: var(--sl-color-gray-3); }
+:root:not([data-theme='light']) .settings-lab { --good: #4ccf94; --bad: #ff7a6b; --wait: #f2b84b; --ask: #7fb2e5; --mark: #c3a1f7; }
 .settings-lab [hidden] { display: none !important; }
 .settings-lab .story { margin: 0 0 .9rem; }
-.settings-lab .setup { display: grid; grid-template-columns: 1fr auto; gap: .7rem 1.4rem; margin: 0; scroll-margin-top: 0; }
-.settings-lab fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.settings-lab .setup { display: grid; grid-template-columns: 1fr auto; gap: .7rem 1.4rem; margin: 0; }
+.settings-lab fieldset { border: 0; padding: 0; margin: 0; min-width: 0; scroll-margin-top: 0; }
 .settings-lab legend { font-size: .875rem; color: var(--sl-color-gray-3); padding: 0; margin-bottom: .35rem; }
 .settings-lab .options { display: flex; border: 1px solid var(--sl-color-gray-4); border-radius: .6rem; overflow: hidden; width: fit-content; }
 .settings-lab label { cursor: pointer; margin: 0; }
@@ -34,7 +34,7 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
 .settings-lab .say b { display: block; font-size: 1.0625rem; margin-bottom: .15rem; }
 .settings-lab .say p { margin: 0; text-wrap: pretty; }
 .settings-lab .say b { text-wrap: balance; }
-.settings-lab .deltas { display: flex; flex-wrap: wrap; gap: 0 1.3rem; margin: .3rem 0 0; font-weight: 620; font-variant-numeric: tabular-nums; }
+.settings-lab .deltas { display: flex; flex-wrap: wrap; gap: 0 1.3rem; margin: .3rem 0 0; font-weight: 620; }
 .settings-lab .stage .deltas { display: none; }
 .settings-lab figcaption { text-wrap: pretty; }
 .settings-lab .guide.bad { background: color-mix(in srgb, var(--bad) 9%, var(--sl-color-bg)); color: var(--sl-color-white); }
@@ -96,9 +96,12 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
   html:has(.settings-lab) .page > .header { padding-inline-end: calc(var(--sl-nav-gap) + var(--sl-nav-pad-x) + var(--sl-menu-button-size)); }
 }
 /* On a low screen the header would take the place of the picture, so it stays at the top of the page. */
-@media (max-height: 480px) and (min-width: 640px) {
+@media (max-height: 480px) and (min-width: 640px), (max-width: 23rem) and (max-height: 37rem) {
   html:has(.settings-lab) { scroll-padding-top: 0; }
   html:has(.settings-lab) .page > .header, html:has(.settings-lab) .sl-menu-button { position: absolute; }
+}
+@media (max-width: 23rem) and (max-height: 37rem) {
+  .settings-lab :is(fieldset, .guide) { scroll-margin-top: .4rem; }
 }
 /* The text and the picture stand next to each other. */
 @media (max-height: 480px) and (min-width: 640px) {
@@ -147,13 +150,14 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
   .settings-lab.start .say p { display: none; }
   .settings-lab.start .story { line-height: 1.35; }
 }
-@media (max-width: 23rem) {
-  .settings-lab.start { display: flex; flex-direction: column; }
-  .settings-lab.start :is(.setup, .duo) { display: contents; }
-  .settings-lab.start fieldset { margin-bottom: .45rem; }
-  .settings-lab.start .guide { order: 1; }
-  .settings-lab.start .path { order: 2; margin-bottom: .7rem; }
-  .settings-lab.start .stage { order: 3; }
+@media (max-width: 23rem), (max-width: 639.9px) and (max-height: 43rem) {
+  .settings-lab.choose { display: flex; flex-direction: column; }
+  .settings-lab.choose :is(.setup, .duo) { display: contents; }
+  .settings-lab.choose fieldset { margin-bottom: .45rem; }
+  .settings-lab.choose .guide { order: 1; scroll-margin-bottom: .4rem; }
+  .settings-lab.choose .path { order: 2; margin-bottom: .7rem; }
+  .settings-lab.choose .stage { order: 3; }
+  .settings-lab.choose :is(.log, .quiz) { order: 4; }
 }
 
 /* With very large letters the settings take the whole screen, so the start button goes above them. */
@@ -204,6 +208,10 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
   .settings-lab .guide.fresh { min-height: 0; gap: .45rem; padding-block: .55rem .65rem; }
   .settings-lab .guide.tight { gap: .45rem; padding-block: .5rem .55rem; font-size: .9375rem; line-height: 1.35; }
   .settings-lab .guide.tight .say b { font-size: 1rem; margin-bottom: .05rem; }
+  /* The texts have different heights and there is no room to spare, so the button goes above them: it stays under the finger. */
+  .settings-lab.cramped:not(.choose) .guide { justify-content: flex-start; }
+  .settings-lab.cramped:not(.choose) .buttons { order: -1; }
+  .settings-lab.cramped:not(.choose) .guide.fresh .say p { display: none; }
   .settings-lab .buttons { width: 100%; display: flex; flex-wrap: wrap; }
   .settings-lab .main { flex: 1; order: 2; padding-inline: .6rem; }
   .settings-lab .back { padding-inline: .7rem; font-size: .9375rem; }
@@ -222,4 +230,7 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
 @container (max-width: 21.5rem) {
   .settings-lab .stage { margin-inline: -1rem; border-inline: 0; border-radius: 0; padding-inline: .25rem; }
   .settings-lab .stage > :not(svg) { margin-inline: .75rem; }
+  /* Both buttons on one line each: a second line would move the picture. */
+  .settings-lab .buttons button { font-size: .9375rem; padding-inline: .3rem; }
+  .settings-lab .buttons .back { font-size: .875rem; padding-inline: .5rem; }
 }

@@ -1,6 +1,6 @@
 /** The sick server lab: its texts and picture. */
 import { PEOPLE, find, lost, path, plural, received, tie, walk, whole, words, type Ill, type Rule, type Run, type Scene, type Setup, type Tone } from './balance';
-import { LabShell, label } from './shell';
+import { LabShell, label, type Figure } from './shell';
 
 const COLOUR: Record<Tone, string> = { go: 'ask', quick: 'good', waited: 'wait', wrong: 'bad' };
 const SIGN: Record<Tone, string> = { go: '', quick: '✓', waited: '…', wrong: '!' };
@@ -59,9 +59,9 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
       : this.t('After five errors in a row the dispatcher stopped sending people to the broken server.', 'После пяти ошибок подряд диспетчер перестал отправлять людей к сломанному серверу.');
   }
 
-  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
+  protected figures(prev: Run, run: Run): Figure[] {
     return [[this.t('Left without the page', 'Без страницы'), lost(prev), lost(run)], [this.t('Sent to server 3', 'Отправлены к серверу 3'), prev.sick, run.sick],
-      [this.t('Longest wait', 'Дольше всех ждали'), this.seconds(prev.longest), this.seconds(run.longest)]];
+      [this.t('Longest wait', 'Самое долгое ожидание'), this.seconds(prev.longest), this.seconds(run.longest)]];
   }
 
   /** Why the numbers differ from the earlier run. */
@@ -75,7 +75,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
       if (run.rule === 'fewest') return broke
         ? this.t('People pile up at a slow server, and it looks busy. A broken one lets them go at once and looks free.', 'У медленного сервера люди скапливаются, и он выглядит занятым. Сломанный отпускает их сразу и выглядит свободным.')
         : this.t('The broken server let people go at once and looked free. At the slow one they pile up, and the dispatcher sends fewer people there.', 'Сломанный сервер отпускал людей сразу и выглядел свободным. У медленного они скапливаются, и диспетчер шлёт туда меньше людей.');
-      return broke ? this.t(`Now server 3 returns errors, and after five in a row the dispatcher skips it. Without skipping there were ${find({ rule: 'fewest', ill: 'fail' }).errors} errors.`, `Теперь сервер 3 выдаёт ошибки, и после пятой подряд диспетчер его пропускает. Без пропуска ошибок вышло ${find({ rule: 'fewest', ill: 'fail' }).errors}.`)
+      return broke ? this.t(`Now server 3 returns errors, and after five in a row the dispatcher skips it. Without skipping there were ${find({ rule: 'fewest', ill: 'fail' }).errors} errors.`, `Теперь сервер 3 выдаёт ошибки, и после пятой подряд диспетчер его пропускает. Если сервер не пропускать, ошибок будет ${find({ rule: 'fewest', ill: 'fail' }).errors}.`)
         : this.t('Slow answers are not errors, so the dispatcher does not skip server 3. It only sends fewer people there than to the others.', 'Медленный ответ — не ошибка, поэтому сервер 3 не пропускают. Просто людей туда идёт меньше, чем к другим.');
     }
     if (run.ill === 'slow') {

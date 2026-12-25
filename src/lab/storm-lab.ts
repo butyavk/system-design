@@ -1,6 +1,6 @@
 /** The retry storm lab: its texts and picture. */
 import { CAME, Count, END, PACE, PEOPLE, PLACES, SPEED, STEP, count, find, load, path, perPerson, plural, revival, walk, whole, words, type Message, type Place, type Run, type Scene, type Setup, type When, type Who } from './storm';
-import { LabShell, label } from './shell';
+import { LabShell, label, type Figure } from './shell';
 
 const COLOUR: Record<Message['tone'], string> = { ask: 'wait', ok: 'good', lost: 'bad', no: 'bad' };
 /** One dot in a stream and one cell of the line stand for this many requests. */
@@ -68,10 +68,10 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   }
   private people(n: number) { return `${n} ${plural(n, 'человек', 'человека', 'человек')}`; }
 
-  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
+  protected figures(prev: Run, run: Run): Figure[] {
     return [[this.t('Requests per person', 'Запросов на человека'), this.each(prev), this.each(run)],
       [this.t('Service works again', 'Сервис заработал'), this.back(prev), this.back(run)],
-      [this.t('Got an answer', 'Получили ответ'), prev.ok, run.ok]];
+      [this.t('Got an answer', 'Получили ответ'), prev.ok, run.ok, true]];
   }
 
   protected reason(prev: Run, run: Run) {

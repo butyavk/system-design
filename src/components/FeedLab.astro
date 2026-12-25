@@ -15,12 +15,12 @@ const w = words(ru);
   about={t('How the feed works', 'Как устроена лента')}
   settings={[
     { name: 'how', legend: t('How a post gets into followers’ feeds', 'Как пост попадает в ленты подписчиков'), options: (['copy', 'open', 'mix'] as const).map(x => [x, w.how[x]]) },
-    { name: 'who', legend: t('Who you follow besides friends', 'На кого подписаны, кроме друзей'), options: (['one', 'many'] as const).map(x => [x, w.who[x]]) },
+    { name: 'who', legend: t('Who you follow besides friends', 'На кого вы подписаны, кроме друзей'), options: (['one', 'many'] as const).map(x => [x, w.who[x]]) },
   ]}
   path={{ title: t('What the service does', 'Что делает сервис'), html: path({ how: 'copy', who: 'one' }, ru) }}
   start={w.start}
   scene={t('The line of copies, the ready feeds and the post store', 'Очередь копий, готовые ленты и хранилище постов')}
-  caption={t(`A recording of a real run made on ${date}: the line, the feeds and the store are separate programs on one computer, and instead of doing real work they wait for a set time. All people together open ${OPENS} feeds a second. Replaying shows the same recording.`,
+  caption={t(`A recording of a real run made on ${date}: the line, the feeds and the store are separate programs on one computer, and instead of doing real work they wait for a set time. Together, people open ${OPENS} feeds a second. Replaying shows the same recording.`,
     `Запись настоящего прогона от ${date}: очередь, ленты и хранилище — отдельные программы на одном компьютере, а вместо настоящей работы они выжидают заданное время. Все люди вместе открывают ${OPENS} ленты в секунду. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Friend’s post', 'Пост друга'), long: t('Friend’s post took', 'Пост друга шёл') },
@@ -30,7 +30,7 @@ const w = words(ru);
   ]}
   quiz={{
     question: t('A school emails announcements: one to a class of 25, another to all 3,000 parents. The class email waits until all 3,000 have gone out. What should the school do?',
-      'Школа рассылает объявления: одно классу на 25 человек, другое всем 3000 родителям. Письмо классу ждёт, пока уйдут все 3000. Что сделать?'),
+      'Школа рассылает объявления: одно классу на 25 человек, другое всем 3000 родителей. Письмо классу ждёт, пока уйдут все 3000. Что сделать?'),
     options: [
       ['faster', t('Add a second mail server to the same line', 'Поставить второй почтовый сервер на ту же очередь')],
       ['none', t('Send no emails at all: put everything on the school site', 'Не слать писем совсем: пусть всё читают на сайте школы')],

@@ -5,9 +5,15 @@
 import { fixed, glue } from './glue';
 export interface Scene { length: number;
   /** From here on nothing new happens, so the player may hurry. */
-  tail?: number }
+  tail?: number;
+  /** The moment the text is about, for readers who switched motion off; otherwise they see the end. */
+  still?: number }
 export interface Text { title: string; text: string }
+/** A number in two runs: name, before, now, and whether more of it is better. */
+export type Figure = [name: string, before: string | number, now: string | number, more?: boolean];
 export interface Step<S extends Scene = Scene> extends Text { scene: S }
+
+interface Line { text: string; worse: boolean }
 
 export abstract class LabShell<Setup extends object, Run extends Setup, S extends Scene> extends HTMLElement {
   protected ru = false;
@@ -28,6 +34,10 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private tallest = 0;
   /** The longest text would push the picture off a phone, so the letters are a little smaller. */
   private tight = false;
+  /** Measuring the panel with all the numbers in it. */
+  private generous = false;
+  /** On a low screen: the reader has gone to the settings from the conclusion. */
+  private choosing = false;
   private hurry = false;
   private playing = false;
   private repeat = false;
@@ -73,8 +83,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   protected abstract resultTitle(run: Run): string;
   protected abstract outcome(run: Run): string;
   protected abstract again(): string;
-  /** Numbers of two runs side by side: name, before, now. */
-  protected abstract figures(before: Run, run: Run): [string, string | number, string | number][];
+  /** Numbers of two runs side by side. */
+  protected abstract figures(before: Run, run: Run): Figure[];
   /** Why the numbers differ from the earlier run: it must be true for this very pair. */
   protected abstract reason(before: Run, run: Run): string;
   protected abstract conclusion(run: Run): Text;
@@ -197,6 +207,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private changed() {
     cancelAnimationFrame(this.frame);
     this.step = -1;
+    this.choosing = false;
     if (this.settled) this.rest();
     else this.reset();
     this.update();
@@ -208,8 +219,10 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     if (this.step >= 0) return this.step < this.steps.length - 1 ? this.show(this.step + 1) : this.closeWalk();
     if (!this.settled) return this.run();
     if (!this.explained) return this.explain();
-    if (this.complete) this.toRuns();
-    else this.toSetup();
+    if (this.complete) return this.toRuns();
+    this.toSetup();
+    this.choosing = true;
+    this.update();
   }
 
   private toRuns() {
@@ -257,14 +270,20 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.tight = false;
     this.classList.remove('cramped');
     let heights = measure();
-    // Not at the cost of the picture: on a small phone it matters more than a steady button.
+    // Not at the cost of the picture: on a small phone it matters more than a steady panel.
     const room = this.space - (this.$('scene').getBoundingClientRect().bottom - guide.getBoundingClientRect().bottom);
     if (Math.max(...heights) > room) {
       this.tight = true;
       heights = measure();
     }
-    this.classList.toggle('cramped', !this.low && Math.max(...heights) > room + 1);
-    this.tallest = Math.min(Math.max(...heights), Math.max(Math.min(...heights), room));
+    const cramped = !this.low && Math.max(...heights) > room + 1;
+    this.classList.toggle('cramped', cramped);
+    if (cramped) heights = measure();
+    // The comparison also goes into the panel, as far as the picture stays on the screen.
+    this.generous = true;
+    const longest = Math.max(...measure(), ...heights);
+    this.generous = false;
+    this.tallest = Math.min(longest, Math.max(Math.min(...heights), room));
   }
 
   private run() {
@@ -316,19 +335,23 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private closeWalk() {
     cancelAnimationFrame(this.frame);
     this.explained = true;
+    this.choosing = false;
     this.switched = performance.now();
     this.walked.push(this.last!);
     this.step = -1;
     this.rest();
     this.update();
-    if (this.low) this.toStage(true);
-    else this.toSetup();
+    if (this.low) return this.toStage(true);
+    const guide = this.querySelector('.guide')!, { top, bottom } = guide.getBoundingClientRect();
+    this.toSetup();
+    // The settings to change are above the conclusion. When both do not fit, the conclusion wins: it has not been read yet.
+    if (bottom - this.form.getBoundingClientRect().top > this.space) this.reveal(guide, bottom - top > this.space ? 'start' : 'end');
   }
 
   private play(done?: () => void, delay = 0) {
     cancelAnimationFrame(this.frame);
     if (this.still) {
-      this.at = this.scene.length;
+      this.at = this.scene.still ?? this.scene.length;
       this.draw();
       return done?.();
     }
@@ -356,7 +379,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
 
   /** Brings the guide and the stage into view, with the settings if they fit too; says whether the page had to move. */
   private toStage(force = false) {
-    const setup = this.querySelector('.setup')!, bottom = this.$('scene').getBoundingClientRect().bottom, legend = Math.max(bottom, this.$('key').getBoundingClientRect().bottom);
+    const setup = this.form, bottom = this.$('scene').getBoundingClientRect().bottom, legend = Math.max(bottom, this.$('key').getBoundingClientRect().bottom);
     const hidden = force || this.querySelector('.stage')!.getBoundingClientRect().bottom > innerHeight;
     const { space } = this, scene = this.$('scene').getBoundingClientRect();
     // On the smallest phones and with the largest letters a run needs its picture more than the text above it.
@@ -366,9 +389,12 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     return hidden;
   }
 
+  /** Where the settings begin; the form itself may have no box of its own (lab.css). */
+  private get form() { return this.querySelector('fieldset')!; }
+
   private toSetup() {
     this.moved = performance.now();
-    this.reveal(this.querySelector('.setup')!);
+    this.reveal(this.form);
     (this.querySelector<HTMLInputElement>('.invite input:checked') ?? this.querySelector<HTMLInputElement>('input:checked')!).focus({ preventScroll: true });
   }
 
@@ -377,7 +403,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private base(setup: Setup, runs = this.history) { return runs.findLast(r => this.differs(r, setup).length === 1) ?? runs.at(-1)!; }
 
   /** What changed since an earlier run: the reason in a sentence or two, then the numbers one by one. */
-  private compare(run: Run): [text: string, figures: string[]] {
+  private compare(run: Run): [text: string, figures: Line[]] {
     const earlier = this.history.slice(0, -1).filter(r => !this.same(r, run)), prev = this.base(run, earlier);
     const parts = [];
     if (prev !== earlier.at(-1)) parts.push(this.t(`Compared with ${this.runName(prev)}.`, `Сравниваем с ${this.runOf(prev)}.`));
@@ -386,8 +412,11 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     // The numbers stay on one line. Names are left to wrap: a glued line wider than a phone would break inside a word.
     // What changed goes first: a phone may have room for one line only.
     const figures = this.figures(prev, run).sort((a, b) => +(a[1] === a[2]) - +(b[1] === b[2]));
-    return [parts.join(' '), figures.map(([name, before, now]) =>
-      `${name}: ${before === now ? this.t(`still ${now}`, `${now}, как и\u00a0было`) : `${before} → ${now}`.replaceAll(' ', '\u00a0')}`)];
+    const size = (v: string | number) => parseFloat(String(v).replace(/[^\d.,−-]/g, '').replace('−', '-').replace(',', '.')) || 0;
+    return [parts.join(' '), figures.map(([name, before, now, more]) => ({
+      text: `${name}: ${before === now ? this.t(`still ${now}`, `${now}, как и\u00a0было`) : `${before} → ${now}`.replaceAll(' ', '\u00a0')}`,
+      worse: more ? size(now) < size(before) : size(now) > size(before),
+    }))];
   }
 
   private answer(choice: string) {
@@ -397,11 +426,11 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     if (reply.getBoundingClientRect().bottom > innerHeight) this.reveal(reply, 'end');
   }
 
-  private say({ title, text }: Text, main: string, figures: string[] = []) {
+  private say({ title, text }: Text, main: string, figures: Line[] = []) {
     this.$('title').textContent = title;
     this.$('text').textContent = text;
     for (const place of this.querySelectorAll<HTMLElement>('[data-figures]')) {
-      place.replaceChildren(...figures.map(line => Object.assign(document.createElement('span'), { textContent: line })));
+      place.replaceChildren(...figures.map(({ text, worse }) => Object.assign(document.createElement('span'), { textContent: text, className: worse ? 'worse' : '' })));
       place.hidden = !figures.length;
       place.classList.remove('lead');
     }
@@ -413,15 +442,19 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   /** On a phone the numbers are under the picture, below the edge. Those that fit into the free lines of the panel move up there. */
   private raiseFigures(guide: HTMLElement) {
     const [panel, stage] = [...this.querySelectorAll<HTMLElement>('[data-figures]')];
-    if (!this.tallest || panel.hidden || getComputedStyle(stage).display === 'none') return;
+    if (!this.tallest && !this.generous || panel.hidden || getComputedStyle(stage).display === 'none') return;
+    // There may be room for one line only, and what got worse is the price the reader must not miss.
+    for (const place of [panel, stage]) place.prepend(...place.querySelectorAll('.worse'));
     const show = (n: number) => {
       [...panel.children].forEach((line, i) => { (line as HTMLElement).hidden = i >= n; });
       [...stage.children].forEach((line, i) => { (line as HTMLElement).hidden = i < n; });
       panel.classList.toggle('lead', n > 0);
       stage.hidden = n === stage.children.length;
     };
+    // One line of the price goes up even when it does not fit.
     let n = panel.children.length;
-    for (show(n); n && guide.offsetHeight > this.tallest + 1;) show(--n);
+    const least = +!!panel.querySelector('.worse');
+    for (show(n); !this.generous && n > least && guide.offsetHeight > this.tallest + 1;) show(--n);
   }
 
   private update() {
@@ -431,6 +464,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     const guide = this.querySelector<HTMLElement>('.guide')!;
     guide.classList.toggle('fresh', !run || this.playing);
     this.classList.toggle('start', !run && !this.playing);
+    // The reader is at the settings: on a small phone the button stands right under them.
+    this.classList.toggle('choose', !this.playing && !walking && (!settled || this.explained));
     guide.classList.toggle('bad', result && !this.explained && this.bad(run!));
     for (const input of this.querySelectorAll<HTMLInputElement>('.setup input')) input.disabled = this.playing;
     for (const set of this.querySelectorAll<HTMLElement>('fieldset')) set.classList.toggle('invite', invited.includes(set.dataset.group!));
@@ -471,7 +506,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       const [text, figures] = this.repeat ? [`${this.again()} ${this.outcome(run)}`] : first ? [this.outcome(run)] : this.compare(run);
       this.say({ title: this.resultTitle(run), text }, this.bad(run) ? this.t('Show why', 'Показать почему') : this.t('How it works', 'Как это работает'), figures);
       this.raiseFigures(guide);
-    } else this.say(this.conclusion(run), complete ? this.t('Compare the runs', 'Сравнить запуски') : this.low ? this.t('Back to settings', 'К настройкам') : '');
+    } else this.say(this.conclusion(run), complete ? this.t('Compare the runs', 'Сравнить запуски') : this.low && !this.choosing ? this.t('Back to settings', 'К настройкам') : '');
   }
 
   private log() {

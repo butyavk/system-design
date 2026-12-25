@@ -59,7 +59,7 @@ export interface Trip { store: number; out: boolean; a: number; b: number; end: 
 /** A saved name on its way from the main database to a copy. */
 export interface Log { copy: number; a: number; b: number; label?: string }
 export interface Mark { at: number; person: number; load: number; mark: 'wait' | 'fresh' | 'old' | 'slow'; ms: number }
-export interface Scene { length: number; trips: Trip[]; logs: Log[]; marks: Mark[];
+export interface Scene { length: number; still?: number; trips: Trip[]; logs: Log[]; marks: Mark[];
   /** The last save each store has, over time. */
   has: { at: number; store: number; n: number }[];
   saved: { at: number; person: number }[];
@@ -253,6 +253,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     step(t(`Everyone else reads there too, and the main database serves pages one at a time. When person ${who + 1} comes, ${ahead} others are ahead. The page takes ${sec(wait(slow))} to open.`,
       `Но туда же идут и все остальные, а главная отдаёт страницы по одной. Когда пришёл человек ${who + 1}, перед ним было ${ahead} других. Страница открывается ${sec(wait(slow))}.`), slow.arrived, s => {
       const x = (time: number) => F + (time - slow.arrived) * 4;
+      s.still = F;
       for (const l of all) if (l.left > slow.arrived && l.arrived <= slow.left) {
         const came = x(l.arrived), mine = l === slow;
         s.trips.push({ store: 0, out: true, a: mine || came > F ? came - F : came - F - 1, b: mine || came > F ? came : came - F, end: x(l.left), label: String(run.people.findIndex(p => p.includes(l)) + 1), tone: 'read' });

@@ -57,7 +57,7 @@ STEPS = {
     "shared": ("cache", "api", "The shared copy is ready. This request skips the database.",
                "Общая копия готова. Запрос обошёлся без базы.", "good"),
     "query": ("api", "db", "The app asks the database to read the item.", "Приложение просит базу прочитать товар."),
-    "admitted": ("db", None, "The database accepts the read. At arrival, {queue} are waiting and {busy} workers are busy.",
+    "admitted": ("db", None, "The database accepts the read. At arrival: {queue} in line, {busy} workers busy.",
                  "База приняла запрос. В этот момент в очереди {queue}, занято воркеров: {busy}."),
     "refused": ("db", "api", "All {queue} waiting slots are full. The database refuses the read.",
                 "Все места в очереди заняты ({queue}). База отклоняет запрос.", "bad"),

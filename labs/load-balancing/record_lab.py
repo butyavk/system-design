@@ -52,6 +52,8 @@ async def record(rule, ill, moments):
         lag = max(lag, time.monotonic() - start - moments[i])
         code, reply = await request("balancer", "POST", "/request", dict(epoch=epoch), timeout=2 * TIMEOUT_MS / 1000)
         times = {event["type"]: event["t"] for event in reply["events"]}
+        if "route" not in times:
+            return  # A computer this busy fails health checks: with no server left there is nobody to ask.
         came, end = times["route"], reply["events"][-1]["t"]
         kind = {504: "late", 502: "error"}.get(code) or ("waited" if end - came > SLOW_REPLY_MS else "quick")
         assert kind != "error" or "error" in times, reply
@@ -60,6 +62,8 @@ async def record(rule, ill, moments):
     async with asyncio.TaskGroup() as group:
         for i in range(PEOPLE):
             group.create_task(person(i))
+    if None in people:
+        return None, "health checks took servers out"
     jobs = {}
     for server in range(1, c.START + 1):
         while (log := (await request(f"backend{server}", "GET", "/jobs", dict(epoch=epoch)))[1])["busy"] or log["waiting"]:
@@ -76,15 +80,16 @@ async def record(rule, ill, moments):
                   longest=max(p[1] - p[0] for p in people), sick=sum(p[3] == SICK for p in people),
                   median=sorted(p[1] - p[0] for p in people)[PEOPLE // 2], people=people)
     assert result["sick"] == stats["routed"][str(SICK)]
-    return result, round(lag * 1000)
+    late = round(lag * 1000)
+    return result, late >= 10 and f"the generator was {late} ms late"
 
 
 async def measure(rule, ill, moments):
     for _ in range(40):
-        run, lag = await record(rule, ill, moments)
-        if lag < 10:
+        run, trouble = await record(rule, ill, moments)
+        if not trouble:
             return run
-        print(f"Discarded {rule}/{ill}: the generator was {lag} ms late", file=sys.stderr)
+        print(f"Discarded {rule}/{ill}: {trouble}", file=sys.stderr)
     sys.exit("The computer is too busy for a clean recording")
 
 

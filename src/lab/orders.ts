@@ -158,8 +158,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     // A moment when the other three have nothing to do and the fourth takes the next message.
     const next = run.events.find(e => e[2] === created[2] && e[4] > created[3] && !run.events.some(x => x[2] !== e[2] && x[3] <= e[4] && x[5] >= e[4] - 1))!;
     step(extra ? t('Eight workers, four queues', 'Работников восемь, очередей четыре') : t('Who can help', 'Кто может помочь'), extra
-      ? t(`Only one worker reads each queue. Workers 1–4 got the four queues, workers 5–8 got none. Queue ${Q} still has only worker ${Q}.`,
-        `Каждую очередь читает только один работник. Очереди достались работникам 1–4, а работникам 5–8 ничего. Очередь ${Q} по-прежнему разбирает только работник ${Q}.`)
+      ? t(`Only one worker reads each queue. Workers 1–\u20604 got the four queues, workers 5–8 got none. Queue ${Q} still has only worker ${Q}.`,
+        `Каждую очередь читает только один работник. Очереди достались работникам 1–\u20604, а работникам 5–8 ничего. Очередь ${Q} по-прежнему разбирает только работник ${Q}.`)
       : t(`Only one worker reads each queue. Worker ${Q} takes messages one by one. Workers 1–3 are free right now, but they may not take anything from queue ${Q}.`,
         `Каждую очередь читает только один работник. Работник ${Q} берёт сообщения по одному. Работники 1–3 сейчас свободны, но брать из очереди ${Q} им нельзя.`),
     piece(run, next[4] - 1, next[4], 100, F, { [run.events.indexOf(next)]: w.steps[next[1]] }), [HERO]);

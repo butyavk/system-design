@@ -21,9 +21,9 @@ import LabFlow from '~/components/LabFlow.astro';
 
 Below, the delivery service is also called the provider. In the recordings the shop’s side is split in two: the shop takes the order, and its order service calls the provider. In short: a timeout does not say whether the work was done. A retry is safe only if the receiver can recognise it. Here are the details.
 
-**“Do nothing”.** The request got lost or the reply did, and the shop sees the same thing: a timeout. Closing the connection cannot call back a courier who has already left. This is at-most-once delivery: no duplicates, but some orders are lost.
+**“Do not retry”.** The request got lost or the reply did, and the shop sees the same thing: a timeout. Closing the connection cannot call back a courier who has already left. This is at-most-once delivery: no duplicates, but some orders are lost.
 
-**“Send it again”, “Address only”.** This is the at-least-once approach: a lost request gets through on the second try, but every lost reply turns into a second courier. A pause before the retry reduces the load, but it does not tell the two cases apart. `POST` is not idempotent by itself: two identical requests are two actions.
+**“Retry”, “Address only”.** This is the at-least-once approach: a lost request gets through on the second try, but every lost reply turns into a second courier. A pause before the retry reduces the load, but it does not tell the two cases apart. `POST` is not idempotent by itself: two identical requests are two actions.
 
 **“Address and request number”.** This happens when the key is created inside the function that sends the request: the retry calls the function again and gets a new key. The service stores every key, but there is never anything to find.
 

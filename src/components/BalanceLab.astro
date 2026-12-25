@@ -30,7 +30,7 @@ const kinds = [
   columns={[
     { short: t('No page', 'Без стр.'), long: t('Left without the page', 'Остались без страницы') },
     { short: t('To server\u00a03', 'К\u00a0серверу\u00a03'), long: t('Sent to server 3', 'Отправлены к серверу 3') },
-    { short: t('Longest wait', 'Ждали до'), long: t('Longest wait', 'Дольше всех ждали') },
+    { short: t('Longest wait', 'Ждали до'), long: t('Longest wait', 'Самое долгое ожидание') },
   ]}
   quiz={{
     question: t('A store has four self-checkouts. The scanner on one of them says “error” right away and calls the next customer, so its line is always the shortest. An attendant sends people to the shortest line. What should change?',
@@ -72,6 +72,10 @@ const kinds = [
   }
   @media (max-height: 480px) and (min-width: 640px) {
     balance-lab .duo .crowd { margin-bottom: .4rem; font-size: .8125rem; }
+    balance-lab .duo .counts { flex-wrap: nowrap; gap: .4rem; }
+    balance-lab .duo .counts > span { white-space: nowrap; }
+    balance-lab .duo .counts i { margin-inline-end: .2rem; }
+    balance-lab .duo .counts b { font-size: .9375rem; }
     balance-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
   }
   @container (max-width: 45rem) {
@@ -81,12 +85,13 @@ const kinds = [
     balance-lab .crowd { margin-bottom: .45rem; font-size: .8125rem; }
     balance-lab .bar { height: .75rem; margin: .2rem 0 .25rem; }
     balance-lab .counts { gap: 0 .4rem; }
+    balance-lab .counts { flex-wrap: nowrap; }
     balance-lab .counts > span { white-space: nowrap; }
     balance-lab .counts i { margin-inline-end: .2rem; }
     balance-lab .counts b { font-size: .9375rem; }
   }
   @container (max-width: 21rem) {
-    balance-lab .counts { gap: 0 .15rem; }
+    balance-lab .counts { gap: 0 .15rem; font-size: .75rem; }
     balance-lab .counts i { width: 1rem; height: 1rem; }
     balance-lab .counts b { font-size: .875rem; }
   }

@@ -33,7 +33,7 @@ export function words(ru: boolean) {
   return {
     number: (yes: boolean) => yes ? t('Text and message number', 'Текст и номер сообщения') : t('Text only', 'Только текст'),
     ask: (yes: boolean) => yes ? t('Asks what it missed', 'Спрашивает, что пропустил') : t('Waits for new messages', 'Ждёт новых сообщений'),
-    short: (s: Setup) => `${s.number ? t('text and number', 'текст и номер') : t('text only', 'только текст')}, ${s.ask ? t('asks what it missed', 'спрашивает о пропущенном') : t('waits for new ones', 'ждёт новых')}`,
+    short: (s: Setup) => `${s.number ? t('text and number', 'текст и номер') : t('text only', 'только текст')}, ${s.ask ? t('asks what it missed', 'спрашивает о пропущенном') : t('waits for new messages', 'ждёт новых сообщений')}`,
     quote: (message: number) => t(`“${text(message, ru)}”`, `«${text(message, ru)}»`),
     hash: (message: number) => t(`#${number(message)}`, `№ ${number(message)}`),
     start: { title: t('What will your friend see?', 'Что увидит друг?'), button: t('Send the messages', 'Отправить сообщения'),
@@ -60,11 +60,11 @@ export function path({ number: numbered, ask }: Setup, ru: boolean, before: Setu
   const t = (en: string, russian: string) => ru ? russian : en;
   const steps = (s: Setup): string[][] => [
     s.number ? [t('Your phone sends the text and a number. No reply for 0.5\u00a0s: it sends both again', 'Телефон шлёт текст и номер. Нет ответа 0,5\u00a0с — ещё раз с тем же номером'), `${t('#', '№ ')}${number(REPEATED)} · ${text(REPEATED, ru)}`]
-      : [t('Your phone sends the text. No reply in 0.5\u00a0s: again', 'Телефон шлёт текст. Нет ответа 0,5\u00a0с — ещё раз')],
+      : [t('Your phone sends the text. No reply for 0.5\u00a0s: it sends the text again', 'Телефон шлёт текст. Нет ответа 0,5\u00a0с — ещё раз')],
     [s.number ? t('The server saves the message if it does not have this number yet, and passes it on', 'Сервер сохраняет сообщение, если такого номера у него ещё нет, и передаёт другу')
       : t('The server saves everything and passes it on', 'Сервер сохраняет всё и передаёт другу')],
     s.ask ? [t('Your friend is back online: their phone asks for everything after the last message it has', 'Друг снова в сети: его телефон спрашивает всё, что было после последнего полученного')]
-      : [t('Your friend is back online and waits for new ones', 'Друг снова в сети: телефон ждёт новых')],
+      : [t('Your friend is back online and waits for new messages', 'Друг снова в сети: телефон ждёт новых сообщений')],
   ];
   const old = steps(before).map(x => x[0]);
   return steps({ number: numbered, ask }).map(([line, code]) => `<li class="${old.includes(line) ? '' : 'new'}">${line}${code ? `<code>${code}</code>` : ''}</li>`).join('');

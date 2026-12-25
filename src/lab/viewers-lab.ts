@@ -1,6 +1,6 @@
 /** The switched-off node lab: its texts and picture. */
 import { OFF, PEOPLE, SETS, calm, find, path, plural, tie, walk, whole, words, type Memory, type Retry, type Run, type Scene, type Setup, type State, type Tone } from './viewers';
-import { LabShell, label } from './shell';
+import { LabShell, label, type Figure } from './shell';
 
 const COLOUR: Record<Tone, string> = { question: 'wait', address: 'wait', request: 'ask', video: 'ask', silent: 'bad' };
 const SIGN: Record<Tone, string> = { question: '?', address: '!', request: '?', video: '▸', silent: '✕' };
@@ -45,7 +45,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     return `${sent} ${this.t(`The longest pause was ${this.seconds(run.longest)}.`, `Самая долгая пауза — ${this.seconds(run.longest)}.`)}`;
   }
 
-  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
+  protected figures(prev: Run, run: Run): Figure[] {
     return [[this.t('Viewers with a pause', 'Зрителей с паузой'), prev.stopped, run.stopped], [this.t('Requests with no answer', 'Запросов без ответа'), prev.knocks, run.knocks],
       [this.t('Questions to the directory before the shutdown', 'Вопросов справочной до выключения'), prev.asked, run.asked]];
   }
@@ -83,8 +83,8 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     if (run.retry === 'same') return run.memory === 'long'
       ? this.t('The directory knew about the shutdown at once, but it calls nobody. A player finds out only when it asks, and it asks only when the old address is forgotten.',
         'Справочная узнала о выключении сразу, но сама никому не звонит. Плеер узнает, только когда спросит, а спросит, только когда забудет старый адрес.')
-      : this.t(`The old address is forgotten in 1.2 s, yet one viewer still had to wait. And even without any trouble each player asks the directory before every piece of video. That made ${run.asked} questions before the shutdown, including everybody’s first one. With a 9 s memory it would be ${other.asked}.`,
-        `Старый адрес забывается за 1,2 с, и всё же один зритель ждал. А справочную каждый плеер даже без поломок спрашивает перед каждым куском видео. До выключения вышло ${run.asked} вопроса, считая самый первый у каждого. Если помнить адрес 9 с, было бы ${other.asked}.`);
+      : this.t(`The old address is forgotten in 1.2 s, yet one viewer still had to wait. And even without any trouble, after the first few pieces each player asks the directory before almost every piece of video. That made ${run.asked} questions before the shutdown, including everybody’s first one. With a 9 s memory it would be ${other.asked}.`,
+        `Старый адрес забывается за 1,2 с, и всё же один зритель ждал. А справочную каждый плеер даже без поломок спрашивает почти перед каждым куском видео, кроме самых первых. До выключения вышло ${run.asked} вопроса, считая самый первый у каждого. Если помнить адрес 9 с, было бы ${other.asked}.`);
     if (run.memory === 'long') return this.t('The player gets around the shutdown on its own. The price: the directory has to give out two addresses in advance, the player is more complex, and the other servers need room to take on about half as many viewers again, all at once.',
       'Плеер сам обходит выключенный узел. Цена: справочная заранее даёт два адреса, плеер сложнее, а другим узлам нужен запас места: зрителей у них сразу становится примерно в полтора раза больше.');
     return this.t(`With a spare there are no pauses even when players remember the address for 9 s. The short memory only cuts the requests to server 1, and the directory gets ${run.asked} questions before the shutdown. With a 9 s memory it would be ${other.asked}.`,

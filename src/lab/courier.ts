@@ -31,7 +31,7 @@ export const plural = (n: number, one: string, few: string, many: string) =>
 export function words(ru: boolean) {
   const t = (en: string, russian: string) => ru ? russian : en;
   return {
-    retry: (yes: boolean) => yes ? t('Send it again', 'Отправить ещё раз') : t('Do nothing', 'Не повторять'),
+    retry: (yes: boolean) => yes ? t('Retry', 'Отправить ещё раз') : t('Do not retry', 'Не повторять'),
     keys: { none: t('Address only', 'Только адрес'), attempt: t('Address and request number', 'Адрес и номер заявки'),
       order: t('Address and order number', 'Адрес и номер заказа') } as Record<Key, string>,
     short: (s: Setup) => `${s.retry ? t('with a retry', 'с повтором') : t('no retry', 'без повтора')}, ${{ none: t('address only', 'только адрес'),

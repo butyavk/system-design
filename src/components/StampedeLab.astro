@@ -31,7 +31,7 @@ const kinds = [
   columns={[
     { short: t('Requests', 'Запросы'), long: t('Requests to the database', 'Запросов к базе') },
     { short: t('Errors', 'Ошибок') },
-    { short: t('Wait', 'Ждали'), long: t('Longest wait', 'Дольше всех ждали') },
+    { short: t('Wait', 'Ждали'), long: t('Longest wait', 'Самое долгое ожидание') },
     { short: t('Old page', 'Видели старую'), long: t('Saw the old page', 'Увидели старую страницу') },
   ]}
   quiz={{
@@ -81,7 +81,7 @@ const kinds = [
   @container (max-width: 35rem) {
     stampede-lab .crowd { margin-bottom: .45rem; font-size: .8125rem; }
     stampede-lab .bar { height: .75rem; margin: .2rem 0 .25rem; }
-    stampede-lab .counts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 .6rem; }
+    stampede-lab .counts { display: grid; grid-template-columns: 5fr 4fr; gap: 0 .4rem; }
     stampede-lab .counts b { font-size: 1rem; }
     stampede-lab.settings-lab .options label { flex-basis: 40%; }
   }

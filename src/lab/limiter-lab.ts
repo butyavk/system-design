@@ -1,6 +1,6 @@
 /** The rate limit lab: its texts and picture. */
 import { APP, BOT, END, FROM, GATES, LAUNCH, LIMIT, PACKS, PEOPLE, PLACES, RESERVE, SLOTS, SLOW, attack, count, find, path, plural, walk, words, type How, type Place, type Run, type Scene, type Setup, type Where, type Who } from './limiter';
-import { LabShell, label } from './shell';
+import { LabShell, label, type Figure } from './shell';
 
 type Box = [x: number, y: number, w: number, h: number];
 const COLOUR: Record<Who, string> = { person: 'var(--person)', bot: 'var(--bot)', app: 'var(--ask)' };
@@ -40,7 +40,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     if (run.where === 'own') return run.how === 'reserve' ? this.t(`A reserve of ${RESERVE} at every gate, and all ${run.bot} got through`, `Запас ${RESERVE} на каждом входе, и прошли все ${run.bot}`)
       : this.t(`The limit is ${LIMIT}, but all ${run.bot} got through`, `Лимит ${LIMIT}, а прошли все ${run.bot}`);
     return { clock: this.t(`${run.bot} bot requests got through, twice the limit`, `От бота прошло ${run.bot}, вдвое больше лимита`), last: this.t(`Exactly ${run.bot} bot requests got through`, `От бота прошло ровно ${run.bot}`),
-      reserve: this.t('The app started, but the bot got plenty too', 'Приложение запустилось, но и бот успел много') }[run.how];
+      reserve: this.t('The app got everything, but the bot got plenty too', 'Приложение получило всё, но и бот успел много') }[run.how];
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
 
@@ -58,14 +58,14 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   /** Time between the bot's two packs. */
   private get gap() { return this.seconds(PACKS[1] - PACKS[0]); }
 
-  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
-    return [[this.t('Bot requests let in', 'Прошло от бота'), prev.bot, run.bot], [this.t('Answers to the app', 'Ответов приложению'), prev.app, run.app],
+  protected figures(prev: Run, run: Run): Figure[] {
+    return [[this.t('Bot requests let in', 'Прошло от бота'), prev.bot, run.bot], [this.t('Answers to the app', 'Ответов приложению'), prev.app, run.app, true],
       [this.t('Waited or got an error', 'Ждали или получили ошибку'), prev.slow + prev.errors, run.slow + run.errors]];
   }
 
   /** Why the numbers differ from the earlier run: it must be true for this very pair. */
   protected reason(prev: Run, run: Run) {
-    if (run.where === 'own') return prev.where === 'own' ? this.t('The count is different, but every gate still sees only a quarter of the bot’s requests.', 'Считаем иначе, но каждый вход по-прежнему видит только четверть запросов бота.')
+    if (run.where === 'own') return prev.where === 'own' ? this.t('We count differently now, but every gate still sees only a quarter of the bot’s requests.', 'Считаем иначе, но каждый вход по-прежнему видит только четверть запросов бота.')
       : this.t(`Now every gate counts only its own requests. The bot sent ${BOT / GATES} to each, and no gate noticed anything wrong.`, `Теперь каждый вход считает только свои запросы. Бот прислал на каждый по ${BOT / GATES}, и ни один не заметил лишнего.`);
     if (prev.where === 'own') return {
       clock: this.t(`One counter now sees everything the bot sends. But it starts from zero with the new second, so ${LIMIT} got through twice. The app needed ${APP} within one second and got ${LIMIT}.`,
@@ -74,7 +74,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       reserve: prev.how === 'reserve' ? this.t(`The bot now has one reserve of ${RESERVE} for all the gates instead of four reserves. The app needs exactly ${APP}.`, `Теперь у бота не четыре запаса, а один на все входы: ${RESERVE} запросов. Приложению как раз столько и нужно.`)
         : this.t(`One counter now covers all the gates and gives each client a reserve of ${RESERVE}. The app needs exactly ${APP}.`, `Счётчик теперь один на все входы и даёт каждому клиенту запас в ${RESERVE} запросов. Приложению как раз столько и нужно.`),
     }[run.how];
-    if (run.how === 'clock') return prev.how === 'last' ? this.t(`The counter starts from zero with the new second again, and the bot gets ${LIMIT} more.`, `Счётчик снова начинает с нуля в новую секунду, и бот получает ещё ${LIMIT}.`)
+    if (run.how === 'clock') return prev.how === 'last' ? this.t(`The counter starts from zero at each new second, and the bot gets ${LIMIT} more.`, `С новой секундой счётчик начинает с нуля, и бот получает ещё ${LIMIT}.`)
       : this.t(`There is no reserve now, just ${LIMIT} in each second on the clock. The bot caught two seconds, the app only one.`, `Запаса больше нет, есть по ${LIMIT} в каждую секунду на часах. Бот попал в две секунды, а приложение в одну.`);
     if (run.how === 'last') return prev.how === 'clock' ? this.t('The new second on the clock no longer helps the bot: its first burst is still in the last second.', 'Новая секунда на часах боту больше не помогает: первая пачка всё ещё в последней секунде.')
       : this.t(`There is no reserve now: ${LIMIT} requests in any one second, for the bot and the app alike.`, `Запаса больше нет: за любую секунду проходит не больше ${LIMIT} запросов, и от бота, и от приложения.`);
@@ -121,7 +121,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
 
   protected reply(choice: string) {
     return { right: choice === 'days', html: {
-      days: this.t('<b>Yes.</b> On Monday the three Sunday guests still count, so there is no room for three more. The gym has to remember the date of every visit.', '<b>Верно.</b> В понедельник троих воскресных гостей ещё помнят, и новых троих не пустят. Цена: залу придётся хранить дату каждого визита.'),
+      days: this.t('<b>Yes.</b> On Monday the three Sunday guests still count, so there is no room for three more. The cost: the gym has to remember the date of every visit.', '<b>Верно.</b> В понедельник троих воскресных гостей ещё помнят, и новых троих не пустят. Цена: залу придётся хранить дату каждого визита.'),
       check: this.t('<b>Not quite.</b> The check will find three guests in one week and three in the next. By the calendar everything is fine.', '<b>Не совсем.</b> Проверка найдёт троих в одной неделе и троих в другой. По календарю всё в порядке.'),
       logs: this.t('<b>Not quite.</b> Now each entrance has its own three, and even more guests can get in. The logs would have to be added up.', '<b>Не совсем.</b> Теперь на каждом входе свои трое, и гостей можно провести ещё больше. Записи пришлось бы складывать.'),
     }[choice]! + ' ' + this.t('The warning sign is always the same: the count resets on a calendar date, no matter what has just happened.', 'Примета этой ошибки везде одна: счётчик обнуляется по календарю, что бы ни случилось минуту назад.') };

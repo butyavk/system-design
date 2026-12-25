@@ -1,6 +1,6 @@
 /** The expired page lab: its texts and picture. */
 import { PEOPLE, QUEUE, WORKERS, find, path, plural, rush, walk, words, type Run, type Scene, type Setup, type Tone, type Who } from './stampede';
-import { LabShell, label } from './shell';
+import { LabShell, label, type Figure } from './shell';
 
 const COLOUR: Record<Tone, string> = { fresh: 'good', old: 'ask', none: 'none', build: 'wait', page: 'good', no: 'bad', mark: 'wait', ask: 'none' };
 
@@ -47,15 +47,15 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       `За одной и той же страницей в базу пришёл ${run.requests} запрос. А выполняет она только ${WORKERS} сразу.`);
     if (run.who === 'server') return run.errors
       ? this.t(`${run.servers} servers sent ${run.requests} identical requests. The database can only handle ${WORKERS} at a time.`, `${run.servers} серверов прислали ${run.requests} одинаковых запросов. А выполняет база только ${WORKERS} сразу.`)
-      : this.t(`${run.servers} servers sent ${run.requests} identical requests, and the database built them all at once. The longest wait was ${this.wait(run.longest)}.`,
+      : this.t(`${run.servers} servers sent ${run.requests} identical requests, and the database handled them all at the same time. The longest wait was ${this.wait(run.longest)}.`,
         `${run.servers} сервера прислали ${run.requests} одинаковых запроса, и база выполнила их одновременно. Дольше всех ждали ${this.wait(run.longest)}.`);
     return run.old ? this.t(`One request went to the database. While it was running, ${run.old} people saw the old page.`, `В базу ушёл один запрос. Пока она собирала новую страницу, старую увидел ${this.people(run.old)}.`)
-      : this.t(`One request went to the database. ${run.waited} people waited for the page, the longest for ${this.wait(run.longest)}.`, `В базу ушёл один запрос. Страницу ждал ${this.people(run.waited)}, самое долгое ${this.wait(run.longest)}.`);
+      : this.t(`One request went to the database. ${run.waited} people waited for the page, the longest for ${this.wait(run.longest)}.`, `В базу ушёл один запрос. Страницу ждал ${this.people(run.waited)}, дольше всего ${this.wait(run.longest)}.`);
   }
 
-  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
-    const rows: [string, string | number, string | number][] = [[this.t('Requests to the database', 'Запросы к базе'), prev.requests, run.requests],
-      [this.t('Errors', 'Ошибки'), prev.errors, run.errors], [this.t('Longest wait', 'Дольше всех ждали'), this.wait(prev.longest), this.wait(run.longest)]];
+  protected figures(prev: Run, run: Run): Figure[] {
+    const rows: Figure[] = [[this.t('Requests to the database', 'Запросы к базе'), prev.requests, run.requests],
+      [this.t('Errors', 'Ошибки'), prev.errors, run.errors], [this.t('Longest wait', 'Самое долгое ожидание'), this.wait(prev.longest), this.wait(run.longest)]];
     if (prev.old || run.old) rows.push([this.t('Saw the old page', 'Увидели старую страницу'), prev.old, run.old]);
     return rows;
   }
@@ -122,7 +122,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
   protected reply(choice: string) {
     return { right: choice === 'spread', html: {
       longer: this.t('<b>Not quite.</b> The list will be updated less often, but it still expires on all the phones at the same moment, and they all come together.', '<b>Не совсем.</b> Список будет обновляться реже, но устареет он по-прежнему у всех разом, и придут все вместе.'),
-      spread: this.t('<b>Yes.</b> Each phone has its own copy, so the requests can spread out over time, and the server builds the list once instead of a million times. The cost: some people see yesterday’s list a little longer.', '<b>Верно.</b> У каждого телефона своя копия, поэтому запросы можно растянуть по времени, а список сервер соберёт один раз, а не миллион. Цена: кто-то чуть дольше увидит вчерашний список.'),
+      spread: this.t('<b>Yes.</b> Each phone has its own copy, so the requests can spread out over time, and the server builds the list once instead of a million times. The cost: some people see yesterday’s list a little longer.', '<b>Верно.</b> У каждого телефона своя копия, поэтому запросы можно растянуть по времени, а список сервер соберёт один раз, а не миллион. Цена: кто-то чуть дольше будет видеть вчерашний список.'),
       retry: this.t('<b>Not quite.</b> The server is already overloaded, and retries only add requests.', '<b>Не совсем.</b> Сервер и так перегружен, а повторы только добавят запросов.'),
     }[choice]! + ' ' + this.t('The pattern is always the same: everyone needed the same work done at the same moment.', 'Признак везде один: одна и та же работа понадобилась всем в один момент.') };
   }
@@ -153,10 +153,13 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     const useless = scene.jobs.filter(j => !j.refused && j.at <= v && j.left <= v).length;
 
     // A dashed line shows whose answer a server is waiting for. It starts where the cards end: under another card it would look like that server's line.
+    // In a step the line leaves its own card and goes between the rows, and so does the message.
+    const between = many && !!scene.focus;
     for (let s = 0; s < servers; s++) {
-      const y = corner(s)[1], db = scene.jobs.some(j => j.server === s && j.at <= v && j.done > v && j.left > v && !j.refused);
+      const [x, y] = corner(s), db = scene.jobs.some(j => j.server === s && j.at <= v && j.done > v && j.left > v && !j.refused);
       if (!db && !(who === 'one' && mark >= 0 && mark !== s && waiting.some(p => p.server === s))) continue;
-      out.push(`<line x1="${left}" y1="${y + boxH / 2}" x2="${x2}" y2="${db ? dbY + dbH / 2 : cacheH / 2}" stroke="var(--wait)" stroke-width="1.5" stroke-dasharray="4 5" opacity="${scene.focus && !scene.focus.includes(s) ? .3 : .65}"/>`);
+      const way = between ? `M${x + boxW / 2} ${y + boxH - 1}V${y + boxH + gap / 2}H${left}` : `M${left} ${y + boxH / 2}`;
+      out.push(`<path d="${way}L${x2} ${db ? dbY + dbH / 2 : cacheH / 2}" fill="none" stroke="var(--wait)" stroke-width="1.5" stroke-dasharray="4 5" opacity="${scene.focus && !scene.focus.includes(s) ? .3 : .65}"/>`);
     }
 
     for (let s = 0; s < servers; s++) {
@@ -165,10 +168,10 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       const stroke = wait ? 'var(--wait)' : wrong ? 'var(--bad)' : 'var(--sl-color-gray-4)', fade = scene.focus && !scene.focus.includes(s) ? .35 : 1;
       const box = `<rect x="${x + 1}" y="${y + 1}" width="${boxW - 2}" height="${boxH - 2}" rx="${many ? 7 : 9}" fill="var(--sl-color-gray-7)" stroke="${stroke}" stroke-width="${wait || wrong ? 1.75 : 1}"/>`;
       if (many) {
-        const text = wait ? String(wait) : wrong ? `!${wrong}` : here.some(p => p.server === s) ? '✓' : '', both = wait > 0 && wrong > 0;
+        const latest = here.findLast(p => p.server === s), stale = latest?.kind === 'old', text = wait ? String(wait) : wrong ? `!${wrong}` : latest ? stale ? '↺' : '✓' : '', both = wait > 0 && wrong > 0;
         out.push(`<g opacity="${fade}">${box}${wide ? label(x + 7, y + 16, String(s + 1), 12.5, gray) : label(x + boxW / 2, y + 14, String(s + 1), 11, gray, 500, 'middle')}
           ${both ? wide ? label(x + boxW - 7, y + 16, `!${wrong}`, 13, 'var(--bad)', 680, 'end') : label(x + boxW / 2, y + 48, `!${wrong}`, 13, 'var(--bad)', 680, 'middle') : ''}
-          ${label(x + boxW / 2, y + (both && !wide ? 31 : boxH / 2 + (wide ? 12 : 13)), text, wide ? 19 : 14, wait ? 'var(--wait)' : wrong ? 'var(--bad)' : 'var(--good)', 680, 'middle')}</g>`);
+          ${label(x + boxW / 2, y + (both && !wide ? 31 : boxH / 2 + (wide ? 12 : 13)), text, wide ? 19 : 14, wait ? 'var(--wait)' : wrong ? 'var(--bad)' : stale ? 'var(--ask)' : 'var(--good)', 680, 'middle')}</g>`);
       } else {
         const pad = wide ? 13 : 9, errors = this.t(`errors: ${wrong}`, `ошибок: ${wrong}`);
         out.push(`<g opacity="${fade}">${box}${label(x + pad, y + (wide ? 23 : 18), this.t(`Server ${s + 1}`, `Сервер ${s + 1}`), wide ? 15 : 13, undefined, 650)}
@@ -206,7 +209,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       const cy = corner(m.server)[1], ty = m.to === 'cache' ? cacheH / 2 : dbY + dbH / 2;
       const colour = `var(--${COLOUR[m.tone]})`, size = wide ? 14 : 12.5, h = wide ? 26 : 22;
       const w = m.label ? Math.max(h, m.label.length * size * .58 + 16) : 0;
-      const from = left + (m.label ? w / 2 + 3 : wide ? 13 : 11), to = x2 - w / 2 - 3, sy = cy + boxH / 2 + (lanes ? m.out ? -7 : 7 : 0);
+      const from = left + (m.label ? w / 2 + 3 : wide ? 13 : 11), to = x2 - w / 2 - 3, sy = cy + (between ? boxH + gap / 2 : boxH / 2) + (lanes ? m.out ? -7 : 7 : 0);
       const k = m.out ? ease : 1 - ease, x = from + (to - from) * k, y = sy + (ty + (lanes ? m.out ? -9 : 9 : 0) - sy) * k;
       const quiet = m.tone === 'ask' || m.tone === 'none' || m.tone === 'old';
       if (m.label) out.push(`<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${quiet ? 'var(--sl-color-black)' : colour}" stroke="${colour}" stroke-width="1.5"/>`,
@@ -227,6 +230,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     const key: [string, string, string, string?][] = [];
     if (many && who !== 'old') key.push(['3', 'wait', this.t('waiting', 'ждут'), 'line']);
     if (many && (who === 'each' || who === 'server')) key.push(['!', 'bad', this.t('errors', 'ошибки'), 'line']);
+    if (many && who === 'old') key.push(['↺', 'ask', wide ? this.t('the server shows the old page', 'сервер показывает старую') : this.t('shows the old page', 'показал старую'), 'line']);
     key.push(['?', 'wait', wide ? this.t('build the page', 'собери страницу') : this.t('build', 'собери')]);
     key.push(['✓', 'good', wide ? this.t('the page is ready', 'страница готова') : this.t('ready', 'готово')]);
     if (who === 'each') key.push(['!', 'bad', this.t('turned away', 'отказ')]);

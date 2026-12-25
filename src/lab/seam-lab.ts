@@ -1,6 +1,6 @@
 /** The payment move lab: its texts and picture. */
 import { COUNT, FREEZE, OPENING, SHARES, find, idle, money, path, plural, walk, whole, words, type Buy, type Home, type Rule, type Run, type Scene, type Setup, type Tone } from './seam';
-import { LabShell, label } from './shell';
+import { LabShell, label, type Figure } from './shell';
 
 const COLOUR: Record<Tone, string> = { ask: 'ask', answer: 'ask', write: 'wait', ok: 'good', no: 'none', over: 'bad', hop: 'none' };
 
@@ -50,8 +50,8 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
       : this.t(`Then the service froze. ${run.silent} of the next ${COUNT} buyers got no answer, yet both were charged.`, `Потом служба зависла. ${run.silent} из ${COUNT} следующих покупателей не дождались ответа, хотя деньги у них списались.`));
   }
 
-  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
-    return [[this.t('Went through', 'Прошло покупок'), prev.paid, run.paid], [this.t('Balance', 'Остаток'), this.money(prev.balance), this.money(run.balance)],
+  protected figures(prev: Run, run: Run): Figure[] {
+    return [[this.t('Went through', 'Прошло покупок'), prev.paid, run.paid], [this.t('Balance', 'Остаток'), this.money(prev.balance), this.money(run.balance), true],
       [this.t('No answer', 'Без ответа'), prev.silent, run.silent]];
   }
 
@@ -60,9 +60,9 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     if (prev.rule !== run.rule) parts.push(run.rule === 'atomic' ? this.t('Now the database checks and charges in one step, and the second purchase finds too little money.', 'Теперь база проверяет и списывает одним действием, и второй покупке денег уже не хватает.')
       : this.t('Now there is a gap between the check and the charge, and all eight see the same money.', 'Теперь между проверкой и списанием есть пауза, и все восемь видят одни и те же деньги.'));
     else if (run.rule === 'read') parts.push(this.t('Wherever the code runs, the account and the mistake are the same.', 'Где бы ни работал код, счёт и ошибка те же.'));
-    else parts.push(this.t('The database does the check, so it does not matter where a purchase comes from.', 'Остаток проверяет сама база, поэтому неважно, откуда пришла покупка.'));
+    else parts.push(this.t('The database does the check, so the balance stays right whichever way a purchase comes.', 'Остаток проверяет сама база, поэтому минуса нет, каким бы путём ни пришла покупка.'));
     if (prev.share !== run.share) parts.push(!run.share ? this.t('Nobody pays through the new service, so its freeze hurts nobody.', 'Через новую службу никто не платит, и её зависание никому не мешает.')
-      : run.share > prev.share ? this.t('More purchases go through the new service, so its freeze hurts more people.', 'Через новую службу идёт больше покупок, и её зависание задело больше людей.')
+      : run.share > prev.share ? `${run.rule === 'atomic' ? this.t('But more', 'Но через новую службу идёт больше') : this.t('More', 'Через новую службу идёт больше')} ${prev.share ? this.t('purchases go through the new service, so its freeze hurts more people.', 'покупок, и её зависание задело больше людей.') : this.t('purchases go through the new service, so its freeze hurts people.', 'покупок, и её зависание задело людей.')}`
       : this.t('Fewer purchases go through the new service, so its freeze hurts fewer people.', 'Через новую службу идёт меньше покупок, и её зависание задело меньше людей.'));
     else if (run.silent && run.rule === 'atomic') parts.push(this.t('It does not help against a freeze.', 'От зависания это не спасает.'));
     return parts.join(' ');
@@ -217,10 +217,10 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     this.$('silent').classList.toggle('slow', silent > 0);
 
     const read = setup.rule === 'read';
-    const key: [string, string, string, string?][] = wide || !read ? [['✓', 'good', this.t('went through', 'прошла')]] : [];
+    const key: [string, string, string, string?][] = [['✓', 'good', this.t('went through', 'прошла')]];
     if (read) key.push(['!', 'bad', this.t('went over the balance', 'прошла сверх остатка')]);
     else key.push(['–', 'none', this.t('declined', 'отказ')]);
-    if (setup.share) key.push(['?', 'wait', this.t('no answer', 'нет ответа')]);
+    if (setup.share) key.push(['?', 'wait', this.t('no answer', 'без ответа')]);
     if (read) key.push(['3', 'ask', this.t(`saw ${this.money(OPENING)}`, `видела ${this.money(OPENING)}`)], ['$?', 'ask', this.t('balance?', 'остаток?'), 'line'], ['−7', 'wait', this.t('take $7', 'спиши 7 $')]);
     else key.push(['−7', 'wait', this.t('take $7 if it is there', 'спиши 7 $, если они есть')]);
     const html = key.map(([text, colour, name, line]) => `<span><i class="${line ?? ''}" style="--c:var(--${colour})">${text}</i>${name}</span>`).join('');

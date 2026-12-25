@@ -64,7 +64,7 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
     <details class="hints" open>
       <summary>{tr('What to try', 'Что попробовать')}</summary>
       <ul>
-        <li>{tr('Make the lease holder miss its deadline', 'Подберите задержку, при которой аренда не спасает')}</li>
+        <li>{tr('Make the lease holder miss its deadline', 'Подберите время чтения, при котором аренда не спасает')}</li>
         <li>{tr('Find how many servers it takes to break single-flight', 'При скольких серверах single-flight перестанет справляться?')}</li>
         <li>{tr('Compare hot-key p99 with a lease and with stale responses', 'Сравните p99 с арендой и с выдачей старой копии')}</li>
       </ul>

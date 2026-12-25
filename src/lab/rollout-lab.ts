@@ -1,6 +1,6 @@
 /** The rolling update lab: its texts and picture. */
 import { OLD, PEOPLE, REPEATS, WARMUP, find, idle, lost, path, plural, walk, whole, words, type Leave, type Run, type Scene, type Setup, type Start, type Tone } from './rollout';
-import { LabShell, label } from './shell';
+import { LabShell, label, type Figure } from './shell';
 
 const COLOUR: Record<Tone, string> = { ask: 'none', check: 'ask', ok: 'good', cold: 'wait', lost: 'bad' };
 const SIGN: Record<Tone, string> = { ask: '', check: '?', ok: '✓', cold: '!', lost: '✕' };
@@ -55,8 +55,8 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
       : this.t(`All ${PEOPLE} people got an answer. The update took ${this.seconds(run.took)}, and at least one extra copy was running all that time.`, `Ответ получили все ${PEOPLE} человек. Обновление заняло ${this.seconds(run.took)}, и всё это время работала хотя бы одна лишняя копия.`);
   }
 
-  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
-    const rows: [string, string | number, string | number][] = [[this.t('Errors', 'Ошибки'), prev.errors, run.errors],
+  protected figures(prev: Run, run: Run): Figure[] {
+    const rows: Figure[] = [[this.t('Errors', 'Ошибки'), prev.errors, run.errors],
       [this.t('From new copies', 'От новых копий'), prev.cold, run.cold], [this.t('From old copies', 'От старых'), lost(prev), lost(run)],
       [this.t('Update', 'Обновление'), this.seconds(prev.took), this.seconds(run.took)]];
     return rows.filter(([, a, b]) => a !== 0 || b !== 0);

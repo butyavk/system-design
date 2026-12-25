@@ -22,7 +22,7 @@ import LabPanelStart from '~/components/LabPanelStart.astro';
 
 In short: the decision relies on a balance that is already out of date, and moving the code does not change that. The [ticket lab](/labs/ticket-oversell/) covers the race itself. This one is about the move.
 
-**“Check the balance, then charge”.** There is a 0.5 s gap between the read and the write, and all eight purchases read the balance inside it. This is a check-then-act race (TOCTOU). The charge itself is relative, `balance = balance - 7`, so none of them gets lost: eight times $7 leaves −$46. In the ticket lab, updates of the counter were lost. Here every write is correct, and the decision is wrong.
+**“Check, then charge”.** There is a 0.5 s gap between the read and the write, and all eight purchases read the balance inside it. This is a check-then-act race (TOCTOU). The charge itself is relative, `balance = balance - 7`, so none of them gets lost: eight times $7 leaves −$46. In the ticket lab, updates of the counter were lost. Here every write is correct, and the decision is wrong.
 
 **“Check and charge in one step”.** The condition is part of the write, and the database evaluates it on the current row.
 

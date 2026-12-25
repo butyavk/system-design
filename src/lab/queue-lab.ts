@@ -1,6 +1,6 @@
 /** The endless queue lab: its texts and picture. */
 import { LIMIT, PATIENCE, PEOPLE, PLACES, REPEATS, drawn, find, leaves, path, plural, taken, waiting, walk, wasted, whole, words, type Rule, type Run, type Scene, type Setup, type Video } from './queue';
-import { LabShell, label } from './shell';
+import { LabShell, label, type Figure } from './shell';
 
 type Point = [x: number, y: number];
 /** How long a video travels on the screen, in milliseconds of the recording: in the run itself it takes about one. */
@@ -61,8 +61,8 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
       + (late ? this.t(` ${late} more came out too late.`, ` Ещё ${late} ${plural(late, 'обложка', 'обложки', 'обложек')} ${plural(late, 'опоздала', 'опоздали', 'опоздали')}.`) : '');
   }
 
-  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
-    return [[this.t('Got it in time', 'Получили вовремя'), prev.ok, run.ok], [this.t('Waited for nothing', 'Ждали зря'), wasted(prev), wasted(run)],
+  protected figures(prev: Run, run: Run): Figure[] {
+    return [[this.t('Got it in time', 'Получили вовремя'), prev.ok, run.ok, true], [this.t('Waited for nothing', 'Ждали зря'), wasted(prev), wasted(run)],
       [this.t('Refused at once', 'Отказали сразу'), prev.refused, run.refused]];
   }
 

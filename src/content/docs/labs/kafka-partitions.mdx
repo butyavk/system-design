@@ -30,7 +30,7 @@ This is how Apache Kafka works. A queue here is a **partition**, a worker is a *
 
 **“Same queue for the whole store.”** The key is the store ID. Everything about a store stays in order, but the whole sale lands in one partition. This is a **hot key**. Worker 4 is busy 89% of the time, and the other three 5% to 8%. Other stores whose IDs point to the same partition get stuck behind the sale.
 
-**“Next queue in turn.”** The load is split evenly, but nothing protects the order of steps within an order. A real Kafka producer without a key behaves differently: it [sticks to one partition until it fills a batch](https://kafka.apache.org/43/configuration/producer-configs/#producerconfigs_partitioner.class) and then moves on. To go strictly in turn, there is `RoundRobinPartitioner` (before client version 4.0, a bug, KAFKA-9965, made it uneven). Neither way guarantees the order of steps within an order.
+**“Next queue in turn.”** The load is split evenly, but nothing protects the order of steps within an order. A real Kafka producer without a key behaves differently: it [sticks to one partition until it fills a batch](https://kafka.apache.org/43/configuration/producer-configs/#producerconfigs_partitioner.class) and then moves on. To go strictly in turn, there is `RoundRobinPartitioner` (in client versions 2.4 to 3.9.1 a bug, KAFKA-9965, made it uneven; fixed in 3.9.2 and 4.0). Neither way guarantees the order of steps within an order.
 
 **“Same queue for the whole order.”** The key is the order ID. All steps of an order go to one partition and stay in sequence. There are many orders, so they spread over all the partitions. The order between different orders of a store is lost.
 
@@ -44,7 +44,7 @@ This is how Apache Kafka works. A queue here is a **partition**, a worker is a *
 
 **The delays we set.** Handling a message takes 0.1 s, and about one in ten takes 0.4 s. Here 20 of the 240 messages were slow. A hash of the order number and the step decides which ones, and they are the same in every option. After each batch a worker waits 0.1 s before taking new messages; without that pause the longest waits would be 13.6, 0.6 and 0.85 s. We did not swap anything by hand: an old status arrives last when a slow message holds up one worker while another one is free. If the slow messages took 0.15 s instead of 0.4 s, there would be hardly any mix-up under this load: at most one order out of 80 in each of 60 runs. That is still not a guarantee.
 
-**What we count.** The wait is the time from the store’s message to the new status on the customer’s screen. A status is mixed up if an earlier step was shown after a later one. An order was overtaken if its “created” was handled after the “created” of a newer order from the same store. A worker is idle if it was busy for less than a quarter of the whole run.
+**What we count.** The wait is the time from the store’s message to the new status on the customer’s screen. A status is mixed up if an earlier step was shown after a later one. An order was overtaken if its “created” was handled after the “created” of a newer order from the same store. A worker is almost idle if it was busy for less than a quarter of the whole run.
 
 **How stable the numbers are.** The processes share a model clock, so the same stream of orders always gives the same result. We tried 60 different streams and show the one with the median number of mixed-up statuses.
 

@@ -26,7 +26,7 @@ const w = words(ru);
     { short: t('Old name', 'Старое имя'), long: t(`Saw the old name, of ${PEOPLE}`, `Увидели старое имя, из ${PEOPLE}`) },
     { short: t('Main DB reads', 'С главной'), long: t('Reads from the main database', 'Чтений с главной базы') },
     { short: t('Checks', 'Проверок'), long: t('Copy checks', 'Проверок копий') },
-    { short: t('Slowest', 'Ждали до'), long: t('Slowest page', 'Дольше всего ждали') },
+    { short: t('Slowest', 'Ждали до'), long: t('Slowest page', 'Самое долгое ожидание') },
   ]}
   quiz={{
     question: t('You post a comment and reload the page, but the comment is not there. Comments are read from a copy of the database. How do you show the author their own comment?',
@@ -74,7 +74,7 @@ const w = words(ru);
   }
   @media (max-height: 480px) and (min-width: 640px) {
     replication-lab .duo .grid > div { grid-template-columns: minmax(0, 1fr); }
-    replication-lab .duo .grid i { font-size: .625rem; border-width: 1px; padding: 0; }
+    replication-lab .duo .grid i { font-size: .6875rem; border-width: 1px; padding: 0; }
     replication-lab .duo .grid i.slow { border: 0; background: color-mix(in srgb, var(--wait) 16%, transparent); letter-spacing: -.03em; }
     replication-lab .duo .table { gap: .4rem; }
     replication-lab .duo .names { font-size: .75rem; line-height: 1; }

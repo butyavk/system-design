@@ -1,6 +1,6 @@
 /** The sale lab: its texts and picture. */
 import { IDLE, LATE, ORDERS, PACE, QUEUES, SALE, SALE_QUEUE, TICK, find, onSale, path, plural, sale, walk, words, type Item, type Route, type Run, type Scene, type Setup } from './orders';
-import { LabShell, label } from './shell';
+import { LabShell, label, type Figure } from './shell';
 
 const ROUTES = ['store', 'any', 'order'] as const;
 
@@ -51,10 +51,10 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
       `Дольше всех ждали ${this.wait(run.wait)}, и у каждого заказа шаги шли по порядку. Цена: более новые заказы того же магазина обогнали ${this.orders(run.overtaken)}.`);
   }
 
-  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
-    const rows: [string, string | number, string | number][] = [[this.t('Longest wait', 'Дольше всех ждали'), this.wait(prev.wait), this.wait(run.wait)],
+  protected figures(prev: Run, run: Run): Figure[] {
+    const rows: Figure[] = [[this.t('Longest wait', 'Самое долгое ожидание'), this.wait(prev.wait), this.wait(run.wait)],
       [this.t('Mixed-up statuses', 'Перепутано статусов'), prev.mixed, run.mixed], [this.t('Almost idle workers', 'Работников почти без дела'), this.idlers(prev), this.idlers(run)]];
-    if (prev.overtaken !== run.overtaken) rows.push([this.t('Orders overtaken by a newer one', 'Заказов, которые обогнал более новый'), prev.overtaken, run.overtaken]);
+    if (prev.overtaken !== run.overtaken) rows.push([this.t('Orders overtaken by a newer one', 'Обогнанных заказов'), prev.overtaken, run.overtaken]);
     return rows;
   }
 
@@ -132,7 +132,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     const { scene, at: v, wide, setup: { workers } } = this;
     const gray = 'var(--sl-color-gray-3)', small = wide ? 13.5 : 12.5, name = wide ? 15 : 12.5;
     const extra = workers > QUEUES, walking = !!scene.orders, now = scene.clock(v);
-    const W = wide ? 700 : 340, rowH = wide ? 52 : 47, gap = wide ? 10 : 6, H = QUEUES * rowH + (QUEUES - 1) * gap;
+    const W = wide ? 700 : 340, rowH = wide ? 52 : extra ? 44 : 47, gap = wide ? 10 : 6, H = QUEUES * rowH + (QUEUES - 1) * gap;
     const storeW = wide ? 146 : 90, queueX = wide ? 200 : 114, queueW = wide ? 232 : 112, workX = wide ? 484 : 249, workW = wide ? extra ? 104 : 215 : 90;
     const top = (i: number) => i * (rowH + gap), mid = (i: number) => top(i) + rowH / 2, pad = wide ? 12 : 8;
     const out: string[] = [];
@@ -150,7 +150,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
 
     const half = (H - gap) / 2;
     [[this.t('Sale', 'Распродажа'), placed, SALE], [this.t('Others', 'Другие'), others, ORDERS - SALE]].forEach(([title, n, all], i) => {
-      const y = i * (half + gap), hue = i ? 'ask' : 'wait';
+      const y = i * (half + gap), hue = i ? 'ask' : 'mark';
       out.push(`<rect x="1" y="${y + 1}" width="${storeW}" height="${half - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${hue})" stroke-width="1.5"/>`,
         label(pad, y + (wide ? 25 : 21), String(title), wide ? name : 12.5, undefined, 650), label(pad, y + (wide ? 46 : 39), wide ? this.t(i ? '8 stores' : '1 store', i ? '8 магазинов' : '1 магазин') : this.t('orders:', 'заказов:'), small, gray),
         label(pad, y + (wide ? 71 : 58), wide ? this.t(`orders: ${n} of ${all}`, `заказов: ${n} из ${all}`) : this.t(`${n} of ${all}`, `${n} из ${all}`), small, undefined, 600));
@@ -167,11 +167,11 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
         ${items.map((item, n) => {
           // The next message to be taken is on the right, by the worker.
           const x = queueX + queueW - pad - (n + 1) * cell, mine = scene.orders?.includes(item.order);
-          return `<rect x="${x}" y="${mine ? by - 3 : by}" width="${Math.max(1, cell - (cell > 4 ? 1.5 : .4))}" height="${mine ? 14 : 11}" fill="var(--${item.sale ? 'wait' : 'ask'})"${mine ? ' stroke="var(--sl-color-white)" stroke-width="1.5"' : ''}/>`;
+          return `<rect x="${x}" y="${mine ? by - 3 : by}" width="${Math.max(1, cell - (cell > 4 ? 1.5 : .4))}" height="${mine ? 14 : 11}" fill="var(--${item.sale ? 'mark' : 'ask'})"${mine ? ' stroke="var(--sl-color-white)" stroke-width="1.5"' : ''}/>`;
         }).join('')}
         ${scene.peaks && v >= scene.length ? label(queueX + pad, by + 8, this.t(`peak: ${scene.peaks[i]}`, `в пике: ${scene.peaks[i]}`), small, scene.peaks[i] > 30 ? 'var(--bad)' : gray, scene.peaks[i] > 30 ? 650 : 500) : ''}</g>`);
 
-      const item = holds[i], little = share(i) < IDLE, lazy = little && v >= scene.length, on = walking ? !!item : now > 0 && !little;
+      const item = holds[i], little = share(i) < IDLE, lazy = little && v >= scene.length, on = walking ? !!item : v >= scene.length && now > 0 && !little;
       const percent = Math.round(share(i) * 100);
       const state = walking || !(now > 0) ? item ? this.t(`“${this.w.steps[item.step]}”`, `«${this.w.steps[item.step]}»`) : this.t('free', 'свободен')
         : wide && !extra ? lazy ? this.t(`almost idle: busy ${percent}%`, `почти без дела: занят ${percent}%`) : this.t(`busy ${percent}% of the time`, `занят ${percent}% времени`) : this.t(`busy ${percent}%`, `занят ${percent}%`);
@@ -185,15 +185,15 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
       out.push(`<rect x="${x}" y="${y + 1}" width="${W - x - 1}" height="${rowH - 2}" rx="9" fill="none" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 5"/>`,
         label(x + pad, y + 21, this.t(`Worker ${i + 1}`, `Работник ${i + 1}`), 12.5, gray, 650), label(x + pad, y + 40, this.t('no queue', 'нет очереди'), 12.5, gray));
     } else if (extra) {
-      out.push(`<rect x="1" y="${H + gap + 1}" width="${W - 2}" height="30" rx="9" fill="none" stroke="var(--sl-color-gray-3)" stroke-dasharray="4 5"/>`,
-        label(W / 2, H + gap + 20, this.t('Workers 5–8: no queue, nothing to do', 'Работники 5–8: очереди нет, без дела'), 12.5, gray, 600, 'middle'));
-      bottom = H + gap + 32;
+      // One line and no box: with eight workers the picture still has to fit on the screen of a phone.
+      out.push(label(W - 2, H + 17, this.t('Workers 5–8: no queue, nothing to do', 'Работники 5–8: очереди нет, без дела'), 12.5, gray, 650, 'end'));
+      bottom = H + 19;
     }
 
     for (const m of scene.messages) {
       if (v < m.a || v > m.end) continue;
       const p = Math.min(1, (v - m.a) / (m.b - m.a)), k = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
-      const colour = `var(--${m.sale ? 'wait' : 'ask'})`, size = wide ? 14 : 12.5, w = m.label ? m.label.length * size * .58 + 16 : 0, h = wide ? 26 : 22;
+      const colour = `var(--${m.sale ? 'mark' : 'ask'})`, size = wide ? 14 : 12.5, w = m.label ? m.label.length * size * .58 + 16 : 0, h = wide ? 26 : 22;
       // A message with its name on it is wider than the gap: it stays in the middle of it and fades out instead of covering the boxes.
       const named = m.label ? m.toWorker ? (queueX + queueW + workX) / 2 : (storeW + queueX) / 2 : 0, drift = m.label ? wide ? 6 : 3 : 0;
       const [x1, y1, x2] = m.toWorker ? [named ? named - drift : queueX + queueW - pad, mid(m.queue), named ? named + drift : workX + 4] : [named ? named - drift : storeW, (m.sale ? 0 : half + gap) + half / 2, named ? named + drift : queueX + 4];
@@ -208,6 +208,8 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${bottom + 28}`);
     svg.innerHTML = out.join('');
+    const html = [['mark', this.t('message from the sale', 'сообщение распродажи')], ['ask', this.t('from other stores', 'других магазинов')]].map(([colour, text]) => `<span><i style="--c:var(--${colour})"></i>${text}</span>`).join('');
+    if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
     this.crowd(now, busy);
   }
 
@@ -253,16 +255,16 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     card.hidden = !scene.orders;
     // Two orders take two lines on a phone: the place is kept from the first step.
     card.classList.toggle('two', this.step >= 0 && this.steps.some(s => s.scene.orders?.length === 2));
-    // Of two orders the picture must say which one was handled first: in the end both have the same status.
+    // Of two orders the picture must say which one was handled first: in the end both have the same status. The older one is the first of the two.
     const first = scene.orders?.length === 2 ? scene.orders.map(o => Math.min(Infinity, ...orders[o].shown.map(x => x.rank))) : [];
     const html = scene.orders?.map((order, n) => {
-      const place = first[n] < Infinity ? first[n] < first[1 - n] ? this.t(' first', ' первым') : this.t(' second', ' вторым') : '';
+      const soon = first[n] < first[1 - n], place = first[n] < Infinity ? `${n ? this.t('came second', 'пришёл вторым') : this.t('came first', 'пришёл первым')}, <b class="${soon ? 'right' : 'past'}">${soon ? this.t('handled first', 'обработан первым') : this.t('handled second', 'обработан вторым')}</b>` : '';
       const { shown } = orders[order], top = Math.max(-1, ...shown.map(x => x.step));
       const chips = shown.map((item, i) => {
         const back = item.step < Math.max(-1, ...shown.slice(0, i).map(x => x.step));
         return `<b class="${i < shown.length - 1 ? 'past' : back ? 'wrong' : 'right'}">${i < shown.length - 1 ? '' : back ? '! ' : '✓ '}${this.w.steps[item.step]}</b>`;
       }).join(' → ');
-      return `<span>${this.t(`Order ${order + 1}: `, `Заказ ${order + 1}: `)}${top < 0 ? this.t('no status yet', 'статуса ещё нет') : chips}${place}</span>`;
+      return `<span>${this.t(`Order ${order + 1}: `, `Заказ ${order + 1}: `)}${top < 0 ? this.t('no status yet', 'статуса ещё нет') : place || chips}</span>`;
     }).join('') ?? '';
     if (card.innerHTML !== html) card.innerHTML = html;
     // In the steps the legend names only what this run has, so that it takes less room.

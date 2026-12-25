@@ -42,7 +42,7 @@ In short: a load balancer (the “dispatcher” in the lab) picks a server by wh
 
 **What is on the screen.** Who came when, where they went and how long they waited all come from the run. A message in the run takes about a millisecond, so its trip is stretched, and after the fifth error the playback pauses for a second.
 
-**Repeats.** We repeated every combination 12 times. The number of people without the page changed in only one of them: “Where the fewest people are” with a broken server gave 82 to 86, and 88 to 92 people went to server 3. In the others it was the same every time as on the screen. The longest wait changed by less than 60 ms. People arrive at the same moments in all these runs. Two other schedules led to the same conclusions: 32–34 and 44–45 people without the page in turn, 79–83 when counting people with a broken server, and 5 with skipping. The cost of skipping does depend on the schedule: there the longest wait was about 0.3 s, not 0.4 s. We threw a run away if the test itself sent a request 10 ms late or more.
+**Repeats.** We repeated every combination 12 times. The number of people without the page changed in only one of them: “Where the fewest people are” with a broken server gave 82 to 86, and 88 to 92 people went to server 3. In the others it was the same every time as on the screen. The longest wait changed by less than 60 ms. People arrive at the same moments in all these runs. Two other schedules led to the same conclusions. With “Each server in turn”, 32–34 people got no page when the server was slow and 44–45 when it was broken. Counting people with a broken server gave 79–83, skipping it gave 5. The cost of skipping does depend on the schedule: there the longest wait was about 0.3 s, not 0.4 s. We threw a run away if the test itself sent a request 10 ms late or more.
 
 </details>
 
@@ -50,7 +50,7 @@ In short: a load balancer (the “dispatcher” in the lab) picks a server by wh
 <summary>How to fix it in production</summary>
 
 - If your servers can differ in speed, use least outstanding requests or power of two choices. Round robin is fine when both servers and requests are alike.
-- Always pair that rule with a watch on errors. The Google SRE book suggests counting recent errors as active requests, and Envoy can take a server out for a while. Check what counts as an error: by default [nginx](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_next_upstream) counts broken connections and timeouts, but a 500 only if you list `http_500` in `proxy_next_upstream`. In AWS ALB, automatic protection from failing targets [works only with the weighted random algorithm](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html), not with least outstanding requests.
+- Always pair that rule with a watch on errors. The Google SRE book suggests counting recent errors as active requests, and Envoy can take a server out for a while. Check what counts as an error: by default [nginx](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_next_upstream) counts broken connections, timeouts and empty or invalid responses, but a 500 only if you list `http_500` in `proxy_next_upstream`. In AWS ALB, automatic protection from failing targets [works only with the weighted random algorithm](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html), not with least outstanding requests.
 - Limit how many servers can be taken out at once. If a shared database fails, errors come from everywhere, and the balancer must not end up with no servers.
 - An active check should follow the path of a real request inside the server, but it should not fail because of a shared dependency. Otherwise every server goes out at the same time.
 - Keep spare capacity: with one server gone, the rest should still handle the peak. A retry on another server hides a single error but adds work under overload, so cap the retries. The [retry storm lab](/labs/retry-storm/) shows why.
@@ -63,7 +63,7 @@ In short: a load balancer (the “dispatcher” in the lab) picks a server by wh
 
 In the detailed recording below, a slow server under round robin left 363 of 1,795 requests without a reply. That is 20%. The median stayed at 43 ms the whole time, because two requests in three went to fast servers. A dashboard with only the median would show a healthy service. The trouble is visible in the timeout count, in the mean (294 ms) and in p99, which hit the 1,000 ms timeout.
 
-Tail latency matters more than it looks. A page that calls ten servers waits for the slowest one. If each call has a 1% chance to be slow, and calls are independent, about one page in ten is slow (1 − 0.99¹⁰). [Dean and Barroso](https://cacm.acm.org/research/the-tail-at-scale/) do the same math for 100 servers: 63% of requests are slow. Real calls often share a cause, so treat this as a rough estimate.
+Tail latency matters more than it looks. A page that calls ten servers waits for the slowest one. If each call has a 1% chance to be slow, and calls are independent, about one page in ten is slow (1 − 0.99¹⁰). [Dean and Barroso](https://cacm.acm.org/research/the-tail-at-scale/) do the same maths for 100 servers: 63% of requests are slow. Real calls often share a cause, so treat this as a rough estimate.
 
 </details>
 
@@ -128,7 +128,7 @@ A smarter choice does not add capacity. The third run in the detailed recordings
 
 | Signal | Reacts to | Pitfall |
 |---|---|---|
-| CPU utilization | Compute-bound work | Misses database waits, locks and a full connection pool |
+| CPU utilisation | Compute-bound work | Misses database waits, locks and a full connection pool |
 | Line or unfinished requests per server | Work that has arrived but is not done | A long line is already a symptom |
 | Latency (p95, p99) | What people feel | Also rises when new servers will not help, for example because of a slow database |
 | Request rate per server | Expected load | Assumes every request costs the same |

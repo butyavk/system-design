@@ -1,6 +1,6 @@
 /** The courier lab on the page: its texts and picture. */
 import { HOMES, find, path, plural, walk, whole, words, type Key, type Run, type Scene, type Setup } from './courier';
-import { LabShell, label } from './shell';
+import { LabShell, label, type Figure } from './shell';
 
 class CourierLab extends LabShell<Setup, Run, Scene> {
   /** What the row of houses shows now, so that it is not redrawn in every frame. */
@@ -41,11 +41,11 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
     if (run.none) return this.t(`No courier is going to ${this.homes(run.none)}. The shop has no reply for ${silent} orders and does not know which of them have a courier.`,
       `В ${this.homes(run.none)} никто не едет. Ответа нет по ${silent} заказам, и магазин не знает, по каким из них курьер всё-таки выехал.`);
     if (run.two) return this.t(`Two couriers are going to each of ${this.homes(run.two)}. The shop pays for all ${run.couriers} but knows about ${run.replies}.`,
-      `В ${this.homes(run.two)} едут сразу двое. Платить магазину за всех ${run.couriers}, а знает он о ${run.replies}.`);
+      `В ${this.homes(run.two)} едет по два курьера. Платить магазину за всех ${run.couriers}, а знает он о ${run.replies}.`);
     return this.t(`One courier for every house, although ${run.requests - HOMES} requests had to be sent again.`, `В каждый дом едет один курьер, хотя ${plural(run.requests - HOMES, 'заявку', 'заявки', 'заявок')} пришлось отправить ещё раз.`);
   }
 
-  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
+  protected figures(prev: Run, run: Run): Figure[] {
     return [[this.t('Couriers', 'Курьеров'), prev.couriers, run.couriers], [this.t('Houses with no courier', 'Без курьера'), prev.none, run.none], [this.t('Requests', 'Заявок'), prev.requests, run.requests]];
   }
 
@@ -79,7 +79,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */
   private advice(run: Run) {
     if (!run.retry && !this.tried({ retry: true })) return this.t(' Now let the shop send it again.', ' Теперь пусть магазин отправит заявку ещё раз.');
-    if (!this.tried({ retry: true, key: 'order' })) return !run.retry ? this.t(' Now choose “Send it again”.', ' Теперь выберите «Отправить ещё раз».')
+    if (!this.tried({ retry: true, key: 'order' })) return !run.retry ? this.t(' Now choose “Retry”.', ' Теперь выберите «Отправить ещё раз».')
       : this.t(' Now change what the shop puts in the request. What could help?', ' Теперь измените, что магазин пишет в заявке. Что поможет?');
     const missed = [{ retry: false, key: 'none' }, { retry: true, key: 'none' }, { retry: true, key: 'attempt' }]
       .filter(s => !this.tried(s.retry ? s as Setup : { retry: false })).map(s => this.t(`“${this.w.short(s as Setup)}”`, `«${this.w.short(s as Setup)}»`));
@@ -177,8 +177,8 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
     svg.innerHTML = out.join('');
 
     const one = s.homes.filter(Boolean).length, two = s.homes.filter(n => n > 1).length, none = s.homes.filter((n, i) => !n && s.done[i]).length;
-    const text = (wide ? this.t(`Houses with a courier on the way: ${one} of ${HOMES}`, `Домов, куда едет курьер: ${one} из ${HOMES}`) : this.t(`Houses with a courier: ${one} of ${HOMES}`, `Домов с курьером: ${one} из ${HOMES}`))
-      + (two ? `. <span class="over">${wide ? this.t(`Two couriers: ${this.homes(two)}`, `По два курьера: ${this.homes(two)}`) : this.t(`Two couriers: ${two}`, `Двое: ${two}`)}</span>` : '')
+    const text = (wide ? this.t(`Houses with a courier on the way: ${one} of ${HOMES}`, `Домов, куда едет курьер: ${one} из ${HOMES}`) : this.t(`With a courier: ${one} of ${HOMES}`, `С курьером: ${one} из ${HOMES}`))
+      + (two ? `. <span class="over">${wide ? this.t(`Two couriers: ${this.homes(two)}`, `По два курьера: ${this.homes(two)}`) : this.t(`Two couriers: ${two}`, `По двое: ${two}`)}</span>` : '')
       + (none ? `. <span class="over">${wide ? this.t(`No courier: ${this.homes(none)}`, `Без курьера: ${this.homes(none)}`) : this.t(`No courier: ${none}`, `Без курьера: ${none}`)}</span>` : '');
     if (this.$('street').innerHTML !== text) this.$('street').innerHTML = text;
     const look = [wide, s.homes, s.done, scene.focus, s.house].join();
@@ -187,7 +187,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
       this.$('homes').innerHTML = this.houses(s.homes, s.done, scene.focus ?? (s.house ? [s.house] : []), !!scene.focus);
     }
 
-    const key: [string, string, string, string?][] = [['✓', 'good', this.t('one courier', 'едет один')], ['×2', 'bad', this.t('two couriers', 'едут двое')], ['–', 'bad', this.t('no courier', 'никто не едет'), 'line']];
+    const key: [string, string, string, string?][] = [['✓', 'good', this.t('one courier', 'едет один')], ['×2', 'bad', this.t('two couriers', 'едут двое')], ['–', 'bad', this.t('no courier', 'никто не едет'), 'line'], ['', 'ask', this.t('this order', 'этот заказ'), 'line']];
     const html = key.map(([sign, colour, name, line]) => `<span><i class="${line ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
   }

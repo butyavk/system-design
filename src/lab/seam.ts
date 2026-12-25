@@ -65,7 +65,7 @@ export const money = (n: number, ru: boolean) => (n < 0 ? '−' : '') + (ru ? `$
 export function words(ru: boolean) {
   const t = (en: string, russian: string) => glue(ru ? russian : en);
   return {
-    rules: { read: t('Check the balance, then charge', 'Проверить остаток, потом списать'), atomic: t('Check and charge in one step', 'Проверить и списать одним действием') },
+    rules: { read: t('Check, then charge', 'Проверить, потом списать'), atomic: t('Check and charge in one step', 'Проверить и списать одним действием') },
     shares: { 0: t('None', 'Ни одной'), 25: t('Every fourth', 'Каждая четвёртая'), 100: t('All', 'Все') } as { [share: number]: string },
     start: { title: t('How many purchases will go through?', 'Сколько покупок пройдёт?'), text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.'), button: t('Run the purchases', 'Запустить покупки') },
   };

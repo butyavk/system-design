@@ -1,6 +1,6 @@
 /** The lab about a fifth cache server: its texts and picture. */
 import { DB_RATE, HOT, PAGES, PEOPLE, QUEUE, REPEATS, SCALES, SERVER_RATE, WORKERS, busiest, find, path, peak, plural, rush, totals, walk, words, type How, type Kind, type Run, type Scene, type Setup, type What } from './shelves';
-import { LabShell, label } from './shell';
+import { LabShell, label, type Figure } from './shell';
 
 const HOWS: How[] = ['rest', 'one', 'many'];
 
@@ -20,7 +20,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
   /** A popular page overloads one server whichever way the pages are split, so only this run ends well. */
   protected solved(run: Run) { return !this.bad(run); }
   private name(how: How) { return this.t(`“${this.w.how[how]}”`, `«${this.w.how[how]}»`); }
-  private lower(what: What) { const s = what === 'same' ? this.t(this.w.what[what], '40 из 100 открывают одну страницу') : this.w.what[what]; return s[0].toLowerCase() + s.slice(1); }
+  private lower(what: What) { const s = this.w.what[what]; return s[0].toLowerCase() + s.slice(1); }
   protected option(setting: 'how' | 'what', s: Setup) { return setting === 'how' ? this.name(s.how) : this.t(`“${this.w.what[s.what]}”`, `«${this.w.what[s.what]}»`); }
   protected runName(r: Setup) { return `${this.name(r.how)}, ${this.lower(r.what)}`; }
   private people(n: number) { return `${n} ${plural(n, 'человек', 'человека', 'человек')}`; }
@@ -61,7 +61,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     return `${moved} ${this.t('The database is fine.', 'У базы всё спокойно.')} ${this.t('But server', 'Но к серверу')} ${this.crowd(run).replace(/^(Server|К серверу) /, '')}`;
   }
 
-  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
+  protected figures(prev: Run, run: Run): Figure[] {
     const [a, b] = [totals(prev), totals(run)], share = this.t(`${b.share} people in 100`, `${this.people(b.share)} из 100`);
     return [[this.t('Errors', 'Ошибки'), a.errors, b.errors], [this.t('Pages that changed servers', 'Страниц сменили сервер'), prev.moved, run.moved],
       [this.t('Peak at the database', 'Пик в базе'), a.peak, b.peak], [this.t('Busiest server', 'Самый занятый сервер'), a.share === b.share ? share : a.share, share]];
@@ -78,12 +78,12 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
         ? this.t(`The database is still overloaded, although it gets fewer requests: the other pages are opened less often. And now server ${server}, with the popular page, cannot keep up either.`, `База по-прежнему перегружена, хотя запросов меньше: остальные страницы открывают реже. А теперь не справляется ещё и сервер ${server} с популярной страницей.`)
         : how === 'one' ? this.t('The pages are split the same way, and the popular one is on the server with the biggest piece.', 'Страницы поделены так же, и популярная лежит как раз на сервере с самым большим куском.')
         : this.t(`The pages are split the same way, but the popular one is on server ${server} only, and it cannot keep up.`, `Страницы поделены так же, но популярная лежит только на сервере ${server}, и он не справляется.`);
-      return how === 'rest' ? this.t('People are spread evenly over the servers again. But they open more different pages, so more requests go to the database.', 'Люди снова идут на все серверы поровну. Но разных страниц они открывают больше, и в базу идёт больше запросов.')
+      return how === 'rest' ? this.t('People are now spread almost evenly over the servers. But they open more different pages, so more requests go to the database.', 'Теперь люди идут на все серверы примерно поровну. Но разных страниц они открывают больше, и в базу идёт больше запросов.')
         : how === 'one' ? this.t(`All pages are equally popular now, but server ${server} still has more than half of them.`, `Теперь все страницы открывают одинаково часто, но у сервера ${server} по-прежнему больше половины страниц.`)
         : this.t('All pages are equally popular now, and the pieces are small, so no server is overloaded.', 'Теперь все страницы открывают одинаково часто, а куски мелкие, и ни один сервер не перегружен.');
     }
     if (how === 'rest') return what === 'all'
-      ? this.t('The number of servers is part of this rule. It changed, almost every page changed servers, and the database cannot keep up.', 'В это правило входит число серверов. Оно изменилось, сервер сменился почти у всех страниц, и база не справляется.')
+      ? this.t('The remainder depends on the number of servers. It changed, almost every page changed servers, and the database cannot keep up.', 'Остаток зависит от числа серверов. Оно изменилось, сервер сменился почти у всех страниц, и база не справляется.')
       : prev.how === 'one' && prev.what === 'same' ? this.t(`The popular page is no longer on the server with the biggest piece, so there are fewer errors. But now two things are overloaded: server ${server} with that page, and the database, because almost every page changed servers.`,
         `Популярная страница больше не на сервере с самым большим куском, и ошибок меньше. Но теперь перегружены и сервер ${server} с этой страницей, и база: сервер сменился почти у всех страниц.`)
       : this.t(`Now two things are overloaded: the database, because almost every page changed servers, and server ${server} with the popular page.`, `Теперь перегружены и база, потому что сервер сменился почти у всех страниц, и сервер ${server} с популярной страницей.`);
@@ -307,6 +307,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       ['?', 'wait', this.t('ask the database', 'запрос в базу')], ['✓', 'good', this.t('page', 'страница')], ['!', 'bad', this.t('refused', 'отказ')]];
     key.splice(2, 0, ['', 'wait', this.t('being fetched', 'за ней пошли в базу'), 'cell asked'], ['', 'good', this.t('being opened', 'её открывают'), 'cell lit']);
     if (scene.only !== undefined || stay) key.splice(2, 2, ['', 'none', this.t('old copy', 'старая копия'), scene.only !== undefined ? 'cell old' : 'cell past']);
+    else if (scene.join >= 0) key.splice(1, 0, ['', 'none', this.t('old copy, nobody looks for it now', 'старая копия, её больше не ищут'), 'cell past']);
     key.push(['', 'wait', this.t('people still waiting', 'люди ещё ждут'), 'still']);
     if (setup.what === 'same') key.unshift([String(HOT), 'good', this.t('popular page', 'популярная'), 'cell large']);
     const html = key.map(([sign, colour, name, shape]) => `<span><i class="${shape ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');

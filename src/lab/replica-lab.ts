@@ -1,6 +1,6 @@
 /** The replication lab on the page: its texts and picture. */
 import { LOADS, PAGES, PEOPLE, SLOW, find, path, play, walk, words, type Lag, type Rule, type Run, type Scene, type Setup } from './replica';
-import { LabShell, label } from './shell';
+import { LabShell, label, type Figure } from './shell';
 
 class ReplicationLab extends LabShell<Setup, Run, Scene> {
   protected readonly settings: ('rule' | 'lag')[] = ['rule', 'lag'];
@@ -45,10 +45,10 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
 
   /** How many times the servers asked the copies for their positions. */
   private checks(r: Run) { return r.people.flat().reduce((n, l) => n + (l.asked?.length ?? 0), 0); }
-  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
+  protected figures(prev: Run, run: Run): Figure[] {
     const checks: [string, number, number][] = this.checks(prev) || this.checks(run) ? [[this.t('Copy checks', 'Проверок копий'), this.checks(prev), this.checks(run)]] : [];
     return [[this.t('Saw the old name', 'Увидели старое имя'), prev.old, run.old], [this.t('Reads from the main database', 'Чтений с главной базы'), prev.primary, run.primary],
-      [this.t('Slowest page', 'Дольше всего ждали'), this.seconds(prev.longest), this.seconds(run.longest)], ...checks];
+      [this.t('Slowest page', 'Самое долгое ожидание'), this.seconds(prev.longest), this.seconds(run.longest)], ...checks];
   }
 
   /** Why the numbers differ from the earlier run: it must be true for this very pair. */
@@ -56,7 +56,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     const late = run.lag === 'late', same = prev.rule === run.rule;
     if (run.rule === 'any') {
       if (same) return late ? this.t('Half of the reads go to copy 2, and it is now 3 s behind.', 'Половина чтений идёт на копию 2, а она теперь отстаёт на 3 с.') : this.t('Both copies catch up in 0.3 s again, so only people who reload right after saving see the old name.', 'Обе копии снова догоняют за 0,3 с, и старое имя видят только те, кто обновил страницу сразу.');
-      if (!late && prev.rule === 'window' && prev.lag === 'late') return this.t('Both copies catch up in 0.3 s again, so fewer people see the old name, and the line is gone. But the server does not check the copy, so people who reload right after saving still see it.', 'Обе копии снова догоняют за 0,3 с, поэтому старое имя видят меньше людей, и очереди больше нет. Но копию сервер не проверяет, и те, кто обновил страницу сразу, всё ещё его видят.');
+      if (!late && prev.rule === 'window' && prev.lag === 'late') return this.t('Both copies catch up in 0.3 s again, so fewer people see the old name, and the line is gone. But the server does not check the copy, so people who reload right after saving still see it.', 'Обе копии снова догоняют за 0,3 с, поэтому старое имя видят меньше людей, и очереди больше нет. Но копию сервер не проверяет, и те, кто обновил страницу сразу, всё ещё видят старое имя.');
       if (late && prev.rule === 'window' && prev.lag === 'late') return this.t('The main database no longer covers the first second, and half of the reads go to copy 2, which is 3 s behind.', 'Главная больше не прикрывает первую секунду, и половина чтений идёт на копию 2, а она отстаёт на 3 с.');
       if (late && prev.rule === 'caught' && prev.lag === 'late') return this.t('The server no longer asks the copies if they have the save. Half of the reads go to copy 2, which is 3 s behind.', 'Сервер больше не спрашивает копии, есть ли у них запись. Половина чтений идёт на копию 2, а она отстаёт на 3 с.');
       if (!late && prev.rule === 'window') return this.t('The main database no longer covers the first second, so the fastest reloads come before the save has reached the copy.', 'Главная больше не прикрывает первую секунду, и самые быстрые обновления приходят раньше, чем запись дойдёт до копии.');
@@ -66,7 +66,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     }
     if (run.rule === 'window') {
       if (late) return same ? this.t('The main database covers only the first second, and copy 2 is 3 s behind.', 'Главная прикрывает только первую секунду, а копия 2 отстаёт на 3 с.')
-        : prev.rule === 'any' ? this.t('Right after the save the name is new. But there is now a line at the main database, and 1 s later the server goes back to the copies, where copy 2 is 3 s behind.', 'Сразу после сохранения имя новое, хотя у главной теперь очередь. Но через секунду сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.')
+        : prev.rule === 'any' ? this.t('Right after the save the name is new. But there is now a line at the main database, and 1 s later the server goes back to the copies, where copy 2 is 3 s behind.', 'Сразу после сохранения имя новое, но у главной появилась очередь. А через секунду сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.')
         : prev.rule === 'caught' ? this.t('For the first second only the main database answers, and a line builds up there. After that the server goes to the copies again, and copy 2 is 3 s behind.', 'Первую секунду теперь отвечает только главная, и у неё очередь. А потом сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.')
         : this.t('After 1 s the server goes to the copies again, and copy 2 is 3 s behind.', 'Через секунду сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.');
       return same ? this.t('The copies catch up in 0.3 s again, so one second is enough.', 'Копии снова догоняют за 0,3 с, и одной секунды хватает.')
@@ -165,7 +165,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
       const longest = Math.max(0, ...opened.map(m => m.ms));
       const name = wide ? [this.t('slowest', 'дольше всего'), this.t('page', 'ждали')] : this.t('slowest page', 'дольше всего ждали').split(' ');
       name.forEach((word, i) => middle(H / 2 - 18 + i * 17, word, small, grey));
-      middle(H / 2 + (wide ? 36 : 44), longest ? this.seconds(longest) : '–', wide ? 32 : 22, longest >= SLOW ? 'var(--wait)' : undefined, 700);
+      middle(H / 2 + (wide ? 36 : 44), longest ? this.seconds(longest < SLOW ? Math.floor(longest / 100) * 100 : longest) : '–', wide ? 32 : 22, longest >= SLOW ? 'var(--wait)' : undefined, 700);
     }
 
     // The saves travel to the copies along the right side.
@@ -250,7 +250,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     const seen = scene.marks.filter(m => m.at <= v), old = new Set(seen.filter(m => m.mark === 'old').map(m => m.person)).size, slow = scene.marks.some(m => m.mark === 'slow') && `<span class="number">${seen.filter(m => m.mark === 'slow').length}</span>`;
     this.$('people').innerHTML = scene.person !== undefined ? this.t(`What person ${scene.person + 1} sees`, `Что видит человек ${scene.person + 1}`)
       : `<span class="${old ? 'over' : ''}">${this.t(`Saw the old name: ${old} of ${PEOPLE}`, `Увидели старое имя: ${old} из ${PEOPLE}`)}</span>`
-        + (slow ? `<span class="slow">${wide ? this.t(`Pages that took ${this.seconds(SLOW)} or more: ${slow}`, `Страниц, где ждали от ${this.seconds(SLOW)}: ${slow}`) : this.t(`Slow pages: ${slow}`, `Долгих страниц: ${slow}`)}</span>` : '');
+        + (slow ? `<span class="${seen.some(m => m.mark === 'slow') ? 'slow' : ''}">${wide ? this.t(`Pages that took ${this.seconds(SLOW)} or more: ${slow}`, `Страниц, где ждали ${this.seconds(SLOW)} и дольше: ${slow}`) : this.t(`Slow pages: ${slow}`, `Долгих страниц: ${slow}`)}</span>` : '');
     const cells = this.$('grid').children;
     for (let p = 0; p < PEOPLE; p++) {
       const column = cells[p].children, saved = scene.saved.some(s => s.person === p && s.at <= v);

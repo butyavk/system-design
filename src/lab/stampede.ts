@@ -50,10 +50,10 @@ export const plural = (n: number, one: string, few: string, many: string) =>
 export function words(ru: boolean) {
   const t = (en: string, russian: string) => ru ? russian : en;
   return {
-    who: { each: t('Everyone who needs it', 'Каждый, кому она нужна'), server: t('One per server', 'Один на каждый сервер'),
+    who: { each: t('Everyone who needs it', 'Каждый, кому нужна страница'), server: t('One per server', 'Один на каждый сервер'),
       one: t('One for all servers', 'Один на все серверы'), old: t('One for all, old copy meanwhile', 'Один на все, людям пока старая копия') } as Record<Who, string>,
     servers: (n: number) => glue(t(`${n} servers`, `${n} ${plural(n, 'сервер', 'сервера', 'серверов')}`)),
-    start: { title: t('What happens when the copy expires?', 'Что будет, когда копия устареет?'), button: t('Let people in', 'Пустить людей'),
+    start: { title: t('What will happen to the database?', 'Что будет с базой?'), button: t('Let people in', 'Пустить людей'),
       text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
   };
 }
@@ -227,7 +227,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
         `Пришло уже ${n} запросов: база выполняет ${WORKERS}, ещё ${QUEUE} ждут в очереди. Мест больше нет, и следующий человек сразу получает ошибку.`), s, [C]);
     const end = arrives(), waiting = end.people.filter(x => x.come < 0 && x.end === never).length;
     finish(t(`The first person has the page, and new people get it from the cache. But ${refused(run)} were turned away, and ${waiting} still wait: their servers no longer look in the cache. ${waiting - late(run)} more will get the page, ${late(run)} will give up. That makes ${run.errors} errors.`,
-      `Первый человек страницу получил, новые берут её из кэша. Но ${refused(run)} уже отказали, а ${waiting} ждут базу: их серверы в кэш больше не заглядывают. Дождутся ещё ${waiting - late(run)}, а ${late(run)} сдадутся. Итого ${run.errors} ошибок.`), end);
+      `Первый человек страницу получил, новые берут её из кэша. Но ${refused(run)} ${plural(refused(run), 'человек', 'человека', 'человек')} уже получили отказ, а ${waiting} ещё ждут базу: их серверы в кэш больше не заглядывают. Дождутся ещё ${waiting - late(run)}, а ${late(run)} сдадутся. Итого ${run.errors} ошибок.`), end);
     return steps;
   }
 
@@ -323,7 +323,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     end.people.forEach(x => { if (x.kind === 'waited') x.end = x.server === A ? F : 3 * F; });
     for (let n = 0; n < run.servers; n++) if (n !== A) fly(end, n, 'cache', false, 2 * F, 'fresh', page);
     finish(t(`The page is in the cache, and the other servers take it from there. One request for everyone. The cost: ${run.waited} people waited, the longest for 0.9 s.`,
-      `Страница в кэше, и остальные серверы берут её оттуда. Один запрос на всех. Цена: ${plural(run.waited, 'ждал', 'ждали', 'ждали')} ${run.waited} ${plural(run.waited, 'человек', 'человека', 'человек')}, самое долгое 0,9 с.`), end);
+      `Страница в кэше, и остальные серверы берут её оттуда. Один запрос на всех. Цена: ${plural(run.waited, 'ждал', 'ждали', 'ждали')} ${run.waited} ${plural(run.waited, 'человек', 'человека', 'человек')}, дольше всего 0,9 с.`), end);
   }
   return steps;
 }

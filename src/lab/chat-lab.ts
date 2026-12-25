@@ -1,6 +1,6 @@
 /** The chat lab on the page: its texts and picture. */
 import { LINES, MISSED, REPEATED, TOTAL, find, number, path, text, walk, whole, words, type Line, type Run, type Scene, type Setup } from './chat';
-import { LabShell, label } from './shell';
+import { LabShell, label, type Figure } from './shell';
 
 type Name = 'number' | 'ask';
 
@@ -47,7 +47,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
     return this.t('Your friend sees what you sent, in the same order, although one reply was lost and they were offline for a while.', 'Друг видит всё, что вы отправили, и в том же порядке, хотя один ответ потерялся, а сам он какое-то время был без сети.');
   }
 
-  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
+  protected figures(prev: Run, run: Run): Figure[] {
     return [[this.t('Extra copies', 'Лишних копий'), prev.copies, run.copies], [this.t('Missing', 'Не дошло'), prev.missing, run.missing], [this.t('Requests to the server', 'Запросов к серверу'), prev.requests, run.requests]];
   }
 

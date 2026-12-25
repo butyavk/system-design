@@ -175,7 +175,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       step(name(A), t('But the program crashes right here. The order is in the database, and the message was never sent.', 'Но в этот момент программа падает. Заказ в базе есть, а сообщение так и не ушло.'), down, down + 1, [A]);
     }
     step(restart, memory
-      ? t(`The shop takes order ${next}. Shipping looks at its list, but the list only helps with a message that comes twice. For order ${A} there wasn’t even one.`, `Магазин берётся за заказ ${next}. Доставка сверяется со списком, но список помогает, когда сообщение пришло дважды. А о заказе ${A} не было ни одного.`)
+      ? t(`The shop takes order ${next}. Shipping checks what it remembers, but that only helps with a message that comes twice. For order ${A} there wasn’t even one.`, `Магазин берётся за заказ ${next}. Доставка сверяется с тем, что помнит, но это помогает, когда сообщение пришло дважды. А о заказе ${A} не было ни одного.`)
       : t(`The shop takes order ${next}. Nothing in the database says that shipping still has to hear about order ${A}.`, `Магазин берётся за заказ ${next}. В базе нигде не сказано, что о заказе ${A} доставка ещё не знает.`), down + 1, last, [next, A]);
     return steps;
   }
