@@ -1,0 +1,281 @@
+/** The retry storm lab: its texts and picture. */
+import { CAME, Count, END, PACE, PEOPLE, PLACES, SPEED, STEP, count, find, load, path, perPerson, plural, revival, walk, whole, words, type Message, type Place, type Run, type Scene, type Setup, type When, type Who } from './storm';
+import { LabShell, label } from './shell';
+
+const COLOUR: Record<Message['tone'], string> = { ask: 'wait', ok: 'good', lost: 'bad', no: 'bad' };
+/** One dot in a stream and one cell of the line stand for this many requests. */
+const GRAIN = 10;
+const WHO: Who[] = ['both', 'site', 'budget'];
+/** The moments when a total passes every next ten. */
+const passes = (run: Run, column: Count) => {
+  const all: number[] = [], total = run.series[column];
+  for (let i = 1; i < total.length; i++) for (let n = Math.floor(total[i - 1] / GRAIN) + 1; n * GRAIN <= total[i]; n++)
+    all.push((i - 1 + (n * GRAIN - total[i - 1]) / (total[i] - total[i - 1])) * STEP);
+  return all;
+};
+
+class StormLab extends LabShell<Setup, Run, Scene> {
+  protected readonly settings: ('who' | 'when')[] = ['who', 'when'];
+  private streams?: { run: Run; dots: Record<'calls' | 'sent' | 'useful' | 'wasted', number[]> };
+  /** A phone on its side: the picture is wider and lower. */
+  private get flat() { return !this.wide && innerHeight <= 480 && innerWidth >= 672; }
+  connectedCallback() {
+    if (!this.dataset.ready) addEventListener('resize', () => this.draw());
+    super.connectedCallback();
+  }
+  protected parse(v: Record<string, string>) { return { who: v.who as Who, when: v.when as When }; }
+  protected find(setup: Setup) { return find(setup); }
+  private get w() { return words(this.ru); }
+  protected whole(run: Run) { return whole(run); }
+  protected idle(run: Run) { return { ...whole(run), to: 0, over: false }; }
+  protected walk(run: Run) {
+    return walk(run, this.ru, { person: this.walked.some(r => r.who !== 'budget'), waste: this.walked.length > 0 });
+  }
+  protected path(setup: Setup, before?: Setup) { return path(setup, this.ru, before); }
+
+  protected bad(run: Run) { return run.back === null; }
+  protected solved(run: Run) { return run.back !== null; }
+  private name(who: Who) { return this.t(`“${this.w.who[who]}”`, `«${this.w.who[who]}»`); }
+  private pause(when: When) { return this.t(`“${this.w.when[when]}”`, `«${this.w.when[when]}»`); }
+  protected option(setting: 'who' | 'when', s: Setup) { return setting === 'who' ? this.name(s.who) : this.pause(s.when); }
+  protected runName(r: Setup) { return `${this.option('who', r)}, ${this.w.when[r.when].toLowerCase()}`; }
+  private number(n: number, digits = 1) { const s = n.toFixed(digits); return this.ru ? s.replace('.', ',') : s; }
+  private each(run: Run) { return this.ratio(perPerson(run)); }
+  private ratio(n: number) { return this.number(n, n < 2 ? 2 : 1); }
+  private back(run: Run) { const s = revival(run); return s === null ? this.t('never', 'не ожил') : this.t(`${s} s`, `${s} с`); }
+
+  protected get start() { return this.w.start; }
+  protected running() {
+    return this.t(`Shown about ${PACE}× faster. Watch what people get after the server comes back.`, `Ускорено примерно в ${PACE} раз. Следите, что получат люди, когда сервер оживёт.`);
+  }
+  protected hurrying() {
+    return { title: this.t('The server is back, the answers are not', 'Сервер ожил, а ответов всё нет'), text: this.t('Nothing changes from here on, so we sped this up.', 'Дальше всё то же самое, поэтому показываем быстрее.') };
+  }
+  protected question() { return this.t('Will the service come back on its own?', 'Оживёт ли сервис сам?'); }
+  protected resultTitle(run: Run) {
+    return run.back === null ? this.t('The server was repaired, the service never came back', 'Сервер ожил, а сервис так и не заработал')
+      : this.t(`The service came back ${this.back(run)} after the repair`, `Сервис заработал через ${this.back(run)} после починки`);
+  }
+  protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
+  protected outcome(run: Run) {
+    const more = Math.round((END - run.heal) / 1000);
+    return run.back === null
+      ? this.t(`We watched for ${more} s more, and nobody got an answer. The server received ${this.each(run)} requests per person on average.`,
+        `Мы ждали ещё ${more} с, и ответа не получил никто. На одного человека серверу пришло в среднем ${this.each(run)} запроса.`)
+      : this.t(`${PEOPLE - run.ok} people saw an error before that, then everyone got an answer. The server received ${this.each(run)} requests per person.`,
+        `До этого ошибку увидели ${this.people(PEOPLE - run.ok)}, потом отвечали всем. На одного человека серверу пришло ${this.each(run)} запроса.`);
+  }
+  private people(n: number) { return `${n} ${plural(n, 'человек', 'человека', 'человек')}`; }
+
+  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
+    return [[this.t('Requests per person', 'Запросов на человека'), this.each(prev), this.each(run)],
+      [this.t('Back after the repair', 'Ожил после починки'), this.back(prev), this.back(run)],
+      [this.t(`Answers for ${PEOPLE} people`, `Получили ответ из ${PEOPLE}`), prev.ok, run.ok]];
+  }
+
+  protected reason(prev: Run, run: Run) {
+    const rate = this.t(`About ${load(run)} requests a second reach the server, and it handles ${SPEED}`, `На сервер приходит около ${load(run)} запросов в секунду, а успевает он ${SPEED}`);
+    if (prev.who === run.who) {
+      if (run.who === 'budget') return this.t('There are hardly any retries here, so pauses between them change little.', 'Повторов здесь почти нет, поэтому и паузы между ними мало что меняют.');
+      return run.when === 'later' ? this.t('The retries came a little later, but there were just as many of them.', 'Повторы пришли чуть позже, но их осталось столько же.')
+        : this.t('The retries came a little sooner, but there were just as many of them.', 'Повторы пришли чуть раньше, но их осталось столько же.');
+    }
+    if (run.who === 'budget') return `${rate}. ${this.t('So the line gets shorter.', 'Поэтому очередь тает.')}`;
+    if (run.who === 'both') return `${this.t('Now both the app and the site retry, up to 4 × 4 = 16 requests per person.', 'Теперь повторяют и приложение, и сайт: до 4 × 4 = 16 запросов на человека.')} ${rate}.`;
+    return prev.who === 'both' ? `${this.t('Only the site retries, so there are far fewer requests, but still too many.', 'Повторяет один сайт, и запросов намного меньше, но всё ещё слишком много.')} ${rate}.`
+      : `${this.t('Without the limit, everyone who gets no answer costs up to 4 requests again.', 'Без лимита каждый, кто не дождался, снова обходится серверу до 4 запросов.')} ${rate}.`;
+  }
+
+  protected conclusion(run: Run) {
+    const title = run.back !== null ? this.t('It recovers on its own', 'Сервис ожил сам')
+      : run.when === 'later' ? this.t('Pauses did not help', 'Паузы не помогли') : run.who === 'both' ? this.t('Why it stays down', 'Почему сервис лежит') : this.t('Better, but not enough', 'Лучше, но мало');
+    return { title, text: this.lesson(run) + this.advice(run) };
+  }
+  private lesson(run: Run) {
+    if (run.back !== null) return this.t('Requests now arrive more slowly than the server works, so it clears the line. The cost: few people get a second try, the rest see an error after 0.5 s.',
+      'Запросы приходят медленнее, чем сервер работает, и он разбирает очередь. Цена: вторую попытку получают немногие, остальные через 0,5 с видят ошибку.');
+    if (run.when === 'later') return this.t('The line is 20 s long, and the pauses are under half a second. The retries still come, and there are just as many.', 'Очередь длиной 20 с, а паузы меньше полсекунды. Повторы всё равно приходят, и их столько же.');
+    if (run.who === 'both') return this.t('The server works, but only on old requests: the line is 20 s long, and the site waits 0.5 s. Everyone who gets no answer adds up to 16 new ones.',
+      'Сервер работает, но только над старыми запросами: очередь на 20 с, а сайт ждёт 0,5 с. Каждый, кто не дождался, добавляет до 16 новых.');
+    return this.t(`Only the site retries, but that is still about ${load(run)} requests a second, and the server handles ${SPEED}.`, `Повторяет один сайт, но всё равно приходит около ${load(run)} запросов в секунду, а сервер успевает ${SPEED}.`);
+  }
+
+  /** One change at a time from the current setup, so that the reader can tell what made the difference. */
+  private advice(run: Run) {
+    if (!this.tried({ who: 'budget' })) {
+      if (run.who === 'both' && run.when === 'now' && !this.tried({ who: 'both', when: 'later' }) && !this.tried({ who: 'site' })) return this.t(' Now change one setting. What could help?', ' Теперь измените одну настройку. Что поможет?');
+      return run.who === 'site' ? this.t(' Now limit the retries themselves.', ' Теперь ограничьте сами повторы.') : this.t(' Now change who asks again.', ' Теперь измените, кто спрашивает ещё раз.');
+    }
+    const missed = this.missed(run);
+    return missed ? this.t(` To compare, try ${missed}.`, ` Для сравнения попробуйте ${missed}.`) : '';
+  }
+  private missed(run: Run) {
+    const who = WHO.find(x => !this.tried({ who: x }));
+    if (who) return this.name(who);
+    return this.tried({ when: 'later' }) && this.tried({ when: 'now' }) ? '' : this.pause(run.when === 'now' ? 'later' : 'now');
+  }
+  /** The settings the conclusion talks about. */
+  protected suggest(run: Run) {
+    if (!this.tried({ who: 'budget' })) return run.who === 'both' && run.when === 'now' && !this.tried({ who: 'both', when: 'later' }) && !this.tried({ who: 'site' }) ? this.settings : ['who'];
+    return WHO.some(x => !this.tried({ who: x })) ? ['who'] : this.missed(run) ? ['when'] : [];
+  }
+
+  protected reply(choice: string) {
+    return { right: choice === 'limit', html: {
+      later: this.t('<b>Not quite.</b> The same messages will come, only an hour later. The pile is days long, so an hour changes nothing.', '<b>Не совсем.</b> Придут те же письма, только на час позже. А завал на несколько дней, и час ничего не меняет.'),
+      order: this.t('<b>Not quite.</b> Most of the time will go to duplicates and to people who no longer need an answer. Meanwhile others give up waiting and write again.', '<b>Не совсем.</b> Почти всё время уйдёт на повторы и на тех, кому ответ уже не нужен. А новые люди тем временем не дождутся и напишут ещё раз.'),
+      limit: this.t('<b>Yes.</b> Less comes in than the team can answer, so the pile shrinks. The cost: some people get a quick “no” instead of a second chance.', '<b>Верно.</b> Приходит меньше, чем успевают разобрать, и завал тает. Цена: кто-то вместо второй попытки сразу получит отказ.'),
+    }[choice]! + ' ' + this.t('The pattern is the same: every failure adds work for someone who is already behind.', 'Признак тот же: каждая неудача добавляет работы тому, кто и так не справляется.') };
+  }
+
+  protected sceneLabel(run?: Run) {
+    const all = this.t('The app, the site and the booking server', 'Приложение, сайт и сервер бронирования');
+    return run ? all + this.t(`. Requests per person: ${this.each(run)}, answers: ${run.ok} of ${PEOPLE}`, `. Запросов на человека: ${this.each(run)}, ответов: ${run.ok} из ${PEOPLE}`) : all;
+  }
+  protected cells(r: Run) {
+    return `<td>${this.w.who[r.who]}, ${this.w.when[r.when].toLowerCase()}</td><td class="${perPerson(r) > 2 ? 'bad' : ''}">${this.each(r)}</td>
+      <td class="${r.back === null ? 'bad' : 'good'}">${this.back(r)}</td><td>${r.ok}</td>`;
+  }
+
+  /** The shown run: the finished one also stands behind the steps. */
+  private get run_() { return find(this.setup); }
+
+  private crowd(t: number, over: boolean) {
+    const { wide, flat } = this, run = this.run_, W = wide ? 700 : flat ? 430 : 340, top = wide ? 19 : 17, high = wide ? 54 : flat ? 26 : 40, H = top + high + (wide ? 19 : 17), size = wide ? 13.5 : 12.5;
+    const gray = 'var(--sl-color-gray-3)', col = W / (END / 1000), unit = high / 25, x = (ms: number) => ms / 1000 * col, out: string[] = [], n = { ok: 0, wrong: 0, wait: 0 };
+    const columns = Array.from({ length: END / 1000 }, () => ({ ok: 0, wrong: 0, wait: 0 }));
+    CAME.forEach((came, i) => {
+      if (came > t) return;
+      const took = run.took[i], kind = !over && came + Math.abs(took) > t ? 'wait' : took > 0 ? 'ok' : 'wrong';
+      n[kind]++;
+      columns[Math.floor(came / 1000)][kind]++;
+    });
+    out.push(`<defs><pattern id="storm-lines" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="var(--bad)"/><rect width="1.4" height="4" fill="var(--sl-color-bg)" opacity=".55"/></pattern></defs>`);
+    if (t >= run.freeze) out.push(`<rect x="${x(run.freeze)}" y="${top - 2}" width="${x(Math.min(t, run.heal) - run.freeze)}" height="${high + 2}" fill="var(--sl-color-gray-5)" opacity=".75"/>`,
+      label(x(run.freeze) - 4, top - 6, wide ? this.t('server froze', 'сервер завис') : this.t('froze', 'завис'), size, 'var(--bad)', 620, 'end'));
+    if (t >= run.heal) out.push(label(x(run.heal) + 1, top - 6, wide ? this.t('server is back', 'сервер ожил') : this.t('is back', 'ожил'), size, 'var(--good)', 620));
+    if (run.back !== null && t >= run.back) out.push(label(x(run.back) + (wide ? 0 : 2), top - 6, this.t('answers again', 'отвечает всем'), size, 'var(--good)', 620),
+      `<path d="M${x(run.back)} ${top - 2}v${high + 2}" stroke="var(--good)" stroke-width="1.5" stroke-dasharray="3 3"/>`);
+    columns.forEach((c, i) => {
+      let y = top + high;
+      for (const [kind, fill] of [['ok', 'var(--good)'], ['wrong', 'url(#storm-lines)'], ['wait', 'none']] as const) if (c[kind]) {
+        const h = c[kind] * unit;
+        y -= h;
+        out.push(kind === 'wait' ? `<rect x="${i * col + 1}" y="${y + .5}" width="${col - 2}" height="${Math.max(1, h - 1)}" fill="none" stroke="var(--wait)"/>`
+          : `<rect x="${i * col + .5}" y="${y}" width="${col - 1}" height="${h}" fill="${fill}"/>`);
+      }
+    });
+    out.push(`<path d="M0 ${top + high + .5}H${W}" stroke="var(--sl-color-gray-4)"/>`,
+      label(0, H - 3, this.t('Each bar: people who came in one second', 'Столбик — кто пришёл за одну секунду'), size, gray), label(W, H - 3, this.t(`${END / 1000} s`, `${END / 1000} с`), size, gray, 500, 'end'));
+    const svg = this.$('crowd');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.innerHTML = out.join('');
+    for (const [name, value] of Object.entries(n)) {
+      const box = this.querySelector<HTMLElement>(`[data-counts] .${name}`)!;
+      box.querySelector('b')!.textContent = String(value);
+      box.classList.toggle('zero', !value);
+    }
+  }
+
+  protected draw() {
+    const { scene, at: v, wide, flat } = this, run = this.run_, gray = 'var(--sl-color-gray-3)', small = wide ? 13.5 : 12.5, head = wide ? 15 : 13.5;
+    const part = scene.length ? Math.min(1, v / scene.length) : 1, t = scene.from + (scene.to - scene.from) * part, ended = !!scene.over && v >= scene.length;
+    this.crowd(t, ended);
+
+    const W = wide ? 700 : flat ? 430 : 340, H = wide ? 196 : flat ? 198 : 236, boxW = wide ? 132 : 126, boxH = wide ? 108 : flat ? 50 : 62, boxY = wide ? 44 : 0;
+    const siteX = wide ? 236 : W - boxW, sx = wide ? 462 : 0, sy = wide ? 0 : flat ? 84 : 108, sw = W - sx, sh = H - sy, out: string[] = [];
+    // Where the two roads begin and end, and a step aside from each: requests keep to one side, answers to the other.
+    const roads = { app: [[boxW, boxY + boxH / 2], [siteX, boxY + boxH / 2], [0, 1]], server: wide ? [[siteX + boxW, boxY + boxH / 2], [sx, boxY + boxH / 2], [0, 1]] : [[siteX + boxW / 2 + 22, boxH], [siteX + boxW / 2 + 22, sy], [-1, 0]] };
+    const spot = (road: 'app' | 'server', k: number, aside: number) => {
+      const [[x0, y0], [x1, y1], [dx, dy]] = roads[road];
+      return [x0 + (x1 - x0) * k + dx * aside, y0 + (y1 - y0) * k + dy * aside];
+    };
+
+    const line = Math.round(count(run, Count.line, t)), stale = Math.round(count(run, Count.stale, t)), wasted = Math.round(count(run, Count.wasted, t)), refused = Math.round(count(run, Count.refused, t));
+    const frozen = t >= run.freeze && t < run.heal, full = line > PLACES - 12;
+    // A new figure four times a second: the arrivals are random, and a number that never rests cannot be read. At the end, the average since the repair.
+    const beat = part >= 1 ? t : Math.floor(t / 1250) * 1250, since = ended ? run.heal : Math.max(0, beat - 2500);
+    const rate = (column: Count) => beat > since ? Math.round((count(run, column, beat) - count(run, column, since)) / (beat - since) * 1000) : 0;
+    const flying = scene.messages, sentBy = (from: Place, to: Place) => flying.filter(m => m.from === from && m.to === to && m.a <= v).length;
+
+    if (scene.flow && scene.to) {
+      if (this.streams?.run !== run) this.streams = { run, dots: { calls: passes(run, Count.calls), sent: passes(run, Count.sent), useful: passes(run, Count.useful), wasted: passes(run, Count.wasted) } };
+      const speed = (scene.to - scene.from || END) / (scene.length || 1), trip = 620 * speed, { dots } = this.streams;
+      const stream = (times: number[], road: 'app' | 'server', back: boolean, delay: number, colour: string, hollow = false) => times.forEach((time, i) => {
+        const k = (t - time - delay * trip) / trip;
+        if (k < 0 || k > 1) return;
+        const [x, y] = spot(road, back ? 1 - k : k, !wide && road === 'app' ? back ? -5 : 7 + (i * 7 % 5 - 2) * 2.6 : back ? -13 : 9 + (i * 7 % 5 - 2) * 3.4);
+        out.push(`<circle cx="${x}" cy="${y}" r="${hollow ? 3.6 : 3.4}" fill="${hollow ? 'none' : `var(--${colour})`}" stroke="var(--${colour})" stroke-width="1.5"/>`);
+      });
+      stream(dots.calls, 'app', false, -1, 'wait');
+      stream(dots.sent, 'server', false, -1, 'wait');
+      stream(dots.useful, 'server', true, 0, 'good');
+      stream(dots.useful, 'app', true, 1, 'good');
+      stream(dots.wasted, 'server', true, 0, 'bad', true);
+    }
+
+    const people = ended ? 0 : CAME.filter((came, i) => came <= t && came + Math.abs(run.took[i]) > t).length;
+    const box = (x: number, name: string, lines: [string, string?][]) => out.push(`<rect x="${x + 1}" y="${boxY + 1}" width="${boxW - 2}" height="${boxH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--sl-color-gray-4)"/>`,
+      label(x + boxW / 2, boxY + (wide ? 32 : flat ? 16 : 20), name, head, undefined, 650, 'middle'), ...lines.map(([s, colour], i) => label(x + boxW / 2, boxY + (wide ? 60 : flat ? 31 : 38) + i * (wide ? 21 : flat ? 14 : 16), s, small, colour ?? gray, colour ? 620 : 500, 'middle')));
+    const upTo = this.t('up to 3 retries', 'до 3 повторов');
+    box(0, this.t('App', 'Приложение'), [[run.who === 'both' ? upTo : this.t('no retries', 'без повторов')], [this.t(`waiting: ${people}`, `ждут: ${people}`), people ? 'var(--wait)' : undefined]]);
+    box(siteX, this.t('Site', 'Сайт'), [[run.who === 'budget' ? this.t('1 retry per 10', '1 повтор на 10') : upTo]]);
+
+    // How many requests go down each road.
+    const amount = (road: 'app' | 'server', column: Count) => {
+      const n = scene.flow ? rate(column) : road === 'app' ? sentBy('app', 'site') : sentBy('site', 'server'), hot = road === 'server' && (scene.flow ? n > SPEED : n > 4);
+      if (!scene.flow && !flying.length || n === 0 && !scene.flow) return;
+      const unit = scene.flow ? this.t('a second', 'в секунду') : this.t(n === 1 ? 'request' : 'requests', plural(n, 'запрос', 'запроса', 'запросов')), colour = hot ? 'var(--bad)' : undefined;
+      const [x, y] = spot(road, .5, 0);
+      if (road === 'app' || wide) out.push(label(x, y - (wide ? 28 : flat ? 13 : 17), String(n), wide ? 24 : 18, colour, 700, 'middle'), label(x, y + (wide ? 44 : 29), unit, small, gray, 500, 'middle'));
+      else out.push(label(x - 34, y + 6, `${n}`, 20, colour, 700, 'end'), label(x + 18, y + 5, '', small), label(x - 34 - String(n).length * 12 - 6, y + 5, scene.flow ? this.t('per second:', 'в секунду:') : this.t('requests:', 'запросов:'), small, gray, 500, 'end'));
+    };
+    amount('app', Count.calls);
+    amount('server', Count.sent);
+
+    const pad = wide ? 14 : 11, bx = sx + pad, state = frozen ? this.t('✕ frozen', '✕ завис') : this.t('✓ working', '✓ работает');
+    out.push(`<rect x="${sx + 1}" y="${sy + 1}" width="${sw - 2}" height="${sh - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${frozen ? 'bad' : 'sl-color-gray-4'})" stroke-width="${frozen ? 2 : 1}"/>`,
+      label(bx, sy + (wide ? 24 : 20), this.t('Booking server', 'Сервер'), head, undefined, 650),
+      label(sx + sw - pad, sy + (wide ? 24 : 20), state, small, `var(--${frozen ? 'bad' : 'good'})`, 650, 'end'),
+      label(bx, sy + (wide ? 45 : 38), this.t(`handles ${SPEED} requests a second`, `успевает ${SPEED} запросов в секунду`), small, gray));
+    const row = sy + (wide ? 84 : flat ? 61 : 66), hot = line > 40;
+    out.push(label(bx, row, String(line), wide ? 32 : 24, hot ? 'var(--bad)' : undefined, 700),
+      label(bx + String(line).length * (wide ? 19 : 14.5) + 8, row - (wide ? 2 : 1), this.t('in line', 'в очереди'), small));
+    const cell = (sw - 2 * pad) / 20, cells = Math.ceil(line / GRAIN), gone = Math.min(cells, Math.round(stale / GRAIN)), cy = row + (wide ? 11 : 8), ch = wide ? 10 : 9;
+    for (let i = 0; i < PLACES / GRAIN; i++) {
+      const x = bx + i % 20 * cell, y = cy + Math.floor(i / 20) * (ch + 3), on = i < cells, old = i < gone;
+      out.push(`<rect x="${x + .75}" y="${y}" width="${cell - 2.5}" height="${ch}" rx="2" fill="${old ? 'url(#storm-lines)' : on ? 'var(--wait)' : 'none'}" stroke="var(--${old ? 'bad' : on ? 'wait' : 'sl-color-gray-5'})"/>`);
+    }
+    const under = cy + 2 * ch + (wide ? 23 : 19), next = wide ? 19 : 0;
+    out.push(label(bx, under, this.t(`no longer needed: ${stale}`, `уже никто не ждёт: ${stale}`), small, stale ? 'var(--bad)' : gray, stale ? 620 : 500));
+    if (wide) out.push(label(bx, under + next, this.t(`done for nothing: ${wasted}`, `сделано впустую: ${wasted}`), small, wasted ? 'var(--bad)' : gray, wasted ? 620 : 500));
+    else out.push(label(sx + sw - pad, under, this.t(`wasted: ${wasted}`, `впустую: ${wasted}`), small, wasted ? 'var(--bad)' : gray, wasted ? 620 : 500, 'end'));
+    if (full || refused) out.push(wide ? label(bx, under + 2 * next, this.t(`turned away: ${refused}`, `отказов, мест нет: ${refused}`), small, 'var(--bad)', 620) : label(sx + sw - pad, row - 1, this.t(`turned away: ${refused}`, `отказов: ${refused}`), small, 'var(--bad)', 620, 'end'));
+
+    for (const m of flying) {
+      if (v < m.a || v > m.end) continue;
+      const p = Math.min(1, (v - m.a) / (m.b - m.a)), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
+      const road = m.from === 'app' || m.to === 'app' ? 'app' : 'server', back = m.to === 'app' || m.from === 'server', r = wide ? 11 : 10;
+      // A message stops before the box, not on its text.
+      const [[x0, y0], [x1, y1]] = roads[road], edge = (r + 2) / Math.hypot(x1 - x0, y1 - y0), k = edge + (1 - 2 * edge) * ease;
+      const [x, y] = spot(road, back ? 1 - k : k, !back ? 11 : wide || road === 'server' ? -11 : flat ? -1 : -4), colour = `var(--${COLOUR[m.tone]})`, hollow = m.tone === 'lost';
+      out.push(`<circle cx="${x}" cy="${y}" r="${r}" fill="${hollow ? 'var(--sl-color-bg)' : colour}" stroke="${colour}" stroke-width="1.75"/>`,
+        label(x, y + 4.5, m.label, 12.5, hollow ? colour : 'var(--sl-color-black)', 700, 'middle'));
+    }
+
+    const clock = t < run.freeze ? this.t(`Freezes in ${this.seconds(run.freeze - t, 0)}`, `Зависнет через ${this.seconds(run.freeze - t, 0)}`) : frozen ? t - run.freeze < 100 ? this.t('Has just frozen', 'Только что завис') : this.t(`Frozen for ${this.seconds(t - run.freeze)}`, `Завис ${this.seconds(t - run.freeze)} назад`)
+      : t - run.heal < 1000 ? this.t('Has just come back', 'Только что ожил') : this.t(`Back for ${this.seconds(t - run.heal, 0)}`, `Ожил ${this.seconds(t - run.heal, 0)} назад`);
+    const came = CAME.filter(x => x <= t).length, ratio = came ? count(run, Count.sent, t) / came : 0;
+    out.push(label(2, H + 20, clock, small, gray), label(W - 2, H + 20, this.t(`Requests per person: ${this.ratio(ended ? perPerson(run) : ratio)}`, `Запросов на человека: ${this.ratio(ended ? perPerson(run) : ratio)}`), small, gray, 500, 'end'));
+    const svg = this.$('scene');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H + 26}`);
+    svg.innerHTML = out.join('');
+
+    const key = [['wait', 'dot,cell', this.t(`${GRAIN} requests`, `${GRAIN} запросов`)], ...wide ? [['good', 'dot', this.t('answers', 'ответы')]] : [], ['bad', 'dot line', this.t(wide ? 'late answers' : 'late', wide ? 'ответы с опозданием' : 'опоздали')],
+      ['bad', 'cell gone', this.t('no longer needed', 'уже никто не ждёт')]];
+    const html = key.map(([colour, shapes, name]) => `<span>${shapes.split(',').map(shape => `<i class="${shape}" style="--c:var(--${colour})"></i>`).join('')}${name}</span>`).join('');
+    if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
+    this.$('key').classList.toggle('off', this.step >= 0 && !scene.flow);
+  }
+}
+customElements.define('storm-lab', StormLab);

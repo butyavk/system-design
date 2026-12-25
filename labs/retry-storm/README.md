@@ -56,3 +56,9 @@ In Docker: `docker compose exec lab .venv/bin/python -u check_storm.py`.
 Run `python3 labs/retry-storm/record_flow.py` from the repository root with Python 3.11+ and Node.js.
 It runs the naive retries and retry budget presets on port 18190 and updates the recording and its
 public copy. Set `PANEL_PORT` for a different port or pass `--panel URL` to use an idle running panel.
+
+The lab at the top of the site page uses `flow/lab.json`: 899 people in 65 seconds, a five-second freeze,
+three answers to “who retries” and two to “when”. `.venv/bin/python record_lab.py` records it again
+without the panel in about eight minutes. `.venv/bin/python record_lab.py 8` repeats every combination
+8 times and only prints the spread. `./run.sh` creates the environment it needs. Runs in which the
+computer itself was too busy are discarded and recorded again.

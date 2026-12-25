@@ -93,7 +93,7 @@
 ## labs
 
 - [Восемь покупок на одни и те же 10 долларов](https://butyavk.github.io/system-design/ru/labs/seam-lab/)
-- [Лаба: шторм повторов](https://butyavk.github.io/system-design/ru/labs/retry-storm/)
+- [Сервер починили, а сервис всё лежит](https://butyavk.github.io/system-design/ru/labs/retry-storm/)
 - [Всем нужна одна страница](https://butyavk.github.io/system-design/ru/labs/cache-stampede/)
 - [Заказ есть, а доставка о нём не знает](https://butyavk.github.io/system-design/ru/labs/dual-write-outbox/)
 - [Имя сохранили, а на странице старое](https://butyavk.github.io/system-design/ru/labs/replication-lag/)

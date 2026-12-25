@@ -1,0 +1,79 @@
+---
+import { PEOPLE, RECORDED, path, words } from '../lab/storm';
+import SettingsLab from './SettingsLab.astro';
+
+interface Props { lang: 'en' | 'ru' }
+const { lang } = Astro.props;
+const ru = lang === 'ru';
+const t = (en: string, russian: string) => ru ? russian : en;
+const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
+const w = words(ru);
+const kinds = [
+  ['ok', '✓', t('answered', 'с ответом')],
+  ['wrong', '!', t('failed', 'с ошибкой')],
+  ['wait', '…', t('waiting', 'ждут')],
+];
+---
+<SettingsLab tag="storm-lab" lang={lang}
+  story={t('A booking app asks the site, and the site asks the server. The server froze for five seconds and came back, but while it was silent, everyone kept asking again.',
+    'Приложение для брони спрашивает сайт, а сайт — сервер. Сервер завис на пять секунд и ожил, но пока он молчал, все спрашивали ещё раз.')}
+  about={t('How requests are retried', 'Как повторяют запросы')}
+  settings={[
+    { name: 'who', legend: t('Who asks again when there is no answer', 'Кто спрашивает ещё раз, если ответа нет'), options: (['both', 'site', 'budget'] as const).map(x => [x, w.who[x]]) },
+    { name: 'when', legend: t('When to ask again', 'Когда спрашивать ещё раз'), options: (['now', 'later'] as const).map(x => [x, w.when[x]]) },
+  ]}
+  path={{ title: t('What happens to every request', 'Что происходит с каждым запросом'), html: path({ who: 'both', when: 'now' }, ru) }}
+  start={w.start}
+  scene={t('The app, the site and the booking server', 'Приложение, сайт и сервер бронирования')}
+  caption={t(`A recording of a real run made on ${date}: the app, the site and the server are separate programs on one computer, and a booking is a 0.1 s pause. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: приложение, сайт и сервер — отдельные программы на одном компьютере, а бронирование — пауза 0,1 с. Если запустить снова, покажем ту же запись.`)}
+  columns={[
+    { short: t('Requests', 'Запросов'), long: t('Requests per person', 'Запросов на человека') },
+    { short: t('Back after', 'Ожил через'), long: t('Back after the repair', 'Ожил после починки') },
+    { short: t('Answers', 'Ответов'), long: t(`Answers for ${PEOPLE} people`, `Получили ответ из ${PEOPLE}`) },
+  ]}
+  quiz={{
+    question: t('A support team was offline for a day. People got no reply and wrote again: by email, in the chat, by phone. The team is back, but new messages still wait for days. What gets things back to normal faster?',
+      'Служба поддержки день не работала. Люди не дождались ответа и писали снова: на почту, в чат, по телефону. Сотрудники вернулись, но до новых обращений руки не доходят. Что быстрее вернёт всё в норму?'),
+    options: [
+      ['later', t('Ask people to write again an hour later, not right away', 'Просить писать повторно не сразу, а через час')],
+      ['order', t('Answer everything in the order it came', 'Отвечать на всё подряд, в порядке очереди')],
+      ['limit', t('Keep one message per person and tell the rest right away that there will be no reply', 'Оставить от человека одно обращение, а на повторы сразу отвечать отказом')],
+    ],
+  }}>
+  <div class="crowd">
+    <div class="counts" data-counts>{kinds.map(([name, sign, text]) => <span class={`${name} zero`}><i aria-hidden="true">{sign}</i><b>0</b> {text}</span>)}</div>
+    <svg data-crowd aria-hidden="true"></svg>
+  </div>
+</SettingsLab>
+
+<style is:global>
+  storm-lab { --ratio: 700 / 222; --ratio-narrow: 340 / 262; }
+  storm-lab .crowd { margin-bottom: .7rem; font-size: .9375rem; }
+  storm-lab .counts { display: flex; flex-wrap: wrap; gap: .1rem 1.4rem; font-variant-numeric: tabular-nums; }
+  storm-lab .counts .ok { --c: var(--good); }
+  storm-lab .counts .wrong { --c: var(--bad); }
+  storm-lab .counts .wait { --c: var(--wait); }
+  storm-lab .counts i { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; margin-inline-end: .35rem; border-radius: 1rem; font: 700 .75rem/1 var(--sl-font); background: var(--c); color: var(--sl-color-black); }
+  storm-lab .counts b { font-size: 1.25rem; }
+  storm-lab .counts .wrong:not(.zero) { color: var(--bad); }
+  storm-lab .counts .zero { color: var(--sl-color-gray-3); }
+  storm-lab:not([data-ready]) [data-crowd] { aspect-ratio: 700 / 92; }
+  storm-lab .key i.dot { min-width: .6rem; width: .6rem; height: .6rem; }
+  storm-lab .key i.cell { min-width: .75rem; width: .75rem; height: .75rem; border-radius: .15rem; }
+  storm-lab .key i.gone { background: repeating-linear-gradient(135deg, var(--c) 0 2px, color-mix(in srgb, var(--c) 35%, var(--sl-color-bg)) 2px 4px); }
+  @media (max-height: 30rem) and (min-width: 42rem) {
+    storm-lab .duo .crowd { margin-bottom: .3rem; font-size: .8125rem; }
+    storm-lab .duo .counts b { font-size: 1rem; }
+    storm-lab .duo .stage .key { margin: .2rem 0 0; }
+  }
+  @container (max-width: 35rem) {
+    storm-lab .crowd { margin-bottom: .4rem; font-size: .8125rem; }
+    storm-lab .counts { justify-content: space-between; gap: 0 .4rem; }
+    storm-lab .counts i { margin-inline-end: .2rem; }
+    storm-lab .counts b { font-size: 1.0625rem; }
+    storm-lab:not([data-ready]) [data-crowd] { aspect-ratio: 340 / 70; }
+  }
+</style>
+
+<script>import '../lab/storm-lab';</script>
