@@ -48,7 +48,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     if (run.route === 'any') return this.t(`The longest wait was ${this.wait(run.wait)}. But for ${run.mixed} orders an old status came after a newer one, such as “paid” after “shipped”. ${run.wrong} of them still show the wrong status.`,
       `Дольше всех ждали ${this.wait(run.wait)}. Но у ${run.mixed} ${plural(run.mixed, 'заказа', 'заказов', 'заказов')} старый статус пришёл после нового, например «оплачен» после «отправлен». У ${run.wrong} из них неверный статус так и остался.`);
     return this.t(`The longest wait was ${this.wait(run.wait)}, and every order went through its steps in order. The cost: ${this.orders(run.overtaken)} were handled after a newer one from the same store.`,
-      `Дольше всех ждали ${this.wait(run.wait)}, и у каждого заказа шаги шли по порядку. Цена: ${this.orders(run.overtaken)} обработали позже, чем более новые из того же магазина.`);
+      `Дольше всех ждали ${this.wait(run.wait)}, и у каждого заказа шаги шли по порядку. Цена: более новые заказы того же магазина обогнали ${this.orders(run.overtaken)}.`);
   }
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {

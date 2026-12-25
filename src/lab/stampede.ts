@@ -225,8 +225,9 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     step(t(`${sec((run.people[who][0] / 1000).toFixed(2))} s after expiry`, `Прошло ${sec((run.people[who][0] / 1000).toFixed(2))} с`),
       t(`${n} requests are already in. The database works on ${WORKERS}, and ${QUEUE} wait in line. There is no more room, so the next person gets an error right away.`,
         `Пришло уже ${n} запросов: база выполняет ${WORKERS}, ещё ${QUEUE} ждут в очереди. Мест больше нет, и следующий человек сразу получает ошибку.`), s, [C]);
-    finish(t(`The first page is ready, and new people get it from the cache. But ${refused(run)} people have already been turned away, and ${late(run)} more wait for the database: their servers no longer look in the cache and give up after ${(PATIENCE / 1000).toFixed(1)} s. That makes ${run.errors} errors.`,
-      `Первая страница готова, новые люди берут её из кэша. Но ${refused(run)} человек уже получили отказ, а ещё ${late(run)} ждут базу: их серверы не заглядывают в кэш и через ${sec((PATIENCE / 1000).toFixed(1))} с сдаются. Итого ${run.errors} ошибок.`), arrives());
+    const end = arrives(), waiting = end.people.filter(x => x.come < 0 && x.end === never).length;
+    finish(t(`The first page is ready, and new people get it from the cache. But ${refused(run)} people have already been turned away, and ${waiting} more wait for the database: their servers no longer look in the cache. ${waiting - late(run)} of them will get the page, and ${late(run)} give up after ${(PATIENCE / 1000).toFixed(1)} s. That makes ${run.errors} errors.`,
+      `Первая страница готова, новые люди берут её из кэша. Но ${refused(run)} человек уже получили отказ, а ещё ${waiting} ждут базу: их серверы больше не заглядывают в кэш. Дождутся ${waiting - late(run)}, а ${late(run)} сдадутся через ${sec((PATIENCE / 1000).toFixed(1))} с. Итого ${run.errors} ошибок.`), end);
     return steps;
   }
 

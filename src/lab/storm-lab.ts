@@ -43,7 +43,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   private number(n: number, digits = 1) { const s = n.toFixed(digits); return this.ru ? s.replace('.', ',') : s; }
   private each(run: Run) { return this.ratio(perPerson(run)); }
   private ratio(n: number) { return this.number(n, n < 2 ? 2 : 1); }
-  private back(run: Run) { const s = revival(run); return s === null ? this.t('never', 'не ожил') : this.t(`${s} s`, `${s} с`); }
+  private back(run: Run) { const s = revival(run); return s === null ? this.t('no', 'нет') : this.t(`after ${s}\u00a0s`, `через ${s}\u00a0с`); }
 
   protected get start() { return this.w.start; }
   protected running() {
@@ -55,7 +55,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   protected question() { return this.t('Will the service come back on its own?', 'Оживёт ли сервис сам?'); }
   protected resultTitle(run: Run) {
     return run.back === null ? this.t('The server was repaired, the service never came back', 'Сервер ожил, а сервис так и не заработал')
-      : this.t(`The service came back ${this.back(run)} after the repair`, `Сервис заработал через ${this.back(run)} после починки`);
+      : this.t(`The service works again ${this.back(run).replace('after ', '')} after the repair`, `Сервис заработал ${this.back(run)} после починки`);
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
   protected outcome(run: Run) {
@@ -70,7 +70,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
     return [[this.t('Requests per person', 'Запросов на человека'), this.each(prev), this.each(run)],
-      [this.t('Back after the repair', 'Ожил после починки'), this.back(prev), this.back(run)],
+      [this.t('Service works again', 'Сервис заработал'), this.back(prev), this.back(run)],
       [this.t('Got an answer', 'Получили ответ'), prev.ok, run.ok]];
   }
 
@@ -90,7 +90,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected conclusion(run: Run) {
-    const title = run.back !== null ? this.t('It recovers on its own', 'Сервис ожил сам')
+    const title = run.back !== null ? this.t('It recovers on its own', 'Сервис заработал сам')
       : run.when === 'later' ? this.t('Pauses did not help', 'Паузы не помогли') : run.who === 'both' ? this.t('Why it stays down', 'Почему сервис лежит') : this.t('Better, but not enough', 'Лучше, но мало');
     return { title, text: this.lesson(run) + this.advice(run) };
   }

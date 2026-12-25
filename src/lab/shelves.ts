@@ -89,7 +89,7 @@ export function path(how: How, ru: boolean, before: How = how) {
   const load = [t('No copy: get the page from the database, 0.13\u00a0s, and keep it', 'Копии нет: взять страницу в базе, 0,13\u00a0с, и оставить себе'), 'SELECT …'];
   const steps: Record<How, string[][]> = {
     rest: [[t('Divide the page number by the number of servers', 'Разделить номер страницы на число серверов'), '11 % 5 = 1'],
-      [t('The remainder is the server, 0 is the last one', 'Остаток — номер сервера, 0 — последний')], load],
+      [t('The remainder is the server number, 0 means the last one', 'Остаток — это номер сервера. Остаток 0 — последний сервер')], load],
     one: [spot, [t('See whose piece of the scale it is on. Each server has one', 'Посмотреть, в чей кусок шкалы оно попало. У сервера один кусок')], load],
     many: [spot, [t('See whose piece of the scale it is on. Each server has 128', 'Посмотреть, в чей кусок шкалы оно попало. У сервера 128 кусков')], load],
   };
@@ -213,8 +213,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   }
   if (how === 'rest' && !brief) {
     const all = run.what === 'all';
-    step(all ? t('The same with the others', 'То же с остальными') : t('The fifth server joins', 'Подключили пятый сервер'), (all ? '' : t('The page number used to be divided by 4, and now it is divided by 5. ', 'Номер страницы делили на 4, а теперь делят на 5. ')) + t(`${moved} of ${PAGES} pages changed servers. The copies themselves did not go anywhere. They are still on the old servers, but nobody looks there any more, and the new places are empty.`,
-      `Другой сервер теперь у ${moved} страниц из ${PAGES}. Сами копии никуда не уехали: они лежат на старых местах, но там их больше не ищут. А на новых местах пусто.`), joining(), 2100);
+    step(all ? t('The same with the others', 'То же с остальными') : t('The fifth server joins', 'Подключили пятый сервер'), (all ? '' : t('The page number used to be divided by 4, and now it is divided by 5. ', 'Номер страницы делили на 4, а теперь делят на 5. ')) + t(`${moved} of ${PAGES} pages changed servers. Nobody carried the copies over. They are still on the old servers, but nobody looks there any more, and the new places are empty.`,
+      `Другой сервер теперь у ${moved} страниц из ${PAGES}. Сами копии никто не перевозил: они лежат на старых серверах, но там их больше не ищут. А на новых местах пусто.`), joining(), 2100);
   }
   if (how === 'rest' && run.what === 'all') {
     missing(t('The first person', 'Первый человек'), (page, server) => t(`Someone opens page ${page}. Server ${server} does not have it, so it asks the database. The page takes 0.13 s, and a copy stays on the server.`,

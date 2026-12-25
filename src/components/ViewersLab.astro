@@ -29,8 +29,8 @@ const kinds = [
     `Запись настоящего прогона от ${date}: справочная и узлы — отдельные программы на одном компьютере. Их часы идут шагами по 0,1 с, а серия длится всего 16 с. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Paused', 'С\u00a0паузой'), long: t('Viewers with a pause', 'Зрителей с паузой') },
-    { short: tie(t('To server 1', 'К узлу 1')), long: t('Requests to the server that is down', 'Запросов к выключенному узлу') },
-    { short: t('To directory', 'Справочной'), long: t('Questions to the directory before the shutdown', 'Вопросов справочной до выключения') },
+    { short: t('No answer', 'Без ответа'), long: t('Requests with no answer', 'Запросов без ответа') },
+    { short: t('Questions', 'Вопросов'), long: t('Questions to the directory before the shutdown', 'Вопросов справочной до выключения') },
   ]}
   quiz={{
     question: t('A clinic is closed for repairs. The information desk already gives the address of another one, but many patients remember the old address. What will help a person standing at the closed door?',

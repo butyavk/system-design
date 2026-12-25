@@ -52,8 +52,8 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
 
   /** Why the numbers differ from the earlier run. */
   protected reason(prev: Run, run: Run) {
-    const more = this.t('The cost: players ask the directory about twice as often, even while everything works.', 'Цена: справочную спрашивают примерно вдвое чаще, даже когда всё исправно.');
-    const less = this.t('Players ask the directory about half as often, because they remember the address longer.', 'Справочную спрашивают примерно вдвое реже, потому что адрес помнят дольше.');
+    const more = this.t('The cost: a player asks the directory every 2 s instead of every 10 s, even while everything works.', 'Цена: плеер спрашивает справочную раз в 2 с, а не раз в 10 с, даже когда всё исправно.');
+    const less = this.t('Players ask the directory less often: every 10 s instead of every 2 s.', 'Справочную спрашивают реже: раз в 10 с, а не раз в 2 с.');
     if (run.retry === 'same') {
       if (run.memory === 'long') {
         const stuck = this.t('Players keep asking server 1 until its address is too old. Many of them run out of video while they wait.', 'Плееры спрашивают узел 1, пока его адрес не устареет, и у многих за это время кончается запас видео.');
@@ -83,8 +83,8 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     if (run.retry === 'same') return run.memory === 'long'
       ? this.t('The directory knew about the shutdown at once, but it calls nobody. A player finds out only when it asks, and it asks only when the old address is forgotten.',
         'Справочная узнала о выключении сразу, но сама никому не звонит. Плеер узнает, только когда спросит, а спросит, только когда забудет старый адрес.')
-      : this.t(`The old address is forgotten in 1.2 s, yet one viewer still had to wait. And all the time, even without any trouble, the directory answers twice as often: ${run.asked} questions before the shutdown instead of ${other.asked}.`,
-        `Старый адрес забывается за 1,2 с, и всё же один зритель ждал. А справочная всё время отвечает вдвое чаще, даже без поломок: ${run.asked} вопроса до выключения вместо ${other.asked}.`);
+      : this.t(`The old address is forgotten in 1.2 s, yet one viewer still had to wait. And even without any trouble each player asks the directory every 2 s instead of every 10 s. Before the shutdown that made ${run.asked} questions instead of ${other.asked}, including everybody’s first one.`,
+        `Старый адрес забывается за 1,2 с, и всё же один зритель ждал. А справочную каждый плеер даже без поломок спрашивает раз в 2 с, а не раз в 10 с. До выключения вышло ${run.asked} вопроса вместо ${other.asked}, считая самый первый у каждого.`);
     if (run.memory === 'long') return this.t('The player gets around the shutdown on its own. The price: the directory has to give out two addresses in advance, the player is more complex, and the other servers need room to take on about half as many viewers again, all at once.',
       'Плеер сам обходит выключенный узел. Цена: справочная заранее даёт два адреса, плеер сложнее, а другим узлам нужен запас места: зрителей у них сразу становится примерно в полтора раза больше.');
     return this.t(`With a spare there are no pauses even when players remember the address for 9 s. The short memory only cuts the requests to server 1, and the directory gets ${run.asked} questions before the shutdown instead of ${other.asked}.`,
@@ -164,14 +164,14 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
         label(x2 + pad, y(n) + (wide ? 24 : 18), this.t(`Server ${n}`, `Узел ${n}`), big, undefined, 650));
       const status = dead ? wide ? this.t('✕ is down', '✕ выключен') : this.t('✕ down', '✕ выключен') : this.t('works', 'работает');
       if (wide) out.push(label(x2 + pad + (this.ru ? 54 : 68), y(n) + 24, status, small, dead ? 'var(--bad)' : gray, dead ? 650 : 500));
-      else out.push(label(x2 + pad, y(n) + 34, status, small, dead ? 'var(--bad)' : gray, dead ? 650 : 500));
+      else out.push(label(x2 + pad, y(n) + 32, status, small, dead ? 'var(--bad)' : gray, dead ? 650 : 500));
       if (dead) {
         const k = scene.knocks.filter(x => x <= v).length;
         out.push(wide ? label(x2 + pad, y(n) + 53, String(k), 24, 'var(--bad)', 700) + label(x2 + pad + 10 + 14 * String(k).length, y(n) + 52, this.t('no answer', 'без ответа'), small, gray)
-          : label(x2 + pad, y(n) + 55, String(k), 19, 'var(--bad)', 700));
+          : label(x2 + pad, y(n) + 48, String(k), 16, 'var(--bad)', 700) + label(x2 + pad, y(n) + 61, this.t('no answer', 'без ответа'), 12.5, gray));
       } else if (down) {
         const text = `20 → ${counts[n - 1]}`;
-        out.push(wide ? label(x2 + pad, y(n) + 50, this.t(`viewers: ${text}`, `зрителей: ${text}`), small, counts[n - 1] > 20 ? 'var(--wait)' : gray, 620) : label(x2 + pad, y(n) + 53, text, small, counts[n - 1] > 20 ? 'var(--wait)' : gray, 620));
+        out.push(wide ? label(x2 + pad, y(n) + 50, this.t(`viewers: ${text}`, `зрителей: ${text}`), small, counts[n - 1] > 20 ? 'var(--wait)' : gray, 620) : label(x2 + pad, y(n) + 47, this.t('viewers', 'зрителей'), 12.5, gray) + label(x2 + pad, y(n) + 61, text, small, counts[n - 1] > 20 ? 'var(--wait)' : gray, 620));
       }
     }
 

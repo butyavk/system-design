@@ -70,7 +70,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       clock: this.t(`One counter now sees everything the bot sends. But it starts from zero with the new second, so ${LIMIT} got through twice. The app needed ${APP} within one second and got ${LIMIT}.`,
         `Один счётчик видит все запросы бота. Но с новой секундой он начинает с нуля, и ${LIMIT} прошло дважды. Приложению нужно было ${APP} за одну секунду, а дали ${LIMIT}.`),
       last: this.t('One counter now sees everything that came in the last second through any gate. The app hit the same limit.', 'Один счётчик видит всё, что пришло за последнюю секунду через любой вход. В тот же лимит упёрлось и приложение.'),
-      reserve: this.t(`The bot now has one reserve of ${RESERVE} for all the gates, not four. The app needs exactly ${APP}.`, `Теперь у бота один запас на все входы, ${RESERVE} запросов, а не четыре. Приложению как раз столько и нужно.`),
+      reserve: prev.how === 'reserve' ? this.t(`The bot now has one reserve of ${RESERVE} for all the gates, not four. The app needs exactly ${APP}.`, `Теперь у бота один запас на все входы, ${RESERVE} запросов, а не четыре. Приложению как раз столько и нужно.`)
+        : this.t(`One counter now covers all the gates and gives each client a reserve of ${RESERVE}. The app needs exactly ${APP}.`, `Счётчик теперь один на все входы и даёт каждому клиенту запас в ${RESERVE} запросов. Приложению как раз столько и нужно.`),
     }[run.how];
     if (run.how === 'clock') return prev.how === 'last' ? this.t(`The counter starts from zero with the new second again, and the bot gets ${LIMIT} more.`, `Счётчик снова начинает с нуля в новую секунду, и бот получает ещё ${LIMIT}.`)
       : this.t(`There is no reserve now, just ${LIMIT} in each second on the clock. The bot caught two seconds, the app only one.`, `Запаса больше нет, есть по ${LIMIT} в каждую секунду на часах. Бот попал в две секунды, а приложение в одну.`);
@@ -86,8 +87,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
 
   private lesson(run: Run) {
     if (run.where === 'own') return this.t(`There are four gates, and each one gives the bot a separate limit. Together that is four times as much, and no gate can see it.`, 'Входов четыре, и каждый даёт боту отдельный лимит. Вместе выходит вчетверо больше, и ни один вход этого не видит.');
-    if (run.how === 'clock') return this.t(`“${LIMIT} in each second on the clock” is not the same as “${LIMIT} in any one second.” Around the change of seconds twice as much gets through, and a chart by seconds shows ${LIMIT} and ${LIMIT}.`,
-      `«${LIMIT} в каждую секунду на часах» и «${LIMIT} за любую секунду» — разные обещания. На стыке секунд проходит вдвое больше, а график по секундам показывает ${LIMIT} и ${LIMIT}.`);
+    if (run.how === 'clock') return this.t(`“${LIMIT} in each second on the clock” is not the same as “${LIMIT} in any one second.” Around the change of seconds twice as much gets through, yet each second on the clock has only ${LIMIT}.`,
+      `«${LIMIT} в каждую секунду на часах» и «${LIMIT} за любую секунду» — разные обещания. На стыке секунд проходит вдвое больше, хотя в каждой секунде на часах только ${LIMIT}.`);
     const price = this.t(`every request waits about ${this.seconds(run.check, 3)} for the shared counter`, `каждый запрос ждёт общий счётчик, около ${this.seconds(run.check, 3)}`);
     return run.how === 'last' ? this.t(`The cost: an honest app that needs ${APP} answers at once misses out on ${APP - run.app}. And ${price}.`, `Цена: честное приложение, которому нужны ${APP} ответов сразу, ${APP - run.app} из них не получает. И ${price}.`)
       : this.t(`Up to ${RESERVE} at once, then ${LIMIT} per second. Good for apps that start with a burst, but the server must cope with such a burst from anyone. And ${price}.`,
@@ -144,11 +145,11 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   protected draw() {
     const { scene, at: v, wide, setup } = this, { how, where } = setup, one = where === 'one';
     const gray = 'var(--sl-color-gray-3)', small = wide ? 14 : 12.5, head = wide ? 15 : 13, line = 'var(--sl-color-gray-4)';
-    const W = wide ? 700 : 340, H = wide ? 246 : 258;
-    const gates = Array.from({ length: GATES }, (_, g): Box => wide ? [214, g * 63, 154, 57] : [g * 87, 84, 79, 58]);
+    const W = wide ? 700 : 340, H = wide ? 246 : 240;
+    const gates = Array.from({ length: GATES }, (_, g): Box => wide ? [214, g * 63, 154, 57] : [g * 87, 78, 79, 56]);
     const boxes: Record<Who | 'counter' | 'server', Box> = wide
       ? { person: [0, 0, 144, 40], bot: [0, 50, 144, 98], app: [0, 158, 144, 88], counter: [450, 0, 250, 96], server: [450, 106, 250, 140] }
-      : { person: [0, 0, 79, 60], bot: [85, 0, 123, 60], app: [214, 0, 126, 60], counter: [0, 170, 132, 88], server: [139, 170, 201, 88] };
+      : { person: [0, 0, 79, 56], bot: [85, 0, 123, 56], app: [214, 0, 126, 56], counter: [0, 156, 132, 84], server: [139, 156, 201, 84] };
     const box = (p: Place) => typeof p === 'number' ? gates[p] : boxes[p];
     const out: string[] = [], text = (x: number, y: number, s: string, size = small, fill?: string, weight?: number, anchor?: string) => out.push(label(x, y, s, size, fill, weight, anchor));
     const frame = ([x, y, w, h]: Box, stroke = line, width = 1, dash = '') => out.push(`<rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}" rx="9" fill="${dash ? 'none' : 'var(--sl-color-gray-7)'}" stroke="${stroke}" stroke-width="${width}" stroke-dasharray="${dash}"/>`);
@@ -164,13 +165,13 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       out.push(shape(who, x + pad + 5, y + (wide ? 20 : 15), wide ? 6 : 5));
       text(x + pad + (wide ? 18 : 14), y + (wide ? 25 : 19.5), name, head, undefined, 650);
       if (n === undefined) return;
-      const big = wide ? 36 : 27, by = y + (wide ? h - 17 : 50), nx = x + pad + String(n).length * big * .6 + (wide ? 8 : 5);
+      const big = wide ? 36 : 27, by = y + (wide ? h - 17 : 47), nx = x + pad + String(n).length * big * .6 + (wide ? 8 : 5);
       text(x + pad, by, String(n), big, colour, 700);
       text(nx, by - (wide ? 17 : 13.5), word, small, gray);
       text(nx, by, of, small, gray);
     };
     source('person', this.t('People', 'Люди'));
-    if (!wide) text(pad, 45, this.t('one by one', 'по одному'), 12.5, gray);
+    if (!wide) text(pad, 42, this.t('one by one', 'по одному'), 12.5, gray);
     source('bot', this.t('Bot', 'Бот'), through, this.t('got in', 'прошло'), this.t(`of ${sent('bot')}`, `из ${sent('bot')}`), through > LIMIT ? 'var(--bad)' : undefined);
     source('app', this.t('App', 'Приложение'), answers, this.t('answers', 'ответов'), this.t(`of ${sent('app')}`, `из ${sent('app')}`));
 
@@ -225,7 +226,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     if (wide) text(sx + pad, qy - 7, this.t(`in line: ${queue.length} of ${PLACES}`, `в очереди: ${queue.length} из ${PLACES}`), small, queue.length ? 'var(--wait)' : gray, queue.length ? 650 : 500);
     for (let i = 0; i < PLACES; i++) slot(sx + pad + i % 10 * cell, qy + Math.floor(i / 10) * cell, queue[i]?.who);
 
-    this.time(H + (wide ? 14 : 12), W, out);
+    this.time(H + (wide ? 14 : 8), W, out);
 
     // A labeled message stays clear of the boxes, and four of them to one box do not cover each other.
     const side = (from: Place, to: Place, size = 0): [number, number, number, number] => {
@@ -234,7 +235,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
         const shift = size && typeof p !== 'number' ? (gate - (GATES - 1) / 2) * Math.min(wide ? 28 : 46, ((wide ? h : w) - (wide ? 20 : size)) / (GATES - 1)) : 0;
         return [x + w / 2 + (wide ? 0 : shift), y + h / 2 + (wide ? shift : 0)];
       };
-      const [ax, ay] = mid(from, a), [bx, by] = mid(to, b), off = size && (wide ? size / 2 + 3 : 12);
+      const [ax, ay] = mid(from, a), [bx, by] = mid(to, b), off = size && (wide ? size / 2 + 3 : 11);
       if (wide) return ax < bx ? [a[0] + a[2] + off, ay, b[0] - off, by] : [a[0] - off, ay, b[0] + b[2] + off, by];
       return ay < by ? [ax, a[1] + a[3] + off, bx, b[1] - off] : [ax, a[1] - off, bx, b[1] + b[3] + off];
     };
@@ -251,7 +252,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       else out.push(shape(m.who, x, y, wide ? 5 : 4.5));
     }
     const svg = this.$('scene');
-    svg.setAttribute('viewBox', `0 0 ${W} ${H + (wide ? 66 : 62)}`);
+    svg.setAttribute('viewBox', `0 0 ${W} ${H + (wide ? 66 : 52)}`);
     svg.innerHTML = out.join('');
 
     const html = `<span><i class="cross">✕</i>${this.t('refused', 'отказ')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
@@ -263,14 +264,14 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   /** The run along the clock: the packs, the change of seconds and what the counter still remembers. */
   private time(top: number, W: number, out: string[]) {
     const { scene, at: v, wide, setup: { how } } = this, size = wide ? 13.5 : 12.5, gray = 'var(--sl-color-gray-3)';
-    const x = (t: number) => 2 + (W - 4) * (Math.min(END, Math.max(FROM, t)) - FROM) / (END - FROM), base = top + 44, now = scene.clock(v), zero = x(0), started = scene.asks.length > 0;
+    const x = (t: number) => 2 + (W - 4) * (Math.min(END, Math.max(FROM, t)) - FROM) / (END - FROM), base = top + (wide ? 44 : 38), now = scene.clock(v), zero = x(0), started = scene.asks.length > 0;
     if (started && how !== 'reserve') {
       const from = how === 'last' ? now - 1000 : now < 0 ? FROM : 0;
-      out.push(`<rect x="${x(from)}" y="${top + 2}" width="${Math.max(0, x(now) - x(from))}" height="42" fill="var(--sl-color-accent)" opacity=".2"/>`);
+      out.push(`<rect x="${x(from)}" y="${top + 2}" width="${Math.max(0, x(now) - x(from))}" height="${base - top - 2}" fill="var(--sl-color-accent)" opacity=".2"/>`);
     }
     out.push(`<path d="M2 ${base}H${W - 2}" stroke="var(--sl-color-gray-4)" stroke-width="1.5"/><path d="M${zero} ${top}V${base + 6}" stroke="var(--sl-color-gray-2)" stroke-width="1.5" stroke-dasharray="4 3"/>`,
       label(zero - 8, top + 12, this.t('one second', 'одна секунда'), size, gray, 500, 'end'), label(zero + 14, top + 12, this.t('the next second', 'следующая секунда'), size, gray));
-    const bar = wide ? 18 : 13, tall = 26;
+    const bar = wide ? 18 : 13, tall = wide ? 26 : 21;
     for (const [who, t] of [['bot', PACKS[0]], ['bot', PACKS[1]], ['app', LAUNCH]] as const) {
       const pack = scene.asks.filter(a => a.who === who && Math.abs(a.came - t) < 40), known = pack.filter(a => a.decided <= v);
       if (!known.length) continue;

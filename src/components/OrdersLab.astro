@@ -21,8 +21,8 @@ const late = LATE * TICK / 1000;
   path={{ title: t('What happens to each message', 'Что происходит с каждым сообщением'), html: path('store', ru) }}
   start={w.start}
   scene={t('Stores, queues and workers', 'Магазины, очереди и работники')}
-  caption={t(`A recording of a real run made on ${date}: the queues and the workers are separate programs on one computer. Handling a message is a 0.1 s pause, and about one in ten takes 0.4 s. Replaying shows the same recording.`,
-    `Запись настоящего прогона от ${date}: очереди и работники — отдельные программы на одном компьютере. Обработка сообщения — пауза 0,1 с, примерно у каждого десятого 0,4 с. Если запустить снова, покажем ту же запись.`)}
+  caption={t(`A recording of a real run made on ${date}: the queues and the workers are separate programs on one computer, and they share a model clock. Handling a message takes 0.1 s on that clock, and about one in ten takes 0.4 s. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: очереди и работники — отдельные программы на одном компьютере, а часы у них общие, модельные. По ним обработка сообщения занимает 0,1 с, примерно у каждого десятого 0,4 с. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Wait', 'Ждали'), long: t('Longest wait', 'Дольше всех ждали') },
     { short: t('Mixed up', 'Спутано'), long: t('Mixed-up statuses', 'Перепутано статусов') },

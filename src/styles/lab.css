@@ -107,6 +107,13 @@ html:has(.settings-lab) { overflow-anchor: none; }
   .settings-lab .duo .stage { padding: .5rem; }
 }
 
+/* In a column the arrows between the steps are not needed, and a narrow one shows numbers instead. */
+@container (min-width: 45.01rem) {
+  @media (max-height: 30rem) and (min-width: 40rem) {
+    .settings-lab.start .path li + li::before { content: none; }
+  }
+}
+
 /* Before the first run the start button stays on the screen: next to the settings on a low screen, above the list of steps on a narrow one. */
 @media (max-height: 30rem) and (min-width: 40rem) {
   .content-panel:has(+ .content-panel .settings-lab) { padding-block: .5rem .4rem; }
@@ -119,7 +126,6 @@ html:has(.settings-lab) { overflow-anchor: none; }
   .settings-lab.start .options { flex-wrap: wrap; }
   .settings-lab.start .setup label span { min-height: 2.75rem; padding: .3rem .6rem; font-size: .875rem; }
   .settings-lab.start .path ol { flex-direction: column; gap: .3rem; }
-  .settings-lab.start .path li + li::before { content: none; }
   .settings-lab.start .duo { display: block; margin: 0; }
   .settings-lab.start .duo .guide { margin-bottom: .6rem; }
 }

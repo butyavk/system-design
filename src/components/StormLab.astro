@@ -28,13 +28,13 @@ const kinds = [
   caption={t(`A recording of a real run made on ${date}: the app, the site and the server are separate programs on one computer, and a booking is a 0.1 s pause. Replaying shows the same recording.`,
     `Запись настоящего прогона от ${date}: приложение, сайт и сервер — отдельные программы на одном компьютере, а бронирование — пауза 0,1 с. Если запустить снова, покажем ту же запись.`)}
   columns={[
-    { short: t('Requests', 'Запросов'), long: t('Requests per person', 'Запросов на человека') },
-    { short: t('Back after', 'Ожил через'), long: t('Back after the repair', 'Ожил после починки') },
+    { short: t('Requests per person', 'Запросов на человека'), long: t('Requests per person', 'Запросов на человека') },
+    { short: t('Works again', 'Заработал'), long: t('Service works again', 'Сервис заработал') },
     { short: t('Answers', 'Ответов'), long: t(`Answers for ${PEOPLE} people`, `Получили ответ из ${PEOPLE}`) },
   ]}
   quiz={{
-    question: t('A support team was offline for a day. People got no reply and wrote again: by email, in the chat, by phone. The team is back, but new messages still wait for days. What gets things back to normal faster?',
-      'Служба поддержки день не работала. Люди не дождались ответа и писали снова: на почту, в чат, по телефону. Сотрудники вернулись, но до новых обращений руки не доходят. Что быстрее вернёт всё в норму?'),
+    question: t('A support team was offline for a day. People got no reply and wrote again: by email, in the chat, by phone. The team is back, but there are messages for several days, and new ones wait. What gets things back to normal faster?',
+      'Служба поддержки день не работала. Люди не дождались ответа и писали снова: на почту, в чат, по телефону. Сотрудники вернулись, но писем накопилось на несколько дней, и до новых руки не доходят. Что быстрее вернёт всё в норму?'),
     options: [
       ['later', t('Ask people to write again an hour later, not right away', 'Просить писать повторно не сразу, а через час')],
       ['order', t('Answer everything in the order it came', 'Отвечать на всё подряд, в порядке очереди')],

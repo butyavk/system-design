@@ -28,7 +28,7 @@ const kinds = [
   caption={t(`A recording of a real run made on ${date}: the servers and the database are separate programs on one computer, and their work is a pause. 100 people come every second. “Waited” means longer than 0.15 s. Replaying shows the same recording.`,
     `Запись настоящего прогона от ${date}: серверы и база — отдельные программы на одном компьютере, а их работа — пауза. Каждую секунду приходит 100 человек. «Ждали» — значит дольше 0,15 с. Если запустить снова, покажем ту же запись.`)}
   columns={[
-    { short: t('Pages moved', 'Страниц переехало'), long: t('Pages moved', 'Переехало страниц') },
+    { short: t('New server', 'Новый сервер'), long: t('Pages with a new server', 'Страниц с новым сервером') },
     { short: t('To database a second', 'В базу за секунду'), long: t('Peak at the database, requests a second', 'Пик в базе, запросов в секунду') },
     { short: t('To one server, of 100', 'На один сервер, из 100'), long: t('Busiest server, people in 100', 'Самый занятый сервер, людей из 100') },
     { short: t('Errors', 'Ошибок') },
@@ -50,7 +50,7 @@ const kinds = [
 </SettingsLab>
 
 <style is:global>
-  shelves-lab { --ratio: 700 / 350; --ratio-narrow: 340 / 295; }
+  shelves-lab { --ratio: 700 / 354; --ratio-narrow: 340 / 292; }
   shelves-lab .crowd { margin-bottom: .7rem; font-size: .9375rem; --c: var(--good); }
   shelves-lab .bar { display: flex; height: .9rem; margin: .35rem 0 .45rem; border-radius: .3rem; overflow: hidden; box-shadow: inset 0 0 0 1px var(--sl-color-gray-4); }
   shelves-lab .bar i { flex: none; background: var(--c); }
@@ -71,7 +71,10 @@ const kinds = [
     shelves-lab .bar i, shelves-lab .key i { forced-color-adjust: none; }
   }
   @media (max-height: 30rem) and (min-width: 40rem) {
-    shelves-lab .duo .crowd { margin-bottom: .4rem; font-size: .8125rem; }
+    shelves-lab .duo .crowd { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .1rem .7rem; margin-bottom: .35rem; font-size: .8125rem; }
+    shelves-lab .duo .bar { height: .7rem; margin: 0; }
+    shelves-lab .duo .counts { grid-column: 1 / -1; }
+    shelves-lab .duo .counts b { font-size: .9375rem; }
     shelves-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
   }
   @container (max-width: 35rem) {

@@ -48,7 +48,7 @@ const kinds: [string, string, string[]][] = [['now', '✓', [t('opened it', 'о�
 </SettingsLab>
 
 <style is:global>
-  limiter-lab { --person: var(--sl-color-gray-2); --bot: #7d3fc4; --ratio: 700 / 312; --ratio-narrow: 340 / 320; }
+  limiter-lab { --person: var(--sl-color-gray-2); --bot: #7d3fc4; --ratio: 700 / 312; --ratio-narrow: 340 / 292; }
   :root:not([data-theme='light']) limiter-lab { --bot: #c39bff; }
   limiter-lab .crowd { margin-bottom: .8rem; font-size: .9375rem; }
   limiter-lab .people { display: grid; grid-template-columns: repeat(60, 1fr); gap: 2px; margin: .35rem 0 .45rem; }
@@ -71,7 +71,11 @@ const kinds: [string, string, string[]][] = [['now', '✓', [t('opened it', 'о�
     limiter-lab .people i { forced-color-adjust: none; }
   }
   @media (max-height: 30rem) and (min-width: 40rem) {
-    limiter-lab .duo .crowd { margin-bottom: .4rem; font-size: .8125rem; }
+    limiter-lab .duo .crowd { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .1rem .7rem; margin-bottom: .35rem; font-size: .8125rem; }
+    limiter-lab .duo .people { margin: 0; gap: 1px; }
+    limiter-lab .duo .people i { height: .7rem; }
+    limiter-lab .duo .counts { grid-column: 1 / -1; }
+    limiter-lab .duo .counts b { font-size: .9375rem; }
     limiter-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
   }
   @container (max-width: 35rem) {

@@ -164,6 +164,24 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       if (ok) fly(s, who, g, 'server', decided + (one ? F : 0), String(ok));
     }
     s.length = inside + 500;
+    if (who === 'app') {
+      // The app needs answers, so its step goes on until the last of them is back.
+      const until = Math.max(...rows.map(r => r[2] + r[3])), whole = moment(run, until), shown = between([[last, inside], [until, inside + 2 * F]]);
+      s.asks.forEach((a, i) => {
+        const [, , came, took, status, at, start] = run.rows[i], real = { sent: came, decided: came, at, start, done: start === null ? null : start + PAGE, end: came + took };
+        if (status === 'limit' && a.who === 'app') return;
+        for (const key of ['sent', 'decided', 'at', 'start', 'done', 'end'] as const) if (a[key] === never && whole.asks[i][key] < 0) a[key] = Math.max(inside, shown(real[key]!));
+        if (a.who === 'app') a.end = inside + 2 * F;
+      });
+      for (let g = 0; g < GATES; g++) {
+        const ok = rows.filter(r => r[1] === g && r[4] === 'ok').length;
+        if (!ok) continue;
+        fly(s, who, 'server', g, inside, `✓${ok}`);
+        fly(s, who, g, who, inside + F, `✓${ok}`);
+      }
+      s.clock = between([[0, came], [decided, came], [inside, last], [inside + 2 * F, until], [1e6, until]]);
+      s.length = inside + 2 * F + 300;
+    }
     return s;
   };
   const early = t(`${sec(-PACKS[0], 2)} s to a new second`, `За ${sec(-PACKS[0], 2)} с до новой секунды`), later = t(`${sec(PACKS[1] - PACKS[0], 1)} s after the first burst`, `Через ${sec(PACKS[1] - PACKS[0], 1)} с после первой пачки`);
@@ -207,8 +225,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       `Бот до сих пор молчал, и запас у него полный: ${RESERVE} запросов. Он шлёт ${pack} разом. Проходят ${first}, и запас пуст.`), wave('bot', true));
     step(later, t(`The reserve gains ${LIMIT} requests per second, so there is ${second} new one by now. It gets through, and the other ${pack - second} are refused.`,
       `Запас растёт на ${LIMIT} запросов в секунду, и пока в нём появился только ${second}. Он и проходит, остальные ${pack - second} получают отказ.`), wave('bot', false));
-    step(t('The app starts', 'Запускается приложение'), t(`The app has a reserve of its own, also ${RESERVE}. All ${run.app} requests get through, and it opens right away. But ${APP} requests at once make people wait too: ${byApp} of them waited longer than ${wait} s.`,
-      `У приложения свой запас, тоже ${RESERVE}. Проходят все ${run.app} запросов, и оно открывается сразу. Но и ${APP} запросов разом задерживают людей: ${byApp} ${people(byApp)} ${plural(byApp, 'ждал', 'ждали', 'ждали')} дольше ${wait} с.`), wave('app', false));
+    step(t('The app starts', 'Запускается приложение'), t(`The app has a reserve of its own, also ${RESERVE}, and it opens right away. But ${APP} requests at once make people wait too: ${byApp} more of them waited longer than ${wait} s.`,
+      `У приложения свой запас, тоже ${RESERVE}, и оно открывается сразу. Но и ${APP} запросов разом задерживают людей: ещё ${byApp} ${people(byApp)} ${plural(byApp, 'ждал', 'ждали', 'ждали')} дольше ${wait} с.`), wave('app', false));
     return steps;
   }
 

@@ -107,6 +107,8 @@ export function sale(run: Run): Scene {
 
 /** The recorded events of an order by step. */
 const of = (run: Run, order: number) => run.events.filter(e => e[0] === order).sort((a, b) => a[1] - b[1]);
+/** Messages of the same queue that still wait when this one takes its place at the end, those of the same moment included. */
+const ahead = (run: Run, e: Run['events'][0]) => run.events.filter(x => x[2] === e[2] && x[4] > e[3] && x[4] < e[4]).length;
 const waiting = (run: Run, queue: number, tick: number) => run.events.filter(e => e[2] === queue && e[3] < tick && e[4] >= tick).length;
 
 /** One order for all the walks: with turns its "shipped" overtakes a slow "paid", with order numbers a newer order overtakes it. */
@@ -139,8 +141,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   if (run.route === 'store') {
     const Q = q(created);
     if (!brief) step(t('A new order', 'Новый заказ'),
-      t(`A sale customer places order ${N}. The “created” message goes to queue ${Q}, like every message from this store. There are already ${waiting(run, created[2], created[3])} messages ahead of it.`,
-        `Покупатель на распродаже оформил заказ ${N}. Сообщение «создан» встаёт в очередь ${Q}, как и всё от этого магазина. Перед ним уже ${waiting(run, created[2], created[3])} ${plural(waiting(run, created[2], created[3]), 'сообщение', 'сообщения', 'сообщений')}.`),
+      t(`A sale customer places order ${N}. The “created” message goes to queue ${Q}, like every message from this store. There are already ${ahead(run, created)} messages ahead of it.`,
+        `Покупатель на распродаже оформил заказ ${N}. Сообщение «создан» встаёт в очередь ${Q}, как и всё от этого магазина. Перед ним уже ${ahead(run, created)} ${plural(ahead(run, created), 'сообщение', 'сообщения', 'сообщений')}.`),
       piece(run, created[3] - 1, created[3], 100, F, labels), [HERO], [created[2]]);
     // A moment when the other three have nothing to do and the fourth takes the next message.
     const next = run.events.find(e => e[2] === created[2] && e[4] > created[3] && !run.events.some(x => x[2] !== e[2] && x[3] <= e[4] && x[5] >= e[4] - 1))!;

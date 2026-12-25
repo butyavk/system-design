@@ -56,7 +56,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 <details>
 <summary>Как исправить в продакшене</summary>
 
-- **Дайте плееру несколько адресов.** Во второй редакции HLS (пока черновик) для этого есть [Content Steering](https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis-17#section-7): сервер перечисляет пути доставки по приоритету, а плеер уходит с неисправного. Так же переключаются между двумя CDN.
+- **Дайте плееру несколько адресов.** Во второй редакции HLS (пока черновик) для этого есть [Content Steering](https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis#section-7): сервер перечисляет пути доставки по приоритету, а плеер уходит с неисправного. Так же переключаются между двумя CDN.
 - **Сверьте тайм-аут с буфером.** Плеер должен успеть отказаться от молчащего узла и скачать сегмент в другом месте, пока есть запас. Например, [hls.js](https://github.com/video-dev/hls.js/blob/master/docs/API.md#fragloadpolicy) по умолчанию ждёт первый байт сегмента до 10 с.
 - **Выбирайте TTL под скорость переключения.** Для записей с проверкой здоровья [Route 53 советует](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-failover.html) 60 с или меньше. Меньше нескольких секунд обычно не окупается: запросов больше, а рассчитывать на точный срок всё равно нельзя. Резолвер [может отдать и просроченный ответ](https://www.rfc-editor.org/rfc/rfc8767.html), если не смог получить свежий.
 - **Плановое выключение делайте в другом порядке.** Уберите узел из DNS, подождите TTL с запасом, дождитесь, пока запросы к нему прекратятся, и только потом выключайте.
@@ -169,7 +169,7 @@ docker compose up --build --wait
 
 - [RFC 2181, раздел 8](https://www.rfc-editor.org/rfc/rfc2181.html#section-8): TTL — это наибольший, а не обязательный срок жизни записи.
 - [RFC 8767](https://www.rfc-editor.org/rfc/rfc8767.html): когда резолвер отдаёт просроченные ответы DNS.
-- [HTTP Live Streaming, вторая редакция](https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis-17), черновик IETF, раздел 7 о Content Steering. Действующий стандарт — [RFC 8216](https://www.rfc-editor.org/rfc/rfc8216.html).
+- [HTTP Live Streaming, вторая редакция](https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis), черновик IETF, раздел 7 о Content Steering. Действующий стандарт — [RFC 8216](https://www.rfc-editor.org/rfc/rfc8216.html).
 - [Настройки загрузки hls.js](https://github.com/video-dev/hls.js/blob/master/docs/API.md#fragloadpolicy): тайм-ауты и повторы.
 - [Amazon Route 53](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-failover.html): TTL для записей с переключением на резерв.
 - [CloudFront Origin Shield](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/origin-shield.html): общий кэш перед источником.
