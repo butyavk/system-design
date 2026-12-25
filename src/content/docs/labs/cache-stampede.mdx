@@ -82,7 +82,13 @@ This is a model, not a recording. Change the load, the read time, the number of 
 <details>
 <summary>Detailed recordings and the path of a request</summary>
 
+<div id="recordings">
+
 This is a different experiment: about 300 requests a second for different items, four servers and the same database. It shows how a rush for one item hurts the readers of the others.
+
+Without protection, 49 requests went to the database for the same item, and 55 requests for other items failed. With one lease for all servers there was one request and no errors.
+
+</div>
 
 <LabQuick slug="cache-stampede" afterFilm />
 

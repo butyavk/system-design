@@ -79,11 +79,17 @@ Read about [replication](/data/replication/), [consistency patterns](/fundamenta
 <details>
 <summary>Detailed recordings: the path of a request and other ways to read</summary>
 
+<div id="recordings">
+
 This is another experiment with another load, so its numbers differ from the ones at the top. 24 people arrive before replica B falls another 2.8 s behind, and 24 more after. Each one saves a name and reloads seven times. The primary handles up to four reads at once, and the fifth gets an error right away.
+
+Over the whole run the 48 people reloaded the page 336 times. When any copy could answer, the old name came back 156 times, and in 48 of them the person had already seen the new one. When the server read only from a copy that had the save, the old name never came back. The price: 84 reads went to the primary, and it refused 15 of them.
+
+</div>
 
 <LabFlow slug="replication-lag" />
 
-You can run all the experiments below in the local panel. The numbers come from one run, after the lag started, for 168 reads.
+You can run all the experiments below in the local panel. These numbers come from a separate run and count only the 168 reads after the lag started.
 
 | Experiment | Old name | What else changed |
 |---|---|---|

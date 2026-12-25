@@ -72,7 +72,13 @@ In [chat delivery](/labs/chat-delivery/) our server recognizes a repeated messag
 <details>
 <summary>Detailed recordings: the retry came too early</summary>
 
+<div id="recordings">
+
 This is a different experiment. Nothing gets lost in it, but the replies for 4 of the 12 orders come late. The order service gives up after 500 ms and calls again 250 ms later.
+
+Without a key, 16 couriers left for 12 orders. With a new key for each attempt there were 16 again, and with one key per order exactly 12.
+
+</div>
 
 <LabFlow slug="idempotent-provider" />
 
