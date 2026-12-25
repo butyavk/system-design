@@ -47,15 +47,15 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
   protected note(run?: Run) {
     if (!run) return '';
-    const { spread: { delay, failed } } = run, slowest = run.spread.slowest.map(this.w.top), range = ([a, b]: number[], show: (n: number) => string) => {
+    const { spread: { delay, failed } } = run, slowest = [this.w.bottom(run.spread.slowest[0]), this.w.top(run.spread.slowest[1])], range = ([a, b]: number[], show: (n: number) => string) => {
       const [x, y] = [show(a), show(b)];
       return x === y ? this.t(`${x} every time`, `каждый раз ${x}`) : this.t(`from ${x} to ${y}`, `от ${x} до ${y}`);
     };
     const longest = slowest[0] < 10 && slowest[1] >= 10 ? this.t(`no more than ${this.w.within(slowest[1])}`, `не больше ${this.w.within(slowest[1])}`) : range(slowest, this.w.within);
     const parts = [run.how !== 'open' && this.t(`the friend’s post took ${range(delay, this.w.delay)}`, `пост друга шёл ${range(delay, this.w.delay)}`),
       this.t(`the slowest opening of your feed took ${longest}`, `самое долгое открытие вашей ленты заняло ${longest}`),
-      run.how === 'open' && this.t(`${range(failed, String)} feeds did not open`, `не открылось лент: ${range(failed, String)}`)].filter(Boolean);
-    return this.t(` We made this run ${REPEATS} times: ${parts.join(', ')}.`, ` Этот прогон мы сделали ${REPEATS} раз: ${parts.join(', ')}.`);
+      run.how === 'open' && this.t(`${range(failed, String)} feeds did not open`, `не открылось ${range(failed, String)} лент`)].filter(Boolean);
+    return this.t(` We made this run ${REPEATS} times: ${parts.slice(0, -1).map(p => `${p}, `).join('')}${parts.length > 1 ? 'and ' : ''}${parts.at(-1)}.`, ` Этот прогон мы сделали ${REPEATS} раз: ${parts.join(', ')}.`);
   }
 
   protected outcome(run: Run) {
@@ -82,7 +82,9 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     if (prev.how === how) {
       if (how === 'copy') return this.t('There is one line for everybody, whoever you follow: your friend’s post waits for the same copies.', 'Очередь одна на всех, на кого бы вы ни подписались: пост друга ждёт те же копии.')
         + (this.w.delay(prev.delay) === this.w.delay(run.delay) ? '' : this.t(' The small difference is chance.', ' Небольшая разница случайна.'));
-      if (how === 'open') return who === 'many' ? this.t(`Now the store reads the posts of ${n} authors for your feed instead of ${authors(prev.who)}. You refresh often, so there are more failures too.`, `Теперь для вашей ленты хранилище читает посты ${n} авторов вместо ${authors(prev.who)}. Вы обновляете её часто, поэтому и отказов стало больше.`)
+      // Whose feeds were refused is chance: in the recording with 24 celebrities all of yours opened.
+      const refused = run.opens.some(o => o[4] && o[3]);
+      if (how === 'open') return who === 'many' ? this.t(`Now the store reads the posts of ${n} authors for your feed instead of ${authors(prev.who)}. That takes longer, so there is less room for the others.${refused ? '' : ' Your feed opened every time: other people were refused.'}`, `Теперь для вашей ленты хранилище читает посты ${n} авторов вместо ${authors(prev.who)}. Это дольше, и остальным чаще не хватает места.${refused ? '' : ' Ваша лента открылась каждый раз, отказали другим.'}`)
         : this.t(`Now the store reads the posts of ${n} authors for your feed instead of ${authors(prev.who)}. But the other people’s feeds are the same, so it is still overloaded.`, `Теперь для вашей ленты хранилище читает посты ${n} авторов вместо ${authors(prev.who)}. Но у остальных людей ленты прежние, и оно по-прежнему перегружено.`);
       return who === 'many' ? this.t('Your friend is not kept waiting. But for each open the store now looks up 24 celebrities instead of one.', 'Друг по-прежнему не ждёт. Но при каждом открытии хранилище ищет посты 24 знаменитостей, а не одной.')
         : this.t('Your friend is not kept waiting. And for each open the store now looks up one celebrity instead of 24.', 'Друг по-прежнему не ждёт. А при каждом открытии хранилище ищет посты одной знаменитости, а не 24.');

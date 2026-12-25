@@ -20,12 +20,12 @@ const w = words(ru);
   path={{ title: t('What happens to each order', 'Что происходит с каждым заказом'), html: path({ way: 'save', memory: false }, ru) }}
   start={w.start}
   scene={t('The shop, its database and shipping', 'Магазин, его база и доставка')}
-  caption={t(`A recording of a real run made on ${date}: the shop, the helper and shipping are separate programs on one computer. They really stop and start again half a second later. Where they crash was chosen in advance and is the same in every run. Replaying shows the same recording.`,
-    `Запись настоящего прогона от ${date}: магазин, помощник и доставка — отдельные программы на одном компьютере. Они по-настоящему останавливаются и через полсекунды запускаются снова. На каких заказах, выбрано заранее и одинаково во всех запусках. Если запустить снова, покажем ту же запись.`)}
+  caption={t(`A recording of a real run made on ${date}: the shop, the helper and shipping are separate programs on one computer. The shop and the helper really crash and start again half a second later. Where they crash was chosen in advance and is the same in every run. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: магазин, помощник и доставка — отдельные программы на одном компьютере. Магазин и помощник по-настоящему падают и через полсекунды запускаются снова. На каких заказах они падают, выбрано заранее и одинаково во всех запусках. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Orders and packages', 'Заказов и посылок') },
     { short: t('Mistakes', 'Ошибки') },
-    { short: t('Order waited', 'Заказ ждал'), long: t('Longest wait among shipped orders', 'Самое долгое ожидание отправленного заказа') },
+    { short: t('Wait to ship', 'До отправки'), long: t('Longest wait among shipped orders', 'Самое долгое ожидание отправленного заказа') },
   ]}
   quiz={{
     question: t('A doctor writes a visit in the book and has to call the patient, but gets interrupted. How do you make sure the call is not forgotten?',

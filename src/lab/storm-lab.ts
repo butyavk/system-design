@@ -257,7 +257,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     out.push(label(bx, under, this.t(`no longer needed: ${stale}`, `уже никто не ждёт: ${stale}`), small, stale ? 'var(--bad)' : gray, stale ? 620 : 500));
     if (wide) out.push(label(bx, under + next, this.t(`done for nothing: ${wasted}`, `сделано впустую: ${wasted}`), small, wasted ? 'var(--bad)' : gray, wasted ? 620 : 500));
     else out.push(label(sx + sw - pad, under, this.t(`wasted: ${wasted}`, `впустую: ${wasted}`), small, wasted ? 'var(--bad)' : gray, wasted ? 620 : 500, 'end'));
-    if (full || refused) out.push(wide ? label(bx, under + 2 * next, this.t(`refused: ${refused}`, `отказов, мест нет: ${refused}`), small, 'var(--bad)', 620) : label(sx + sw - pad, row - 1, this.t(`refused: ${refused}`, `отказов: ${refused}`), small, 'var(--bad)', 620, 'end'));
+    if (full || refused) out.push(wide ? label(bx, under + 2 * next, this.t(`refused: ${refused}`, `отказов, мест нет: ${refused}`), small, 'var(--bad)', 620) : label(sx + sw - pad, row - 1, this.t(`no room: ${refused}`, `мест нет: ${refused}`), small, 'var(--bad)', 620, 'end'));
 
     for (const m of flying) {
       if (v < m.a || v > m.end) continue;
@@ -272,7 +272,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
 
     const clock = t < run.freeze ? this.t(`Freezes in ${this.seconds(run.freeze - t, 0)}`, `Зависнет через ${this.seconds(run.freeze - t, 0)}`) : frozen ? t - run.freeze < 100 ? this.t('Has just frozen', 'Только что завис') : this.t(`Frozen for ${this.seconds(t - run.freeze)}`, `Завис ${this.seconds(t - run.freeze)} назад`)
       : t - run.heal < 1000 ? this.t('Has just come back', 'Только что ожил') : this.t(`Came back ${this.seconds(t - run.heal, 0)} ago`, `Ожил ${this.seconds(t - run.heal, 0)} назад`);
-    const came = CAME.filter(x => x <= t).length, ratio = came ? count(run, Count.sent, t) / came : 0;
+    const came = CAME.filter(x => x <= t).length, ratio = t < run.freeze ? Math.min(came, 1) : count(run, Count.sent, t) / came;
     out.push(label(2, H + 20, clock, small, gray), label(W - 2, H + 20, this.t(`Requests per person: ${this.ratio(ended ? perPerson(run) : ratio)}`, `Запросов на человека: ${this.ratio(ended ? perPerson(run) : ratio)}`), small, gray, 500, 'end'));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 26}`);

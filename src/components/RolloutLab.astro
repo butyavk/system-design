@@ -9,9 +9,9 @@ const t = (en: string, russian: string) => ru ? russian : en;
 const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
 const w = words(ru);
 const kinds = [
-  ['ok', '✓', t('got an answer', 'получили ответ')],
-  ['cold', '!', t('errors from new', 'ошибки новых')],
-  ['lost', '✕', t('errors from old', 'ошибки старых')],
+  ['ok', '✓', t('answered', 'с ответом')],
+  ['cold', '!', t('errors from new', 'ошибок у новых')],
+  ['lost', '✕', t('errors from old', 'ошибок у старых')],
 ];
 ---
 <SettingsLab tag="rollout-lab" lang={lang}
@@ -45,7 +45,7 @@ const kinds = [
   <div class="crowd">
     <span data-came>{t(`People so far: 0 of ${PEOPLE}`, `Пришло людей: 0 из ${PEOPLE}`)}</span>
     <div class="bar" data-bar aria-hidden="true">{kinds.map(([name]) => <i class={name}></i>)}</div>
-    <div class="counts" data-counts>{kinds.map(([name, sign, text]) => <span class={`${name} zero`}><i aria-hidden="true">{sign}</i><b>0</b> {text}</span>)}</div>
+    <div class="counts" data-counts>{kinds.map(([name, sign, text]) => <span class={`${name} zero`}><i aria-hidden="true">{sign}</i>{text}: <b>0</b></span>)}</div>
   </div>
 </SettingsLab>
 
@@ -61,6 +61,7 @@ const kinds = [
   rollout-lab .counts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1rem; font-variant-numeric: tabular-nums; }
   rollout-lab .counts i { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; margin-inline-end: .35rem; border-radius: 1rem; font: 700 .75rem/1 var(--sl-font); background: var(--c); color: var(--sl-color-black); }
   rollout-lab .counts b { font-size: 1.125rem; }
+  rollout-lab .counts span { white-space: nowrap; }
   rollout-lab .counts :is(.cold, .lost):not(.zero) { color: var(--c); }
   rollout-lab .counts .zero { color: var(--sl-color-gray-3); }
   rollout-lab .key i.dot { min-width: .7rem; width: .7rem; height: .7rem; }
@@ -71,6 +72,7 @@ const kinds = [
   @media (max-height: 480px) and (min-width: 640px) {
     rollout-lab .duo .crowd { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 .6rem; margin-bottom: .3rem; font-size: .8125rem; }
     rollout-lab .duo .counts { grid-column: 1 / -1; }
+    rollout-lab .duo .counts .ok { flex-basis: 100%; }
     rollout-lab .duo .bar { margin: 0; }
     rollout-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
   }
@@ -78,14 +80,15 @@ const kinds = [
     rollout-lab .crowd { margin-bottom: .45rem; font-size: .8125rem; }
     rollout-lab .bar { height: .75rem; margin: .2rem 0 .25rem; }
     rollout-lab .counts { display: grid; grid-template-columns: auto auto; gap: 0 .6rem; }
+    /* Three counters do not fit in one line: both kinds of errors stand together, and nothing moves as the numbers grow. */
+    rollout-lab .counts .ok { grid-column: 1 / -1; }
     rollout-lab .counts b { font-size: 1rem; }
     rollout-lab.settings-lab .stage .key { order: 1; margin: .2rem 0 0; }
   }
-  /* Three columns: on the smallest phones the counters must leave room for the new copies. */
+  /* On the smallest phones the counters must leave room for the new copies. */
   @container (max-width: 21.5rem) {
-    rollout-lab .counts { grid-template-columns: repeat(3, 1fr); gap: 0 .5rem; font-size: .75rem; line-height: 1.15; }
+    rollout-lab .counts { gap: 0 .5rem; font-size: .75rem; line-height: 1.15; }
     rollout-lab .counts i { width: 1rem; height: 1rem; margin-inline-end: .2rem; }
-    rollout-lab .counts b::after { content: '\A'; white-space: pre; }
   }
 </style>
 

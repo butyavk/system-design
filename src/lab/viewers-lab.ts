@@ -52,8 +52,8 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
 
   /** Why the numbers differ from the earlier run. */
   protected reason(prev: Run, run: Run) {
-    const more = this.t('The cost: twice as many questions to the directory. After its first question, a player asks before every piece of video, not before every fifth one.', 'Цена: вопросов справочной вдвое больше. После первого вопроса плеер спрашивает её перед каждым куском видео, а не перед каждым пятым.');
-    const less = this.t('Players ask the directory less often: before every fifth piece of video, not before every one.', 'Справочную спрашивают реже: перед каждым пятым куском видео, а не перед каждым.');
+    const more = this.t('The cost: the directory gets twice as many questions, because an address gets old sooner.', 'Цена: справочная получает вдвое больше вопросов, потому что адрес быстрее устаревает.');
+    const less = this.t('The directory gets half as many questions, because an address stays good for longer.', 'Справочная получает вдвое меньше вопросов, потому что адрес дольше не устаревает.');
     if (run.retry === 'same') {
       if (run.memory === 'long') {
         const stuck = this.t('Players keep asking server 1 until its address is too old. Many of them run out of video while they wait.', 'Плееры спрашивают узел 1, пока его адрес не устареет, и у многих за это время кончается запас видео.');

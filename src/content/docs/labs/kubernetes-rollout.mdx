@@ -27,7 +27,7 @@ In short: an update has two moments when a request goes to the wrong place. A ne
 
 **“Right after it starts”** means there is no readiness probe. Kubernetes then treats the copy as ready as soon as its container runs: [a probe that isn’t set counts as passed](https://kubernetes.io/docs/concepts/workloads/pods/probes/). In the recording the new copies joined the endpoint list 0.35–0.5 s into the update but warmed up only at 1.6–1.7 s. Everyone who reached them before that got a `503`: 71 people.
 
-**“Once it says it is ready”** is a `readinessProbe`. The copy is asked for `/ready` every 0.2 s and stays out of the endpoint list until the first `200`. The pace changes too: an old copy is removed only when a new one is ready. So the update takes 5.2 s instead of 0.2 s: three warm-ups of 1.5 s, plus starting and probing.
+**“Once it says it is ready”** is a `readinessProbe`. The copy is asked for `/ready` every 0.2 s and stays out of the endpoint list until the first `200`. The pace changes too: an old copy is removed only when a new one is ready. So the update takes 5.2–5.4 s instead of 0.2 s: three warm-ups of 1.5 s, plus starting and probing.
 
 **“Switch it off at once”** is a program that exits on SIGTERM without finishing anything. Each old copy drops the requests it was working on: 9 across the three. The news that a copy is gone takes 0.3 s to reach whatever routes the traffic, and in that time 18 more people came to copies that were already off.
 
@@ -41,7 +41,7 @@ In short: an update has two moments when a request goes to the wrong place. A ne
 
 **Extra copies.** Kubernetes [does not count terminating pods](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/), so `maxSurge: 1` does not mean “at most four processes”. When new copies skip the wait and old ones finish their work, all six run at the same time.
 
-**What we simplified.** This is a model built from real processes, not a cluster. Times are about 10 times shorter: the pause is 1 s here and 10 s in the YAML on this page. People start arriving 0.5 s before the update, so in a fast update the old copies have not filled up yet and lose slightly fewer: 27 instead of 31. When people start 2.5 s before it, the difference is gone. News about endpoints always takes 0.3 s, while in a cluster it varies from node to node. Nobody retries, although real proxies and clients hide some of these errors by retrying. And not every program exits on SIGTERM: if it is the first process in its container and does not handle the signal, [the kernel ignores it](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html). The copy then keeps working until the grace period ends (30 s by default) and is cut off by SIGKILL.
+**What we simplified.** This is a model built from real processes, not a cluster. Times are about 10 times shorter: the pause is 1 s here and 10 s in the YAML on this page. People start arriving 0.5 s before the update, so in a fast update the old copies have not filled up yet and lose slightly fewer: 27 instead of 31. When people start 2.5 s before it, the difference almost disappears. News about endpoints always takes 0.3 s, while in a cluster it varies from node to node. Nobody retries, although real proxies and clients hide some of these errors by retrying. And not every program exits on SIGTERM: if it is the first process in its container and does not handle the signal, [the kernel ignores it](https://man7.org/linux/man-pages/man7/pid_namespaces.7.html). The copy then keeps working until the grace period ends (30 s by default) and is cut off by SIGKILL.
 
 **What is on the screen.** Who came when, which copy they reached and what they got all come from the run. A message in the run takes about a millisecond, so its trip is stretched.
 
@@ -284,7 +284,7 @@ spec:
 **Requests and limits**
 
 - **Requests** are for the scheduler: it puts a copy where that much CPU and memory is not yet promised to others. On a busy node the CPU request also sets the share of CPU time.
-- **A CPU limit** throttles: the container slows down but survives. **A memory limit** usually ends in OOMKilled. In a cluster that does not have to happen the very moment the limit is crossed; in the model it does.
+- **A CPU limit** throttles: the container slows down but survives. Going over **a memory limit** usually ends in OOMKilled. In a cluster that does not have to happen the very moment the limit is crossed; in the model it does.
 - The pause between restarts grows: 10 s, 20 s, 40 s and so on, up to five minutes. It resets after ten minutes without a crash. In the model it is 1, 2 and 4 s.
 - With no progress for `progressDeadlineSeconds`, the Deployment reports `ProgressDeadlineExceeded` and leaves everything as it is. This short recording never got there: each time the copy became ready, it counted as progress.
 - Measure memory under real load, and recheck the limit when a new version changes caches, buffers or libraries.

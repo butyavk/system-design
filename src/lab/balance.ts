@@ -207,8 +207,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const i = first(n => { const [a, b, c] = counts(n); return people[n][3] !== SICK && c > Math.min(a, b) && a !== b && c >= 2; });
     const [a, b, c] = counts(i), s = before(i), to = people[i][3];
     send(s, i, 0);
-    step(t('Counting people', 'Диспетчер считает людей'), t(`${seen([a, b, c])} The next person goes to server ${to}, which makes ${[a, b, c][to - 1] + 1} there. The dispatcher does not know that server 3 is slow. It only counts people.`,
-      `${seen([a, b, c])} Следующего он отправляет к серверу ${to}, и там их станет ${[a, b, c][to - 1] + 1}. Что сервер 3 медленный, он не знает: он просто считает людей.`), s);
+    step(t('Counting people', 'Диспетчер считает людей'), t(`${seen([a, b, c])} The next person goes to server ${to}, which makes ${[a, b, c][to - 1] + 1} there. The dispatcher does not know that server 3 is slow. ${run.rule === 'skip' ? 'It counts people and errors, not how long a page takes.' : 'It only counts people.'}`,
+      `${seen([a, b, c])} Следующего он отправляет к серверу ${to}, и там их станет ${[a, b, c][to - 1] + 1}. Что сервер 3 медленный, он не знает: ${run.rule === 'skip' ? 'он считает людей и ошибки, а не время ответа' : 'он просто считает людей'}.`), s);
   };
   if (run.ill === 'slow') {
     if (!brief) choice();
@@ -223,8 +223,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       const done = moment(run, people[longest][1] - 1);
       Object.assign(done.people[longest], { leave: 0 });
       reply(done, longest, 0, true);
-      step(t('Slow is not broken', 'Медленный — не сломанный'), t(`After ${sec(took)} the page arrives. It is late, but it is not an error. The dispatcher counts only errors, so it does not skip server 3.`,
-        `Через ${sec(took)} страница приходит. Поздно, но это не ошибка. Диспетчер считает только ошибки, поэтому сервер 3 не пропускает.`), done);
+      step(t('Slow is not broken', 'Медленный — не сломанный'), t(`After ${sec(took)} the page arrives. It is late, but it is not an error. Only errors make the dispatcher skip a server, and server 3 has given none.`,
+        `Через ${sec(took)} страница приходит. Поздно, но это не ошибка. Пропустить сервер диспетчер может только из-за ошибок, а их у сервера 3 нет.`), done);
     }
     return steps;
   }
@@ -245,16 +245,16 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
         'На ошибку время не нужно, поэтому у сервера 3 снова никого. Он кажется самым свободным, и следующий идёт туда же.'), next);
       const row = before(best + 2);
       for (let k = 2; k < length; k++) reply(row, best + k, send(row, best + k, (k - 2) * 260, 600), k === length - 1, 600);
-      step(t(`${length} errors in a row`, `${length} ${plural(length, 'ошибка', 'ошибки', 'ошибок')} подряд`), t(`It went on like this: ${length} people in a row came to the broken server. In all it got ${run.sick} people out of ${PEOPLE}, and ${run.errors} of them saw an error.`,
-        `Так и пошло: к сломанному серверу подряд ${plural(length, 'пришёл', 'пришли', 'пришли')} ${length} ${plural(length, 'человек', 'человека', 'человек')}. Всего ему ${plural(run.sick, 'достался', 'достались', 'досталось')} ${run.sick} из ${PEOPLE}, и ${run.errors} из них увидели ошибку.`), row);
+      step(t(`${length} people in a row`, `${length} ${plural(length, 'человек', 'человека', 'человек')} подряд`), t(`It went on like this: all ${length} of them came to the broken server. In all it got ${run.sick} people out of ${PEOPLE}, and ${run.errors} of them saw an error.`,
+        `Так и пошло: все они попали к сломанному серверу. Всего ему ${plural(run.sick, 'достался', 'достались', 'досталось')} ${run.sick} из ${PEOPLE}, и ${run.errors} из них увидели ошибку.`), row);
       return steps;
     }
   }
   const fifth = people.findLastIndex(p => p[2] === 'error'), s = before(fifth);
   const known = reply(s, fifth, send(s, fifth, 0), true);
   s.skipped = known;
-  step(t('The fifth error in a row', 'Пятая ошибка подряд'), t('The dispatcher counts errors in a row. After the fifth one it decides that server 3 is broken and sends nobody there for 30 seconds.',
-    'Диспетчер считает ошибки подряд. После пятой он решает, что сервер 3 сломан, и 30 секунд никого туда не отправляет.'), s);
+  step(t('The fifth error in a row', 'Пятая ошибка подряд'), t('The dispatcher counts errors in a row. After the fifth one it decides that server 3 is broken and sends nobody there for 30 seconds. Then it will try again.',
+    'Диспетчер считает ошибки подряд. После пятой он решает, что сервер 3 сломан, и 30 секунд никого туда не отправляет. Потом попробует снова.'), s);
   const next = people.findIndex((p, i) => i > fifth && p[0] > run.skipped! && p[4][0] > 0 && p[4][1] > 0), other = before(next);
   send(other, next, 0);
   step(t('The next person', 'Следующий человек'), t(`Nobody is at server 3, but the dispatcher skips it. The person goes to server ${people[next][3]}.`,

@@ -12,7 +12,7 @@ const LAYOUTS: Record<'wide' | 'tall' | 'low', Layout> = {
   wide: { W: 700, H: 216, shop: [0, 0, 206, 58], db: [0, 74, 206, 142], helper: [296, 92, 136, 86], shipping: [522, 0, 178, 216],
     lines: { direct: [206, 30, 522, 30], note: [206, 135, 296, 135], helper: [432, 135, 522, 135] }, count: { direct: [364, 62, 'middle'], helper: [364, 200, 'middle'] } },
   tall: { W: 340, H: 284, shop: [0, 0, 150, 58], db: [164, 0, 176, 94], helper: [164, 130, 176, 44], shipping: [0, 210, 340, 74],
-    lines: { direct: [75, 58, 75, 210], note: [300, 94, 300, 130], helper: [300, 174, 300, 210] }, count: { direct: [88, 138, 'start'], helper: [262, 197, 'end'] } },
+    lines: { direct: [75, 58, 75, 210], note: [300, 94, 300, 130], helper: [300, 174, 300, 210] }, count: { direct: [118, 138, 'start'], helper: [262, 197, 'end'] } },
   low: { W: 410, H: 172, shop: [0, 0, 134, 46], db: [0, 58, 134, 114], helper: [184, 66, 88, 62], shipping: [310, 0, 100, 172],
     lines: { direct: [134, 23, 310, 23], note: [134, 97, 184, 97], helper: [272, 97, 310, 97] }, count: { direct: [222, 52, 'middle'], helper: [228, 146, 'middle'] } },
 };
@@ -101,7 +101,9 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
   private lesson(run: Run) {
     if (run.way === 'save') return this.t('There is a gap between the two steps. The shop saved the order and crashed, and nothing in the database says that shipping still has to be told.', 'Между двумя делами есть промежуток. Магазин записал заказ и упал, а о том, что надо ещё сообщить доставке, нигде не записано.')
       + (run.memory ? this.t(' Shipping’s memory cannot help: there was nothing to remember.', ' Память доставки не поможет: ей нечего вспоминать.') : '');
-    if (run.way === 'tell') return this.t('The gap is still there, it just causes a different mistake: the package is on its way, and the shop has no such order.', 'Промежуток никуда не делся, изменилась только ошибка: посылка едет, а заказа у магазина нет.')
+    if (run.way === 'tell') return (this.tried({ way: 'save' })
+      ? this.t('The gap is still there, it just causes a different mistake: the package is on its way, and the shop has no such order.', 'Промежуток никуда не делся, изменилась только ошибка: посылка едет, а заказа у магазина нет.')
+      : this.t('There is a gap between the two steps. The shop told shipping and crashed: the package is on its way, and the shop has no such order.', 'Между двумя делами есть промежуток. Магазин сообщил доставке и упал: посылка едет, а заказа у магазина нет.'))
       + (run.memory ? this.t(' Shipping’s memory cannot help: it was told only once.', ' Память доставки не поможет: сообщили ей один раз.') : '');
     if (!run.memory) return this.t('A shop crash is no longer a problem: the note stays in the database. But the helper has two steps as well: tell shipping, then cross out the note. If it crashes in between, it tells shipping again.', 'Сбой магазина больше не страшен: заметка лежит в базе. Но у помощника тоже два дела: сообщить и вычеркнуть заметку. Упал между ними — сообщит ещё раз.');
     const plain = find({ way: 'save', memory: true });

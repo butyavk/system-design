@@ -78,6 +78,8 @@ export function words(ru: boolean) {
     delay: (ms: number) => ms < 50 ? `0 ${t('s', 'с')}` : seconds(ms, 1),
     /** The upper limit of something that took this long: rounded up, or “up to” would not be true. */
     top: (ms: number) => ms < 10 ? ms : Math.ceil(ms / 10) * 10,
+    /** The lower limit: rounded down for the same reason. */
+    bottom: (ms: number) => ms < 10 ? ms : Math.floor(ms / 10) * 10,
     /** How long a feed took to open: much shorter, so with one more digit. */
     open: (ms: number) => ms < 10 ? `<${seconds(10, 2)}` : seconds(ms, 2),
     /** The same inside a sentence. */
