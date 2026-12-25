@@ -13,7 +13,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
   private get w() { return words(this.ru); }
   protected whole(run: Run) { return rush(run); }
   protected idle(run: Run) { return { ...rush(run), people: [], jobs: [], messages: [] }; }
-  protected walk(run: Run) { return walk(run, this.ru, this.walked.some(r => r.how === run.how && r !== run)); }
+  protected walk(run: Run) { return walk(run, this.ru, !this.fromBase(run, 'how') && this.walked.some(r => r.how === run.how && r !== run)); }
   protected path(setup: Setup, before?: Setup) { return path(setup.how, this.ru, before?.how); }
 
   protected bad(run: Run) { return totals(run).errors > 0; }

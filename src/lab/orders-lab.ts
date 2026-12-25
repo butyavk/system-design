@@ -12,7 +12,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   protected whole(run: Run) { return sale(run); }
   protected idle(run: Run) { return { ...sale(run), items: [], messages: [] }; }
   /** The start of the store’s walk is the same for four and eight workers. */
-  protected walk(run: Run) { return walk(run, this.ru, this.walked.some(r => r.route === 'store' && r.route === run.route && r.workers !== run.workers)); }
+  protected walk(run: Run) { return walk(run, this.ru, !this.fromBase(run, 'route') && this.walked.some(r => r.route === 'store' && r.route === run.route && r.workers !== run.workers)); }
   protected path(setup: Setup, before?: Setup) { return path(setup.route, this.ru, before?.route); }
 
   protected bad(run: Run) { return run.late > 0 || run.mixed > 0; }

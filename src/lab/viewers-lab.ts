@@ -17,7 +17,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
   protected whole(run: Run) { return whole(run); }
   protected idle(run: Run) { return calm(run); }
   /** The questions before every piece of video are the same with and without a spare address. */
-  protected walk(run: Run) { return walk(run, this.ru, this.walked.some(r => r.memory === 'short' && r.retry !== run.retry)); }
+  protected walk(run: Run) { return walk(run, this.ru, !this.fromBase(run, 'memory') && this.walked.some(r => r.memory === 'short' && r.retry !== run.retry)); }
   protected path(setup: Setup, before?: Setup) { return path(setup, this.ru, before); }
 
   protected bad(run: Run) { return run.stopped > 0; }

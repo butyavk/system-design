@@ -13,7 +13,10 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
   private get w() { return words(this.ru); }
   protected whole(run: Run) { return whole(run, this.w, this.ru); }
   protected idle(run: Run): Scene { return { length: 0, flights: [], states: [this.whole(run).states[0]] }; }
-  protected walk(run: Run) { return walk(run, this.ru, this.w, this.walked); }
+  protected walk(run: Run) {
+    const read = (name: Name) => !this.fromBase(run, name) && this.walked.some(r => r[name] === run[name]);
+    return walk(run, this.ru, this.w, this.walked.length > 0, read('number'), read('ask'));
+  }
   protected path(setup: Setup, before?: Setup) { return path(setup, this.ru, before); }
 
   protected bad(run: Run) { return run.copies + run.missing > 0; }
@@ -70,7 +73,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
     if (this.solved(run)) return this.t(`The number let the server recognise the repeat, and asking brought back what was missed. The cost: the server stores message numbers and history, and your friend’s phone makes one more request each time it reconnects.`,
       'По номеру сервер узнал повтор, а запрос вернул пропущенное. Цена: сервер хранит номера и переписку, а телефон друга при каждом возвращении в сеть делает ещё один запрос.');
     if (run.number) return this.t('The number only helps to recognise a repeat. The two missed messages are safe on the server, but nobody has asked for them.', 'Номер помогает только узнать повтор. Два пропущенных сообщения лежат на сервере целыми, но их никто не запросил.');
-    if (run.ask) return this.t('Asking for what was missed brings it back but does not remove the copy: for the server these are two different messages.', 'Телефон друга запросил и получил пропущенное, но копия осталась: для сервера это два разных сообщения.');
+    if (run.ask) return this.t('Asking brought back what was missed, but one message came twice: for the server these are two different messages.', 'Телефон друга запросил и получил пропущенное, но одно сообщение пришло дважды: для сервера это два разных.');
     return this.t('These are two separate failures. The reply got lost, and the repeat became a second copy. Your friend was offline, and two messages stayed on the server.', 'Это два разных сбоя. Потерялся ответ, и повтор стал второй копией. Друг был без сети, и два сообщения остались на сервере.');
   }
 
@@ -101,7 +104,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
       new: this.t('<b>Not quite.</b> Emails that came while you were away stay on the server, like the two missed messages here.', '<b>Не совсем.</b> Письма, пришедшие за время похода, останутся на сервере, как два пропущенных сообщения здесь.'),
       all: this.t('<b>Not quite.</b> Nothing gets lost, but every email you already had will appear twice.', '<b>Не совсем.</b> Ничего не пропадёт, но все письма, которые уже были на телефоне, появятся второй раз.'),
       after: this.t('<b>Yes.</b> Asking this way brings back what you missed, and the numbers show which emails you already have.', '<b>Верно.</b> Такой запрос вернёт пропущенное, а по номерам видно, какие письма уже есть.'),
-    }[choice]! + ' ' + this.t('The pattern is always the same: when a connection breaks, something may come twice and something may not come at all. These are two problems, and each needs its own fix.', 'Признак везде один: когда рвётся связь, что-то может прийти дважды, а что-то не прийти совсем. Это две разные беды, и лечить их надо по отдельности.') };
+    }[choice]! + ' ' + this.t('The pattern is always the same: when a connection breaks, one thing may come twice and another may not come at all. These are two problems, and each needs its own fix.', 'Признак везде один: когда рвётся связь, одно может прийти дважды, а другое не прийти совсем. Это две разные беды, и лечить их надо по отдельности.') };
   }
 
   protected sceneLabel(run?: Run) {

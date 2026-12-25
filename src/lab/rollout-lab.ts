@@ -13,7 +13,8 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
   protected whole(run: Run) { return whole(run); }
   protected idle(run: Run) { return idle(run); }
   protected walk(run: Run) {
-    return walk(run, this.ru, { start: this.walked.some(r => r.start === run.start), leave: this.walked.some(r => r.leave === run.leave) });
+    const read = (name: 'start' | 'leave') => !this.fromBase(run, name) && this.walked.some(r => r[name] === run[name]);
+    return walk(run, this.ru, { start: read('start'), leave: read('leave') });
   }
   protected path(setup: Setup, before?: Setup) { return path(setup, this.ru, before); }
 

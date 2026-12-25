@@ -11,7 +11,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
   private get w() { return words(this.ru); }
   protected whole(run: Run) { return whole(run, this.ru); }
   protected idle(run: Run) { return idle(run, this.ru); }
-  protected walk(run: Run) { return walk(run, this.ru, { rule: this.walked.some(r => r.rule === run.rule), freeze: this.walked.some(r => r.silent) }); }
+  protected walk(run: Run) { return walk(run, this.ru, { rule: !this.fromBase(run, 'rule') && this.walked.some(r => r.rule === run.rule), freeze: this.walked.some(r => r.silent) }); }
   protected path(setup: Setup, before?: Setup) { return path(setup, this.ru, before); }
 
   protected bad(run: Run) { return run.balance < 0 || run.silent > 0; }

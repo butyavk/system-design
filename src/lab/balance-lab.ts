@@ -42,7 +42,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
 
   protected outcome(run: Run) {
-    const sent = this.t(`Server 3 got ${run.sick} people out of ${PEOPLE}.`, `Серверу 3 ${plural(run.sick, 'достался', 'достались', 'досталось')} ${this.people(run.sick)} из ${PEOPLE}.`);
+    const sent = this.t(`Server 3 got ${run.sick} people out of ${PEOPLE}${run.ill === 'fail' ? `, the first ${run.sick - run.errors} before it broke` : ''}.`, `Серверу 3 ${plural(run.sick, 'достался', 'достались', 'досталось')} ${this.people(run.sick)} из ${PEOPLE}${run.ill === 'fail' ? `, первые ${run.sick - run.errors} ещё до поломки` : ''}.`);
     return `${sent} ${this.why(run, this.t('It', 'Он'))}`;
   }
 
@@ -241,7 +241,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 28}`);
     svg.innerHTML = out.join('');
 
-    const key: [string, string, string, string?][] = [...(wide ? [['', 'ask', this.t('a person', 'человек'), 'dot']] : [['', 'ask', this.t('being served', 'в работе'), 'box'], ['', 'ask', this.t('a person', 'человек'), 'dot']]) as [string, string, string, string][], ['', 'wait', this.t('waiting for over 0.3 s', 'ждёт дольше 0,3 с'), 'dot'],
+    const key: [string, string, string, string?][] = [...(wide ? [['', 'ask', this.t('a person', 'человек'), 'dot']] : [['', 'ask', this.t('being served', 'в работе'), 'box'], ['', 'ask', this.t('on the way or in line', 'в пути или в очереди'), 'dot']]) as [string, string, string, string][], ['', 'wait', this.t('waiting for over 0.3 s', 'ждёт дольше 0,3 с'), 'dot'],
       ['', 'ask', wide ? this.t('no page yet', 'пока без ответа') : this.t('no page yet', 'пока ждут'), 'dash']];
     if (wide) key.push(['✓', 'good', this.t('got the page', 'получил страницу')]);
     if (wide) key.push(['!', 'bad', this.t('no page', 'без страницы')]);

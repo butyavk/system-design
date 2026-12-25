@@ -17,7 +17,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   protected whole(run: Run) { return attack(run); }
   protected idle(run: Run): Scene { return { ...attack(run), asks: [], messages: [], second: Infinity }; }
   /** The first pack goes the same way for every own counter, and for a shared one that does not have a reserve. */
-  protected walk(run: Run) { return walk(run, this.ru, this.walked.some(r => r.where === run.where && (run.where === 'own' || r.how !== 'reserve'))); }
+  protected walk(run: Run) { return walk(run, this.ru, !this.fromBase(run, 'where') && this.walked.some(r => r.where === run.where && (run.where === 'own' || r.how !== 'reserve'))); }
   protected path(setup: Setup, before?: Setup) { return path(setup, this.ru, before); }
 
   protected bad(run: Run) { return !this.solved(run); }

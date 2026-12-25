@@ -171,7 +171,7 @@ export function whole(run: Run, w: Words, ru: boolean): Scene {
 }
 
 /** The repeated message and the ones that found the friend offline. A part the reader has already seen is shortened or skipped. */
-export function walk(run: Run, ru: boolean, w: Words, walked: Setup[]): Step[] {
+export function walk(run: Run, ru: boolean, w: Words, known = false, seenNumber = false, seenAsk = false): Step[] {
   const t = (en: string, russian: string) => ru ? russian : en;
   const { events } = run, twice = w.quote(REPEATED), [m1, m2] = MISSED.map(w.quote), fresh = w.quote(TOTAL), n = number(REPEATED);
   const index = (kind: Kind, message?: number) => events.findIndex(e => e[1] === kind && (message === undefined || e[2] === message));
@@ -180,7 +180,6 @@ export function walk(run: Run, ru: boolean, w: Words, walked: Setup[]): Step[] {
   const steps: Step[] = [];
   const step = (title: string, body: string, from: number, to: number, focus: number[]) => steps.push({ title, text: body, scene: { ...play(run, w, ru, from, to, SLOW), focus } });
 
-  const known = walked.length > 0, seenNumber = walked.some(r => r.number === run.number), seenAsk = walked.some(r => r.ask === run.ask);
   /** Neither half or both of them are new: show both, the second time without their beginnings. */
   const both = seenNumber === seenAsk, brief = known && both;
 

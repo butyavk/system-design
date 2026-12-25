@@ -17,7 +17,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     const all = rush(run);
     return { ...all, messages: [], saved: [Infinity, Infinity], queued: [Infinity, Infinity], batches: [], jobs: [], cells: [], arrived: Infinity };
   }
-  protected walk(run: Run) { return walk(run, this.ru, this.walked.some(r => r.how === run.how && r !== run)); }
+  protected walk(run: Run) { return walk(run, this.ru, !this.fromBase(run, 'how') && this.walked.some(r => r.how === run.how && r !== run)); }
   protected path(setup: Setup, before?: Setup) { return path(setup, this.ru, before); }
 
   /** The friend's post is late or some feeds do not open. */
