@@ -142,7 +142,7 @@ class Stage {
     else others.push([at, others.at(-1)![1] + 1]);
   }
   ask(p: Record, at: number) {
-    const buy = this.buy(p.n), db = this.send(buy.home, true, at, 'ask', this.ru ? 'сколько?' : 'balance?', '$?');
+    const buy = this.buy(p.n), db = this.send(buy.home, true, at, 'ask', this.ru ? 'остаток?' : 'balance?', '$?');
     this.time(db, p.read!);
     return buy.seen = this.send(buy.home, false, db, 'answer', money(p.saw!, this.ru), String(p.saw));
   }

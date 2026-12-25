@@ -53,7 +53,7 @@ We repeated each of the six combinations 15 times. The number of purchases that 
 <details>
 <summary>How to fix it in production</summary>
 
-- Check and charge with one conditional update. A `CHECK (balance >= 0)` constraint in the database is the second line of defense: even a bug in the code cannot push the account below zero.
+- Check and charge with one conditional update. A `CHECK (balance >= 0)` constraint in the database is the second line of defence: even a bug in the code cannot push the account below zero.
 - Fix the rule first, then move the code. Otherwise the move copies the bug, and you have to fix it in two places.
 - Start with a small share (a canary release): 1 → 5 → 25 → 100%. Before each step look at the error rate and response times, not at the flag. Going back to 0% should take one switch.
 - Give every charge an idempotency key. After a timeout, treat the money as being in an unknown state: ask for the result by the key, or send the request again with the same key. Do not just tell the buyer to pay again.

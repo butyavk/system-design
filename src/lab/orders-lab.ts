@@ -53,8 +53,8 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
     const rows: [string, string | number, string | number][] = [[this.t('Longest wait', 'Дольше всех ждали'), this.wait(prev.wait), this.wait(run.wait)],
-      [this.t('Mixed-up statuses', 'Перепутано статусов'), prev.mixed, run.mixed], [this.t('Idle workers', 'Работников без дела'), this.idlers(prev), this.idlers(run)]];
-    if (prev.overtaken !== run.overtaken) rows.push([this.t('New orders that overtook older ones', 'Новые заказы обогнали старые'), prev.overtaken, run.overtaken]);
+      [this.t('Mixed-up statuses', 'Перепутано статусов'), prev.mixed, run.mixed], [this.t('Almost idle workers', 'Работников почти без дела'), this.idlers(prev), this.idlers(run)]];
+    if (prev.overtaken !== run.overtaken) rows.push([this.t('Orders overtaken by a newer one', 'Заказов, которые обогнал более новый'), prev.overtaken, run.overtaken]);
     return rows;
   }
 
@@ -75,7 +75,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected conclusion(run: Run) {
-    const title = run.route === 'order' ? this.t('Order where it matters', 'Порядок там, где он нужен') : run.route === 'any' ? this.t('It only half worked', 'Помогло наполовину') : this.t('Why it happened', 'Почему так вышло');
+    const title = run.route === 'order' ? this.t('Order where it matters', 'Порядок там, где он нужен') : run.route === 'any' ? this.t('Fast, but the order is lost', 'Быстро, но порядок потерян') : this.t('Why it happened', 'Почему так вышло');
     return { title, text: this.lesson(run) + this.advice(run) };
   }
 
@@ -169,12 +169,12 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
           const x = queueX + queueW - pad - (n + 1) * cell, mine = scene.orders?.includes(item.order);
           return `<rect x="${x}" y="${mine ? by - 3 : by}" width="${Math.max(1, cell - (cell > 4 ? 1.5 : .4))}" height="${mine ? 14 : 11}" fill="var(--${item.sale ? 'wait' : 'ask'})"${mine ? ' stroke="var(--sl-color-white)" stroke-width="1.5"' : ''}/>`;
         }).join('')}
-        ${scene.peaks && v >= scene.length ? label(queueX + pad, by + 8, this.t(`at most ${scene.peaks[i]}`, `было до ${scene.peaks[i]}`), small, scene.peaks[i] > 30 ? 'var(--bad)' : gray, scene.peaks[i] > 30 ? 650 : 500) : ''}</g>`);
+        ${scene.peaks && v >= scene.length ? label(queueX + pad, by + 8, this.t(`peak: ${scene.peaks[i]}`, `в пике: ${scene.peaks[i]}`), small, scene.peaks[i] > 30 ? 'var(--bad)' : gray, scene.peaks[i] > 30 ? 650 : 500) : ''}</g>`);
 
       const item = holds[i], lazy = share(i) < IDLE, on = walking ? !!item : now > 0 && !lazy;
       const percent = Math.round(share(i) * 100);
       const state = walking || !(now > 0) ? item ? this.t(`“${this.w.steps[item.step]}”`, `«${this.w.steps[item.step]}»`) : this.t('free', 'свободен')
-        : wide && !extra ? lazy ? this.t(`idle: busy ${percent}% of the time`, `без дела: занят ${percent}% времени`) : this.t(`busy ${percent}% of the time`, `занят ${percent}% времени`) : this.t(`busy ${percent}%`, `занят ${percent}%`);
+        : wide && !extra ? lazy ? this.t(`almost idle: busy ${percent}% of the time`, `почти без дела: занят ${percent}% времени`) : this.t(`busy ${percent}% of the time`, `занят ${percent}% времени`) : this.t(`busy ${percent}%`, `занят ${percent}%`);
       out.push(`<g opacity="${fade(i)}"><rect x="${workX}" y="${y + 1}" width="${workW}" height="${rowH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${on ? 'good' : 'sl-color-gray-4'})" stroke-width="${on ? 1.75 : 1}"/>
         ${label(workX + pad, y + (wide ? 21 : 19), this.t(`Worker ${i + 1}`, `Работник ${i + 1}`), wide && !extra ? name : 12.5, undefined, 650)}
         ${label(workX + pad, y + (wide ? 40 : 37), state, wide && !extra ? small : 12.5, on ? 'var(--good)' : gray, on ? 620 : 500)}</g>`);

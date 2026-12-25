@@ -76,7 +76,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     if (run.how === 'clock') return prev.how === 'last' ? this.t(`The counter starts from zero with the new second again, and the bot gets ${LIMIT} more.`, `Счётчик снова начинает с нуля в новую секунду, и бот получает ещё ${LIMIT}.`)
       : this.t(`There is no reserve now, just ${LIMIT} in each second on the clock. The bot caught two seconds, the app only one.`, `Запаса больше нет, есть по ${LIMIT} в каждую секунду на часах. Бот попал в две секунды, а приложение в одну.`);
     if (run.how === 'last') return prev.how === 'clock' ? this.t('The new second on the clock no longer helps the bot: its first burst is still in the last second.', 'Новая секунда на часах боту больше не помогает: первая пачка всё ещё в последней секунде.')
-      : this.t(`There is no reserve now: ${LIMIT} requests in any one second, for the bot and the app alike.`, `Запаса больше нет: в любую секунду помещается ${LIMIT} запросов, и у бота, и у приложения.`);
+      : this.t(`There is no reserve now: ${LIMIT} requests in any one second, for the bot and the app alike.`, `Запаса больше нет: за любую секунду проходит не больше ${LIMIT} запросов, и от бота, и от приложения.`);
     return this.t(`A client that has been quiet may send ${RESERVE} at once. That is what the app needed, and the bot used it too. Bigger bursts mean more waiting.`, `Кто молчал, может прислать сразу ${RESERVE}. Приложению этого хватило, но и бот этим воспользовался. Пачки больше, поэтому люди ждут чаще.`);
   }
 
@@ -87,7 +87,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
 
   private lesson(run: Run) {
     if (run.where === 'own') return this.t(`There are four gates, and each one gives the bot a separate limit. Together that is four times as much, and no gate can see it.`, 'Входов четыре, и каждый даёт боту отдельный лимит. Вместе выходит вчетверо больше, и ни один вход этого не видит.');
-    if (run.how === 'clock') return this.t(`“${LIMIT} in each second on the clock” is not the same as “${LIMIT} in any one second.” Around the change of seconds twice as much gets through, yet each second on the clock has only ${LIMIT}.`,
+    if (run.how === 'clock') return this.t(`“${LIMIT} in each second on the clock” is not the same as “${LIMIT} in any one second”. Around the change of seconds twice as much gets through, yet each second on the clock has only ${LIMIT}.`,
       `«${LIMIT} в каждую секунду на часах» и «${LIMIT} за любую секунду» — разные обещания. На стыке секунд проходит вдвое больше, хотя в каждой секунде на часах только ${LIMIT}.`);
     const price = this.t(`every request waits about ${this.seconds(run.check, 3)} for the shared counter`, `каждый запрос ждёт общий счётчик, около ${this.seconds(run.check, 3)}`);
     return run.how === 'last' ? this.t(`The cost: an honest app that needs ${APP} answers at once misses out on ${APP - run.app}. And ${price}.`, `Цена: честное приложение, которому нужны ${APP} ответов сразу, ${APP - run.app} из них не получает. И ${price}.`)
@@ -107,9 +107,9 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       return missing.last || missing.reserve || missing.clock ? this.t(' Now go back to one counter for all gates.', ' Теперь верните один счётчик на все входы.') : '';
     }
     if (run.how === 'clock' && missing.last) return this.t(' Now change how you count. What could help?', ' Теперь измените, как считать. Что поможет?');
-    if (missing.reserve) return this.t(` Now try “${this.w.how.reserve}.”`, ` Теперь попробуйте ${this.name(this.w.how.reserve)}.`);
+    if (missing.reserve) return this.t(` Now try “${this.w.how.reserve}”.`, ` Теперь попробуйте ${this.name(this.w.how.reserve)}.`);
     const next = missing.last ? this.w.how.last : missing.clock ? this.w.how.clock : missing.own ? this.w.where.own : '';
-    return next && this.t(` To compare, try “${next}.”`, ` Для сравнения попробуйте ${this.name(next)}.`);
+    return next && this.t(` To compare, try “${next}”.`, ` Для сравнения попробуйте ${this.name(next)}.`);
   }
   /** The settings the conclusion talks about. */
   protected suggest(run: Run) {

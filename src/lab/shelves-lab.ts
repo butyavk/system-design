@@ -87,7 +87,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       : this.t(`Nobody has a big piece any more. But now 40 people in 100 open the same page. Only server ${server} has it, and it cannot keep up.`, `Большого куска ни у кого нет. Но теперь 40 человек из 100 открывают одну страницу. Она лежит только на сервере ${server}, и он не успевает.`);
     return what === 'all'
       ? prev.how === 'rest' ? this.t('The new server took a little from each of the others. The rest of the copies stayed where they were, so the database keeps up.', 'Новый сервер взял понемногу у каждого. Остальные копии остались на местах, и база справляется.')
-        : this.t('More pages changed servers, but the database keeps up. And nobody has a big piece any more.', 'Сервер сменился у большего числа страниц, но база справляется. Зато большого куска ни у кого нет.')
+        : this.t('More pages changed servers, but the database keeps up. And nobody has a big piece any more.', 'Сервер сменился у большего числа страниц, но база справляется. А большого куска больше нет ни у кого.')
       : prev.how === 'rest' ? this.t(`The database keeps up now. But the popular page is still on one server, and server ${server} cannot keep up.`, `База теперь справляется. Но популярная страница по-прежнему лежит на одном сервере, и сервер ${server} не успевает.`)
         : this.t(`Nobody has a big piece any more. But the popular page is still on one server, and server ${server} cannot keep up.`, `Большого куска ни у кого нет. Но популярная страница по-прежнему лежит на одном сервере, и сервер ${server} не успевает.`);
   }

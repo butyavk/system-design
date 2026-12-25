@@ -26,8 +26,8 @@ const late = LATE * TICK / 1000;
   columns={[
     { short: t('Wait', 'Ждали'), long: t('Longest wait', 'Дольше всех ждали') },
     { short: t('Mixed up', 'Спутано'), long: t('Mixed-up statuses', 'Перепутано статусов') },
-    { short: t('Overtaken', 'Обогнали'), long: t('Overtaken by a newer order', 'Обогнали более новые') },
-    { short: t('Idle', 'Без дела'), long: t('Idle workers', 'Работников без дела') },
+    { short: t('Overtaken', 'Обогнаны'), long: t('Overtaken by a newer order', 'Обогнал более новый') },
+    { short: t('Idle', 'Без дела'), long: t('Almost idle workers', 'Работников почти без дела') },
   ]}
   quiz={{
     question: t('One support agent answers all the chats of a big customer, and the customer has to wait. How do you speed this up without mixing up the conversations?',
@@ -54,7 +54,7 @@ const late = LATE * TICK / 1000;
       <div class="numbers" data-numbers>
         <span><b data-wait>{t('0.0 s', '0,0 с')}</b> {t('longest wait', 'самое долгое ожидание')}</span>
         <span><b data-mixed>0</b> <span data-word>{t('mixed-up statuses', 'статусов перепутано')}</span></span>
-        <span><b data-idle>–</b> {t('workers idle', 'работников без дела')}</span>
+        <span><b data-idle>–</b> {t('workers almost idle', 'работников почти без дела')}</span>
       </div>
       <div class="card" data-card hidden></div>
     </div>

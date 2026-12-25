@@ -53,7 +53,7 @@ export function words(ru: boolean) {
     how: { clock: t('Within each second on the clock', 'В каждой секунде на часах'), last: t('Over the last second', 'За последнюю секунду'),
       reserve: t('From a reserve that refills', 'Из запаса, который пополняется') } as Record<How, string>,
     where: { own: t('Each gate has its own', 'У каждого входа свой'), one: t('One for all gates', 'Один на все входы') } as Record<Where, string>,
-    start: { title: t('Will the limit stop the bot?', 'Остановит ли лимит бота?'), button: t('Let the bot in', 'Запустить бота'),
+    start: { title: t('Will the limit stop the bot?', 'Остановит ли лимит бота?'), button: t('Start the bot', 'Запустить бота'),
       text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
   };
 }
@@ -128,7 +128,7 @@ export function count(scene: Scene, { how }: Setup, who: Who, v: number, gate?: 
   const mine = scene.asks.filter(a => a.who === who && a.passed && a.decided <= v && (gate === undefined || a.gate === gate));
   if (how === 'clock') return mine.filter(a => a.came < 0 === v < scene.second).length;
   if (how === 'last') return mine.length;
-  let left = RESERVE, before = 0;
+  let left = RESERVE, before = -Infinity;
   const refill = (t: number) => { left = Math.min(RESERVE, left + (t - before) * LIMIT / 1000); before = t; };
   for (const { came } of mine) { refill(came); left -= 1; }
   if (mine.length) refill(Math.max(before, scene.clock(v)));
@@ -193,14 +193,14 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const each = pack / GATES;
     if (!brief) step(early, {
       clock: t(`The bot sends ${pack} requests, ${each} to each gate. Every gate sees only its own: ${each} of ${LIMIT}. They let all of them in.`,
-        `Бот шлёт ${pack} запроса, по ${each} на каждый вход. Вход видит только свои: ${each} из ${LIMIT}. Пропускают все.`),
+        `Бот шлёт ${pack} запроса, по ${each} на каждый вход. Вход видит только свои: ${each} из ${LIMIT}, и пропускает их все.`),
       last: t(`The bot sends ${pack} requests, ${each} to each gate. Every gate counts only its own: ${each} of ${LIMIT}. All ${pack} get through.`,
         `Бот шлёт ${pack} запроса, по ${each} на каждый вход. Вход считает только свои: ${each} из ${LIMIT}. Проходят все ${pack}.`),
       reserve: t(`Every gate keeps its own reserve of ${RESERVE} requests for the bot. The bot sends ${pack}, ${each} to each gate, and there is plenty for all of them.`,
         `У каждого входа свой запас для бота, ${RESERVE} запросов. Бот шлёт ${pack}, по ${each} на вход, и запаса хватает на все.`),
     }[how], wave('bot', true));
     step(how === 'clock' ? t('The new second has begun', 'Началась новая секунда') : later, {
-      clock: t(`Every gate starts from zero and lets the next ${pack} requests in. But the server has no room for so many.`, `Входы начинают счёт с нуля и пропускают ещё ${pack} запроса. А у сервера на столько мест нет.`),
+      clock: t(`Every gate starts from zero and lets the next ${pack} requests in. But the server has no room for so many.`, `Входы начинают счёт с нуля и пропускают ещё ${pack} запроса. А у сервера столько мест нет.`),
       last: t(`The bot sends ${pack} more. Over the last second every gate has seen ${each} + ${each} = ${2 * each}. That is exactly the limit, so all of them get through. No gate knows that there are ${BOT} in total.`,
         `Бот шлёт ещё ${pack}. За последнюю секунду каждый вход видит ${each} + ${each} = ${2 * each}. Это ровно лимит, и проходят все. А что всего их ${BOT}, не знает ни один вход.`),
       reserve: t(`The bot sends ${pack} more, and every gate still has enough. Four gates mean four reserves: ${GATES * RESERVE} requests instead of ${RESERVE}.`,

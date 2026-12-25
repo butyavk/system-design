@@ -19,7 +19,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
   private ruleName(rule: Rule) { return rule === 'read' ? this.t('Check, then charge', 'Проверить, потом списать') : this.t('In one step', 'Одним действием'); }
   private shareName(share: number) { return share === 100 ? this.t('all on the new service', 'все через новую службу') : share ? this.t('every fourth on the new service', 'каждая четвёртая через новую службу') : this.t('none on the new service', 'ни одной через новую службу'); }
   private quoted(name: string) { return this.t(`“${name}”`, `«${name}»`); }
-  protected option(setting: 'rule' | 'share', s: Setup) { return this.quoted(setting === 'rule' ? this.ruleName(s.rule) : this.w.shares[s.share]); }
+  protected option(setting: 'rule' | 'share', s: Setup) { return setting === 'rule' ? this.quoted(this.ruleName(s.rule)) : this.t(`through the new service ${this.quoted(this.w.shares[s.share])}`, `через новую службу ${this.quoted(this.w.shares[s.share])}`); }
   protected runName(r: Setup) { return `${this.option('rule', r)}, ${this.shareName(r.share)}`; }
   private money(n: number) { return money(n, this.ru); }
   private people(n: number) { return this.t(`${n} people`, `${n} ${plural(n, 'человек', 'человека', 'человек')}`); }
@@ -76,7 +76,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
       ? this.t(`The new service takes money from the same account in the same way, so the move did not fix the balance. It did add a risk: when the service froze, ${this.people(run.silent)} got no answer.`,
         `Новая служба списывает с того же счёта и так же, как старая программа, поэтому переезд минус не убрал. Но добавил риск: служба зависла, и ${this.people(run.silent)} ${plural(run.silent, 'остался', 'остались', 'остались')} без ответа.`)
       : this.t('Each purchase checks the balance first and takes the money later. In between, the others check it too.', 'Каждая покупка сначала проверяет остаток, а списывает позже. За это время его успевают проверить и остальные.');
-    if (!run.share) return this.t('The database checks the money at the very moment it takes it. But the move to the new service has not started yet.', 'База проверяет деньги в тот же момент, когда их списывает. Но переезд в новую службу ещё не начался.');
+    if (!run.share) return this.t('The database checks the money at the very moment it takes it. But nothing goes through the new service here.', 'База проверяет деньги в тот же момент, когда их списывает. Но через новую службу здесь ничего не идёт.');
     return run.share === 100
       ? this.t(`One step works wherever the code lives. But when everything runs through the new service, its freeze hits all ${COUNT} buyers. That is why a move starts with a small share.`,
         `Одно действие работает, где бы ни жил код. Но когда через новую службу идёт всё, её зависание бьёт по всем: ${run.silent} из ${COUNT}. Поэтому переезд начинают с малой доли.`)
@@ -151,7 +151,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     const none = this.t('no purchases', 'покупок нет'), inside = (n: number) => this.t(`purchases: ${n}`, `покупок: ${n}`);
     box('old', this.t('Old program', 'Старая программа'), own.length ? inside(own.length) : waits ? this.t(`awaiting reply: ${waits}`, `ждёт службу: ${waits}`) : none, waits && !own.length ? 'var(--wait)' : gray, own);
     const tardy = here.filter(b => b.kind === 'silent' && b.gone <= v).length;
-    box('service', this.t('New service', 'Новая служба'), frozen ? taken.length ? this.t(`frozen, holds ${taken.length}`, wide ? `зависла, внутри покупок: ${taken.length}` : `зависла, держит ${taken.length}`) : this.t('frozen', 'зависла')
+    box('service', this.t('New service', 'Новая служба'), frozen ? taken.length ? this.t(`frozen, holds ${taken.length}`, wide ? `зависла, держит покупок: ${taken.length}` : `зависла, держит ${taken.length}`) : this.t('frozen', 'зависла')
       : taken.length ? inside(taken.length) : tardy ? this.t(`charged late: ${tardy}`, wide ? `списала с опозданием: ${tardy}` : `опоздала: ${tardy}`) : none, frozen || tardy && !taken.length ? 'var(--bad)' : gray, taken);
 
     const ax = wide ? 34 : 22, busy = setup.share > 0, ink = busy ? 'var(--sl-color-gray-3)' : 'var(--sl-color-gray-4)';
@@ -185,7 +185,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     }
 
     const now = this.clock(v), time = this.seconds(now, later ? 1 : 2);
-    if (here.length) out.push(label(2, H + 21, later ? v >= scene.frozen[1] ? this.t(`Frozen for ${FREEZE} s, back to work`, `Служба висела ${FREEZE} с и очнулась`) : this.t(`Service frozen for ${time}`, `Служба висит ${time}`) : this.t(`Time passed: ${time}`, `Прошло ${time}`), small, gray));
+    if (here.length) out.push(label(2, H + 21, later ? v >= scene.frozen[1] ? this.t(`Frozen for ${FREEZE} s, back to work`, `Служба висела ${FREEZE} с и очнулась`) : this.t(`Service frozen for ${time}`, `Служба висит ${time}`) : this.t(`Time passed: ${time}`, `Время: ${time}`), small, gray));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 28}`);
     svg.innerHTML = out.join('');
@@ -216,7 +216,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     if (read) key.push(['!', 'bad', this.t('went over the balance', 'прошла сверх остатка')]);
     else key.push(['–', 'none', this.t('declined', 'отказ')]);
     if (setup.share) key.push(['?', 'wait', this.t('no answer', 'нет ответа')]);
-    if (read) key.push(['3', 'ask', this.t(`saw ${this.money(OPENING)}`, `видела ${this.money(OPENING)}`)], ['$?', 'ask', this.t('balance?', 'какой остаток?'), 'line'], ['−7', 'wait', this.t('take $7', 'спиши 7 $')]);
+    if (read) key.push(['3', 'ask', this.t(`saw ${this.money(OPENING)}`, `видела ${this.money(OPENING)}`)], ['$?', 'ask', this.t('balance?', 'остаток?'), 'line'], ['−7', 'wait', this.t('take $7', 'спиши 7 $')]);
     else key.push(['−7', 'wait', this.t('take $7 if it is there', 'спиши 7 $, если они есть')]);
     const html = key.map(([text, colour, name, line]) => `<span><i class="${line ?? ''}" style="--c:var(--${colour})">${text}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;

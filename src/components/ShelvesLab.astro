@@ -25,7 +25,7 @@ const kinds = [
   path={{ title: t('How the server for a page is found', 'Как находят сервер для страницы'), html: path('rest', ru) }}
   start={w.start}
   scene={t('Five cache servers with copies of pages and the database', 'Пять серверов с копиями страниц и база данных')}
-  caption={t(`A recording of a real run made on ${date}: the servers and the database are separate programs on one computer, and their work is a pause. 100 people come every second. “Waited” means longer than 0.15 s. Replaying shows the same recording.`,
+  caption={t(`A recording of a real run made on ${date}: the servers and the database are separate programs on one computer, and their work is a pause. 100 people come every second. “Had to wait” means longer than 0.15 s. Replaying shows the same recording.`,
     `Запись настоящего прогона от ${date}: серверы и база — отдельные программы на одном компьютере, а их работа — пауза. Каждую секунду приходит 100 человек. «Ждали» — значит дольше 0,15 с. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('New server', 'Новый сервер'), long: t('Pages with a new server', 'Страниц с новым сервером') },

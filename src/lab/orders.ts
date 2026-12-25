@@ -67,7 +67,7 @@ export function path(route: Route, ru: boolean, before: Route = route) {
     [t('The store sends a message about an order', 'Магазин присылает сообщение о заказе')],
     { store: [t('The store’s number picks the queue', 'Очередь выбирают по номеру магазина'), 'hash(store) % 4'], any: [t('It goes to the next queue in turn', 'Сообщение идёт в следующую по кругу очередь'), 'n++ % 4'],
       order: [t('The order’s number picks the queue', 'Очередь выбирают по номеру заказа'), 'hash(order) % 4'] }[r],
-    [t('That queue’s worker takes messages one by one', 'Работник очереди берёт их по одному')],
+    [t('That queue’s worker takes messages one by one', 'Работник очереди берёт сообщения по одному')],
     [t('The customer sees the status from the message', 'Покупатель видит статус из сообщения'), "status = 'paid'"],
   ];
   const known = steps(before).map(x => x[0]);
@@ -190,8 +190,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const pair = { [run.events.indexOf(created)]: `№ ${N}`, [run.events.indexOf(other)]: `№ ${M}` };
   if (!ru) for (const i in pair) pair[i] = pair[i].replace('№ ', '#');
   step(t('What we gave up', 'Чем заплатили'),
-    t(`Order ${M} from the same store came ${sec(other[3] - created[3], 2)} after order ${N}, but it went to queue ${q(other)} and was handled first. In this run ${run.overtaken} of ${ORDERS} orders were handled after a newer order from the same store.`,
-      `Заказ ${M} того же магазина пришёл на ${sec(other[3] - created[3], 2)} позже заказа ${N}, но попал в очередь ${q(other)}, и его обработали раньше. Всего в этом прогоне ${run.overtaken} ${plural(run.overtaken, 'заказ', 'заказа', 'заказов')} из ${ORDERS} обработали позже, чем более новые заказы того же магазина.`),
+    t(`Back to the moment order ${N} came. Order ${M} from the same store came ${sec(other[3] - created[3], 2)} after order ${N}, but it went to queue ${q(other)} and was handled first. In this run ${run.overtaken} of ${ORDERS} orders were overtaken by a newer one.`,
+      `Вернёмся к моменту, когда пришёл заказ ${N}. Заказ ${M} того же магазина пришёл на ${sec(other[3] - created[3], 2)} позже заказа ${N}, но попал в очередь ${q(other)}, и его обработали раньше. Всего в этом прогоне более новый обогнал ${run.overtaken} ${plural(run.overtaken, 'заказ', 'заказа', 'заказов')} из ${ORDERS}.`),
     piece(run, created[3] - 1, created[5], 260, F, pair), [HERO, R], [created[2], other[2]]);
   return steps;
 }
