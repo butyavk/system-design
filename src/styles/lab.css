@@ -1,6 +1,9 @@
 /* Labs built around settings: src/components/SettingsLab.astro */
 /* The lab moves the page itself; the browser's own correction would push the button under the header. */
 html:has(.settings-lab) { overflow-anchor: none; }
+/* A reader may ask the browser for large letters. In a small window they would push the picture off the screen, so there they grow less. */
+html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
+@media (max-height: 480px) and (min-width: 640px) { html:has(.settings-lab) { font-size: min(100%, 16px); } }
 .settings-lab { display: block; container-type: inline-size; font-size: 1rem; line-height: 1.45; color: var(--sl-color-gray-1); --good: #147d4f; --bad: #c5352b; --wait: #9a5900; --ask: #2f6aa3; --none: var(--sl-color-gray-3); }
 :root:not([data-theme='light']) .settings-lab { --good: #4ccf94; --bad: #ff7a6b; --wait: #f2b84b; --ask: #7fb2e5; }
 .settings-lab [hidden] { display: none !important; }
@@ -85,7 +88,7 @@ html:has(.settings-lab) { overflow-anchor: none; }
 }
 
 /* A phone on its side: the site menu goes behind its button, as on an upright phone, and leaves the width to the lab. */
-@media (max-height: 30rem) and (min-width: 50rem) {
+@media (max-height: 480px) and (min-width: 50rem) {
   html:has(.settings-lab) { --sl-content-inline-start: 0rem; --sl-content-width: 60rem; }
   html:has(.settings-lab) .sidebar-pane { width: 100%; border: 0; }
   html:has(.settings-lab) .sidebar-pane:not(:popover-open) { display: none; }
@@ -93,12 +96,12 @@ html:has(.settings-lab) { overflow-anchor: none; }
   html:has(.settings-lab) .page > .header { padding-inline-end: calc(var(--sl-nav-gap) + var(--sl-nav-pad-x) + var(--sl-menu-button-size)); }
 }
 /* On a low screen the header would take the place of the picture, so it stays at the top of the page. */
-@media (max-height: 30rem) and (min-width: 40rem) {
+@media (max-height: 480px) and (min-width: 640px) {
   html:has(.settings-lab) { scroll-padding-top: 0; }
   html:has(.settings-lab) .page > .header, html:has(.settings-lab) .sl-menu-button { position: absolute; }
 }
 /* The text and the picture stand next to each other. */
-@media (max-height: 30rem) and (min-width: 40rem) {
+@media (max-height: 480px) and (min-width: 640px) {
   .settings-lab .duo { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: .8rem; align-items: start; margin-top: 1rem; scroll-margin-top: .5rem; }
   /* The labels keep the size they have on an upright phone. */
   .settings-lab .duo .stage > svg { max-width: 21.5rem; margin-inline: auto; }
@@ -110,13 +113,13 @@ html:has(.settings-lab) { overflow-anchor: none; }
 
 /* In a column the arrows between the steps are not needed, and a narrow one shows numbers instead. */
 @container (min-width: 45.01rem) {
-  @media (max-height: 30rem) and (min-width: 40rem) {
+  @media (max-height: 480px) and (min-width: 640px) {
     .settings-lab.start .path li + li::before { content: none; }
   }
 }
 
 /* Before the first run the start button stays on the screen: next to the settings on a low screen, above the list of steps on a narrow one. */
-@media (max-height: 30rem) and (min-width: 40rem) {
+@media (max-height: 480px) and (min-width: 640px) {
   .content-panel:has(+ .content-panel .settings-lab) { padding-block: .5rem .4rem; }
   .content-panel:has(+ .content-panel .settings-lab) h1#_top { font-size: 1.5rem; }
   .content-panel:has(.settings-lab) { padding-top: .7rem; }
@@ -152,7 +155,7 @@ html:has(.settings-lab) { overflow-anchor: none; }
 }
 
 /* With very large letters the settings take the whole screen, so the start button goes above them. */
-@media (min-height: 30.01rem) and (max-height: 34rem), (max-width: 40rem) and (max-height: 34rem) {
+@media (min-height: 480.1px) and (max-height: 34rem), (max-width: 639.9px) and (max-height: 34rem) {
   .settings-lab.start { display: flex; flex-direction: column; }
   .settings-lab.start :is(.setup, .duo) { display: contents; }
   .settings-lab.start fieldset { margin-bottom: .6rem; }

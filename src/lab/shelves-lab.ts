@@ -4,6 +4,8 @@ import { LabShell, label } from './shell';
 
 const HOWS: How[] = ['rest', 'one', 'many'];
 
+type Slot = { server: number; col: number; row: number };
+
 class ShelvesLab extends LabShell<Setup, Run, Scene> {
   protected readonly settings: ('how' | 'what')[] = ['how', 'what'];
   protected parse(v: Record<string, string>) { return { how: v.how as How, what: v.what as What }; }
@@ -154,8 +156,8 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
   }
 
   /** Where every page stands on the shelf of its server: large ones first, then those that stay, then those that move. */
-  private slots(owners: number[], run: Run, big: number[], cols: number, side: number) {
-    const slots: { server: number; col: number; row: number }[] = [];
+  private slots(owners: number[], run: Run, big: number[], cols: number, side: number, fresh?: Slot[]) {
+    const slots: Slot[] = [];
     for (let server = 1; server <= 5; server++) {
       const own = owners.map((s, i) => s === server ? i + 1 : 0).filter(Boolean), large = big.filter(p => own.includes(p));
       const moves = (p: number) => +(run.before[p - 1] !== run.after[p - 1]);
@@ -164,6 +166,14 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       for (const p of own.filter(p => !large.includes(p)).sort((a, b) => moves(a) - moves(b) || a - b)) {
         if (col === cols) { row++; col = row < side ? large.length * side : 0; }
         slots[p] = { server, col: col++, row };
+      }
+      // The pages this server gets stand after the copies that stay on it, old ones included.
+      if (!fresh) continue;
+      const got = run.after.map((s, i) => s === server && run.before[i] !== server ? i + 1 : 0).filter(Boolean), huge = own.length ? undefined : got.find(p => big.includes(p));
+      if (huge) { fresh[huge] = { server, col: 0, row: 0 }; col = side; }
+      for (const p of got) if (p !== huge) {
+        if (col >= cols) { row++; col = row < side ? (large.length + +!!huge) * side : 0; }
+        fresh[p] = { server, col: col++, row };
       }
     }
     return slots;
@@ -205,12 +215,14 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       out.push('</g>');
     }
 
-    // The copies: while the fifth server joins, the addresses travel and the copies themselves stay behind and fade.
-    const was = this.slots(run.before, run, scene.big, cols, side), now = this.slots(run.after, run, scene.big, cols, side);
-    const only = scene.only, room = only === undefined ? was : this.slots(run.before.map((s, i) => i === only - 1 ? run.after[i] : s), run, scene.big, cols, side);
+    // The copies: nobody carries them. When the fifth server joins, an empty place appears on the new server and the old copy turns grey.
+    // In the steps old copies stay in sight and nothing changes its place.
+    const stay = this.step >= 0 && scene.join >= 0, only = scene.only, still = stay && only === undefined, fresh: Slot[] = [];
+    const was = this.slots(run.before, run, scene.big, cols, side, fresh), now = still ? was.map((slot, p) => fresh[p] ?? slot) : this.slots(run.after, run, scene.big, cols, side);
+    const room = only === undefined ? was : this.slots(run.before.map((s, i) => i === only - 1 ? run.after[i] : s), run, scene.big, cols, side);
     const go = Math.max(0, Math.min(1, (v - scene.join) / 1200)), k = scene.join < 0 ? 1 : go < .5 ? 2 * go * go : 1 - (2 - 2 * go) ** 2 / 2;
     const landed = new Set(scene.jobs.filter(j => !j.refused && j.back <= v).map(j => j.page)), asked = new Set(scene.jobs.filter(j => j.at <= v && j.back > v).map(j => j.page));
-    const flash = new Map(here.filter(p => !p.full && p.served <= v && p.served > v - 220).map(p => [p.page, p.server]));
+    const flash = new Map(here.filter(p => !p.full && p.served >= 0 && p.served <= v && p.served > v - 220).map(p => [p.page, p.server]));
     const cell = (page: number, x: number, y: number, look: 'full' | 'empty' | 'asked' | 'left', opacity: number) => {
       const large = scene.big.includes(page), size = (large ? side : 1) * pitch - (wide ? 2 : 1.5), colour = look === 'full' ? 'good' : look === 'left' ? 'none' : 'wait';
       const lit = look !== 'left' && flash.has(page), grow = lit && !large ? 1.5 : 0;
@@ -220,16 +232,16 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     for (let page = 1; page <= PAGES; page++) {
       const a = was[page], b = now[page], moved = a.server !== b.server;
       const place = (p: typeof a) => [pad + p.col * pitch, shelf(p.server) + top + p.row * pitch];
-      const [ax, ay] = place(a), [bx, by] = place(b), still = scene.only !== undefined && page !== scene.only;
-      const faint = still || scene.focus && !scene.focus.includes(joined ? b.server : a.server) && !(scene.only === page) ? .3 : 1;
-      const [rx, ry] = joined && still && a.server === now[only!].server ? place(room[page]) : [ax, ay];
-      if (!joined || still) cell(page, ax + (rx - ax) * k, ay + (ry - ay) * k, 'full', faint);
+      const [ax, ay] = place(a), [bx, by] = place(b), aside = only !== undefined && page !== only;
+      const faint = aside || scene.focus && !scene.focus.includes(joined ? b.server : a.server) && !(scene.only === page) ? .3 : 1;
+      const [rx, ry] = joined && aside && a.server === now[only!].server ? place(room[page]) : [ax, ay];
+      if (!joined || aside) cell(page, ax + (rx - ax) * k, ay + (ry - ay) * k, 'full', faint);
       else if (!moved) cell(page, ax + (bx - ax) * k, ay + (by - ay) * k, 'full', faint);
       else {
-        // In the step about a single page its old copy stays in sight.
-        const ghost = scene.only === page ? 1 : 1 - k;
-        if (ghost > 0) cell(page, ax, ay, 'left', ghost);
-        cell(page, ax + (bx - ax) * k, ay + (by - ay) * k, landed.has(page) ? 'full' : asked.has(page) ? 'asked' : 'empty', faint);
+        // In the step about a single page its address travels.
+        const one = only === page;
+        if (stay || k < 1) cell(page, ax, ay, 'left', one ? 1 : still ? 1 - .45 * k : 1 - k);
+        cell(page, one ? ax + (bx - ax) * k : bx, one ? ay + (by - ay) * k : by, landed.has(page) ? 'full' : asked.has(page) ? 'asked' : 'empty', one ? faint : faint * k);
       }
     }
 
@@ -290,7 +302,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     const key: [string, string, string, string?][] = [['', 'good', this.t('copy', 'копия'), 'cell'], ['', 'wait', this.t('no copy yet', 'копии ещё нет'), 'cell empty'],
       ['?', 'wait', this.t('ask the database', 'запрос в базу')], ['✓', 'good', this.t('page', 'страница')], ['!', 'bad', this.t('refused', 'отказ')]];
     key.splice(2, 0, ['', 'wait', this.t('being fetched', 'за ней пошли в базу'), 'cell asked'], ['', 'good', this.t('being opened', 'её открывают'), 'cell lit']);
-    if (scene.only !== undefined) key.splice(2, 2, ['', 'none', this.t('old copy', 'старая копия'), 'cell old']);
+    if (scene.only !== undefined || stay) key.splice(2, 2, ['', 'none', this.t('old copy', 'старая копия'), scene.only !== undefined ? 'cell old' : 'cell past']);
     key.push(['', 'wait', this.t('people still waiting', 'люди ещё ждут'), 'still']);
     if (setup.what === 'same') key.unshift([String(HOT), 'good', this.t('popular page', 'популярная'), 'cell large']);
     const html = key.map(([sign, colour, name, shape]) => `<span><i class="${shape ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');

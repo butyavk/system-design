@@ -173,7 +173,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     };
     source('person', this.t('People', 'Люди'));
     if (!wide) text(pad, 42, this.t('one by one', 'по одному'), 12.5, gray);
-    source('bot', this.t('Bot', 'Бот'), through, this.t('got in', 'прошло'), this.t(`of ${sent('bot')}`, `из ${sent('bot')}`), through > LIMIT ? 'var(--bad)' : undefined);
+    source('bot', this.t('Bot', 'Бот'), through, this.t('got in', 'прошло'), this.t(`of ${sent('bot')}`, `из ${sent('bot')}`), through > LIMIT ? one && how !== 'clock' ? 'var(--wait)' : 'var(--bad)' : undefined);
     source('app', this.t('App', 'Приложение'), answers, this.t('answers', 'ответов'), this.t(`of ${sent('app')}`, `из ${sent('app')}`));
 
     const total = how === 'reserve' ? RESERVE : LIMIT;
@@ -216,8 +216,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
 
     const [sx, sy, sw, sh] = boxes.server, inside = scene.asks.filter(a => a.at <= v && !a.refused && a.done > v);
     const working = inside.filter(a => a.start <= v), queue = inside.filter(a => a.start > v).sort((a, b) => a.start - b.start), turned = scene.asks.filter(a => a.refused && a.at <= v).length;
-    const crowded = queue.length >= PLACES - 1 || turned > 0;
-    frame(boxes.server, crowded ? 'var(--bad)' : line, crowded ? 2 : 1);
+    const crowded = queue.length >= PLACES - 1;
+    frame(boxes.server, turned ? 'var(--bad)' : crowded ? 'var(--wait)' : line, turned || crowded ? 2 : 1);
     text(sx + pad, sy + (wide ? 23 : 18), this.t('Server', 'Сервер'), head, undefined, 650);
     if (turned) text(sx + sw - pad, sy + (wide ? 23 : 37), this.t(`no room: ${turned}`, wide ? `не хватило мест: ${turned}` : `нет мест: ${turned}`), small, 'var(--bad)', 650, 'end');
     const cell = wide ? 21 : 18, slot = (x: number, y: number, who?: Who) => out.push(`<rect x="${x}" y="${y}" width="${cell - 3}" height="${cell - 3}" rx="3" fill="none" stroke="${line}"/>${who ? shape(who, x + (cell - 3) / 2, y + (cell - 3) / 2, wide ? 5.5 : 4.8) : ''}`);

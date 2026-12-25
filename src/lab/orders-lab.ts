@@ -194,9 +194,12 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
       if (v < m.a || v > m.end) continue;
       const p = Math.min(1, (v - m.a) / (m.b - m.a)), k = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
       const colour = `var(--${m.sale ? 'wait' : 'ask'})`, size = wide ? 14 : 12.5, w = m.label ? m.label.length * size * .58 + 16 : 0, h = wide ? 26 : 22;
-      const [x1, y1, x2] = m.toWorker ? [queueX + queueW - pad, mid(m.queue), workX + (m.label ? w / 2 + 4 : 4)] : [storeW + (m.label ? -w / 2 + 10 : 0), (m.sale ? 0 : half + gap) + half / 2, queueX + (m.label ? w / 2 + 4 : 4)];
+      // A message with its name on it is wider than the gap: it stays in the middle of it and fades out instead of covering the boxes.
+      const named = m.label ? m.toWorker ? (queueX + queueW + workX) / 2 : (storeW + queueX) / 2 : 0, drift = m.label ? wide ? 6 : 3 : 0;
+      const [x1, y1, x2] = m.toWorker ? [named ? named - drift : queueX + queueW - pad, mid(m.queue), named ? named + drift : workX + 4] : [named ? named - drift : storeW, (m.sale ? 0 : half + gap) + half / 2, named ? named + drift : queueX + 4];
+      const seen = m.label && m.end === m.b ? Math.min(1, p / .15, (1 - p) / .2) : 1;
       const x = x1 + (x2 - x1) * k, y = y1 + (mid(m.queue) - y1) * k;
-      if (m.label) out.push(`<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${colour}"/>`, label(x, y + size * .35, m.label, size, 'var(--sl-color-black)', 620, 'middle'));
+      if (m.label) out.push(`<g opacity="${seen}"><rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${colour}"/>${label(x, y + size * .35, m.label, size, 'var(--sl-color-black)', 620, 'middle')}</g>`);
       else out.push(`<circle cx="${x}" cy="${y}" r="${wide ? 5 : 4}" fill="${m.sale ? colour : 'var(--sl-color-bg)'}" stroke="${colour}" stroke-width="2" opacity="${walking ? .45 : 1}"/>`);
     }
 
@@ -262,7 +265,10 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
       return `<span>${this.t(`Order ${order + 1}: `, `Заказ ${order + 1}: `)}${top < 0 ? this.t('no status yet', 'статуса ещё нет') : chips}${place}</span>`;
     }).join('') ?? '';
     if (card.innerHTML !== html) card.innerHTML = html;
-    this.$('key').classList.toggle('off', this.step >= 0);
+    // In the steps the legend names only what this run has, so that it takes less room.
+    const run = this.find(this.setup), legend = this.$('legend');
+    legend.classList.toggle('calm', this.step >= 0 && !run.mixed);
+    legend.classList.toggle('quick', this.step >= 0 && !run.late);
   }
 }
 customElements.define('orders-lab', OrdersLab);

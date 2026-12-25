@@ -144,7 +144,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     return `<td>${name[0].toUpperCase()}${name.slice(1)}</td>${cell(r.errors)}${cell(r.cold)}${cell(lost(r))}<td class="${r.took > 1000 ? 'slow' : ''}">${this.seconds(r.took)}</td>`;
   }
 
-  private readonly sideways = matchMedia('(max-height: 30rem) and (min-width: 42rem)');
+  private readonly sideways = matchMedia('(max-height: 480px) and (min-width: 672px)');
 
   protected draw() {
     const { scene, at: v, wide } = this, out: string[] = [];

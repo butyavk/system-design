@@ -12,7 +12,7 @@ const late = LATE * TICK / 1000;
 ---
 <SettingsLab tag="orders-lab" lang={lang}
   story={t('Stores send a message about every step of an order: created, paid, shipped. The messages wait in four queues. Workers pick them up and show customers the new status. Today one store has a sale.',
-    'Магазины сообщают, что заказ создан, оплачен, отправлен. Сообщения ждут в четырёх очередях. Работники берут их и показывают покупателям новый статус. В одном магазине распродажа.')}
+    'Магазины сообщают: заказ создан, оплачен, отправлен. Сообщения ждут в четырёх очередях, работники берут их и меняют статус. В одном магазине распродажа.')}
   about={t('How orders are handled', 'Как обрабатывают заказы')}
   settings={[
     { name: 'route', legend: t('How messages are split between the queues', 'Как делим сообщения между очередями'), options: (['store', 'any', 'order'] as const).map(x => [x, w.routes[x]]) },
@@ -43,7 +43,7 @@ const late = LATE * TICK / 1000;
       <div><span>{t(`Sale: ${SALE} orders`, `Распродажа: ${SALE} заказов`)}</span><div class="cells">{Array.from({ length: SALE }, () => <i></i>)}</div></div>
       <div><span>{t(`Others: ${ORDERS - SALE}`, `Другие: ${ORDERS - SALE}`)}</span><div class="cells">{Array.from({ length: ORDERS - SALE }, () => <i></i>)}</div></div>
     </div>
-    <p class="legend" aria-hidden="true">
+    <p class="legend" data-legend aria-hidden="true">
       <span><i class="new"></i>{t('waiting', 'ждёт')}</span>
       <span><i class="ok"></i>{t('on time', 'вовремя')}</span>
       <span><i class="mixed"></i>{t('mixed up', 'перепутан')}</span>
@@ -88,6 +88,7 @@ const late = LATE * TICK / 1000;
   orders-lab .card .past { color: var(--sl-color-gray-3); font-weight: 500; }
   orders-lab .card .right { color: var(--good); }
   orders-lab .card .wrong { color: var(--bad); }
+  orders-lab .legend.calm span:has(.mixed), orders-lab .legend.quick span:has(.waits, .late) { display: none; }
   @media (forced-colors: active) { orders-lab .buyers i { forced-color-adjust: none; } }
   @container (max-width: 35rem) {
     orders-lab .buyers { margin-bottom: .45rem; font-size: .8125rem; }
@@ -95,18 +96,19 @@ const late = LATE * TICK / 1000;
     orders-lab .cells { gap: 2px; margin-top: .15rem; }
     orders-lab .buyers i { height: .6rem; border-radius: 2px; }
     orders-lab .legend { gap: 0 .7rem; margin: .25rem 0 .3rem; }
-    orders-lab .buyers:has(.off) .legend, orders-lab .numbers.off { display: none; }
+    orders-lab .numbers.off { display: none; }
+    @media (max-height: 640px) { orders-lab .buyers:has(.off) .legend { display: none; } }
     orders-lab .buyers:has(.off) .facts { margin-top: .4rem; }
     orders-lab .numbers { grid-template-columns: repeat(auto-fit, minmax(4.9rem, 1fr)); gap: .5rem; line-height: 1.2; }
     orders-lab .numbers b { display: block; font-size: 1.25rem; }
     orders-lab .card { font-size: .9375rem; line-height: 1.4; flex-direction: column; flex-wrap: nowrap; align-items: start; justify-content: start; }
     orders-lab .card.two { min-height: calc(2.8em + .1rem); }
   }
-  @media (max-height: 30rem) and (min-width: 40rem) {
+  @media (max-height: 480px) and (min-width: 640px) {
     orders-lab .duo .buyers { margin-bottom: .4rem; font-size: .8125rem; }
     orders-lab .duo .buyers i { height: .5rem; }
     orders-lab .duo .legend { gap: 0 .6rem; margin: .2rem 0 0; font-size: .75rem; }
-    orders-lab .duo .buyers:has(.off) .legend { display: none; }
+    orders-lab .duo .buyers:has(.off) .legend { display: flex; }
     orders-lab .duo .buyers > .groups > div > span { display: block; line-height: 1.1; }
     orders-lab .duo .cells { gap: 2px 3px; }
     orders-lab .duo .facts { margin-top: .3rem; }

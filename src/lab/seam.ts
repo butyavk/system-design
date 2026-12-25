@@ -241,7 +241,7 @@ export function walk(run: Run, ru: boolean, seen: { rule: boolean; freeze: boole
       `Остаток ${$(OPENING)} увидели все восемь, и второй раз никто не проверяет. Первой списывает покупка ${lucky}, на неё денег хватило. Остальные семь уводят счёт в минус, до ${$(run.balance)}.`), s.done(v + 300));
     else step(all, share === 100
       ? t(`The new service does everything the same way: eight purchases see ${$(OPENING)}, then each takes ${$(PRICE)}. A new place, the same mistake.`, `Новая служба делает всё точно так же: восемь покупок видят ${$(OPENING)}, потом каждая списывает ${$(PRICE)}. Место новое, ошибка та же.`)
-      : share ? t(`Six purchases go through the old program and two through the new service. The account is the same, and all eight see ${$(OPENING)} before the first charge.`, `Шесть покупок идут через старую программу, две через новую службу. Счёт один, и все восемь видят ${$(OPENING)} до первого списания.`)
+      : share ? t(`Six purchases go through the old program and two through the new service. The account is the same: all eight see ${$(OPENING)}, then each takes ${$(PRICE)}.`, `Шесть покупок идут через старую программу, две через новую службу. Счёт один: все восемь видят ${$(OPENING)}, потом каждая списывает ${$(PRICE)}.`)
       : t(`The old program does everything the same way: eight purchases see ${$(OPENING)}, then each takes ${$(PRICE)}.`, `Старая программа делает всё точно так же: восемь покупок видят ${$(OPENING)}, потом каждая списывает ${$(PRICE)}.`), s.done(v + 300));
   } else {
     const [lucky, ...rest] = order;

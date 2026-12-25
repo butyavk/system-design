@@ -189,7 +189,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     }
 
     const now = this.clock(v), time = this.seconds(now, later ? 1 : 2);
-    if (here.length) out.push(label(2, H + 21, later ? v >= scene.frozen[1] ? this.t(`Frozen for ${FREEZE} s, back to work`, `Служба висела ${FREEZE} с и очнулась`) : this.t(`Service frozen for ${time}`, `Служба висит ${time}`) : this.t(`Time passed: ${time}`, `Время: ${time}`), small, gray));
+    if (here.length) out.push(label(2, H + 21, later ? v >= scene.frozen[1] ? this.t(`Frozen for ${FREEZE} s, back to work`, `Служба висела ${FREEZE} с и очнулась`) : now < 50 ? this.t('Service frozen', 'Служба зависла') : this.t(`Service frozen for ${time}`, `Служба висит ${time}`) : this.t(`Time passed: ${time}`, `Время: ${time}`), small, gray));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 28}`);
     svg.innerHTML = out.join('');

@@ -68,13 +68,14 @@ const kinds = [
   shelves-lab .key i.empty { background: none; border: 1.5px dashed var(--c); }
   shelves-lab .key i.asked { background: color-mix(in srgb, var(--c) 45%, transparent); border: 1.5px solid var(--c); }
   shelves-lab .key i.old { background: var(--sl-color-gray-6); border: 1.5px solid var(--sl-color-gray-3); }
+  shelves-lab .key i.past { opacity: .6; }
   shelves-lab .key i.lit { outline: 2px solid var(--sl-color-white); }
   shelves-lab .key i.still { min-width: 1.1rem; width: 1.1rem; height: .7rem; border-radius: 0; background: none; border-block: 2px dashed var(--c); vertical-align: -.05rem; }
   shelves-lab .key i.large { min-width: 1.15rem; width: 1.15rem; height: 1.15rem; border-radius: .25rem; }
   @media (forced-colors: active) {
     shelves-lab .bar i, shelves-lab .key i { forced-color-adjust: none; }
   }
-  @media (max-height: 30rem) and (min-width: 40rem) {
+  @media (max-height: 480px) and (min-width: 640px) {
     shelves-lab .duo .crowd { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .1rem .7rem; margin-bottom: .35rem; font-size: .8125rem; }
     shelves-lab .duo .bar { height: .7rem; margin: 0; }
     shelves-lab .duo .counts { grid-column: 1 / -1; }

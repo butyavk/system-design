@@ -138,7 +138,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
 
   /** On a phone on its side the site menu opens from its button (lab.css); the theme itself allows that only on narrow screens. */
   private foldMenu() {
-    const low = matchMedia('(max-height: 30rem) and (min-width: 50rem)'), wide = matchMedia('(min-width: 50em)');
+    const low = matchMedia('(max-height: 480px) and (min-width: 50rem)'), wide = matchMedia('(min-width: 50em)');
     const fold = () => {
       const pane = document.getElementById('starlight__sidebar');
       if (pane && wide.matches) pane.popover = low.matches ? 'auto' : null;
