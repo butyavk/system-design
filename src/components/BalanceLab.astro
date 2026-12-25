@@ -29,8 +29,8 @@ const kinds = [
     `Запись настоящего прогона от ${date}: диспетчер и серверы — отдельные программы на одном компьютере, а подготовка страницы — пауза 0,1 или 0,5 с. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('No page', 'Без стр.'), long: t('Left without the page', 'Остались без страницы') },
-    { short: t('To server 3', 'На 3-й'), long: t('Sent to server 3', 'Отправлены к серверу 3') },
-    { short: t('Wait', 'Ждали'), long: t('Longest wait', 'Дольше всех ждали') },
+    { short: t('To server\u00a03', 'К\u00a0серверу\u00a03'), long: t('Sent to server 3', 'Отправлены к серверу 3') },
+    { short: t('Longest wait', 'Ждали до'), long: t('Longest wait', 'Дольше всех ждали') },
   ]}
   quiz={{
     question: t('A store has four self-checkouts. The scanner on one of them says “error” right away and calls the next customer, so its line is always the shortest. An attendant sends people to the shortest line. What should change?',

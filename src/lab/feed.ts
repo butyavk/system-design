@@ -54,6 +54,11 @@ export const find = (s: Setup) => runs.find(r => r.how === s.how && r.who === s.
 export const celebrities = (who: Who) => who === 'one' ? 1 : 24;
 /** Everyone follows eight friends as well. */
 export const authors = (who: Who) => 8 + celebrities(who);
+/** Everyone whose posts are in your feed, in words. */
+const followed = (who: Who, ru: boolean) => {
+  const stars = celebrities(who);
+  return ru ? `8 друзей и ${stars} ${stars === 1 ? 'знаменитости' : 'знаменитостей'}` : `8 friends and ${stars} ${stars === 1 ? 'celebrity' : 'celebrities'}`;
+};
 
 export const plural = (n: number, one: string, few: string, many: string) =>
   n % 10 === 1 && n % 100 !== 11 ? one : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? few : many;
@@ -87,7 +92,7 @@ export function path({ how, who }: Setup, ru: boolean, before: Setup = { how, wh
     const save = [t('A new post: save it once', 'Новый пост: сохранить один раз'), 'INSERT post'];
     const ready = [t('A feed is opened: show the ready one', 'Открыли ленту: показать готовую'), 'get feed'];
     if (how === 'copy') return [save, [t('Put a copy for every follower in line', 'Поставить в очередь копию каждому'), 'enqueue copies'], ready];
-    if (how === 'open') return [save, [t(`A feed is opened: read the posts of all ${authors(who)} authors you follow`, `Открыли ленту: прочитать посты всех ${authors(who)} авторов, на кого вы подписаны`), `SELECT … × ${authors(who)}`]];
+    if (how === 'open') return [save, [t(`A feed is opened: read the posts of ${followed(who, false)}`, `Открыли ленту: прочитать посты ${followed(who, true)}`), `SELECT … × ${authors(who)}`]];
     return [save, [t(`Fewer than ${LIMIT} followers: put the copies in line`, `Подписчиков меньше ${LIMIT}: поставить копии в очередь`), 'enqueue copies'], [t('A feed is opened: take the ready one', 'Открыли ленту: взять готовую'), 'get feed'],
       [who === 'one' ? t('Add the posts of the celebrity you follow', 'Добавить посты знаменитости') : t('Add the posts of the 24 celebrities you follow', 'Добавить посты 24 знаменитостей'), `SELECT … × ${celebrities(who)}`]];
   };
@@ -220,8 +225,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     fly(s, 'you', 'store', 0, 'ask', feed);
     fly(s, 'store', 'you', 2 * F, 'friend', t('it is here', 'пост здесь'), true);
     cell.at = 3 * F;
-    step(opens, t(`There is no ready feed. The store collects it from the posts of ${n} authors. It opened in ${w.within(good[1])}: ${w.open(job[2]! - job[1]!)} was reading, the rest was waiting. Your friend’s post is there.`,
-      `Готовой ленты нет. Хранилище собирает её из постов ${n} авторов. Она открылась за ${w.within(good[1])}: ${w.open(job[2]! - job[1]!)} заняло чтение, остальное — ожидание. Пост друга на месте.`), s, ['store']);
+    step(opens, t(`There is no ready feed. The store collects it from the posts of ${followed(run.who, false)}. It opened in ${w.within(good[1])}: ${w.open(job[2]! - job[1]!)} was reading, the rest was waiting. Your friend’s post is there.`,
+      `Готовой ленты нет. Хранилище собирает её из постов ${followed(run.who, true)}. Она открылась за ${w.within(good[1])}: ${w.open(job[2]! - job[1]!)} заняло чтение, остальное — ожидание. Пост друга на месте.`), s, ['store']);
     const refused = run.jobs.findIndex(j => j[1] === null && j[0] > good[0] + good[1]), full = moment(run, run.jobs[refused][0] - 1);
     fly(full, 'you', 'store', 0, 'ask', feed);
     fly(full, 'store', 'you', F, 'no', t('refused', 'отказ'), true);

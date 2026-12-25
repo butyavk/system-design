@@ -207,8 +207,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const i = first(n => { const [a, b, c] = counts(n); return people[n][3] !== SICK && c > Math.min(a, b) && a !== b && c >= 2; });
     const [a, b, c] = counts(i), s = before(i), to = people[i][3];
     send(s, i, 0);
-    step(t('Counting people', 'Диспетчер считает людей'), t(`${seen([a, b, c])} The next person goes to server ${to}. The dispatcher does not know that server 3 is slow. It only counts people.`,
-      `${seen([a, b, c])} Следующего он отправляет к серверу ${to}. Что сервер 3 медленный, он не знает: он просто считает людей.`), s);
+    step(t('Counting people', 'Диспетчер считает людей'), t(`${seen([a, b, c])} The next person goes to server ${to}, which makes ${[a, b, c][to - 1] + 1} there. The dispatcher does not know that server 3 is slow. It only counts people.`,
+      `${seen([a, b, c])} Следующего он отправляет к серверу ${to}, и там их станет ${[a, b, c][to - 1] + 1}. Что сервер 3 медленный, он не знает: он просто считает людей.`), s);
   };
   if (run.ill === 'slow') {
     if (!brief) choice();
@@ -217,8 +217,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     send(s, longest, 0);
     step(t('Someone still goes there', 'Кто-то всё же попадает туда'), c < Math.min(a, b)
       ? t(`${seen([a, b, c])} The next person goes to the slow one and waits ${sec(took)}, longer than anyone else.`, `${seen([a, b, c])} Следующий идёт к медленному и ждёт дольше всех, ${sec(took)}.`)
-      : t(`${seen([a, b, c])} The slow server had no more people than the others, so the next person goes there and waits ${sec(took)}, longer than anyone else.`,
-        `${seen([a, b, c])} У медленного не больше, чем у других, поэтому следующего отправляют туда. Он ждёт дольше всех, ${sec(took)}.`), s);
+      : t(`${seen([a, b, c])} The slow server had no more people than the others, so the next person goes there and makes it ${c + 1}. This one waits ${sec(took)}, longer than anyone else.`,
+        `${seen([a, b, c])} У медленного не больше, чем у других, поэтому следующего отправляют туда, и там их станет ${c + 1}. Он ждёт дольше всех, ${sec(took)}.`), s);
     if (run.rule === 'skip') {
       const done = moment(run, people[longest][1] - 1);
       Object.assign(done.people[longest], { leave: 0 });

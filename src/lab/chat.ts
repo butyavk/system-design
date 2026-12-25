@@ -187,8 +187,8 @@ export function walk(run: Run, ru: boolean, w: Words, walked: Setup[]): Step[] {
   if (both || !seenNumber) {
     const pair = [REPEATED - 1, REPEATED];
     if (!brief) step(twice, run.number
-      ? t(`${known ? 'Now number' : 'Number'} ${n} goes with the text, and the server writes it down. Your friend has the message, but the server’s reply does not reach your phone.`,
-        `${known ? 'Теперь с' : 'С'} текстом идёт номер ${n}, и сервер его записал. Сообщение уже у друга, но ответ сервера до вашего телефона не дошёл.`)
+      ? t(`${known ? 'Now a' : 'A'} random number, ${n}, goes with the text, and the server writes it down. Your friend has the message, but the server’s reply does not reach your phone.`,
+        `${known ? 'Теперь с' : 'С'} текстом идёт случайный номер ${n}, и сервер его записал. Сообщение уже у друга, но ответ сервера до вашего телефона не дошёл.`)
       : t('The server saved the message and passed it on to your friend. But the server’s reply did not reach your phone, so there is no check mark.',
         'Сервер сохранил сообщение и передал другу. Но ответ сервера до вашего телефона не дошёл, и галочки нет.'), index('send', REPEATED), index('timeout') + 1, pair);
     const why = brief ? t('The reply got lost again, so your phone sends the message once more', 'Ответ снова потерялся, и телефон шлёт сообщение ещё раз') : t('Your phone does not know that the message arrived, so it sends it again', 'Телефон не знает, что сообщение дошло, и шлёт его ещё раз');
