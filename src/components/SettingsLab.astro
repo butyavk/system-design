@@ -1,6 +1,7 @@
 ---
 /** The page of a lab built around settings. The behaviour is in src/lab/shell.ts, the picture above the scene goes into the slot. */
 import '../styles/lab.css';
+import { glue } from '../lab/glue';
 
 interface Props {
   tag: string;
@@ -22,7 +23,7 @@ const { tag: Tag, lang, story, about, settings, path, start, scene, caption, col
 const t = (en: string, ru: string) => lang === 'ru' ? ru : en;
 ---
 <Tag class="settings-lab start not-content" lang={lang}>
-  <p class="story">{story}</p>
+  <p class="story">{glue(story)}</p>
   <form class="setup" autocomplete="off" aria-label={about}>
     {settings.map(({ name, legend, options }) => (
       <fieldset data-group={name}>
@@ -54,7 +55,7 @@ const t = (en: string, ru: string) => lang === 'ru' ? ru : en;
     {/* On a phone the numbers stand here: in the panel they would push the picture off the screen. */}
     <p class="deltas" data-figures hidden></p>
     <p class="key" data-key aria-hidden="true"></p>
-    <figcaption>{caption}<span data-note></span></figcaption>
+    <figcaption>{glue(caption)}<span data-note></span></figcaption>
   </figure>
   </div>
 

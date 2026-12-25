@@ -67,7 +67,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
-    const all: [string, number, number][] = [[this.t('Shipping was not told about', 'Доставка не знает'), prev.missing, run.missing], [this.t('Packages with no order', 'Посылок без заказа'), prev.stray, run.stray], [this.t('Extra packages', 'Лишних посылок'), prev.extra, run.extra]];
+    const all: [string, number, number][] = [[this.t('Shipping was not told about', 'Доставке не сообщили'), prev.missing, run.missing], [this.t('Packages with no order', 'Посылок без заказа'), prev.stray, run.stray], [this.t('Extra packages', 'Лишних посылок'), prev.extra, run.extra]];
     return all.filter(([, before, now]) => before || now);
   }
 
@@ -84,7 +84,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     }
     if (same) return !run.memory ? this.t('Shipping no longer remembers, but that did not help before either: nothing was sent twice.', 'Памяти больше нет, но она и раньше не помогала: повторов здесь не было.')
       : run.way === 'save' ? this.t(`Memory only helps spot a repeat, and there wasn’t one. Nobody told shipping about orders ${lost} at all.`, `По памяти можно узнать повтор, а его не было. О заказах ${lost} доставке не сообщили ни разу.`)
-      : this.t(`Memory only helps spot a repeat, and there wasn’t one. Orders ${lost} were sent once. They just aren’t in the database.`, `По памяти можно узнать повтор, а его не было. О заказах ${lost} сообщили по одному разу, просто в базе их нет.`);
+      : this.t(`Memory only helps spot a repeat, and there wasn’t one. Shipping was told about orders ${lost} only once. They just aren’t in the database.`, `По памяти можно узнать повтор, а его не было. О заказах ${lost} сообщили по одному разу, просто в базе их нет.`);
     if (prev.way === 'note') return (run.way === 'save' ? this.t(`There are no notes now. The shop crashed before telling shipping about orders ${lost}, and nobody will do it later.`, `Заметок больше нет. Магазин упал, не успев сообщить о заказах ${lost}, и сделать это потом некому.`)
       : this.t(`There are no notes now. The shop tells shipping first and crashes before saving orders ${lost}.`, `Заметок больше нет. Магазин сначала сообщает и падает, не успев записать заказы ${lost}.`))
       + (prev.extra ? this.t(' And without the helper nothing is repeated.', ' А без помощника нет и повторов.') : '');
@@ -110,7 +110,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
   /** The next run worth trying, one change away where possible, and the settings to change for it. */
   private get advice(): [text: string, settings: string[]] {
     const run = this.last!, tried = (s: Partial<Setup>) => this.tried(s);
-    if (run.way === 'save' && !tried({ way: 'tell' }) && !tried({ way: 'note' })) return [this.t(' Now try the other order of steps.', ' Теперь попробуйте поменять порядок.'), ['way']];
+    if (run.way === 'save' && !tried({ way: 'tell' }) && !tried({ way: 'note' })) return [this.t(' Now try swapping the two steps.', ' Теперь попробуйте поменять эти два шага местами.'), ['way']];
     if (!tried({ way: 'note' })) return [this.t(` Now try “${this.w.ways.note}”.`, ` Теперь попробуйте ${this.quote(this.w.ways.note)}.`), ['way']];
     if (!tried({ way: 'note', memory: true })) return run.way === 'note' ? [this.t(' Now let shipping remember past messages.', ' Теперь пусть доставка помнит прошлые сообщения.'), ['memory']]
       : run.memory ? [this.t(' Now bring the note back.', ' Теперь верните заметку.'), ['way']] : [this.t(' Now bring the note back and let shipping remember.', ' Теперь верните заметку, и пусть доставка помнит сообщения.'), ['way', 'memory']];
@@ -138,7 +138,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
   }
   protected sceneLabel(run?: Run) {
     return this.t('The shop, its database and shipping', 'Магазин, его база и доставка') + (run ? this.t(`. Orders in the database: ${run.orders}, packages: ${run.parcels}. Shipping was not told about: ${run.missing}, packages with no order: ${run.stray}, extra packages: ${run.extra}`,
-      `. Заказов в базе: ${run.orders}, посылок: ${run.parcels}. Доставка не знает: ${run.missing}, посылок без заказа: ${run.stray}, лишних посылок: ${run.extra}`) : '');
+      `. Заказов в базе: ${run.orders}, посылок: ${run.parcels}. Доставке не сообщили: ${run.missing}, посылок без заказа: ${run.stray}, лишних посылок: ${run.extra}`) : '');
   }
   protected cells(r: Run) {
     const wrong = r.missing ? this.t(`not told: ${r.missing}`, `не сообщили: ${r.missing}`) : r.stray ? this.t(`no order: ${r.stray}`, `без заказа: ${r.stray}`) : r.extra ? this.t(`extra: ${r.extra}`, `лишних: ${r.extra}`) : this.t('everything matches', 'всё сошлось');
@@ -151,7 +151,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     switch (status) {
       case 'start': return this.t(`order ${n}`, `заказ ${n}`);
       case 'saved': return this.t(`order ${n}: saved`, `заказ ${n}: записал`);
-      case 'told': return who === 'shop' ? this.t(`order ${n}: sent`, `заказ ${n}: сообщил`) : low ? this.t(`sent ${n}`, `сообщил: ${n}`) : this.t(`order ${n}: sent`, `заказ ${n}: сообщил`);
+      case 'told': return who === 'shop' ? this.t(low ? 'told shipping' : `order ${n}: told shipping`, `заказ ${n}: сообщил`) : low ? this.t(`told: ${n}`, `сообщил: ${n}`) : this.t(`order ${n}: told shipping`, `заказ ${n}: сообщил`);
       case 'took': return this.t(`note ${n}`, `заметка ${n}`);
       case 'marked': return low ? `✓ ${n}` : this.t(`crossed out ${n}`, `вычеркнул ${n}`);
       case 'up': return low ? this.t('is back', 'работает') : this.t('running again', 'снова работает');

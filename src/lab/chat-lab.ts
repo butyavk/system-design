@@ -41,8 +41,8 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
 
   protected outcome(run: Run) {
     const twice = this.w.quote(REPEATED);
-    if (run.copies && run.missing) return this.t(`Your friend sees ${twice} two times and does not see ${this.pair}. You have a check mark on every message.`, `${twice} друг видит два раза, а ${this.pair} не видит совсем. При этом у вас галочки на всех сообщениях.`);
-    if (run.copies) return this.t(`Your friend sees ${twice} two times. Their phone asked for what it missed while offline and got it.`, `${twice} друг видит два раза. Пропущенное без сети он получил: его телефон сам об этом спросил.`);
+    if (run.copies && run.missing) return this.t(`Your friend sees ${twice} twice and does not see ${this.pair}. You have a check mark on every message.`, `${twice} друг видит два раза, а ${this.pair} не видит совсем. При этом у вас галочки на всех сообщениях.`);
+    if (run.copies) return this.t(`Your friend sees ${twice} twice. Their phone asked for what it missed while offline and got it.`, `${twice} друг видит два раза. Пропущенное без сети он получил: его телефон сам об этом спросил.`);
     if (run.missing) return this.t(`Your friend does not see ${this.pair}. You have check marks on both.`, `${this.pair} друг не видит, а у вас на обоих галочки.`);
     return this.t('Your friend sees what you sent, in the same order, although one reply was lost and they were offline for a while.', 'Друг видит всё, что вы отправили, и в том же порядке, хотя один ответ потерялся, а сам он какое-то время был без сети.');
   }

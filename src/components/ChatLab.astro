@@ -15,7 +15,7 @@ const w = words(ru);
   about={t('How the messages are delivered', 'Как доставляются сообщения')}
   settings={[
     { name: 'number', legend: t('What your phone sends', 'Что шлёт ваш телефон'), options: [['no', w.number(false)], ['yes', w.number(true)]] },
-    { name: 'ask', legend: t('What your friend’s phone does when it is back online', 'Друг снова в сети, его телефон'), options: [['no', w.ask(false)], ['yes', w.ask(true)]] },
+    { name: 'ask', legend: t('What your friend’s phone does when it is back online', 'Что делает телефон друга, когда он снова в сети'), options: [['no', w.ask(false)], ['yes', w.ask(true)]] },
   ]}
   path={{ title: t('What happens to your messages', 'Что происходит с сообщениями'), html: path({ number: false, ask: false }, ru) }}
   start={w.start}

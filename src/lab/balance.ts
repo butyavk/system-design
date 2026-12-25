@@ -178,8 +178,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     for (const n of [i, i + 1, i + 2]) v = send(s, n, v);
     if (run.ill === 'fail') reply(s, i + 2, v, true);
     step(t('Around the circle', 'По кругу'), run.ill === 'fail'
-      ? t('The dispatcher goes around in a circle: server 1, server 2, server 3. Server 3 is broken, so the third person gets an error right away.',
-        'Диспетчер отправляет людей по кругу: сервер 1, сервер 2, сервер 3. Сервер 3 сломан, и третий сразу получает ошибку.')
+      ? t('The dispatcher goes around in a circle: server 1, server 2, server 3. Server 3 is broken, so every third person gets an error right away.',
+        'Диспетчер отправляет людей по кругу: сервер 1, сервер 2, сервер 3. Сервер 3 сломан, и каждый третий сразу получает ошибку.')
       : t('The dispatcher goes around in a circle: server 1, server 2, server 3. Server 3 is already slow, but the dispatcher does not know that.',
         'Диспетчер отправляет людей по кругу: сервер 1, сервер 2, сервер 3. Сервер 3 уже стал медленным, но диспетчер этого не знает.'), s);
     if (run.ill === 'fail') {
@@ -197,8 +197,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     Object.assign(gone.people[p], { leave: F, back: F, known: F });
     gone.messages.push({ server: SICK, out: false, a: F, b: F, end: never, tone: 'wrong', still: true, label: error });
     gone.length = F;
-    step(t('2 seconds later', 'Прошло ещё 2 с'), t(`This person still has no page${began ? '' : ': their turn has not even come'}. The dispatcher stops waiting and shows an error. In all, this happened to ${men(run.late)}.`,
-      `${began ? 'Страница этого человека ещё не готова' : 'До этого человека очередь так и не дошла'}. Диспетчер перестаёт ждать и показывает ошибку. Всего так вышло с ${run.late} людьми.`), gone);
+    step(t('2 seconds later', 'Прошло ещё 2 с'), t(`This person still has no page${began ? '' : ': their turn has not even come'}. The dispatcher waits no longer than 2 s, then shows an error. In all, this happened to ${men(run.late)}.`,
+      `${began ? 'Страница этого человека ещё не готова' : 'До этого человека очередь так и не дошла'}. Диспетчер ждёт не дольше 2 с, а потом показывает ошибку. Всего так вышло с ${run.late} людьми.`), gone);
     return steps;
   }
 

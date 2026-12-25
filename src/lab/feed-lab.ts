@@ -73,7 +73,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
     const { delay, open, top, number } = this.w;
-    return [[this.t('Friend’s post took', 'Пост друга шёл'), delay(prev.delay), delay(run.delay)], [this.t('Slowest open of your feed', 'Ваша лента открывалась до'), open(top(prev.slowest)), open(top(run.slowest))],
+    return [[this.t('Friend’s post took', 'Пост друга шёл'), delay(prev.delay), delay(run.delay)], [this.t('Slowest open', 'Самое долгое открытие'), open(top(prev.slowest)), open(top(run.slowest))],
       [this.t('Feeds that did not open', 'Не открылось лент'), prev.failed, run.failed], [this.t('Copies', 'Копий'), number(prev.copies), number(run.copies)]];
   }
 
@@ -87,14 +87,14 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
       return who === 'many' ? this.t('Your friend is not kept waiting. But for each open the store now looks up 24 celebrities instead of one.', 'Друг по-прежнему не ждёт. Но при каждом открытии хранилище ищет посты 24 знаменитостей, а не одной.')
         : this.t('Your friend is not kept waiting. And for each open the store now looks up one celebrity instead of 24.', 'Друг по-прежнему не ждёт. А при каждом открытии хранилище ищет посты одной знаменитости, а не 24.');
     }
-    if (how === 'copy') return prev.how === 'open' ? this.t(`Feeds are ready in advance now, so they open quickly. But your friend’s copy waits for ${star} others.`, `Ленты теперь готовы заранее и открываются быстро. Но копия его поста ждёт, пока сделают ${star} чужих.`)
+    if (how === 'copy') return prev.how === 'open' ? this.t(`Feeds are ready in advance now, so they open quickly. But your friend’s copy waits for ${star} others.`, `Ленты теперь готовы заранее и открываются быстро. Но копия поста друга ждёт, пока сделают ${star} чужих.`)
       : this.t(`Now the celebrity’s post is copied too, and ${star} copies got in line ahead of your friend’s. `, `Теперь копируют и пост знаменитости, и ${star} копий встали в очередь перед другом. `)
         + (prev.who === 'many' ? this.t('But the posts of 24 celebrities no longer have to be added, and the feed opens much faster.', 'Зато посты 24 знаменитостей не нужно добавлять, и лента открывается намного быстрее.')
-          : this.t('The feed opens a little faster, because nothing has to be added to it.', 'Зато в ленту ничего не нужно добавлять, и открывается она чуть быстрее.'));
+          : this.t('The feed opens faster, because nothing has to be added to it.', 'Зато в ленту ничего не нужно добавлять, и открывается она быстрее.'));
     if (how === 'open') return prev.how === 'copy' ? this.t('There are no copies, so nothing waits in line. But now the store builds every feed anew each time, and it cannot keep up.', 'Копий нет, и ждать их не нужно. Но теперь хранилище при каждом открытии собирает ленту заново и не успевает.')
       : this.t('There are no copies, so your friend’s post is there right away. But now the store reads the posts of all the authors, not only of celebrities, and cannot keep up.', 'Копий больше нет, и пост друга виден сразу. Но хранилище теперь читает посты всех авторов, а не только знаменитостей, и не успевает.');
-    const add = who === 'many' ? this.t(' The posts of 24 celebrities are added when you open the feed, and that takes time.', ' Посты 24 знаменитостей добавляются, когда вы открываете ленту, и на это уходит время.') : this.t(' It is added when you open the feed, and that is quick.', ' Пост знаменитости добавляют, когда вы открываете ленту, и это быстро.');
-    return prev.how === 'copy' ? this.t('The celebrity’s post no longer goes into the line, so your friend has nobody to wait for.', 'Пост знаменитости больше не встаёт в очередь, и перед постом друга никого нет.') + add
+    const add = who === 'many' ? this.t(' The posts of 24 celebrities are added when you open the feed, and that takes time.', ' Посты 24 знаменитостей добавляются, когда вы открываете ленту, и на это уходит время.') : this.t(' The celebrity’s post is added when you open the feed, and that is quick.', ' Пост знаменитости добавляют, когда вы открываете ленту, и это быстро.');
+    return prev.how === 'copy' ? this.t('The celebrity’s post is no longer copied, so nothing is ahead of your friend’s post in line.', 'Пост знаменитости больше не встаёт в очередь, и перед постом друга никого нет.') + add
       : this.t('Friends’ posts are ready in advance, and copying them took a moment. The store looks up only celebrity posts and keeps up.', 'Посты друзей готовы заранее, копии заняли мгновение. Хранилище ищет только посты знаменитостей и успевает.')
       + (who === 'many' ? this.t(' But there are 24 of them, and that still takes time.', ' Но их 24, и на это всё равно уходит время.') : '');
   }
@@ -111,7 +111,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
       `Сервис делает ${RATE} копий в секунду, и один пост знаменитости занимает его примерно на ${wait} с. Все, кто написал позже, ждут.`);
     if (run.how === 'open') return this.t('Your friend does not wait, but readers do. The same feeds are collected again on every open, and there are far more opens than new posts.',
       'Друг не ждёт, зато ждут читатели. Одни и те же ленты собираются заново при каждом открытии, а открывают их намного чаще, чем пишут посты.');
-    const limit = this.t(`The service decides who counts as a celebrity, and here the line is ${LIMIT} followers. It makes ${RATE} copies a second, so a post just under that line holds everybody else up for about 1 s.`,
+    const limit = this.t(`The service decides who counts as a celebrity, and here the limit is ${LIMIT} followers. The service makes ${RATE} copies a second, so a post by an author just under that limit holds everybody else up for about 1 s.`,
       `Кого считать знаменитостью, решает сервис, здесь граница — ${LIMIT} подписчиков. Он делает ${RATE} копий в секунду, и пост автора у самой границы задержит остальных примерно на 1 с.`);
     if (run.who === 'one') return limit;
     const one = find({ how: 'mix', who: 'one' });
@@ -136,7 +136,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
 
   protected reply(choice: string) {
     return { right: choice === 'site', html: {
-      faster: this.t('<b>Not quite.</b> The line will move twice as fast, but the class will still wait until the emails to all 3,000 parents have gone out.', '<b>Не совсем.</b> Очередь пойдёт вдвое быстрее, но класс всё равно ждёт, пока уйдут письма всем 3000 родителям.'),
+      faster: this.t('<b>Not quite.</b> The line will move twice as fast, but the class will still wait until the emails to all 3,000 parents have gone out.', '<b>Не совсем.</b> Очередь пойдёт вдвое быстрее, но класс всё равно ждёт, пока уйдут письма всем 3000 родителей.'),
       none: this.t('<b>Not quite.</b> Nobody waits in line now. But the parents in that class will only learn the news when they happen to look, and in the morning everyone opens the site at once.', '<b>Не совсем.</b> Очереди больше нет. Но теперь и 25 родителей узнают новость, только если сами зайдут, а утром на сайт приходят все разом.'),
       site: this.t('<b>Yes.</b> The short job no longer stands behind the long one. The price: a parent sees the school-wide news only after opening the site. A separate line for big mailings would also help the class, but all 3,000 emails would still have to be sent.', '<b>Верно.</b> Короткая работа больше не стоит за длинной. Цена: общее объявление увидит только тот, кто зашёл на сайт. Помогла бы и отдельная очередь для больших рассылок, но все 3000 писем всё равно пришлось бы отправить.'),
     }[choice]! + ' ' + this.t('The pattern is always the same: small jobs and a huge one share a single line.', 'Признак везде один: мелкие дела и одно огромное стоят в общей очереди.') };
@@ -258,7 +258,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     };
     const there = scene.arrived <= v, written = scene.saved[1] <= v, waited = scene.waited(v);
     figure('friend', there ? this.t(wide ? 'Friend’s post took' : 'Post took', wide ? 'Пост друга шёл' : 'Пост шёл') : this.t(wide ? 'Friend’s post on its way' : 'Post on its way', wide ? 'Пост друга в пути' : 'Пост в пути'), there ? this.w.delay(run.delay) : written ? this.w.delay(waited) : '—', there ? run.delay > 1000 ? 'bad' : 'good' : waited > 1000 ? 'bad' : '');
-    figure('opened', over ? this.t('Slowest open', 'Лента, максимум') : this.t('Feed opened in', 'Лента открылась'), over ? this.w.open(this.w.top(run.slowest)) : !last ? '—' : last.look === 'lost' ? this.t('failed', 'отказ') : this.w.open(last.took), !over && last?.look === 'lost' ? 'bad' : (over ? run.slowest : last?.took ?? 0) > 100 ? 'slow' : '');
+    figure('opened', over ? this.t('Slowest open', wide ? 'Самое долгое открытие' : 'Макс. открытие') : this.t('Feed opened in', 'Лента открылась'), over ? this.w.open(this.w.top(run.slowest)) : !last ? '—' : last.look === 'lost' ? this.t('failed', 'отказ') : this.w.open(last.took), !over && last?.look === 'lost' ? 'bad' : (over ? run.slowest : last?.took ?? 0) > 100 ? 'slow' : '');
     figure('made', this.t('Copies made', 'Сделано копий'), number(made));
   }
 }

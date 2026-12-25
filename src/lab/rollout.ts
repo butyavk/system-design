@@ -64,10 +64,10 @@ export function path(setup: Setup, ru: boolean, before: Setup = setup) {
     ...start === 'ready' ? [[t('Keep asking “ready?” until it says yes', 'Спрашивать «готова?», пока не ответит «да»'), 'readinessProbe']] : [],
     // An old copy is switched off at once, and the dispatcher hears about both copies later.
     ...leave === 'finish' ? [
-      [t('Send people to it', 'Слать ей людей')],
+      [t('Send people to the new copy', 'Слать людей новой копии')],
       [t('Stop sending people to an old copy and wait 1 s', 'Перестать слать людей старой и подождать 1 с'), 'preStop: sleep'],
       [t('Let it finish and switch it off', 'Дать ей закончить и выключить'), 'SIGTERM'],
-    ] : [[t('Switch an old copy off', 'Выключить старую'), 'SIGTERM'], [t('Send people to it', 'Слать ей людей')]],
+    ] : [[t('Switch an old copy off', 'Выключить старую'), 'SIGTERM'], [t('Send people to the new copy', 'Слать людей новой копии')]],
   ];
   const known = steps(before).map(x => x[0]);
   return steps(setup).map(([text, code]) => `<li class="${known.includes(text) ? '' : 'new'}">${glue(text)}${code ? `<code>${code}</code>` : ''}</li>`).join('');
