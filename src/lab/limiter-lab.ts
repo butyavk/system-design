@@ -189,6 +189,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       const name = this.t(`Gate ${g + 1}`, `Вход ${g + 1}`);
       if (one) return text(x + w / 2, y + h / 2 + 5, name, head, undefined, 650, 'middle');
       text(x + (wide ? pad : 7), y + (wide ? 22 : 17), name, head, undefined, 650);
+      // The same place shows “let in” in the other two ways.
+      if (wide && how === 'reserve') text(x + w - pad, y + 22, this.t('left', 'осталось'), 13.5, gray, 500, 'end');
       meter('bot', x + (wide ? pad : 6), y + (wide ? 44 : 34), g);
       meter('app', x + (wide ? 82 : 6), y + (wide ? 44 : 51), g);
     });
@@ -281,7 +283,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       if (!known.length) continue;
       const n = known.filter(a => a.passed).length, h = tall * pack.length / (BOT / 2), full = tall * n / (BOT / 2), left = x(t) - bar / 2;
       out.push(`<rect x="${left}" y="${base - h}" width="${bar}" height="${h}" fill="none" stroke="${COLOUR[who]}" stroke-dasharray="2 2"/><rect x="${left}" y="${base - full}" width="${bar}" height="${full}" fill="${COLOUR[who]}"/>`,
-        label(t === PACKS[0] ? left - 6 : left + bar + 6, base - 5, String(n), wide ? 17 : 15, 'var(--sl-color-white)', 700, t === PACKS[0] ? 'end' : 'start'));
+        label(t === PACKS[0] ? left - 6 : left + bar + (wide ? 11 : 6), base - 5, String(n), wide ? 17 : 15, 'var(--sl-color-white)', 700, t === PACKS[0] ? 'end' : 'start'));
     }
     // It starts under the labels: next to the change of seconds it would cross them out.
     if (started) out.push(`<path d="M${x(now)} ${top + 16}V${base + 4}" stroke="var(--sl-color-gray-1)" stroke-width="2"/>`);

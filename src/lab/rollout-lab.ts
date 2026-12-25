@@ -65,7 +65,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
   protected reason(prev: Run, run: Run) {
     const waits = run.start === 'ready', polite = run.leave === 'finish';
     if (prev.leave === run.leave) return waits && !polite
-      ? this.t('There are fewer errors: people come to a new copy only after it has warmed up. But that takes longer, and the old copies are still switched off together with the people inside.', 'Ошибок меньше: к новой копии идут, только когда она прогрелась. Но это дольше, а старые копии по-прежнему выключают вместе с людьми.') + this.drift(prev, run)
+      ? this.t(`There were ${prev.errors} errors. Now people come to a new copy only after it has warmed up, but that takes longer. And the old copies are still switched off with people inside.`, `Было ${prev.errors} ${plural(prev.errors, 'ошибка', 'ошибки', 'ошибок')}. Теперь к новой копии идут, только когда она прогрелась, но это дольше. А старые по-прежнему выключают вместе с людьми.`)
       : waits
       ? this.t('Now people come to a new copy only after it has warmed up, and that takes longer.', 'Теперь к новой копии идут, только когда она прогрелась, и это дольше.') + this.drift(prev, run)
       : this.t('The update no longer waits for the new copies to warm up. It is faster, but people come to them too early.', 'Обновление больше не ждёт, пока новые копии прогреются. Это быстрее, но люди приходят к ним слишком рано.') + this.drift(prev, run);
@@ -81,9 +81,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
 
   /** A small difference the reader may wonder about. */
   private drift(prev: Run, run: Run) {
-    if (prev.leave === run.leave && lost(run) && lost(prev) !== lost(run)) return run.dropped > prev.dropped
-      ? this.t(' There were a few more people in them this time.', ' На этот раз людей в них было чуть больше.')
-      : this.t(' There were fewer people in the old copies this time, so they lost slightly fewer.', ' В старых копиях на этот раз было меньше людей, и ошибок от них чуть меньше.');
+    if (prev.leave === run.leave && lost(run) && lost(prev) > lost(run)) return this.t(' There were fewer people in the old copies this time, so they lost slightly fewer.', ' В старых копиях на этот раз было меньше людей, и ошибок от них чуть меньше.');
     if (prev.start === run.start && this.seconds(prev.took) !== this.seconds(run.took)) return this.t(' The small difference in time is due to chance.', ' Небольшая разница во времени случайна.');
     return '';
   }

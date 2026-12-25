@@ -413,11 +413,14 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     // What changed goes first: a phone may have room for one line only.
     const figures = this.figures(prev, run).sort((a, b) => +(a[1] === a[2]) - +(b[1] === b[2]));
     const size = (v: string | number) => parseFloat(String(v).replace(/[^\d.,−-]/g, '').replace('−', '-').replace(',', '.')) || 0;
-    return [parts.join(' '), figures.map(([name, before, now, more], i) => ({
+    const [main, ...others] = figures.map(([name, before, now, more], i) => ({
       text: `${name}: ${before === now ? this.t(`still ${now}`, `${now}, как и\u00a0было`) : `${before} → ${now}`.replaceAll(' ', '\u00a0')}`,
       worse: more ? size(now) < size(before) : size(now) > size(before),
-      main: !i,
-    }))];
+      main: !i, same: before === now, grew: size(now) / size(before),
+    }));
+    // Then the biggest price: a smaller one may have to give way.
+    others.sort((a, b) => +a.same - +b.same || +b.worse - +a.worse || (a.worse ? b.grew - a.grew || 0 : 0));
+    return [parts.join(' '), main ? [main, ...others] : []];
   }
 
   private answer(choice: string) {
@@ -432,7 +435,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.$('text').textContent = text;
     this.$('text').hidden = false;
     for (const place of this.querySelectorAll<HTMLElement>('[data-figures]')) {
-      place.replaceChildren(...figures.map(({ text, worse, main }) => Object.assign(document.createElement('span'), { textContent: text, className: [worse && 'worse', main && 'main'].filter(Boolean).join(' ') })));
+      place.replaceChildren(...figures.map(({ text, worse, main }) => Object.assign(document.createElement('span'), { textContent: text, className: [worse && 'worse', main && 'chief'].filter(Boolean).join(' ') })));
       place.hidden = !figures.length;
       place.classList.remove('lead');
     }
@@ -448,7 +451,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     // There may be room for one line only, and what got worse is the price the reader must not miss.
     // The main number comes next: without it an improvement with a price looks like a plain loss.
     for (const place of [panel, stage]) {
-      const [price, ...others] = place.querySelectorAll('.worse'), main = place.querySelector('.main');
+      const [price, ...others] = place.querySelectorAll('.worse'), main = place.querySelector('.chief');
       place.prepend(...new Set([price, main, ...others].filter(line => !!line)));
     }
     const show = (n: number) => {
@@ -461,7 +464,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     let n = panel.children.length;
     const least = +!!panel.querySelector('.worse');
     for (show(n); !this.generous && n > least && guide.offsetHeight > this.tallest + 1;) show(--n);
-    if (n > 1) for (const place of [panel, stage]) place.prepend(...place.querySelectorAll('.main'));
+    if (n > 1) for (const place of [panel, stage]) place.prepend(...place.querySelectorAll('.chief'));
   }
 
   private update() {
@@ -497,7 +500,13 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       const now = this.find(setup), name = this.heading(now);
       this.say(this.hurry ? this.hurrying(now) : { title: name.replace(/\p{L}/u, c => c.toUpperCase()), text: this.running(now) }, skip);
       // On a small phone the hint must not push the picture down: it stays only where the panel has free lines.
-      this.$('text').hidden = this.classList.contains('cramped') && (!this.tallest || guide.offsetHeight > this.tallest + 1);
+      const hint = this.$('text'), over = () => !this.tallest || guide.offsetHeight > this.tallest + 1;
+      hint.hidden = false;
+      if (this.classList.contains('cramped') && over()) {
+        // The last sentence says where to look, and it may still fit on its own.
+        hint.textContent = hint.textContent!.match(/[^.]+\.$/)?.[0].trim() ?? '';
+        hint.hidden = over();
+      }
     }
     else if (walking) {
       const { title, text } = this.steps[this.step];

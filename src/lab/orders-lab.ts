@@ -125,7 +125,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   }
   protected cells(r: Run) {
     return `<td>${this.w.routes[r.route]}, ${this.w.workers(r.workers)}</td><td class="${r.late ? 'bad' : 'good'}">${this.wait(r.wait)}</td><td class="${r.mixed ? 'bad' : 'good'}">${r.mixed}</td>
-      <td class="${r.overtaken ? 'slow' : ''}">${r.overtaken}</td><td class="${r.idle ? 'slow' : ''}">${this.idlers(r).replaceAll(' ', '&nbsp;')}</td>`;
+      <td class="${r.overtaken ? 'slow' : ''}">${r.overtaken}</td><td class="${r.idle ? 'slow' : ''}">${r.idle}/${r.workers}</td>`;
   }
 
   protected draw() {
@@ -262,7 +262,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
       const { shown } = orders[order], top = Math.max(-1, ...shown.map(x => x.step));
       const chips = shown.map((item, i) => {
         const back = item.step < Math.max(-1, ...shown.slice(0, i).map(x => x.step));
-        return `<b class="${i < shown.length - 1 ? 'past' : back ? 'wrong' : 'right'}">${i < shown.length - 1 ? '' : back ? '! ' : '✓ '}${this.w.steps[item.step]}</b>`;
+        return `<b class="${i < shown.length - 1 ? 'past' : back ? 'wrong' : 'right'}">${i < shown.length - 1 ? '' : back ? '!\u00a0' : '✓\u00a0'}${this.w.steps[item.step]}</b>`;
       }).join(' → ');
       return `<span>${this.t(`Order ${order + 1}: `, `Заказ ${order + 1}: `)}${top < 0 ? this.t('no status yet', 'статуса ещё нет') : place || chips}</span>`;
     }).join('') ?? '';
