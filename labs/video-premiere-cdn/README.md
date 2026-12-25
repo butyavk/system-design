@@ -14,6 +14,15 @@ With the panel running, `python3 check_premiere.py` runs all presets in model ti
 
 The [lab guide](https://butyavk.github.io/system-design/labs/video-premiere-cdn/) has the experiments, measurements and chart definitions.
 
+### Record the lab at the top of the page
+
+```sh
+python3 record_lab.py      # writes flow/lab.json
+python3 record_lab.py 5    # tries 5 other sets of DNS answer ages and only prints the spread
+```
+
+The lab at the top of the page plays a separate experiment: 60 viewers watch 16 seconds of video from three edges with warm caches, and edge 1 goes down 5.5 s after the start. The script runs every pair of settings: players keep a DNS answer for 9 s or 1.2 s, and after a failed request they either ask the same edge again or switch to a spare address. The same ages of the DNS answers always give the same recording, which the script checks. It then tries 40 other sets of ages for the spread shown on the page. It needs Python 3.11 or newer and no packages.
+
 ### Re-record the flow
 
 From the repository root, run `PANEL_PORT=18197 python3 labs/video-premiere-cdn/record_flow.py`.

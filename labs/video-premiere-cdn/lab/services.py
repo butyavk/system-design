@@ -27,7 +27,7 @@ class Resolver:
         self.ttl = c.TTL[settings["ttl"]]
         # In the failover experiment the first lookup can hit an already-aged
         # cached answer. Use the same relative phases in both TTL presets.
-        phases = random.Random(42)
+        phases = random.Random(settings.get("seed", 42))
         self.initial_ttls = [1 + int(phases.random() * self.ttl) for _ in range(c.VIEWERS)]
 
     def advance(self, tick, inbox):
@@ -39,7 +39,12 @@ class Resolver:
             ttl = self.ttl
             if self.settings["event"] == "down" and request["initial"] and not down:
                 ttl = self.initial_ttls[viewer]
-            outgoing.append(reply(request, edge=edges[viewer % len(edges)], expiry=tick + ttl))
+            edge, extra = edges[viewer % len(edges)], {}
+            if self.settings.get("backup"):
+                # Spread the viewers of a failed edge over all the others.
+                others = [other for other in edges if other != edge]
+                extra["backup"] = others[viewer // len(edges) % len(others)]
+            outgoing.append(reply(request, edge=edge, expiry=tick + ttl, **extra))
         return outgoing, {"queries": len(inbox)}
 
 

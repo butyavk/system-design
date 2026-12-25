@@ -60,9 +60,10 @@ const stories = {
     effect: 'burst',
   },
   'video-premiere-cdn': {
-    icons: ['clients', 'globe', 'service'],
-    beats: [scenes['video-premiere-cdn'].cold[2], 'The cache is empty|Кэш пока пуст'],
-    effect: 'burst',
+    icons: ['clients', 'device', 'service'],
+    nodes: ['Viewers|Зрители', 'Players|Плееры', 'Servers|Узлы'],
+    beats: ['Players remember server 1|Плееры помнят узел 1', 'Server 1 goes down|Узел 1 выключается'],
+    effect: 'retry',
   },
   'kafka-partitions': {
     icons: ['orders', 'stream', 'worker'],

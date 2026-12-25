@@ -353,7 +353,7 @@
 
 Пункты: адаптивный битрейт; фрагменты по несколько секунд; быстрый старт, без остановок; цена: хранение
 
-Подробнее: [Сети доставки контента (CDN)](https://butyavk.github.io/system-design/ru/traffic/cdn/) · [Объектное хранилище](https://butyavk.github.io/system-design/ru/data/object-storage/) · [Очередь берёт всё, а люди ждут зря](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/) · [Лаба: видеопремьера, узлы CDN, щит источника и переключение через DNS](https://butyavk.github.io/system-design/ru/labs/video-premiere-cdn/)
+Подробнее: [Сети доставки контента (CDN)](https://butyavk.github.io/system-design/ru/traffic/cdn/) · [Объектное хранилище](https://butyavk.github.io/system-design/ru/data/object-storage/) · [Очередь берёт всё, а люди ждут зря](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/) · [Узел выключился, а плееры всё ещё стучатся к нему](https://butyavk.github.io/system-design/ru/labs/video-premiere-cdn/)
 
 ## Вывод денег (`payout`)
 

@@ -4,7 +4,7 @@
 import { chromium, webkit } from 'playwright';
 import { writeFileSync } from 'node:fs';
 
-const LABS = ['ticket-oversell', 'idempotent-provider', 'replication-lag', 'cache-stampede', 'consistent-hashing', 'kafka-partitions', 'rate-limiter', 'seam-lab', 'load-balancing', 'dual-write-outbox', 'news-feed-fan-out', 'kubernetes-rollout', 'chat-delivery', 'retry-storm', 'queues-back-pressure'];
+const LABS = ['ticket-oversell', 'idempotent-provider', 'replication-lag', 'cache-stampede', 'consistent-hashing', 'kafka-partitions', 'rate-limiter', 'seam-lab', 'load-balancing', 'dual-write-outbox', 'news-feed-fan-out', 'kubernetes-rollout', 'chat-delivery', 'retry-storm', 'queues-back-pressure', 'video-premiere-cdn'];
 const base = process.argv[2];
 const browser = await (process.env.BROWSER === 'webkit' ? webkit : chromium).launch();
 const problems = [], states = [];

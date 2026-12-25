@@ -100,7 +100,7 @@ Every page with its address. Link to these when you explain or assign reading.
 - [The queue never says no, so people wait](https://butyavk.github.io/system-design/labs/queues-back-pressure/)
 - [Your friend’s post is stuck](https://butyavk.github.io/system-design/labs/news-feed-fan-out/)
 - [There’s a limit, but the bot gets past it](https://butyavk.github.io/system-design/labs/rate-limiter/)
-- [Lab: A video premiere, CDN edges, an origin shield and DNS failover](https://butyavk.github.io/system-design/labs/video-premiere-cdn/)
+- [The server is down, but players keep asking it](https://butyavk.github.io/system-design/labs/video-premiere-cdn/)
 - [More workers, same wait](https://butyavk.github.io/system-design/labs/kafka-partitions/)
 - [We added a server and things got worse](https://butyavk.github.io/system-design/labs/consistent-hashing/)
 - [Sent once, seen twice or never](https://butyavk.github.io/system-design/labs/chat-delivery/)

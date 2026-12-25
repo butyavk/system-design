@@ -1,37 +1,136 @@
 ---
-title: 'Lab: A video premiere, CDN edges, an origin shield and DNS failover'
-description: 'Play a crowded premiere and measure how cache misses, bitrate and DNS affect the wait for the first frame and interruptions.'
+title: 'The server is down, but players keep asking it'
+description: 'Why video freezes even though the directory already knows a server is down. Compare a short memory for addresses with a spare server: who had to wait, how many requests got no answer and what each fix costs. All numbers come from real runs.'
+tableOfContents: false
 sidebar:
   order: 9
-  label: 'Video premiere'
-  badge:
-    text: New
-    variant: tip
+  label: 'The server is down, but players keep asking it'
 ---
 
+import ViewersLab from '~/components/ViewersLab.astro';
 import LabQuick from '~/components/LabQuick.astro';
 import LabFlow from '~/components/LabFlow.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-<LabQuick slug="video-premiere-cdn" />
+<div id="quick">
+  <ViewersLab lang="en" />
+</div>
 
-Sixty viewers press play as a new episode drops. Three CDN edges have empty caches. Each viewer needs the same manifest and first segment, and the origin can serve only four requests at once. How long does the first frame take, and what happens when an edge goes down mid-episode?
+## For engineers
 
 <details>
-<summary>Preview the local panel</summary>
+<summary>Why it happens and how the options differ</summary>
 
-![Cold premiere panel. At the dashed premiere line, origin requests spike, the queue reaches its 40-request limit and errors climb. The first-frame p99 ends at 21.7 seconds, with 77.4% of the time after startup spent stalled.](../../../assets/labs/video-premiere-cdn-en.png)
+In short: the servers are CDN edges, the directory is DNS, and the time a player remembers an address is the TTL of the answer. A new DNS answer does not cancel the old ones. They stay in caches until they expire.
+
+| TTL | No answer from the edge | Viewers with a pause | Longest pause | Requests to the dead edge | Last of them | DNS queries before the shutdown |
+|---|---|---:|---:|---:|---:|---:|
+| 9 s | ask it again | 15 (9–18) | 5.6 s (5.6–8.2) | 76 (46–119) | after 6.8 s | 86 (75–91) |
+| 1.2 s | ask it again | 1 (0–3) | 0.4 s (0–0.4) | 3 (0–7) | after 0.9 s | 174 (165–180) |
+| 9 s | try a spare | 0 (0) | none | 18 (10–19) | after 1.9 s | 86 (75–91) |
+| 1.2 s | try a spare | 0 (0) | none | 2 (0–4) | after 0.1 s | 174 (165–180) |
+
+The ranges are in parentheses. The processes share a model clock, so a repeat gives exactly the same numbers. What we varied is how much life each address had left when the player got it. We tried 41 sets of these ages, and the conclusions held.
+
+**Why not all twenty viewers had a pause.** A player keeps up to 4 s of video in reserve. If its address was already old, it got a new one before the reserve ran out. The unlucky viewers were the ones whose address was still good for a long time.
+
+**A short TTL** shrinks the window when old addresses are still in use. It cannot close it: a player may have asked DNS a moment before the shutdown. You also pay when nothing is broken. A player needs a segment every 2 s and an address lives for 1.2 s, so almost every segment needs a new DNS query.
+
+**A spare address** does not wait for DNS. The player decides by itself when it gets no answer, and it asks the dead edge at most once. The price: DNS or the manifest has to provide two addresses in advance, and the player needs failover logic that somebody has to test.
+
+**The neighbors get more load** in every variant: 60 viewers share two edges instead of three, so each edge has one and a half times as many. With a spare or a short TTL this takes about 2 s. With a 9 s TTL and no spare it is spread over 7–8 s.
+
+**What we simplified**
+
+- The dead edge in the model refuses quickly, and the player finds out in 0.3 s. If an edge just goes silent, the player has to wait for a timeout. When the timeout is longer than the video in reserve, there will be a pause even with a spare address.
+- DNS learns about the shutdown instantly. In real life a health check has to fail first.
+- Every player has its own DNS cache. In real life the operating system and the provider’s resolver cache answers too, so far fewer queries reach the site’s DNS servers.
+- After the shutdown DNS splits all viewers between the two edges again, so some move from one healthy edge to the other.
+- The first segments are already on the edges, and the rest come through a shared cache. The edges have no bandwidth limit, so the run does not show an overloaded neighbor.
+
+**What is on the screen.** The replay starts 3 s into the show, when everybody is already watching. It runs at the real speed, and the calm ending is sped up. The step-by-step part slows the messages down.
 
 </details>
 
-## Goal
+<details>
+<summary>How to fix it in production</summary>
 
-- See how a full origin queue affects startup and playback.
-- Compare combining misses at the edge, sharing a shield and warming caches ahead of the premiere.
-- Measure what viewers give up for adaptive bitrate and what the resolver pays for faster failover.
+- **Give the player several addresses.** The second edition of HLS, still a draft, has [Content Steering](https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis-17#section-7) for this: the server lists delivery paths in order of priority, and the player leaves a broken one. The same mechanism switches between two CDNs.
+- **Check the timeout against the buffer.** The player has to give up on a silent edge and fetch the segment elsewhere before the reserve runs out. For example, [hls.js](https://github.com/video-dev/hls.js/blob/master/docs/API.md#fragloadpolicy) waits up to 10 s for the first byte of a segment by default.
+- **Pick a TTL for the failover speed you need.** For records with a health check, [Route 53 recommends](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-failover.html) 60 s or less. Going below a few seconds rarely pays off: you get more queries, and you still cannot count on the exact expiry. A resolver [may even serve an expired answer](https://www.rfc-editor.org/rfc/rfc8767.html) if it cannot get a fresh one.
+- **Do a planned shutdown in a different order.** Remove the edge from DNS, wait for the TTL plus a margin, check that requests to it have stopped, and only then turn it off.
+- **Keep spare capacity.** When one edge of three goes away, the others get one and a half times as many viewers. Spread the spare addresses over all the neighbors instead of sending everybody to one.
+- **You can also keep the address the same.** With anycast many locations announce one IP address, and routing moves the traffic. The [DNS](/traffic/dns/) page has the details.
+- **Watch the pauses viewers get** and the requests to the dead edge. An updated DNS record does not mean that people have moved.
 
-## Run it
+</details>
+
+<details>
+<summary>Interview questions</summary>
+
+A CDN edge stops answering. DNS drops it after 5 s, and the record’s TTL is 60 s. The player has 20 s of video in its buffer and a request timeout of 10 s. What do viewers see? What would you change first: the TTL, the timeout or the list of addresses?
+
+Four more to check yourself:
+
+1. You cut a TTL from 300 to 30 s. When does it start to help those who already remember the old answer?
+2. Will the video always freeze if the buffer holds 6 s and the stale DNS answer is good for 3 more?
+3. Sixteen empty edges get requests for the same segment in three qualities, and each edge combines identical requests. How many requests reach the origin without a shield, and how many with one?
+4. Why can the line at the origin stay long even when the cache hit ratio is already going up?
+
+Read about [DNS](/traffic/dns/), [CDN](/traffic/cdn/) and [object storage](/data/object-storage/), where the finished segments live. The [design sandbox](/practice/sandbox/) has more failures of a video service.
+
+</details>
+
+<details>
+<summary>Detailed recordings: a premiere with empty caches and the path of a request</summary>
+
+<div id="recordings">
+
+There are six runs here: 60 viewers, 2 s segments, and an origin that sends at most four files at a time.
+
+- **Empty caches on three edges.** Over the whole run the origin got 505 requests and rejected 305 of them. The p99 wait for the first frame was 21.7 s, and 77.4% of the time went to pauses.
+- **Each edge combines identical requests.** The origin got 27 requests with no errors, the first-frame p99 was 2.3 s, and there were no pauses.
+- **Sixteen edges without a shield.** 136 requests to the origin and 42.3% of the time on pause. With a shared shield cache: 9 requests and no pauses.
+- **An edge goes down, TTL 9 s.** It got 76 requests, the last one after 6.8 s. After the shutdown 5.2% of the time went to pauses. Before it there were 15.6 DNS queries per second.
+- **The same with a TTL of 1.2 s.** 3 requests to the dead edge, the last one after 0.9 s. Pauses took 0.1% of the time, and there were 31.6 DNS queries per second before the shutdown.
+
+</div>
+
+<LabFlow slug="video-premiere-cdn" />
+
+<LabQuick slug="video-premiere-cdn" />
+
+</details>
+
+<details>
+<summary>The premiere: how empty caches overload the origin</summary>
+
+When an episode has just come out, no edge has it yet. Everybody asks for the same thing, and every miss goes to the origin. It is the same trouble as in the [cache stampede lab](/labs/cache-stampede/), with a video origin in place of the database.
+
+**Request collapsing**: an edge sends the first request to the origin, and the rest wait for its result. Requests for the first high-quality segment fell from 115 to 3, one per edge.
+
+**An origin shield** is a shared cache between the edges and the origin. It combines requests from different edges:
+
+| Edges and shield | Requests to the origin | Peak queue | First frame p50 / p99 | Time on pause |
+|---|---:|---:|---:|---:|
+| 3, no shield | 27 | 0 | 2.3 / 2.3 s | 0% |
+| 3, shield | 9 | 0 | 3.0 / 3.1 s | 0% |
+| 16, no shield | 136 | 12 | 3.3 / 5.1 s | 42.3% |
+| 16, shield | 9 | 0 | 3.0 / 3.1 s | 0% |
+
+With three edges the shield only added waiting, because the origin was keeping up anyway. With sixteen and no shield, the queue delays segments for longer than the buffer can cover.
+
+**Pre-warming** puts the first two segments on every edge in advance, in all three qualities. The first frame came after 0.8 s instead of 3.0. But nobody watched 38.6% of the delivered bytes, because everyone picked high quality.
+
+**Adaptive bitrate**: edge A slowed down from 10 MB/s to 220 kB/s per transfer. Once the player chose quality by speed, time on pause fell from 19.6% to 1.6%. The price was 16.7% of the viewing in low quality and 41.7% in medium. Some pauses remained, because the player does not cancel a slow download it has already started. Other algorithms, such as [BOLA](https://arxiv.org/abs/1601.06748), look at how full the buffer is.
+
+</details>
+
+<details id="run-it">
+<summary>Run it yourself</summary>
+
+The code is in [the lab folder](https://github.com/butyavk/system-design/tree/main/labs/video-premiere-cdn). No accounts or keys are needed.
 
 <Tabs>
 <TabItem label="Python 3.11+">
@@ -40,7 +139,7 @@ git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/video-premiere-cdn
 ./run.sh
 ```
-The launcher opens `http://localhost:8197`. Set `NO_OPEN=1` to skip opening a browser. Press Ctrl+C to stop.
+The launcher creates a virtual environment, installs FastAPI and Uvicorn, and opens the panel at `http://localhost:8197`. Stop it with Ctrl+C. Set `NO_OPEN=1` to skip opening the browser.
 </TabItem>
 <TabItem label="Docker">
 ```sh
@@ -49,134 +148,32 @@ cd system-design/labs/video-premiere-cdn
 docker compose up --build --wait
 ```
 
-Stop with `docker compose down`. Add `--rmi local` to remove the lab image.
+Stop with `docker compose down`. Add `--rmi local` to remove the lab image too.
 </TabItem>
 </Tabs>
 
 <LabPanelStart port={8197} />
 
-### Trace a request
+The panel has all the experiments with the premiere, pre-warming, bitrate and TTL. The panel itself runs the players. The edges, the shield, the origin and the DNS resolver are separate processes that talk over Unix sockets. The episode is eight 2 s segments in three qualities: 125, 350 and 750 kB. The origin sends four files at a time at 1 MB/s each, 40 more requests wait in line, and the rest get an error. A model step is 100 ms, and 30 model seconds take about 7.5 s.
 
-Follow one video segment and compare the effects of shared fetches and an intermediate cache.
+On the charts, the first dashed line (4 s) is the start of the premiere, and the second (9.5 s) is the slowdown or failure of an edge. A request that joins a download in progress counts as a miss. While the panel is running, `python3 check_premiere.py` checks every scenario from the terminal.
 
-<LabFlow slug="video-premiere-cdn" />
+The experiment on this page is recorded by `python3 record_lab.py`. It replaces `flow/lab.json` and does not need the panel. `python3 record_lab.py 5` tries five other sets of ages and prints the spread without saving anything.
 
-| Process | Connection | Role |
-|---|---|---|
-| Panel | HTTP on port 8197 | Runs the players, routes messages between processes and samples charts |
-| CDN edges (3 by default) | One Unix socket each | Cache objects independently and optionally combine concurrent misses for the same key |
-| Origin shield | Unix socket | Optionally serves as a shared cache that combines misses across edges |
-| Origin | Unix socket | Models the packager and storage with four concurrent transfers and a 40-request FIFO queue |
-| DNS resolver | Unix socket | Returns a healthy edge address and a TTL |
+![Cold premiere panel. At the dashed premiere line, origin requests spike, the queue reaches its 40-request limit and errors climb. The first-frame p99 ends at 21.7 seconds, with 77.4% of the time after startup spent stalled.](../../../assets/labs/video-premiere-cdn-en.png)
 
-**Run** resets the lab, applies a preset and starts traffic. **Run with these settings** uses the switches you picked. **EN/RU** changes the panel language. Use `python3 check_premiere.py` with the panel running to check the presets from the terminal.
+</details>
 
-## How a premiere reaches the player
+<details>
+<summary>Sources</summary>
 
-Viewers join over 0.3 model seconds starting at the dashed premiere line at 4 s. In the DNS failover runs they join over 2 s to spread segment requests across the failure. Each player resolves an edge, fetches the manifest and downloads one segment at a time for its two-segment buffer. The episode has eight two-second segments in three renditions of 125, 350 and 750 kB each. Playback starts when the first segment arrives and stalls if the buffer later empties.
+- [RFC 2181, section 8](https://www.rfc-editor.org/rfc/rfc2181.html#section-8): a TTL is a maximum time to live, not a mandatory one.
+- [RFC 8767](https://www.rfc-editor.org/rfc/rfc8767.html): when a resolver may serve expired DNS answers.
+- [HTTP Live Streaming, 2nd edition](https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis-17), an IETF draft, section 7 on Content Steering. The published version is [RFC 8216](https://www.rfc-editor.org/rfc/rfc8216.html).
+- [hls.js loading policies](https://github.com/video-dev/hls.js/blob/master/docs/API.md#fragloadpolicy): timeouts and retries.
+- [Amazon Route 53](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-failover.html): the TTL for failover records.
+- [CloudFront Origin Shield](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/origin-shield.html): a shared cache in front of the origin.
+- [Netflix Open Connect](https://openconnect.netflix.com/en/): video caches inside the networks of internet providers.
+- [RFC 9111](https://www.rfc-editor.org/rfc/rfc9111.html) and [RFC 9213](https://www.rfc-editor.org/rfc/rfc9213.html): HTTP caching rules and directives for CDNs.
 
-The cache key identifies the segment and rendition. On a miss the edge asks the origin or shield. Each origin slot transfers at 1 MB/s in the model, with a small fixed cost. At four busy slots and 40 waiting requests, the next request gets an error. Players retry failed requests after 0.3–0.9 s, staggered by viewer. In the edge experiments, the second dashed line at 9.5 s marks the slowdown or failure.
-
-A tick is 100 ms of playback time and normally takes 25 ms on the wall clock. The 30-second run takes about 7.5 real seconds. Processes advance one tick at a time, including under load. If the display falls behind, the panel reports the wall-clock lag. Transport failure ends the run with an error.
-
-## Read the charts
-
-- **Origin requests and errors** count the previous model second. The queue chart shows waiting requests alongside the queue and service slot limits. **Oldest origin request** rises while a request is still waiting.
-- **Edge hit ratio** is the fraction of viewer HTTP requests served from cache across all active edges in the previous second. A collapsed miss still counts as a miss.
-- **First frame** shows cumulative p50/p99 for players that have started. Check the started and finished counts below the charts while the cohort is still coming in.
-- **Stalls / s** counts new interruptions. **Time stalled** divides stalled time by played plus stalled time, excluding initial startup. Quality shares count only played time.
-- **DNS and stale routes** counts lookups and attempts to use the dead edge in the previous second. **Pre-warm traffic** shows bytes delivered to edge caches. The summary counts the bytes for warmed copies no viewer requested successfully on that edge.
-
-## Experiments
-
-### 1. Cold premiere
-
-- **Do.** Run **Cold premiere**.
-- **Predict.** Will the origin queue drain after the manifest burst or grow again when viewers ask for the first segments?
-- **Watch.** In our run, 60 requests reached the origin in the first second after the premiere. It received 505 attempts and rejected 305 overall. The queue hit 40 and its oldest request waited as long as 8.9 s while still queued. First-frame p50/p99 reached 10.1/21.7 s. Viewers averaged 1.60 stalls, spending 77.4% of their time after startup stalled. None finished within the run.
-- **Explain.** A cold edge sends each overlapping miss upstream. A later cache hit cannot cancel copies already waiting in the origin queue.
-
-### 2. Combine misses at each edge
-
-- **Do.** Run **Collapse requests at the edge** with the same traffic.
-- **Predict.** How many requests for the first high-quality segment should reach the origin if all three edges are cold?
-- **Watch.** In our run that key fell from 115 attempts to 3, one per edge. The origin received 27 attempts overall with zero errors. First-frame p50/p99 fell from 10.1/21.7 s to 2.3/2.3 s, with zero stalls and all 60 viewers finishing.
-- **Explain.** The first miss starts one upstream fetch. Its waiters share the result, but still wait for that fetch. Warm edges start at 0.8 s. The first viewer waits through the manifest fetch as well.
-
-### 3. Share an origin shield
-
-- **Do.** Compare **Collapse requests at the edge** with **Origin shield · 3 edges**. Then run **Origin shield · 16 edges, no shield** and **16 edges with shield**. All four runs use the same 60 viewers and edge collapsing.
-- **Predict.** How does the origin load change when the same viewers are spread across more cold edges?
-- **Watch.** The origin saw 16 requests for the first high-quality segment without a shield and one with it. Without the shield, the queue peaked at 12 and no viewer finished within 30 model seconds. With the shield, all 60 finished without stalls.
-
-| Edges and shield | Origin requests | Origin rejects / peak queue | First frame p50 / p99 | Stalls per viewer / time stalled | Shield peak waiting |
-|---|---:|---:|---:|---:|---:|
-| 3, off | 27 | 0 / 0 | 2.3 / 2.3 s | 0 / 0% | 0 |
-| 3, on | 9 | 0 / 0 | 3.0 / 3.1 s | 0 / 0% | 3 |
-| 16, off | 136 | 0 / 12 | 3.3 / 5.1 s | 6.00 / 42.3% | 0 |
-| 16, on | 9 | 0 / 0 | 3.0 / 3.1 s | 0 / 0% | 16 |
-
-- **Explain.** Edge collapsing leaves one upstream fetch per requested key per cold edge. If every edge requests every rendition, the count grows with edges × renditions × segments, plus manifest requests. With 16 edges, the origin queue slows segment arrivals enough to empty the player buffers. The shield combines those fills across edges, and up to 16 edge requests wait there at once. With three edges the origin already has headroom, so viewers only see the cost of the extra hop.
-
-### 4. Warm the first segments
-
-- **Do.** Run **Warm the edge caches**. The warm-up fetches the manifest and the first two segments in all three qualities into each edge.
-- **Predict.** Will the premiere spike disappear, or simply arrive earlier? Which warmed copies will go unused?
-- **Watch.** In our run, origin requests in the first second of the premiere fell from 1 with the shield alone to 0. First-frame p50/p99 fell from 3.0/3.1 s to 0.8/0.8 s. Warming delivered 7.38 MB to the edges, including 2.85 MB (38.6%) of unused lower-quality copies. The shield's peak waiting count rose from 3 to 21 before the premiere.
-- **Explain.** Moving the first fills earlier gives viewers an immediate cache hit. Warming every rendition buys coverage at the cost of bytes, even when the viewers all choose high quality.
-
-### 5. Trade picture quality for playback
-
-- **Do.** Run **Adaptive bitrate · Fixed**, then **Adaptive bitrate · Adaptive**. Edge A drops from 10 MB/s to 220 kB/s per viewer transfer.
-- **Predict.** A 750 kB segment now needs more than three seconds of transfer time. How long can a two-segment buffer hide that?
-- **Watch.** In our run stalls per viewer fell from 1.67 to 0.33 and time stalled fell from 19.6% to 1.6%. The low-quality share rose from 0% to 16.7%, and the medium-quality share reached 41.7%. All 60 viewers finished with adaptation, up from 40.
-- **Explain.** After a segment arrives, the player estimates throughput and chooses the highest next rendition whose bitrate fits 80% of that estimate. It cannot retroactively shorten a slow download, so some stalls remain. Lower renditions may also cause fresh cache misses.
-
-### 6. Let cached DNS answers expire
-
-- **Do.** Run **Edge failure and DNS · Long TTL**, then **Short TTL**. Compare 9 s with 1.2 s. Edge A stops accepting new requests at 9.5 s.
-- **Predict.** Does a resolver that detects the failure immediately redirect a player with a cached answer?
-- **Watch.** The tiles count attempts to the dead edge as they happen. The last stale request is timed from the failure. The lookup rate uses the window from the premiere to the failure and includes initial lookups.
-
-| DNS TTL | Dead-edge requests | Last stale request after failure | Time stalled after failure | DNS lookups/s before failure |
-|---|---:|---:|---:|---:|
-| 9 s | 76 | 6.8 s | 5.2% | 15.6 |
-| 1.2 s | 3 | 0.9 s | 0.1% | 31.6 |
-
-- **Explain.** New answers omit edge A immediately. The initial replies simulate cached answers with different ages, using the same seeded relative ages in both runs. A player uses its cached route until expiry, then resolves again when it needs to send a request. Stale attempts can continue for up to one TTL after the failure. Here the shorter TTL cuts that window to 0.9 s and roughly doubles lookup traffic.
-
-## What to take away
-
-- Count upstream work by cache key and tier. A cache miss can join a fetch already in progress.
-- Compare first-frame latency and stalls with origin load. A shield saves origin work while adding startup latency if the origin is already healthy.
-- Warm the objects viewers are most likely to need. Measure the wasted bytes by rendition and location.
-- Buffering, bitrate selection and DNS TTL affect different parts of playback. Measure the cached-route failures and the resolver traffic together.
-
-## How this maps to the designs
-
-- [CDN](/traffic/cdn/) explains caches at the edge and the shared tier behind them.
-- [DNS](/traffic/dns/) explains expiry and routing with cached answers.
-- [Object storage](/data/object-storage/) holds encoded objects that many edges can fetch.
-- [Cache stampede lab](/labs/cache-stampede/) shows the same single-flight idea applied to a hot database key.
-- The [design sandbox](/practice/sandbox/) asks how to handle a video premiere and related streaming incidents.
-
-## Check yourself
-
-- If a segment has three active renditions across 16 cold edges, how many requests can reach the origin with edge collapsing alone? How many reach it with a shield?
-- Why can an origin queue stay long after the initial spike, even when edge hit ratio begins to recover?
-- Would a player with six seconds already buffered necessarily stall when a DNS answer remains stale for three seconds?
-- Which bytes would you stop warming first if a remote edge rarely saw high-quality playback?
-
-## Limits of the lab
-
-The player simulates byte counts and segment playback without decoding media. A transfer occupies one origin slot at a fixed modeled rate. Edge transfers have individual rates and do not share a modeled link. The shield combines requests and adds delay without a separate capacity cap. Edge caches have no eviction or revalidation; the experiment resets every cache between runs. DNS is a single resolver with instant failure knowledge and one cached answer per simulated player. Real deployments include recursive resolvers, connection reuse, active health checks and client fallback. The slow-edge preset uses a simple throughput estimate.
-
-## Further reading
-
-- HTTP cache reuse, freshness and validation. [RFC 9111](https://www.rfc-editor.org/rfc/rfc9111.html)
-- A production example of routing CDN misses through an origin shield. [CloudFront Origin Shield](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/origin-shield.html)
-- Targeting cache directives at CDN caches. [RFC 9213](https://www.rfc-editor.org/rfc/rfc9213.html)
-- Placing streaming caches within or close to access networks. [Netflix Open Connect overview](https://openconnect.netflix.com/en/)
-- HLS playlists, segments and variant streams. [RFC 8216](https://www.rfc-editor.org/rfc/rfc8216.html)
-- DNS TTL semantics. [RFC 2181, section 8](https://www.rfc-editor.org/rfc/rfc2181.html#section-8)
-- How BOLA trades off playback interruptions and bitrate. [BOLA paper](https://arxiv.org/abs/1601.06748)
+</details>

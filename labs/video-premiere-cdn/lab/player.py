@@ -13,6 +13,7 @@ class Player:
         join_window = 20 if settings["event"] == "down" else 3
         self.join = c.PREMIERE + number % join_window
         self.edge = None
+        self.backup = None
         self.expiry = 0
         self.pending = None
         self.retry = 0
@@ -37,9 +38,13 @@ class Player:
                 raise RuntimeError("Reply without a pending request")
             if "edge" in response:
                 self.edge, self.expiry = response["edge"], response["expiry"]
+                self.backup = response.get("backup")
             elif not response["ok"]:
                 self.errors += 1
-                self.retry = tick + 3 + self.number % 7
+                if self.backup:
+                    self.edge, self.backup = self.backup, None
+                else:
+                    self.retry = tick + 3 + self.number % 7
             elif self.key == "manifest":
                 self.key = None
             else:
