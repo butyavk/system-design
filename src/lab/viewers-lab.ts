@@ -83,8 +83,8 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     if (run.retry === 'same') return run.memory === 'long'
       ? this.t('The directory knew about the shutdown at once, but it calls nobody. A player finds out only when it asks, and it asks only when the old address is forgotten.',
         'Справочная узнала о выключении сразу, но сама никому не звонит. Плеер узнает, только когда спросит, а спросит, только когда забудет старый адрес.')
-      : this.t(`The old address is forgotten in 1.2 s, yet one viewer still had to wait. And even without any trouble, after the first few pieces each player asks the directory before almost every piece of video. That made ${run.asked} questions before the shutdown, including everybody’s first one. With a 9 s memory it would be ${other.asked}.`,
-        `Старый адрес забывается за 1,2 с, и всё же один зритель ждал. А справочную каждый плеер даже без поломок спрашивает почти перед каждым куском видео, кроме самых первых. До выключения вышло ${run.asked} вопроса, считая самый первый у каждого. Если помнить адрес 9 с, было бы ${other.asked}.`);
+      : this.t(`The old address is forgotten in 1.2 s, yet one viewer still had to wait. The price: even when nothing is broken, players ask the directory twice as often. That made ${run.asked} questions before the shutdown. With a 9 s memory it would be ${other.asked}.`,
+        `Старый адрес забывается за 1,2 с, и всё же один зритель ждал. Цена: даже без поломок плееры спрашивают справочную вдвое чаще. До выключения вышло ${run.asked} вопроса. Если помнить адрес 9 с, было бы ${other.asked}.`);
     if (run.memory === 'long') return this.t('The player gets around the shutdown on its own. The price: the directory has to give out two addresses in advance, the player is more complex, and the other servers need room to take on about half as many viewers again, all at once.',
       'Плеер сам обходит выключенный узел. Цена: справочная заранее даёт два адреса, плеер сложнее, а другим узлам нужен запас места: зрителей у них сразу становится примерно в полтора раза больше.');
     return this.t(`With a spare there are no pauses even when players remember the address for 9 s. The short memory only cuts the requests to server 1, and the directory gets ${run.asked} questions before the shutdown. With a 9 s memory it would be ${other.asked}.`,
@@ -175,12 +175,15 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
       }
     }
 
+    // When everything is over, the rows close up: a gap left by somebody who moved would look like a lost viewer.
+    const rank = new Map<number, number>();
+    if (!scene.focus && this.step < 0 && v >= scene.length) for (const n of [1, 2, 3]) scene.viewers.map((p, i) => [row(p)?.[2] ?? 0, i, row(p)?.[1]]).filter(x => x[2] === n).sort((a, b) => a[0]! - b[0]!).forEach(([, i], k) => rank.set(i!, k));
     const state = (p: Scene['viewers'][number]) => p.states.findLast(s => s[0] <= v)![1];
     scene.viewers.forEach((p, i) => {
       const k = p.stays.findLastIndex(s => s[0] <= v);
       if (k < 0) return;
       const [at, node, slot] = p.stays[k], part = v < scene.length ? Math.min(1, (v - at) / 350) : 1;
-      let [x, yy] = spot(node, slot);
+      let [x, yy] = spot(node, rank.get(i) ?? slot);
       if (part < 1 && k > 0 && at >= 0) {
         const [x0, y0] = spot(p.stays[k - 1][1], p.stays[k - 1][2]);
         x = x0 + (x - x0) * part; yy = y0 + (yy - y0) * part;
@@ -233,6 +236,12 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     // The other states are explained by the counts above the picture.
     const key: [string, string, string, string?][] = [['▸', 'ask', this.t('playing', 'видео идёт'), 'tile line'], ['‖', 'bad', this.t('frozen', 'стоит'), 'tile'], ['▸', 'wait', this.t('playing after a pause', 'идёт после паузы'), 'tile line'],
       ['', 'wait', wide ? this.t('question to the directory', 'вопрос справочной') : this.t('to the directory', 'в справочную'), 'dot'], ['', 'ask', this.t('video request', 'запрос видео'), 'dot'], ['✕', 'bad', this.t('no answer', 'нет ответа')]];
+    // The signs of a single viewer's messages appear only in the steps, and only on a phone: a wide screen has room for words.
+    if (!wide && this.step >= 0 && scene.focus !== undefined) {
+      const said = scene.messages.find(m => m.tone === 'address')?.label?.match(/\d/g), has = (tone: Tone) => scene.messages.some(m => m.tone === tone);
+      key.splice(3, 3, ...([['question', '?', 'wait', this.t('to the directory', 'в справочную')], ['address', said?.join('+') ?? '', 'wait', said?.length === 2 ? this.t('two addresses', 'два адреса') : this.t('address', 'адрес')],
+        ['request', '?', 'ask', this.t('video request', 'запрос видео')], ['silent', '✕', 'bad', this.t('no answer', 'нет ответа')]] as [Tone, string, string, string][]).filter(x => has(x[0])).map(([tone, sign, colour, name]): [string, string, string, string] => [sign, colour, name, tone]));
+    }
     const html = key.map(([sign, colour, name, kind]) => `<span><i class="${kind ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
 

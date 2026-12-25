@@ -134,7 +134,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
   protected note(run?: Run) {
     if (!run) return '';
     const [from, to] = run.range;
-    return ' ' + this.t(`We made ${REPEATS} runs and show the median one: between ${from} and ${to} people got a thumbnail in time.`, `Мы сделали ${REPEATS} прогонов и показываем медианный: вовремя обложку получали от ${from} до ${to} человек.`);
+    return ' ' + this.t(`We made ${REPEATS} runs and show the one in the middle: between ${from} and ${to} people got a thumbnail in time.`, `Мы сделали ${REPEATS} прогонов и показываем тот, что посередине: вовремя обложку получали от ${from} до ${to} человек.`);
   }
 
   protected reply(choice: string) {

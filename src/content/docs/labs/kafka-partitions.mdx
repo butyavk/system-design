@@ -58,7 +58,7 @@ With eight workers all these numbers are the same.
 
 **What you see on the screen.** The times, the order and the content of the messages come from the run. In the run a message arrives instantly. On the screen its trip is stretched so that you can see it.
 
-**What we simplified.** The customer’s screen just shows the last message that arrived. The log is kept in memory, and there is one broker and no replication. Crashes, offset commits and rebalances have their own experiments below.
+**What we simplified.** This is not Apache Kafka: we wrote a small broker in Python that follows the same rules. One consumer reads each partition, and records are fetched in batches. The customer’s screen just shows the last message that arrived. The broker keeps its log in memory, and there is only one of it, so nothing is replicated. Crashes, offset commits and rebalances have their own experiments below.
 
 </details>
 
