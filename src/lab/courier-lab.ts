@@ -82,7 +82,8 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
     if (!this.tried({ retry: true, key: 'order' })) return !run.retry ? this.t(' Now choose “Retry”.', ' Теперь выберите «Отправить ещё раз».')
       : this.t(' Now change what the shop puts in the request. What could help?', ' Теперь измените, что магазин пишет в заявке. Что поможет?');
     const next = this.untried(run);
-    return next ? this.t(` To compare, try “${this.w.short(next)}”.`, ` Для сравнения попробуйте «${this.w.short(next)}».`) : '';
+    const change = next && this.settings.filter(n => next[n] !== run[n]).map(n => this.option(n, next)).join(this.t(' and ', ' и '));
+    return change ? this.t(` To compare, choose ${change}.`, ` Для сравнения выберите ${change}.`) : '';
   }
   /** The nearest setup nobody has run yet: a single change from the current one, where there is such. */
   private untried(run: Run) {
@@ -102,7 +103,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
       press: this.t('<b>Not quite.</b> The second press looks like a new purchase, just as a request with a new number looked like a new order. If only the reply was lost the first time, the customer is charged twice.', '<b>Не совсем.</b> Второе нажатие выглядит новой покупкой, как заявка с новым номером выглядела новым заказом. Если в первый раз потерялся только ответ, деньги спишут дважды.'),
       purchase: this.t('<b>Yes.</b> The bank finds the same number and returns the first result instead of charging again.', '<b>Верно.</b> Банк найдёт тот же номер и вернёт первый результат, а не спишет деньги ещё раз.'),
       minute: this.t('<b>Not quite.</b> A minute later, it is still unknown whether the first payment went through, so the second press is just as risky.', '<b>Не совсем.</b> Через минуту всё так же неизвестно, прошёл ли первый платёж, и второе нажатие так же опасно.'),
-    }[choice]! + ' ' + this.t('The pattern is always the same: there is no reply, and nobody knows whether the job was done. So the receiver must be able to recognise a repeated request.', 'Признак везде один: ответа нет, и неизвестно, сделано ли дело. Поэтому повтор нужно сделать узнаваемым.') };
+    }[choice]! + ' ' + this.t('Such problems always look the same: there is no reply, and nobody knows whether the job was done. So the receiver must be able to recognise a repeated request.', 'У таких сбоев один признак: ответа нет, и неизвестно, сделано ли дело. Поэтому повтор нужно сделать узнаваемым.') };
   }
 
   protected sceneLabel(run?: Run) {

@@ -144,7 +144,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
       faster: this.t('<b>Not quite.</b> The line will move twice as fast, but the class will still wait until the emails to all 3,000 parents have gone out.', '<b>Не совсем.</b> Очередь пойдёт вдвое быстрее, но класс всё равно ждёт, пока уйдут письма всем 3000 родителей.'),
       none: this.t('<b>Not quite.</b> Nobody waits in line now. But the parents in that class will only learn the news when they happen to look, and in the morning everyone opens the site at once.', '<b>Не совсем.</b> Очереди больше нет. Но теперь и 25 родителей узнают новость, только если сами зайдут, а утром на сайт приходят все разом.'),
       site: this.t('<b>Yes.</b> The short job no longer stands behind the long one. The price: a parent sees the school-wide news only after opening the site. A separate line for big mailings would also help the class, but all 3,000 emails would still have to be sent.', '<b>Верно.</b> Короткая работа больше не стоит за длинной. Цена: общее объявление увидит только тот, кто зашёл на сайт. Помогла бы и отдельная очередь для больших рассылок, но все 3000 писем всё равно пришлось бы отправить.'),
-    }[choice]! + ' ' + this.t('The pattern is always the same: small jobs and a huge one share a single line.', 'Признак везде один: мелкие дела и одно огромное стоят в общей очереди.') };
+    }[choice]! + ' ' + this.t('Such problems always look the same: small jobs and a huge one share a single line.', 'У таких сбоев один признак: мелкие дела и одно огромное стоят в общей очереди.') };
   }
 
   protected sceneLabel(run?: Run) {

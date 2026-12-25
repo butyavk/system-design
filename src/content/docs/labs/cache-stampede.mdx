@@ -1,6 +1,6 @@
 ---
 title: 'Everyone wants the same page'
-description: 'Why one expired page in a cache sends 91 identical requests to the database, and what changes with a shared request, a flag in the cache and an old copy. All numbers come from real runs.'
+description: 'Why one expired page in a cache sends 91 identical requests to the database, and what changes with a shared request, a flag in the cache and an old copy. The numbers in the main lab come from real runs.'
 tableOfContents: false
 sidebar:
   order: 3
@@ -53,7 +53,7 @@ We repeated each of the eight combinations 12 times. The counts were the same ev
 - If many different pages expire together, spread their deadlines with a random offset (jitter). It will not save a single page that everyone shares.
 - After a flush there are no old copies and no deadlines. Warm the cache up and limit concurrent loads: the servers will turn extra requests away themselves, and the database will survive.
 
-See [cache strategies](/caching/cache-strategies/) for the read and write paths. In the [search-query cache](/practice/search-query-cache/) a viral query is the same kind of hot key. In the [recordings of the lab about video players and a server that is down](/labs/video-premiere-cdn/#recordings) a CDN edge coalesces identical requests.
+See [cache strategies](/caching/cache-strategies/) for the read and write paths. In the [search-query cache](/practice/search-query-cache/) a viral query is the same kind of hot key. In the lab [“The server is down, but video players keep asking it”](/labs/video-premiere-cdn/#recordings), a CDN edge coalesces identical requests.
 
 </details>
 

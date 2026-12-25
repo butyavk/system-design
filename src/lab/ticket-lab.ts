@@ -50,12 +50,12 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
   /** Why the numbers differ from the earlier run: it must be true for this very pair. */
   protected reason(prev: Run, run: Run) {
     const extra = run.sold - SEATS;
-    if (run.servers === 1) return prev.servers === 1 ? this.t('There is only one server, so the way it sells does not change the number of tickets.', 'Сервер один, поэтому способ на число билетов не влияет.')
+    if (run.servers === 1) return prev.servers === 1 ? this.t('There is only one server, so the way it sells does not change the number of tickets.', 'Сервер один, поэтому способ продажи на число билетов не влияет.')
       : prev.sold > SEATS && run.rule === 'atomic' ? this.t(`The count is right because of the single command. One server only made the sale longer: ${this.seconds(run.ms)} instead of ${this.seconds(prev.ms)}.`, `Счёт верен благодаря одной команде, а один сервер только растянул продажу: ${this.seconds(run.ms)} вместо ${this.seconds(prev.ms)}.`)
       : prev.sold > SEATS ? this.t(`One server serves all 60 people one at a time, so its answer stays fresh. But the sale is longer: ${this.seconds(run.ms)} instead of ${this.seconds(prev.ms)}.`, `Один сервер обслуживает всех 60 по очереди, и ответ не успевает устареть. Но продажа дольше: ${this.seconds(run.ms)} вместо ${this.seconds(prev.ms)}.`)
       : this.t(`One server serves all 60 people one at a time: ${this.seconds(run.ms)} instead of ${this.seconds(prev.ms)}.`, `Один сервер обслуживает всех 60 по очереди: ${this.seconds(run.ms)} вместо ${this.seconds(prev.ms)}.`);
     if (run.rule === 'atomic') return prev.rule === 'atomic' ? this.t('Four servers prepare orders at the same time, and the count stays right.', 'Четыре сервера готовят заказы одновременно, а счёт остаётся верным.')
-      : prev.servers === 1 ? this.t('It is faster because of four servers, and the count is right because of one command.', 'Быстрее стало из-за четырёх серверов, а счёт верен благодаря одной команде.')
+      : prev.servers === 1 ? this.t('It is faster because of four servers, and the count is right because of one command.', 'Четыре сервера ускорили продажу, а счёт верен благодаря одной команде.')
       : this.t('The database checks and writes in one command, so the number cannot go out of date.', 'База проверяет и записывает одной командой, и число не успевает устареть.');
     if (run.rule === 'recheck') return prev.rule === 'read' && prev.servers === 4 ? this.t(`The gap before the write is shorter but still there: ${extra} people have a ticket but no seat.`, `Промежуток до записи стал короче, но не исчез: ${extra} человек с билетом останутся без места.`)
       : this.t(`Another server still sells tickets between the second answer and the write: ${extra} people have a ticket but no seat.`, `Между вторым ответом и записью успевает продать другой сервер: ${extra} человек с билетом останутся без места.`);
@@ -115,7 +115,7 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
       again: this.t(`<b>Not quite.</b> The gap gets shorter but does not disappear, and sometimes both get booked. With “Ask twice, then write” there are ${recheck} tickets instead of 20.`, `<b>Не совсем.</b> Промежуток станет короче, но не исчезнет, и иногда запишутся оба. В варианте «Спросить дважды, потом записать» выходит ${recheck} билетов вместо 20.`),
       command: this.t('<b>Yes.</b> The database checks and writes by itself, and the second person is refused. If a booking is a new row, the database must also forbid duplicates.', '<b>Верно.</b> База сама проверит и запишет, а второй получит отказ. Если запись создаётся новой строкой, нужен ещё запрет дублей.'),
       single: this.t('<b>Not quite.</b> It helps only while the server takes people strictly one by one, and then everybody waits in one line.', '<b>Не совсем.</b> Поможет, только пока сервер берёт людей строго по одному, а тогда все ждут в одной очереди.'),
-    }[choice]! + ' ' + this.t('The pattern is always the same: the program reads, thinks, then writes, and someone else gets in between.', 'Признак везде один: программа прочитала, подумала, записала, а в промежутке успел другой.') };
+    }[choice]! + ' ' + this.t('Such mistakes always look the same: the program reads, thinks, then writes, and someone else gets in between.', 'У таких ошибок один признак: программа прочитала, подумала, записала, а в промежутке успел другой.') };
   }
 
   protected note(run?: Run) {

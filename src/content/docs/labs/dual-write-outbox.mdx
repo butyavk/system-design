@@ -27,9 +27,9 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 In short: the database and the message broker do not share a transaction, so there is a window between the two writes where a crash can hit. This is the **dual write** problem. Below, the shop is the order service, the helper is the relay, shipping is the consumer, and a note is a row in the outbox table.
 
-**“Save first.”** The commit went through and the publish never happened. Nobody can retry it: only the memory of the crashed process knew that something was left to do. Catching the error and sending again does not help either, because the process itself is gone.
+**“Save first”.** The commit went through and the publish never happened. Nobody can retry it: only the memory of the crashed process knew that something was left to do. Catching the error and sending again does not help either, because the process itself is gone.
 
-**“Tell shipping first.”** The event is already in the broker’s log, and the database has no order. A database cannot roll back someone else’s log. The same thing happens without any crash if the write fails, say, on a constraint.
+**“Tell shipping first”.** The event is already in the broker’s log, and the database has no order. A database cannot roll back someone else’s log. The same thing happens without any crash if the write fails, say, on a constraint.
 
 **Publishing from inside the open transaction** does not help: the broker accepts the event before the database finishes the commit. The window is still there, and the lock is held for as long as the broker takes to answer. The table below has this experiment.
 

@@ -89,7 +89,8 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
       return half ? this.t(' Each setting fixes one of them. What if you change both?', ' Каждая настройка исправляет один из них. А если изменить обе?') : this.t(' Change one setting. Which failure will it fix?', ' Измените одну настройку. Какой сбой она исправит?');
     }
     const near = this.settings.find(n => !this.tried(this.flip(run, n))), next = near ? this.flip(run, near) : { number: !run.number, ask: !run.ask };
-    return near || !this.tried(next) ? this.t(` To compare, try ${this.heading(next)}.`, ` Для сравнения попробуйте ${this.heading(next)}.`) : '';
+    const change = this.settings.filter(n => next[n] !== run[n]).map(n => this.option(n, next)).join(this.t(' and ', ' и '));
+    return near || !this.tried(next) ? this.t(` To compare, choose ${change}.`, ` Для сравнения выберите ${change}.`) : '';
   }
 
   protected suggest(run: Run): Name[] {
@@ -104,7 +105,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
       new: this.t('<b>Not quite.</b> Emails that came while you were away stay on the server, like the two missed messages here.', '<b>Не совсем.</b> Письма, пришедшие за время похода, останутся на сервере, как два пропущенных сообщения здесь.'),
       all: this.t('<b>Not quite.</b> Nothing gets lost, but every email you already had will appear twice.', '<b>Не совсем.</b> Ничего не пропадёт, но все письма, которые уже были на телефоне, появятся второй раз.'),
       after: this.t('<b>Yes.</b> Asking this way brings back what you missed, and the numbers show which emails you already have.', '<b>Верно.</b> Такой запрос вернёт пропущенное, а по номерам видно, какие письма уже есть.'),
-    }[choice]! + ' ' + this.t('The pattern is always the same: when a connection breaks, one thing may come twice and another may not come at all. These are two problems, and each needs its own fix.', 'Признак везде один: когда рвётся связь, одно может прийти дважды, а другое не прийти совсем. Это две разные беды, и лечить их надо по отдельности.') };
+    }[choice]! + ' ' + this.t('Such problems always look the same: when a connection breaks, one thing may come twice and another may not come at all. These are two problems, and each needs its own fix.', 'У таких сбоев один признак: когда рвётся связь, одно может прийти дважды, а другое не прийти совсем. Это две разные беды, и лечить их надо по отдельности.') };
   }
 
   protected sceneLabel(run?: Run) {

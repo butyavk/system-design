@@ -46,9 +46,9 @@ export function path(rule: Rule, ru: boolean, before: Rule = rule) {
   const copy = t('Read from the next copy in turn', 'Прочитать с очередной копии');
   const steps: Record<Rule, string[]> = {
     any: [copy],
-    window: [t('Check when this person saved the name', 'Посмотреть, когда человек сохранил имя'), t('Less than 1 s ago: read from the main database', 'Меньше 1 с назад: прочитать с главной'), t('Otherwise: read from the next copy in turn', 'Иначе: прочитать с очередной копии')],
-    primary: [t('Read from the main database', 'Прочитать с главной')],
-    caught: [t('Recall the number of this person’s last save', 'Вспомнить номер последней записи человека'), t('Ask both copies if they have it', 'Спросить обе копии, есть ли она у них'), t('Read from a copy that has it. If none does, from the main database', 'Прочитать с копии, где она есть. Если нигде нет, с главной')],
+    window: [t('Check when this person saved the name', 'Посмотреть, когда человек сохранил имя'), t('Less than 1 s ago: read from the main database', 'Меньше 1 с назад: прочитать с главной базы'), t('Otherwise: read from the next copy in turn', 'Иначе: прочитать с очередной копии')],
+    primary: [t('Read from the main database', 'Прочитать с главной базы')],
+    caught: [t('Recall the number of this person’s last save', 'Вспомнить номер последней записи человека'), t('Ask both copies if they have it', 'Спросить обе копии, есть ли она у них'), t('Read from a copy that has it. If none does, from the main database', 'Прочитать с копии, где она есть. Если нигде нет, с главной базы')],
   };
   return steps[rule].map(text => `<li class="${steps[before].includes(text) ? '' : 'new'}">${text}</li>`).join('');
 }
@@ -190,7 +190,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const mine = t(`This person’s save is #${n}. `, `Запись этого человека — №${n}. `);
   const reload = brief ? mine + t(`They reload the page ${age(0)} after the save.`, `Через ${age(0)} после сохранения он обновляет страницу.`) : t(`After ${age(0)} the person reloads the page.`, `Через ${age(0)} человек обновляет страницу.`);
 
-  if (!brief) step(t(`This person saves a new name. The main database stores it as save #${n} and answers “saved.” The copies do not have it yet.`,
+  if (!brief) step(t(`This person saves a new name. The main database stores it as save #${n} and answers “saved”. The copies do not have it yet.`,
     `Человек сохраняет новое имя. Главная база записывает его под номером ${n} и отвечает «сохранено». У копий этой записи ещё нет.`)
     + (rule === 'caught' ? t(` The servers remember #${n}.`, ` Серверы запоминают №${n}.`) : rule === 'window' ? t(' The servers remember the time.', ' Серверы запоминают время.') : ''), save - 1, s => {
     s.trips.push({ store: 0, out: true, a: 0, b: F, end: F, label: t('new name', 'новое имя'), tone: 'save' },
@@ -234,7 +234,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       step(late ? t(`On the next reload, copy ${ok} already has save #${n}, and copy ${bad} does not. The server reads from copy ${ok}, and the name is still new.`,
         `Следующее обновление. У копии ${ok} запись №${n} уже есть, у копии ${bad} ещё нет. Сервер читает с копии ${ok}, и имя по-прежнему новое.`)
         : t(`On the next reload, both copies have save #${n}. The server reads from copy ${l.store} and leaves the main database alone.`,
-          `Следующее обновление. Теперь запись №${n} есть у обеих копий. Сервер читает с копии ${l.store} и не трогает главную.`),
+          `Следующее обновление. Теперь запись №${n} есть у обеих копий. Сервер читает с копии ${l.store} и не трогает главную базу.`),
       l.left, s => { crawl(s, l.left); ask(s, l, 2.6 * F); read(s, 1, 2.6 * F); });
     } else {
       step(mine + (late ? t(`On the second reload, copy ${ok} already has it. Copy ${bad} is behind and says no.`, `При втором обновлении у копии ${ok} эта запись уже есть, а копия ${bad} отстала и отвечает «нет».`)
@@ -251,8 +251,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const all = run.people.flat(), slow = all.reduce((a, b) => wait(b) > wait(a) ? b : a), who = run.people.findIndex(l => l.includes(slow)), load = run.people[who].indexOf(slow);
     const ahead = all.filter(l => l !== slow && l.arrived <= slow.arrived && l.left > slow.arrived).length;
     const behind = all.filter(l => l.arrived > slow.arrived && l.arrived <= slow.left).length;
-    step(t(`Everyone else reads there too, and the main database serves pages one at a time. When person ${who + 1} reloads for the ${['first', 'second', 'third'][load]} time, ${ahead} others are ahead. The page takes ${sec(wait(slow))} to open, and in that time ${behind} more get in line behind them.`,
-      `Но туда же идут и все остальные, а главная отдаёт страницы по одной. Когда человек ${who + 1} обновил страницу в ${['первый', 'второй', 'третий'][load]} раз, перед ним было ${ahead} других. Страница открывается ${sec(wait(slow))}, а за это время за ним встают ещё ${behind}.`), slow.arrived, s => {
+    step(t(`Everyone else reads there too, and the main database serves pages one at a time. When person ${who + 1} reloads for the ${['first', 'second', 'third'][load]} time, ${ahead} others are ahead. The page takes ${sec(wait(slow))} to open, and in that time ${behind} more join the queue behind them.`,
+      `Но туда же идут и все остальные, а главная база отдаёт страницы по одной. Когда человек ${who + 1} обновил страницу в ${['первый', 'второй', 'третий'][load]} раз, перед ним было ${ahead} других. Страница открывается ${sec(wait(slow))}, а за это время за ним встают ещё ${behind}.`), slow.arrived, s => {
       // The picture waits while the reader compares it with the number in the text, and at the end it stops with this person's answer.
       const x = (time: number) => F + (time > slow.arrived ? 1500 + (time - slow.arrived) * 4 : (time - slow.arrived) * 4), past = (time: number) => time > slow.left ? stay : x(time);
       for (const l of all) if (l.left > slow.arrived && l.arrived <= slow.left) {
