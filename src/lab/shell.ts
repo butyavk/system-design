@@ -182,7 +182,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   protected get runs() { return [...new Set(this.history)]; }
   /** The result on the screen belongs to the chosen settings. */
   private get settled() { return !!this.last && this.same(this.last, this.setup); }
-  private get roomy() { return this.querySelector('.stage')!.clientWidth > 38 * parseFloat(getComputedStyle(document.documentElement).fontSize); }
+  /** The wide picture; an upright screen has the height for the narrow one with larger letters (lab.css has the same limits). */
+  private get roomy() { return this.querySelector('.stage')!.clientWidth > (innerHeight > innerWidth ? 42 : 38) * parseFloat(getComputedStyle(document.documentElement).fontSize); }
   /** The buttons have just changed their meaning: the second half of a double click must not hit the new one. */
   private get fresh() { return performance.now() - this.switched < 600; }
   /** The right result has been compared with something, so the table and the question below are worth a look. */

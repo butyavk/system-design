@@ -62,8 +62,6 @@ const kinds = [
   storm-lab .counts .wrong:not(.zero) { color: var(--bad); }
   storm-lab .counts .zero { color: var(--sl-color-gray-3); }
   storm-lab:not([data-ready]) [data-crowd] { aspect-ratio: 700 / 92; }
-  /* Where the picture does not fit, the steps need the server more than the bars. Not display: none: the server uses their pattern. */
-  storm-lab.cramped [data-crowd].aside { position: absolute; width: 0; height: 0; }
   storm-lab .key i.dot { min-width: .6rem; width: .6rem; height: .6rem; }
   storm-lab .key i.cell { min-width: .75rem; width: .75rem; height: .75rem; border-radius: .15rem; }
   storm-lab .key i.gone { background: repeating-linear-gradient(135deg, var(--c) 0 2px, color-mix(in srgb, var(--c) 35%, var(--sl-color-bg)) 2px 4px); }

@@ -195,7 +195,6 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     // A service that never recovered is still at work at the end of the recording, so the last people are still waiting.
     const over = ended && run.back !== null;
     this.crowd(t, over);
-    this.$('crowd').classList.toggle('aside', !scene.over);
 
     const W = wide ? 700 : flat ? this.lowWidth : 340, H = wide ? 196 : flat ? 198 : 228, boxW = wide ? 132 : 126, boxH = wide ? 108 : flat ? 50 : 62, boxY = wide ? 44 : 0;
     const siteX = wide ? 236 : W - boxW, sx = wide ? 462 : 0, sy = wide ? 0 : flat ? 84 : 108, sw = W - sx, sh = H - sy, out: string[] = [];

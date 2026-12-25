@@ -182,6 +182,11 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
   .settings-lab.start .stage { order: 3; }
 }
 
+/* The narrow picture on a small tablet: at full width it would be taller than the screen. */
+@container (max-width: 38.12rem) { .settings-lab svg { max-width: 28rem; margin-inline: auto; } }
+@media (orientation: portrait) {
+  @container (max-width: 42.12rem) { .settings-lab svg { max-width: 28rem; margin-inline: auto; } }
+}
 @media (max-width: 42rem) {
   .content-panel:has(+ .content-panel .settings-lab) { padding-block: .6rem .5rem; }
   .content-panel:has(+ .content-panel .settings-lab) h1#_top { font-size: 1.5rem; }
@@ -217,7 +222,6 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
   .settings-lab .path { font-size: .8125rem; }
   .settings-lab .path ol { margin-top: .1rem; }
   .settings-lab .path code { display: none; }
-  .settings-lab svg { max-width: 28rem; margin-inline: auto; }
   .settings-lab .options label { flex: 1 1 5rem; }
   .settings-lab .setup label span { min-height: 2.75rem; padding: .35rem .4rem; font-size: .875rem; }
   .settings-lab .guide { flex-direction: column; align-items: stretch; justify-content: space-between; gap: .6rem; margin-top: .7rem; min-height: 12.3rem; padding: .7rem .8rem; }
