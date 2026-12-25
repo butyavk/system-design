@@ -64,3 +64,17 @@ record both charge comparisons and sync the public copy. Use `--panel URL` to re
 from a running panel. The recording uses free ports above the panel port unless
 `MONOLITH_PORT`, `USER_SERVICE_PORT`, `BILLING_SERVICE_PORT`, `PROVIDER_PORT` or
 `INGRESS_PORT` is set.
+
+## Record the lab for the site
+
+The lab at the top of the site page uses `flow/lab.json`. Eight purchases hit one account, then
+billing-service is frozen for 3 s with `SIGSTOP` while eight more people pay from their own accounts.
+The script starts the monolith and billing-service on free ports itself; the panel is not needed:
+
+```sh
+.venv/bin/python record_lab.py     # writes flow/lab.json
+.venv/bin/python record_lab.py 10  # repeats every combination 10 times and only prints the spread
+```
+
+Here the facade picks a branch by the key of a purchase (`BILLING_FACADE_BY=key`), not by the user as
+in the panel, so purchases from one account reach both programs.

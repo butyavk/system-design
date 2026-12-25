@@ -1,0 +1,80 @@
+---
+import { COUNT, RECORDED, path, words } from '../lab/seam';
+import SettingsLab from './SettingsLab.astro';
+
+interface Props { lang: 'en' | 'ru' }
+const { lang } = Astro.props;
+const ru = lang === 'ru';
+const t = (en: string, russian: string) => ru ? russian : en;
+const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
+const w = words(ru);
+const chips = (from: number) => Array.from({ length: COUNT }, (_, i) => from + i);
+---
+<SettingsLab tag="seam-lab" lang={lang}
+  story={t('An account holds $10, and eight $7 purchases hit it at the same moment. The store is moving charges from its old program to a new service, which later freezes for 3 seconds.',
+    'На счёте 10 $, и с него одновременно оплачивают восемь покупок по 7 $. Магазин переносит списания из старой программы в новую службу, а та позже зависает на 3 секунды.')}
+  about={t('How the store takes money', 'Как магазин списывает деньги')}
+  settings={[
+    { name: 'rule', legend: t('How the money is taken', 'Как списываем'), options: [['read', w.rules.read], ['atomic', w.rules.atomic]] },
+    { name: 'share', legend: t('Purchases through the new service', 'Сколько покупок идёт через новую службу'), options: [['0', w.shares[0]], ['25', w.shares[25]], ['100', w.shares[100]]] },
+  ]}
+  path={{ title: t('What happens to each purchase', 'Что происходит с каждой покупкой'), html: path({ rule: 'read', share: 0 }, ru) }}
+  start={w.start}
+  scene={t('The old program, the new service and their database', 'Старая программа, новая служба и их общая база данных')}
+  caption={t(`A recording of a real run made on ${date}: the old program and the new service are separate processes on one computer, the database is SQLite, and we froze the service on purpose. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: старая программа и новая служба — отдельные процессы на одном компьютере, база SQLite, а зависание мы устроили нарочно. Если запустить снова, покажем ту же запись.`)}
+  columns={[
+    { short: t('Paid', 'Прошло'), long: t('Went through', 'Прошло покупок') },
+    { short: t('Balance', 'Остаток') },
+    { short: t('No answer', 'Без ответа') },
+  ]}
+  quiz={{
+    question: t('A couple pays from a shared account at the same moment, and there is only enough money for one payment. What keeps the balance above zero?',
+      'Супруги одновременно платят с общего счёта, а денег там на одну покупку. Что спасёт от минуса?'),
+    options: [
+      ['twice', t('Check the balance twice', 'Проверить остаток дважды')],
+      ['move', t('Move the check to a separate server', 'Перенести проверку на отдельный сервер')],
+      ['one', t('Check and charge in one step', 'Проверять и списывать одним действием')],
+    ],
+  }}>
+  <div class="buyers">
+    <p><span data-through>{t('Eight purchases, one account', 'Восемь покупок с одного счёта')}</span><span data-left></span></p>
+    <div class="chips" aria-hidden="true">{chips(1).map(n => <i data-buy class="none">{n}<b></b></i>)}</div>
+    <p><span data-later class="off">{t('Later the service freezes, eight other people pay', 'Позже служба зависает, платят восемь других людей')}</span><span data-silent></span></p>
+    <div class="chips" aria-hidden="true">{chips(1 + COUNT).map(n => <i data-buy class="none">{n}<b></b></i>)}</div>
+  </div>
+</SettingsLab>
+
+<style is:global>
+  seam-lab .buyers { margin-bottom: .8rem; font-size: .9375rem; }
+  seam-lab .buyers p { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; margin: 0; font-variant-numeric: tabular-nums; }
+  seam-lab .buyers p b { font-size: 1.125rem; }
+  seam-lab .buyers p :last-child { white-space: nowrap; }
+  seam-lab .buyers .bad { color: var(--bad); font-weight: 650; }
+  seam-lab .buyers .slow { color: var(--wait); font-weight: 650; }
+  seam-lab .buyers .off { color: var(--sl-color-gray-3); }
+  seam-lab .chips { display: grid; grid-template-columns: repeat(8, 1fr); gap: .35rem; margin: .25rem 0 .55rem; }
+  seam-lab .chips i { display: flex; justify-content: center; align-items: center; gap: .3rem; height: 1.7rem; border: 1.5px solid var(--sl-color-gray-5); border-radius: .4rem; font: 500 .8125rem/1 var(--sl-font); color: var(--sl-color-gray-3); }
+  seam-lab .chips b { font-weight: 750; font-size: .9375rem; }
+  seam-lab .chips i b:empty { display: none; }
+  seam-lab .chips .busy { border: 1.5px dashed var(--wait); color: var(--sl-color-gray-1); }
+  seam-lab .chips :is(.paid, .extra, .silent) { color: var(--sl-color-black); border-color: var(--c); background: var(--c); }
+  seam-lab .chips .paid { --c: var(--good); }
+  seam-lab .chips .extra { --c: var(--bad); }
+  seam-lab .chips .silent { --c: var(--wait); }
+  seam-lab .chips .refused { border-color: var(--sl-color-gray-3); color: var(--sl-color-gray-1); }
+  @media (max-height: 30rem) and (min-width: 42rem) {
+    seam-lab .duo .buyers { margin-bottom: .3rem; font-size: .8125rem; }
+    seam-lab .duo .chips { margin: .1rem 0 .2rem; }
+    seam-lab .duo .chips i { height: 1.2rem; }
+    seam-lab .duo .buyers p b { font-size: .9375rem; }
+  }
+  @container (max-width: 35rem) {
+    seam-lab .buyers { margin-bottom: .45rem; font-size: .875rem; }
+    seam-lab .buyers p b { font-size: 1rem; }
+    seam-lab .chips { gap: .2rem; margin: .15rem 0 .3rem; }
+    seam-lab .chips i { height: 1.45rem; gap: .2rem; }
+  }
+</style>
+
+<script>import '../lab/seam-lab';</script>

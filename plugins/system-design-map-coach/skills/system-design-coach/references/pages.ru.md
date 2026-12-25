@@ -92,7 +92,7 @@
 
 ## labs
 
-- [Лаба: выносим пользователей и биллинг из монолита](https://butyavk.github.io/system-design/ru/labs/seam-lab/)
+- [Восемь покупок на одни и те же 10 долларов](https://butyavk.github.io/system-design/ru/labs/seam-lab/)
 - [Лаба: шторм повторов](https://butyavk.github.io/system-design/ru/labs/retry-storm/)
 - [Всем нужна одна страница](https://butyavk.github.io/system-design/ru/labs/cache-stampede/)
 - [Лаба: двойная запись и transactional outbox](https://butyavk.github.io/system-design/ru/labs/dual-write-outbox/)

@@ -92,7 +92,7 @@ Every page with its address. Link to these when you explain or assign reading.
 
 ## labs
 
-- [Lab: moving users and billing out of a monolith](https://butyavk.github.io/system-design/labs/seam-lab/)
+- [Eight purchases, the same 10 dollars](https://butyavk.github.io/system-design/labs/seam-lab/)
 - [Lab: a retry storm](https://butyavk.github.io/system-design/labs/retry-storm/)
 - [Everyone wants the same page](https://butyavk.github.io/system-design/labs/cache-stampede/)
 - [Lab: dual write and the transactional outbox](https://butyavk.github.io/system-design/labs/dual-write-outbox/)
