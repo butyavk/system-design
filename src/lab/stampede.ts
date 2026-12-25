@@ -51,7 +51,7 @@ export function words(ru: boolean) {
   const t = (en: string, russian: string) => ru ? russian : en;
   return {
     who: { each: t('Everyone who needs it', 'Каждый, кому она нужна'), server: t('One per server', 'Один на каждый сервер'),
-      one: t('One for all servers', 'Один на все серверы'), old: t('One for all, the rest get the old copy', 'Один на все, остальным старая копия') } as Record<Who, string>,
+      one: t('One for all servers', 'Один на все серверы'), old: t('One for all, old copy meanwhile', 'Один на все, людям пока старая копия') } as Record<Who, string>,
     servers: (n: number) => glue(t(`${n} servers`, `${n} ${plural(n, 'сервер', 'сервера', 'серверов')}`)),
     start: { title: t('What happens when the copy expires?', 'Что будет, когда копия устареет?'), button: t('Let people in', 'Пустить людей'),
       text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
@@ -67,8 +67,8 @@ export function path(who: Who, ru: boolean, before: Who = who) {
   const steps: Record<Who, string[][]> = {
     each: [look, [t('No fresh copy: have the database build one, 0.9 s', 'Свежей копии нет: собрать её в базе, 0,9 с'), 'SELECT …'], save],
     server: [look, [t('No fresh copy: if this server is already getting one, wait for it', 'Свежей копии нет: если этот сервер за ней уже пошёл, подождать')], [t('If not, have the database build one, 0.9 s', 'Если нет, собрать её в базе, 0,9 с'), 'SELECT …'], save],
-    one: [look, mark, [t('Flag set: have the database build a copy. Already there: wait', 'Получилось: собрать копию в базе. Уже стоит: подождать'), 'SELECT …'], save],
-    old: [look, [t('The copy is old: show it right away', 'Копия старая: сразу показать её')], [t('Also try to set an “I am on it” flag in the cache', 'Заодно попробовать поставить в кэше метку «собираю»'), 'set flag if absent'], [t('Flag set: build a new copy and put it in the cache', 'Получилось: собрать новую копию и положить в кэш'), 'SELECT …, set page']],
+    one: [look, mark, [t('It worked: have the database build a copy. Already there: wait', 'Получилось: собрать копию в базе. Уже стоит: подождать'), 'SELECT …'], save],
+    old: [look, [t('The copy is old: show it right away', 'Копия старая: сразу показать её')], [t('Also try to set an “I am on it” flag in the cache', 'Заодно попробовать поставить в кэше метку «собираю»'), 'set flag if absent'], [t('It worked: build a new copy and put it in the cache', 'Получилось: собрать новую копию и положить в кэш'), 'SELECT …, set page']],
   };
   const known = steps[before].map(x => x[0]);
   return steps[who].map(([text, code]) => `<li class="${known.includes(text) ? '' : 'new'}">${text}${code ? `<code>${code}</code>` : ''}</li>`).join('');
@@ -193,7 +193,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   };
   const seen = t('The copy has expired', 'Копия устарела');
   const done = run.jobs[0][3]!, nine = t('After 0.9 s', 'Через 0,9 с');
-  const finish = (text: string, scene: Scene) => step(t('0.9 s later', 'Прошло 0,9 с'), text, scene);
+  const finish = (text: string, scene: Scene) => step(t('0.9 s after expiry', 'Прошло 0,9 с'), text, scene);
   /** The first page is built and goes through its server into the cache. */
   const arrives = () => {
     const s = moment(run, done - 1);
@@ -226,8 +226,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       t(`${n} requests are already in. The database works on ${WORKERS}, and ${QUEUE} wait in line. There is no more room, so the next person gets an error right away.`,
         `Пришло уже ${n} запросов: база выполняет ${WORKERS}, ещё ${QUEUE} ждут в очереди. Мест больше нет, и следующий человек сразу получает ошибку.`), s, [C]);
     const end = arrives(), waiting = end.people.filter(x => x.come < 0 && x.end === never).length;
-    finish(t(`The first page is ready, and new people get it from the cache. But ${refused(run)} people have already been turned away, and ${waiting} more wait for the database: their servers no longer look in the cache. ${waiting - late(run)} of them will get the page, and ${late(run)} give up after ${(PATIENCE / 1000).toFixed(1)} s. That makes ${run.errors} errors.`,
-      `Первая страница готова, новые люди берут её из кэша. Но ${refused(run)} человек уже получили отказ, а ещё ${waiting} ждут базу: их серверы больше не заглядывают в кэш. Дождутся ${waiting - late(run)}, а ${late(run)} сдадутся через ${sec((PATIENCE / 1000).toFixed(1))} с. Итого ${run.errors} ошибок.`), end);
+    finish(t(`The first page is ready, and new people get it from the cache. But ${refused(run)} people have already been turned away, and ${waiting} more wait for the database: their servers no longer look in the cache. ${waiting - late(run)} of them will get the page, and ${late(run)} give up once they have waited ${(PATIENCE / 1000).toFixed(1)} s. That makes ${run.errors} errors.`,
+      `Первая страница готова, новые люди берут её из кэша. Но ${refused(run)} человек уже получили отказ, а ещё ${waiting} ждут базу: их серверы больше не заглядывают в кэш. Дождутся ${waiting - late(run)}, а ${late(run)} сдадутся, прождав ${sec((PATIENCE / 1000).toFixed(1))} с. Итого ${run.errors} ошибок.`), end);
     return steps;
   }
 

@@ -66,6 +66,9 @@ const kinds = [
   shelves-lab .counts .zero { color: var(--sl-color-gray-3); }
   shelves-lab .key i.cell { min-width: .8rem; width: .8rem; height: .8rem; border-radius: .15rem; vertical-align: -.1rem; }
   shelves-lab .key i.empty { background: none; border: 1.5px dashed var(--c); }
+  shelves-lab .key i.asked { background: color-mix(in srgb, var(--c) 45%, transparent); border: 1.5px solid var(--c); }
+  shelves-lab .key i.lit { outline: 2px solid var(--sl-color-white); }
+  shelves-lab .key i.still { min-width: 1.1rem; width: 1.1rem; height: .7rem; border-radius: 0; background: none; border-block: 2px dashed var(--c); vertical-align: -.05rem; }
   shelves-lab .key i.large { min-width: 1.15rem; width: 1.15rem; height: 1.15rem; border-radius: .25rem; }
   @media (forced-colors: active) {
     shelves-lab .bar i, shelves-lab .key i { forced-color-adjust: none; }
@@ -78,6 +81,7 @@ const kinds = [
     shelves-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
   }
   @container (max-width: 35rem) {
+    shelves-lab.settings-lab .stage .key { order: 1; margin: .3rem 0 0; }
     shelves-lab .crowd { margin-bottom: .45rem; font-size: .8125rem; }
     shelves-lab .bar { height: .75rem; margin: .2rem 0 .25rem; }
     shelves-lab .counts { column-gap: .4rem; }

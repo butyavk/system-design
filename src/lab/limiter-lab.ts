@@ -179,7 +179,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     const meter = (who: Who, x: number, y: number, gate?: number, size = small) => {
       const n = count(scene, setup, who, v, gate), full = how === 'reserve' ? !n : n >= LIMIT;
       out.push(shape(who, x + 5, y - 4.5, 4.5));
-      text(x + 14, y, this.t(`${n} of ${total}`, `${n} из ${total}`), size, full ? 'var(--wait)' : undefined, full ? 700 : 560);
+      text(x + 14, y, wide && gate !== undefined ? `${n}/${total}` : this.t(`${n} of ${total}`, `${n} из ${total}`), size, full ? 'var(--wait)' : undefined, full ? 700 : 560);
       return n;
     };
     const fresh = how === 'clock' && v >= scene.second && v < scene.second + 1100 && scene.second > 0;
@@ -255,9 +255,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     svg.setAttribute('viewBox', `0 0 ${W} ${H + (wide ? 66 : 52)}`);
     svg.innerHTML = out.join('');
 
-    const html = `<span><i class="cross">✕</i>${this.t('refused', 'отказ')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
+    const html = `<span><i class="cross">✕</i>${this.t('refused', 'отказ')}</span><span><i class="sent"></i>${this.t('sent', 'прислали')}</span><span><i class="in"></i>${this.t('got in', 'прошло')}</span><span><i class="at"></i>${this.t('now', 'сейчас')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
-    this.$('key').classList.toggle('off', this.step >= 0);
     this.drawPeople();
   }
 
@@ -279,7 +278,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       out.push(`<rect x="${left}" y="${base - h}" width="${bar}" height="${h}" fill="none" stroke="${COLOUR[who]}" stroke-dasharray="2 2"/><rect x="${left}" y="${base - full}" width="${bar}" height="${full}" fill="${COLOUR[who]}"/>`,
         label(t === PACKS[0] ? left - 6 : left + bar + 6, base - 5, String(n), wide ? 17 : 15, 'var(--sl-color-white)', 700, t === PACKS[0] ? 'end' : 'start'));
     }
-    if (started) out.push(`<path d="M${x(now)} ${top + 2}V${base + 4}" stroke="var(--sl-color-gray-1)" stroke-width="2"/>`);
+    // It starts under the labels: next to the change of seconds it would cross them out.
+    if (started) out.push(`<path d="M${x(now)} ${top + 16}V${base + 4}" stroke="var(--sl-color-gray-1)" stroke-width="2"/>`);
   }
 
   /** People in the order they came: one mark for each. */

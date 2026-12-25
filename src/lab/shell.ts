@@ -24,6 +24,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private frame = 0;
   /** The explanation of the current result has been read. */
   private explained = false;
+  /** The height of the panel with the longest step. */
+  private tallest = 0;
   private hurry = false;
   private playing = false;
   private repeat = false;
@@ -113,6 +115,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     new IntersectionObserver(([e]) => { if (innerWidth === this.span) this.seenNow = e.intersectionRatio > .3; }, { threshold: [0, .3, .6] }).observe(this.$('scene'));
     addEventListener('resize', () => {
       if (innerWidth === this.span) return;
+      if (this.step >= 0) { this.measure(); this.update(); }
       const busy = this.playing || this.step >= 0 || this.settled && !this.explained;
       if (busy && this.seenNow) this.toStage(true);
       this.span = innerWidth;
@@ -206,8 +209,21 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private explain() {
     this.steps = this.walk(this.last!);
     this.switched = performance.now();
+    this.measure();
     this.toStage();
     this.show(0);
+  }
+
+  /** The buttons and the picture must stay in place from step to step, so the panel takes the height of the longest text at once. */
+  private measure() {
+    const guide = this.querySelector<HTMLElement>('.guide')!, step = this.step;
+    this.tallest = 0;
+    const heights = this.steps.map((_, i) => { this.step = i; this.update(); return guide.offsetHeight; });
+    // Not at the cost of the picture: on a small phone it matters more than a steady button.
+    const bar = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+    const room = innerHeight - bar - (this.$('scene').getBoundingClientRect().bottom - guide.getBoundingClientRect().bottom);
+    this.tallest = Math.min(Math.max(...heights), Math.max(Math.min(...heights), room));
+    this.step = step;
   }
 
   private run() {
@@ -361,7 +377,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.log();
 
     // The picture must not jump while it moves: the panel keeps its height when its text gets shorter.
-    guide.style.minHeight = this.playing && this.hurry ? `${guide.offsetHeight}px` : '';
+    guide.style.minHeight = this.playing && this.hurry ? `${guide.offsetHeight}px` : walking && this.tallest ? `${this.tallest}px` : '';
     const { button } = this.start, skip = this.t('Skip to the result', 'Сразу к итогу');
     if (this.playing) {
       // The settings are above the screen by now, so the title names what is running.

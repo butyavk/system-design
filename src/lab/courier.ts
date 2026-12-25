@@ -70,7 +70,7 @@ export function path({ retry, key }: Setup, ru: boolean, before: Setup = { retry
     !s.retry ? [t('No reply for 0.5 s: the shop does nothing', 'Ответа нет 0,5 с: магазин ничего не делает')]
       : s.key === 'none' ? [t('No reply for 0.5 s: the shop sends the same request again', 'Ответа нет 0,5 с: магазин шлёт заявку ещё раз')]
       : s.key === 'attempt' ? [t('No reply for 0.5 s: the shop sends the request again with a new number', 'Ответа нет 0,5 с: магазин шлёт заявку ещё раз, и номер у неё новый'), header(second)]
-      : [t('No reply for 0.5 s: the shop sends the request again, the order number is the same', 'Ответа нет 0,5 с: магазин шлёт заявку ещё раз, номер заказа тот же'), header(second)],
+      : [t('No reply for 0.5 s: the shop sends the request again with the same order number', 'Ответа нет 0,5 с: магазин шлёт заявку ещё раз, номер заказа тот же'), header(second)],
   ];
   const old = steps(before).map(x => x[0]);
   return steps({ retry, key }).map(([text, code]) => `<li class="${old.includes(text) ? '' : 'new'}">${text}${code ? `<code>${code}</code>` : ''}</li>`).join('');

@@ -30,7 +30,7 @@ In short: until the new page is ready, everyone who finds no copy asks for it ag
 
 **“One for all servers”** is a shared lease: the flag in the cache is the right to build the page, and every server can see it. Requests inside a server are coalesced too, and each waiting server sends the cache two commands every 10 ms: is the page ready, and is the lease free. The load moves from the database to the cache, where it is cheap. The lease lasts 1.5 s, longer than a server waits for the page (1.25 s). If its holder dies, everyone who is already waiting gets an error, and once the lease expires, another server takes it and builds the page.
 
-**“One for all, the rest get the old copy”** is stale-while-revalidate. The copy has two deadlines. After the first one it may still be shown while one server builds a new page. After the second one it may not. Here they are 3 s apart. If the database does not answer in that time, people start waiting again.
+**“One for all, old copy meanwhile”** is stale-while-revalidate. The copy has two deadlines. After the first one it may still be shown while one server builds a new page. After the second one it may not. Here they are 3 s apart. If the database does not answer in that time, people start waiting again.
 
 **What we count.** “Requests to the database” are all requests for this page, including the ones turned away. An “error” is either an immediate refusal or a wait that ended with nothing.
 

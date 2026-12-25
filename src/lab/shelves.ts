@@ -190,8 +190,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       `В базу пришло уже ${n + 1} ${plural(n + 1, 'запрос', 'запроса', 'запросов')}. Она выполняет ${WORKERS}, ещё ${QUEUE} ждут в очереди. Мест больше нет, и этот человек получает ошибку. Копия не появится, и за этой страницей придут снова.`), s);
   };
   /** The first person a busy server turns away after the fifth one has joined. */
-  const crowded = (title: string, text: (server: number, page: number) => string) => {
-    const i = index(p => p[0] > 0 && p[6] === 'full' && (run.what === 'all' || p[1] === HOT)), [came, page, server] = run.people[i], s = moment(run, came - 1);
+  const crowded = (title: string, text: (server: number, page: number) => string, since = 0) => {
+    const i = index(p => p[0] > since && p[6] === 'full' && (run.what === 'all' || p[1] === HOT)), [came, page, server] = run.people[i], s = moment(run, came - 1);
     s.join = -1;
     s.focus = [server];
     fly(s, server, 'people', false, 0, 'ask', want(page));
@@ -278,7 +278,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       : t(`40 people in 100 open page ${HOT}. Its place on the scale now belongs to server ${server}. They used to crowd at server ${old}, and now they all come here.`,
         `40 человек из 100 открывают страницу ${HOT}. Её место на шкале теперь у сервера ${server}. Раньше все они шли на сервер ${old}, а теперь идут сюда.`)), s);
     crowded(t('One server for everyone', 'Один сервер на всех'), n => t(`Together with the other pages, server ${n} gets ${sum.share} people in 100 and can handle ${SERVER_RATE}. The line is full, so the next person gets an error. Nobody looks for this page on the other servers.`,
-      `Вместе с остальными страницами к серверу ${n} идут ${sum.share} ${plural(sum.share, 'человек', 'человека', 'человек')} из 100, а успевает он ${SERVER_RATE}. Очередь полна, и следующий получает ошибку. На других серверах эту страницу не ищут.`));
+      `Вместе с остальными страницами к серверу ${n} идут ${sum.share} ${plural(sum.share, 'человек', 'человека', 'человек')} из 100, а успевает он ${SERVER_RATE}. Очередь полна, и следующий получает ошибку. На других серверах эту страницу не ищут.`), came);
   }
   return steps;
 }

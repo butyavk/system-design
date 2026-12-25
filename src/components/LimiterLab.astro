@@ -66,6 +66,9 @@ const kinds: [string, string, string[]][] = [['now', '✓', [t('opened it', 'о�
   limiter-lab .counts .wrong:not(.zero) { color: var(--bad); }
   limiter-lab .counts .zero { color: var(--sl-color-gray-3); }
   limiter-lab.settings-lab .key i.cross { background: none; color: var(--bad); min-width: .8rem; margin-inline-end: .2rem; }
+  limiter-lab.settings-lab .key :is(i.sent, i.in) { display: inline-block; min-width: 0; width: .7rem; height: .9rem; vertical-align: -.1rem; border-radius: 0; background: none; border: 1.5px dashed var(--bot); }
+  limiter-lab.settings-lab .key i.in { background: var(--bot); border-style: solid; }
+  limiter-lab.settings-lab .key i.at { display: inline-block; min-width: 0; width: 2px; height: .9rem; vertical-align: -.1rem; border-radius: 0; background: var(--sl-color-gray-1); }
   limiter-lab.settings-lab .key i.seen { display: inline-block; min-width: 0; width: .9rem; height: .9rem; vertical-align: -.1rem; border-radius: 2px; background: color-mix(in srgb, var(--sl-color-accent) 25%, transparent); }
   @media (forced-colors: active) {
     limiter-lab .people i { forced-color-adjust: none; }
@@ -81,6 +84,7 @@ const kinds: [string, string, string[]][] = [['now', '✓', [t('opened it', 'о�
   @container (max-width: 35rem) {
     /* The texts are short here, and the time axis fits on the screen. */
     limiter-lab.settings-lab .guide:not(.fresh) { min-height: 10.9rem; }
+    limiter-lab.settings-lab .stage .key { order: 1; margin: .3rem 0 0; }
     limiter-lab .crowd { margin-bottom: .45rem; font-size: .8125rem; }
     limiter-lab .people { gap: 1px; margin: .2rem 0 .25rem; }
     limiter-lab .people i { height: .8rem; border-radius: 1px; }

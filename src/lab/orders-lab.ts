@@ -142,7 +142,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
       if (item.come > v) continue;
       if (!item.step) item.sale ? placed++ : others++;
       if (item.take > v) queued[item.queue].push(item);
-      else if (item.show > v) holds[item.queue] = item;
+      else if (item.show > v || item === scene.held) holds[item.queue] = item;
       busy[item.queue] += Math.max(0, Math.min(item.done, now) - item.begun);
     }
     const fade = (i: number) => scene.focus && !scene.focus.includes(i) ? .35 : 1;
@@ -225,7 +225,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     const state = orders.map(({ came, shown, late, waits }) => {
       shown.sort((a, b) => a.rank - b.rank);
       if (shown.some((item, i) => i && item.step < Math.max(...shown.slice(0, i).map(x => x.step)))) { mixed++; return 'mixed'; }
-      return waits ? 'waits' : late ? 'late' : shown.length ? 'ok' : came ? 'new' : '';
+      return late ? 'late' : waits ? 'waits' : shown.length ? 'ok' : came ? 'new' : '';
     });
     const cells = this.querySelectorAll<HTMLElement>('[data-cells] i');
     let a = 0, b = SALE;
@@ -246,13 +246,16 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     const card = this.$('card');
     this.$('numbers').classList.toggle('off', !!scene.orders);
     card.hidden = !scene.orders;
-    const html = scene.orders?.map(order => {
+    // Of two orders the picture must say which one was handled first: in the end both have the same status.
+    const first = scene.orders?.length === 2 ? scene.orders.map(o => Math.min(Infinity, ...orders[o].shown.map(x => x.rank))) : [];
+    const html = scene.orders?.map((order, n) => {
+      const place = first[n] < Infinity ? first[n] < first[1 - n] ? this.t(' first', ' первым') : this.t(' second', ' вторым') : '';
       const { shown } = orders[order], top = Math.max(-1, ...shown.map(x => x.step));
       const chips = shown.map((item, i) => {
         const back = item.step < Math.max(-1, ...shown.slice(0, i).map(x => x.step));
         return `<b class="${i < shown.length - 1 ? 'past' : back ? 'wrong' : 'right'}">${i < shown.length - 1 ? '' : back ? '! ' : '✓ '}${this.w.steps[item.step]}</b>`;
       }).join(' → ');
-      return `<span>${this.t(`Order ${order + 1}: `, `Заказ ${order + 1}: `)}${top < 0 ? this.t('no status yet', 'статуса ещё нет') : chips}</span>`;
+      return `<span>${this.t(`Order ${order + 1}: `, `Заказ ${order + 1}: `)}${top < 0 ? this.t('no status yet', 'статуса ещё нет') : chips}${place}</span>`;
     }).join('') ?? '';
     if (card.innerHTML !== html) card.innerHTML = html;
     this.$('key').classList.toggle('off', this.step >= 0);

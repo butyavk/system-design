@@ -243,7 +243,7 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
   if (run.rule === 'atomic') {
     if (one) {
       write(a, t(`The server sends one command: add 1 if fewer than 20 are sold. The database checks and writes at once: 0 becomes 1.`,
-        `Сервер посылает одну команду: прибавь 1, если продано меньше 20. База сама проверяет и сразу записывает: был 0, стал 1.`));
+        `Сервер посылает одну команду: прибавь 1, если продано меньше 20. База сама проверяет и сразу записывает: было 0, стало 1.`));
       second = true;
       write(b, t(`Then the next buyer, same command: 1 becomes 2. All 60 people wait in one line.`,
         `Потом следующий покупатель и та же команда: был 1, стал 2. Все 60 человек ждут в одной очереди.`));

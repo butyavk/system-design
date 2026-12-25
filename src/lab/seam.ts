@@ -144,14 +144,16 @@ class Stage {
   ask(p: Record, at: number) {
     const buy = this.buy(p.n), db = this.send(buy.home, true, at, 'ask', this.ru ? 'остаток?' : 'balance?', '$?');
     this.time(db, p.read!);
-    return buy.seen = this.send(buy.home, false, db, 'answer', money(p.saw!, this.ru), String(p.saw));
+    return buy.seen = this.send(buy.home, false, db, 'answer', money(p.saw!, this.ru), money(p.saw!, this.ru));
   }
   charge(p: Record, at: number) {
     const buy = this.buy(p.n), wish = this.run.rule === 'atomic' ? this.ru ? '−7 $, если есть' : '$7 if possible' : money(-PRICE, this.ru);
     const db = this.send(buy.home, true, at, 'write', wish, `−${PRICE}`);
     if (p.charged) this.charged(p, db);
     this.time(db, p.done);
-    let back = this.send(buy.home, false, db, p.charged ? 'ok' : 'no', p.charged ? this.ru ? 'списано' : 'done' : this.ru ? 'не хватает' : 'too little', p.charged ? '✓' : '–');
+    // Taking money the account does not have is no success, even though the database agreed.
+    const over = p.charged && p.n <= COUNT && this.scene.balance.at(-1)![1] < 0;
+    let back = this.send(buy.home, false, db, p.charged && !over ? 'ok' : 'no', p.charged ? this.ru ? 'списано' : 'done' : this.ru ? 'не хватает' : 'too little', over ? '!' : p.charged ? '✓' : '–');
     buy.gone = back;
     if (p.reply === 'silent') return back;
     if (buy.home === 'service') back = this.send('service', false, back, 'hop', String(p.n));

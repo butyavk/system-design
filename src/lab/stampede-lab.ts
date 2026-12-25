@@ -56,7 +56,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
     const rows: [string, string | number, string | number][] = [[this.t('Requests to the database', 'Запросы в базу'), prev.requests, run.requests],
       [this.t('Errors', 'Ошибки'), prev.errors, run.errors], [this.t('Longest wait', 'Дольше всех ждали'), this.wait(prev.longest), this.wait(run.longest)]];
-    if (prev.old || run.old) rows.push([this.t('Saw the old page', 'Увидели старую'), prev.old, run.old]);
+    if (prev.old || run.old) rows.push([this.t('Saw the old page', 'Увидели старую страницу'), prev.old, run.old]);
     return rows;
   }
 
@@ -75,7 +75,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       : prev.errors ? this.t('Only the server that set the flag first goes to the database. The others wait for its page.', 'В базу идёт только тот сервер, который первым поставил метку. Остальные ждут его страницу.')
       : this.t('People see no difference, but the database does the work once and is free for other pages.', 'Люди разницы не заметят, но база делает работу один раз и свободна для других страниц.');
     return prev.who === 'one' ? this.t('Still one request, but nobody waits for it: people get the old copy.', 'Запрос по-прежнему один, но его никто не ждёт: людям показывают старую копию.')
-      : this.t('One server gets the new page, and everyone else gets the old copy meanwhile.', 'За новой страницей идёт один сервер, а остальным пока показывают старую копию.');
+      : this.t('One server gets the new page, and meanwhile everyone gets the old copy.', 'За новой страницей идёт один сервер, а всем пока показывают старую копию.');
   }
 
   protected conclusion(run: Run) {

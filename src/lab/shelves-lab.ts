@@ -189,7 +189,8 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       out.push(`<g opacity="${dim(s)}"><rect x="1" y="${y + 1}" width="${left - 2}" height="${boxH - 2}" rx="8" fill="var(--sl-color-gray-7)" stroke="var(--${stroke})" stroke-width="${errors || line > QUEUE / 2 ? 1.75 : 1}" ${on ? '' : 'stroke-dasharray="5 5" opacity=".6"'}/>`);
       if (on) {
         out.push(label(pad, y + (wide ? 18 : 14), name, size, undefined, 650));
-        const own = (joined ? run.after : run.before).filter(x => x === s).length;
+        // The label says what is drawn: while the pages move, or when the step is about one page only, the old split.
+        const own = (joined && scene.only === undefined && (scene.join < 0 || v >= scene.join + 1200) ? run.after : run.before).filter(x => x === s).length;
         if (wide) out.push(label(pad + 76, y + 18, this.pages(own), 13.5, gray));
         const refused = errors ? this.t(`refused: ${errors}`, `отказов: ${errors}`) : '', wait = line ? this.t(`in line: ${line}`, `${wide ? 'в очереди' : 'ждут'}: ${line}`) : '';
         const end = left - pad;
@@ -281,11 +282,12 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
 
     const key: [string, string, string, string?][] = [['', 'good', this.t('copy', 'копия'), 'cell'], ['', 'wait', this.t('no copy yet', 'копии ещё нет'), 'cell empty'],
       ['?', 'wait', this.t('ask the database', 'запрос в базу')], ['✓', 'good', this.t('page', 'страница')], ['!', 'bad', this.t('refused', 'отказ')]];
-    if (!wide) key.splice(3);
+    key.splice(2, 0, ['', 'wait', this.t('being fetched', 'за ней пошли в базу'), 'cell asked'], ['', 'good', this.t('being opened', 'её открывают'), 'cell lit']);
+    if (scene.only !== undefined) key.splice(2, 2, ['', 'none', this.t('old copy', 'старая копия'), 'cell']);
+    key.push(['', 'wait', this.t('people still waiting', 'люди ещё ждут'), 'still']);
     if (setup.what === 'same') key.unshift([String(HOT), 'good', this.t('popular page', 'популярная'), 'cell large']);
     const html = key.map(([sign, colour, name, shape]) => `<span><i class="${shape ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
-    this.$('key').classList.toggle('off', this.step >= 0);
 
     const ended = here.filter(p => p.end <= v), count = (kind: Kind) => ended.filter(p => p.kind === kind).length;
     for (const [name, n] of Object.entries({ now: count('now'), waited: count('waited'), wrong: count('wrong'), wait: here.length - ended.length })) {

@@ -185,7 +185,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     return s;
   };
   const early = t(`${sec(-PACKS[0], 2)} s to a new second`, `За ${sec(-PACKS[0], 2)} с до новой секунды`), later = t(`${sec(PACKS[1] - PACKS[0], 1)} s after the first burst`, `Через ${sec(PACKS[1] - PACKS[0], 1)} с после первой пачки`);
-  const first = passed(run, 'bot', true), second = passed(run, 'bot', false), [, byApp] = slowed(run);
+  const first = passed(run, 'bot', true), second = passed(run, 'bot', false), [byBot, byApp] = slowed(run);
   const people = (n: number) => t(n === 1 ? 'person' : 'people', plural(n, 'человек', 'человека', 'человек'));
   const wait = sec(SLOW, 2);
 
@@ -225,8 +225,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       `Бот до сих пор молчал, и запас у него полный: ${RESERVE} запросов. Он шлёт ${pack} разом. Проходят ${first}, и запас пуст.`), wave('bot', true));
     step(later, t(`The reserve gains ${LIMIT} requests per second, so there is ${second} new one by now. It gets through, and the other ${pack - second} are refused.`,
       `Запас растёт на ${LIMIT} запросов в секунду, и пока в нём появился только ${second}. Он и проходит, остальные ${pack - second} получают отказ.`), wave('bot', false));
-    step(t('The app starts', 'Запускается приложение'), t(`The app has a reserve of its own, also ${RESERVE}, and it opens right away. But ${APP} requests at once make people wait too: ${byApp} more of them waited longer than ${wait} s.`,
-      `У приложения свой запас, тоже ${RESERVE}, и оно открывается сразу. Но и ${APP} запросов разом задерживают людей: ещё ${byApp} ${people(byApp)} ${plural(byApp, 'ждал', 'ждали', 'ждали')} дольше ${wait} с.`), wave('app', false));
+    step(t('The app starts', 'Запускается приложение'), t(`The app has a reserve of its own, also ${RESERVE}, and it opens right away. But ${APP} requests at once make people wait too: ${byApp} more ${byApp === 1 ? 'is' : 'are'} about to wait longer than ${wait} s, ${byBot + byApp} in all.`,
+      `У приложения свой запас, тоже ${RESERVE}, и оно открывается сразу. Но и ${APP} запросов разом задерживают людей: ещё ${byApp} ${people(byApp)} ${plural(byApp, 'прождёт', 'прождут', 'прождут')} дольше ${wait} с, всего выйдет ${byBot + byApp}.`), wave('app', false));
     return steps;
   }
 

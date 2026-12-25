@@ -57,6 +57,8 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     if (run.rule === 'any') {
       if (same) return late ? this.t('Half of the reads go to copy 2, and it is now 3 s behind.', 'Половина чтений идёт на копию 2, а она теперь отстаёт на 3 с.') : this.t('Both copies catch up in 0.3 s again, so only the fastest reloads are too early.', 'Обе копии снова догоняют за 0,3 с, и старое имя видят только самые быстрые.');
       if (!late && prev.rule === 'window' && prev.lag === 'late') return this.t('Both copies catch up in 0.3 s again, so fewer people see the old name, and the line is gone. But the server does not check the copy, so the fastest reloads are still too early.', 'Обе копии снова догоняют за 0,3 с, поэтому старое имя видят меньше людей, и очереди больше нет. Но копию сервер не проверяет, и самые быстрые всё ещё успевают раньше записи.');
+      if (late && prev.rule === 'window' && prev.lag === 'late') return this.t('The main database no longer covers the first second, and half of the reads go to copy 2, which is 3 s behind.', 'Главная больше не прикрывает первую секунду, и половина чтений идёт на копию 2, а она отстаёт на 3 с.');
+      if (late && prev.rule === 'caught' && prev.lag === 'late') return this.t('The server no longer asks the copies if they have the save. Half of the reads go to copy 2, which is 3 s behind.', 'Сервер больше не спрашивает копии, есть ли у них запись. Половина чтений идёт на копию 2, а она отстаёт на 3 с.');
       if (!late && prev.rule === 'window') return this.t('The main database no longer covers the first second, so the fastest reloads come before the save has reached the copy.', 'Главная больше не прикрывает первую секунду, и самые быстрые обновления приходят раньше, чем запись дойдёт до копии.');
       const queue = prev.rule === 'primary' ? this.t('The line is gone, but ', 'Очереди больше нет, но ') : '';
       const why = late ? this.t('half of the reads go to copy 2, and it is 3 s behind.', 'половина чтений идёт на копию 2, а она отстаёт на 3 с.') : this.t('the server does not check if the save has reached the copy.', 'сервер не проверяет, дошла ли запись до копии.');
@@ -138,7 +140,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     return this.t('The site, the main database and its two copies', 'Сайт, главная база и две её копии') + (run ? this.t(`. Saw the old name: ${run.old} of ${PEOPLE}, pages from the main database: ${run.primary} of ${PAGES}`, `. Увидели старое имя: ${run.old} из ${PEOPLE}, страниц с главной: ${run.primary} из ${PAGES}`) : '');
   }
   protected cells(r: Run) {
-    return `<td>${this.w.rules[r.rule]}, ${r.lag === 'usual' ? this.option('lag', r) : this.t('<span class="more">one </span>copy <span class="more">is 3 s </span>behind', '<span class="more">одна </span>копия отстала<span class="more"> на 3 с</span>')}</td><td class="${r.old ? 'bad' : 'good'}">${r.old}</td><td>${r.primary}</td><td>${this.checks(r)}</td><td class="${r.longest >= SLOW ? 'slow' : ''}">${this.seconds(r.longest)}</td>`;
+    return `<td>${this.w.rules[r.rule]}, ${r.lag === 'usual' ? this.option('lag', r) : this.t('one is 3 s behind', '<span class="more">одна </span>копия отстала<span class="more"> на 3 с</span>')}</td><td class="${r.old ? 'bad' : 'good'}">${r.old}</td><td>${r.primary}</td><td>${this.checks(r)}</td><td class="${r.longest >= SLOW ? 'slow' : ''}">${this.seconds(r.longest)}</td>`;
   }
 
   protected draw() {

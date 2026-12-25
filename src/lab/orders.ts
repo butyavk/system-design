@@ -23,6 +23,8 @@ export interface Scene {
   clock: (v: number) => number;
   /** The orders whose customers are shown in this step. */
   orders?: number[];
+  /** The message its worker keeps on the screen till the end. */
+  held?: Item;
   /** How long each queue ever was. */
   peaks?: number[];
   /** The queues this step is about. */
@@ -94,6 +96,15 @@ function piece(run: Run, from: number, to: number, pace: number, [enter, leave]:
   return { length: enter + (to - from) * pace + leave + 100, items, messages, clock: x => Math.max(from, Math.min(to, from + (x - enter) / pace)) };
 }
 
+/** The last picture belongs to one message: its worker still shows it and has not taken the next one. */
+function stays(scene: Scene, i: number): Scene {
+  const item = scene.items[i];
+  scene.held = item;
+  for (const x of scene.items) if (x !== item && x.queue === item.queue && x.take > item.take) x.take = never;
+  scene.messages = scene.messages.filter(m => !(m.toWorker && m.queue === item.queue && m.a > item.take));
+  return scene;
+}
+
 /** The whole sale; the pace is a little faster than the recording. */
 export const PACE = 36;
 export function sale(run: Run): Scene {
@@ -156,7 +167,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     step(t(`Order ${N} waited ${sec(created[5] - created[3])}`, `Заказ ${N} ждал ${sec(created[5] - created[3])}`),
       t(`Only now does worker ${Q} get to order ${N}, and the customer sees “created”. In all, ${run.late} orders waited more than ${LATE * TICK / 1000} s for a status. ${others} of them are from other stores: they share queue ${Q} with the sale.`,
         `Только теперь работник ${Q} дошёл до заказа ${N}, и покупатель увидел «создан». Всего ${run.late} ${plural(run.late, 'заказ ждал', 'заказа ждали', 'заказов ждали')} новый статус дольше ${LATE * TICK / 1000} с. Из них ${others} из других магазинов: они попали в ту же очередь ${Q}.`),
-      piece(run, created[4] - 1, created[5], 200, F, labels), [HERO], [created[2]]);
+      stays(piece(run, created[4] - 1, created[5], 200, F, labels), run.events.indexOf(created)), [HERO], [created[2]]);
     return steps;
   }
 
@@ -190,8 +201,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const pair = { [run.events.indexOf(created)]: `№ ${N}`, [run.events.indexOf(other)]: `№ ${M}` };
   if (!ru) for (const i in pair) pair[i] = pair[i].replace('№ ', '#');
   step(t('What we gave up', 'Чем заплатили'),
-    t(`Back to the moment order ${N} came. Order ${M} from the same store came ${sec(other[3] - created[3], 2)} after order ${N}, but it went to queue ${q(other)} and was handled first. In this run ${run.overtaken} of ${ORDERS} orders were overtaken by a newer one.`,
-      `Вернёмся к моменту, когда пришёл заказ ${N}. Заказ ${M} того же магазина пришёл на ${sec(other[3] - created[3], 2)} позже заказа ${N}, но попал в очередь ${q(other)}, и его обработали раньше. Всего в этом прогоне более новый обогнал ${run.overtaken} ${plural(run.overtaken, 'заказ', 'заказа', 'заказов')} из ${ORDERS}.`),
+    t(`Back to the moment order ${N} came. Order ${M} from the same store came ${sec(other[3] - created[3], 2)} later but went to queue ${q(other)} and was handled first. In all, ${run.overtaken} of ${ORDERS} orders were overtaken like this.`,
+      `Вернёмся к моменту, когда пришёл заказ ${N}. Заказ ${M} того же магазина пришёл на ${sec(other[3] - created[3], 2)} позже, но попал в очередь ${q(other)}, и его обработали раньше. Всего так обогнали ${run.overtaken} ${plural(run.overtaken, 'заказ', 'заказа', 'заказов')} из ${ORDERS}.`),
     piece(run, created[3] - 1, created[5], 260, F, pair), [HERO, R], [created[2], other[2]]);
   return steps;
 }

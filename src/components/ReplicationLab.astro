@@ -21,7 +21,7 @@ const w = words(ru);
   start={w.start}
   scene={t('The site, the main database and its two copies', 'Сайт, главная база и две её копии')}
   caption={t(`A recording of a real run made on ${date}: the servers and databases are separate processes on one computer. We set the delay of the copies ourselves. We also set how many pages a database serves at once: one for the main database, up to four for a copy. Replaying shows the same recording.`,
-    `Запись настоящего прогона от ${date}: серверы и базы — отдельные процессы на одном компьютере. Мы сами задали отставание копий и число страниц, которые база готовит сразу: главная одну, копия до четырёх. Если запустить снова, покажем ту же запись.`)}
+    `Запись настоящего прогона от ${date}: серверы и базы — отдельные процессы на одном компьютере. Мы сами задали отставание копий и число страниц, которые база готовит одновременно: главная одну, копия до четырёх. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Old name', 'Старое имя'), long: t(`Saw the old name, of ${PEOPLE}`, `Увидели старое имя, из ${PEOPLE}`) },
     { short: t('Main DB reads', 'С главной'), long: t('Reads from the main database', 'Чтений с главной базы') },
