@@ -64,7 +64,7 @@ export const plural = (n: number, one: string, few: string, many: string) =>
 export function words(ru: boolean) {
   const t = (en: string, russian: string) => ru ? russian : en;
   return {
-    rule: { all: t('Takes everything', 'Берёт всё'), limit: t(`Takes up to ${LIMIT}, refuses the rest`, `Берёт до ${LIMIT}, остальным отказ`),
+    rule: { all: t('Takes everything', 'Берёт всё'), limit: t(`Holds up to ${LIMIT}, refuses the rest`, `Держит до ${LIMIT}, остальным отказ`),
       drop: t('Same, and throws out late ones', 'То же, но опоздавшие выбрасывает') } as Record<Rule, string>,
     start: { title: t('Who will get a thumbnail in time?', 'Кто получит обложку вовремя?'), button: t('Start the uploads', 'Начать загрузку'),
       text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
@@ -76,7 +76,7 @@ export function path(setup: Setup, ru: boolean, before: Setup = setup) {
   const t = (en: string, russian: string) => ru ? russian : en;
   const steps = (s: Setup) => [
     s.rule === 'all' ? [t('Put it at the end of the queue', 'Поставить в конец очереди')]
-      : [t(`Under ${LIMIT} taken? Queue it. Otherwise refuse`, `Взято меньше ${LIMIT}? В очередь. Иначе отказ`), `taken < ${LIMIT}`],
+      : [t(`Fewer than ${LIMIT} spots taken? Queue it. Otherwise refuse`, `Занято меньше ${LIMIT} мест? В очередь. Иначе отказ`), `taken < ${LIMIT}`],
     ...s.rule === 'drop' ? [[t('Too late to make it? Throw it out', 'Уже не успеть? Выбросить'), 'waited >= 0.88']] : [],
     [t('A free worker takes it to the artist', 'Свободный работник несёт его художнику')],
     ...s.workers > PLACES ? [[t('The artist is busy? Back to the queue', 'Художник занят? Назад в очередь')]] : [],
@@ -158,7 +158,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     } else {
       step(t('Unlucky again and again', 'Снова и снова не везёт'), t(`This video came back to the queue ${times(misses)}. ${x.end - 15 - x.came > PATIENCE ? 'The person’s one second is over, and they have left.' : 'The person waited all that time.'}`,
         `Это видео возвращалось в очередь ${times(misses)}. ${x.end - 15 - x.came > PATIENCE ? 'Секунда прошла, и человек ушёл.' : 'Всё это время человек ждал.'}`), i, there, x.end - 15, 4200);
-      step(t('Out of the queue', 'Вон из очереди'), t(`The video has waited for ${sec(x.end - x.came)}: too late to draw. The queue throws the video out, and the artist does not waste time on it. But the person still got nothing, and there are ${run.dropped} like that.`,
+      step(t('Out of the queue', 'Выброшено из очереди'), t(`The video has waited for ${sec(x.end - x.came)}: too late to draw. The queue throws the video out, and the artist does not waste time on it. But the person still got nothing, and there are ${run.dropped} like that.`,
         `Видео ждёт уже ${sec(x.end - x.came)}, рисовать поздно. Очередь выбрасывает видео, и художник не тратит на него время. Но человек остался без обложки. Таких ${run.dropped}.`), i, x.end - 15, x.end + 60, 1500);
     }
     return steps;

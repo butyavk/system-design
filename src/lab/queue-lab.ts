@@ -20,8 +20,8 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
 
   protected bad(run: Run) { return !this.solved(run); }
   protected solved(run: Run) { return run.rule !== 'all' && run.workers === PLACES; }
-  private name(rule: Rule) { return { all: this.t('“Takes everything”', '«Берёт всё»'), limit: this.t(`“Takes up to ${LIMIT}”`, `«Берёт до ${LIMIT}»`),
-    drop: this.t(`“Takes up to ${LIMIT}, throws out late ones”`, `«Берёт до ${LIMIT} и выбрасывает опоздавшие»`) }[rule]; }
+  private name(rule: Rule) { return { all: this.t('“Takes everything”', '«Берёт всё»'), limit: this.t(`“Holds up to ${LIMIT}”`, `«Держит до ${LIMIT}»`),
+    drop: this.t(`“Holds up to ${LIMIT}, throws out late ones”`, `«Держит до ${LIMIT} и выбрасывает опоздавшие»`) }[rule]; }
   private crew(n: number) { return this.t(`${n} workers`, `${n} ${plural(n, 'работник', 'работника', 'работников')}`); }
   protected option(setting: 'rule' | 'workers', s: Setup) { return setting === 'rule' ? this.name(s.rule) : this.crew(s.workers); }
   protected runName(r: Setup) { return `${this.name(r.rule)}, ${this.crew(r.workers)}`; }
@@ -101,7 +101,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
   }
   private lesson(run: Run) {
     if (run.rule === 'all') return run.workers === PLACES
-      ? this.t('Videos come faster than the artist draws, and the queue hides it: it says yes to everyone, and people find out only after waiting.', 'Видео приходят быстрее, чем художник рисует, а очередь это прячет: всем говорит «да», и люди узнают правду, только когда прождут.')
+      ? this.t('Videos come faster than the artist draws, and the queue hides it: it says yes to everyone, and people find out only after waiting.', 'Видео приходят быстрее, чем художник рисует, а очередь это прячет: всем говорит «да», и люди узнают об этом, только прождав зря.')
       : this.t('The bottleneck is the artist, not the workers. More workers ask more often, but the artist does not draw any faster.', 'Не успевает художник, а не работники. Девять работников чаще спрашивают, но художник быстрее рисовать не стал.');
     if (run.workers > PLACES) return run.rule === 'limit' ? this.t('The queue is short. But while the extra workers wait to hear “busy”, a place next to the artist stays empty.', 'Очередь короткая. Но пока лишние работники ждут ответа «занято», место у художника пустует.')
       : this.t('Throwing videos out saves the artist’s time, but it does not fix the cause. While the extra workers wait to hear “busy”, a place next to the artist stays empty.', 'Выбрасывать опоздавшие полезно: художник не тратит на них время. Но причина осталась: пока лишние работники ждут ответа «занято», место у художника пустует.');
@@ -226,7 +226,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     const title = wide ? 15 : 13, big = wide ? 34 : 26;
     texts.push([wide ? [14, 25] : [9, 20], this.t('Queue', 'Очередь'), title, undefined, 650], [wide ? [255, 40] : [331, 27], String(line.length), big, undefined, 700, 'end'],
       [wide ? [255, 59] : [331, 43], this.t(line.length === 1 ? 'video' : 'videos', 'видео'), small, gray, 500, 'end']);
-    const state = !bounded && oldest < 50 ? '' : bounded ? this.t(`taken: ${held} of ${LIMIT}`, `взято: ${held} из ${LIMIT}`) : this.t(`oldest one: ${this.seconds(oldest)}`, `самое старое: ${this.seconds(oldest)}`);
+    const state = !bounded && oldest < 50 ? '' : bounded ? this.t(`spots taken: ${held} of ${LIMIT}`, `занято: ${held} из ${LIMIT}`) : this.t(`oldest one: ${this.seconds(oldest)}`, `самое старое: ${this.seconds(oldest)}`);
     texts.push([wide ? [14, 152] : [9, 81], state, small, bounded && held === LIMIT ? 'var(--wait)' : oldest > PATIENCE && !bounded ? 'var(--bad)' : gray, 620]);
     if (bounded) texts.push([wide ? [14, 173] : [run.rule === 'drop' ? 200 : 331, 81], this.t(`refused: ${refused}`, `отказов: ${refused}`), small, refused ? 'var(--wait)' : gray, 620, wide ? 'start' : 'end']);
     if (run.rule === 'drop') texts.push([wide ? [255, 173] : [331, 81], this.t(`thrown out: ${out_}`, `выброшено: ${out_}`), small, out_ ? 'var(--bad)' : gray, 620, 'end']);
@@ -249,7 +249,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
       out.push(`<rect x="${cx - w / 2}" y="${cy - 11}" width="${w}" height="22" rx="11" fill="var(--${colour})"/>`, label(cx, cy + 4.6, String(text), size, 'var(--sl-color-black)', 650, 'middle'));
     }
 
-    out.push(label(2, H + 18, this.t(`${this.seconds(Math.max(0, Math.min(t, run.over)))} from the start`, `С начала прошло ${this.seconds(Math.max(0, Math.min(t, run.over)))}`), small, gray));
+    out.push(label(2, H + 18, this.t(`${this.seconds(Math.max(0, Math.min(t, run.over)))} since the start`, `С начала прошло ${this.seconds(Math.max(0, Math.min(t, run.over)))}`), small, gray));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 24}`);
     svg.innerHTML = out.join('');

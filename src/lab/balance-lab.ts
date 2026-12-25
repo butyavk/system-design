@@ -37,7 +37,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
     const n = lost(run);
     if (run.late) return this.t(`${n} people never got the page`, `${this.people(n)} не ${plural(n, 'дождался', 'дождались', 'дождались')} страницы`);
     if (n) return this.t(`${n} people got an error`, `${this.people(n)} ${plural(n, 'получил', 'получили', 'получили')} ошибку`);
-    return this.t(`Everyone got the page, but ${run.waited} had to wait`, `Страницу получили все, но ${this.people(run.waited)} ${plural(run.waited, 'ждал', 'ждали', 'ждали')}`);
+    return this.t(`Everyone got the page, but ${run.waited} waited longer than ${this.seconds(LONG)}`, `Страницу получили все, но ${this.people(run.waited)} ${plural(run.waited, 'ждал', 'ждали', 'ждали')} дольше ${this.seconds(LONG)}`);
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
 
@@ -53,7 +53,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
       : this.t(`${it} gets every third person. The first ${run.sick - lost(run)} got the page before it broke, and all the others got an error.`, `${it} получает каждого третьего. Первые ${run.sick - lost(run)} успели до поломки, остальные получили ошибку.`);
     if (run.ill === 'slow') return run.rule === 'fewest'
       ? this.t('People pile up at the slow server, so the dispatcher sends new ones there less often.', 'У медленного сервера люди скапливаются, и диспетчер реже отправляет туда новых.')
-      : this.t('People pile up at the slow server, so the dispatcher sends new ones there less often. But it does not skip it: a slow answer is not an error.', 'У медленного сервера люди скапливаются, и диспетчер реже отправляет туда новых. Но не исключает его: медленный ответ — не ошибка.');
+      : this.t('People pile up at the slow server, so the dispatcher sends new ones there less often. But it does not skip server 3: a slow answer is not an error.', 'У медленного сервера люди скапливаются, и диспетчер реже отправляет туда новых. Но не исключает его: медленный ответ — не ошибка.');
     return run.rule === 'fewest'
       ? this.t(`${it} lets people go at once with an error, so it almost always looks free, and the dispatcher keeps sending more.`, `${it} сразу отпускает людей с ошибкой, почти всегда выглядит свободным, и диспетчер шлёт ещё.`)
       : this.t('After five errors in a row the dispatcher stopped sending people to the broken server.', 'После пяти ошибок подряд диспетчер перестал отправлять людей к сломанному серверу.');

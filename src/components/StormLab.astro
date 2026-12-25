@@ -16,7 +16,7 @@ const kinds = [
 ---
 <SettingsLab tag="storm-lab" lang={lang}
   story={t('A booking app asks the site, and the site asks the server. The server froze for five seconds and came back, but while it was silent, everyone kept asking again.',
-    'Приложение для брони спрашивает сайт, а сайт — сервер. Сервер завис на пять секунд и ожил, но пока он молчал, все спрашивали ещё раз.')}
+    'Приложение для брони спрашивает сайт, а сайт — сервер. Сервер завис на пять секунд и ожил, но пока он молчал, все спрашивали снова и снова.')}
   about={t('How requests are retried', 'Как повторяют запросы')}
   settings={[
     { name: 'who', legend: t('Who asks again when there is no answer', 'Кто спрашивает ещё раз, если ответа нет'), options: (['both', 'site', 'budget'] as const).map(x => [x, w.who[x]]) },

@@ -55,7 +55,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   protected question() { return this.t('Will the service come back on its own?', 'Оживёт ли сервис сам?'); }
   protected resultTitle(run: Run) {
     return run.back === null ? this.t('The server came back, but the service never did', 'Сервер ожил, а сервис так и не заработал')
-      : this.t(`The server came back, the service ${this.back(run).replace('after ', '')} later`, `Сервер ожил, а сервис заработал ${this.back(run)}`);
+      : this.t(`The server came back, and the service followed ${this.back(run).replace('after ', '')} later`, `Сервер ожил, а сервис заработал ${this.back(run)}`);
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
   protected outcome(run: Run) {
@@ -135,7 +135,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       later: this.t('<b>Not quite.</b> The same messages will come, only an hour later. The pile is days long, so an hour changes nothing.', '<b>Не совсем.</b> Придут те же обращения, только на час позже. А завал на несколько дней, и час ничего не меняет.'),
       order: this.t('<b>Not quite.</b> Most of the time will go to duplicates and to people who no longer need an answer. Meanwhile others give up waiting and write again.', '<b>Не совсем.</b> Почти всё время уйдёт на повторы и на тех, кому ответ уже не нужен. А новые люди тем временем не дождутся и напишут ещё раз.'),
       limit: this.t('<b>Yes.</b> Less comes in than the team can answer, so the pile shrinks. The cost: some people get a quick “no” instead of a second chance.', '<b>Верно.</b> Приходит меньше, чем успевают разобрать, и завал тает. Цена: кто-то вместо второй попытки сразу получит отказ.'),
-    }[choice]! + ' ' + this.t('The pattern is the same: every failure adds work for someone who is already behind.', 'Признак тот же: каждая неудача добавляет работы тому, кто и так не справляется.') };
+    }[choice]! + ' ' + this.t('The pattern is the same: every failure adds work for someone who is already behind.', 'Закономерность та же: каждая неудача добавляет работы тому, кто и так не справляется.') };
   }
 
   protected sceneLabel(run?: Run) {

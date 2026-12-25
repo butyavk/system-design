@@ -134,7 +134,7 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
     const [sent, , start, done] = served.requests.find(r => r[2]! >= run.heal)!, s = scene(start!, done!, F, false);
     fly(s, 'server', 'site', 500, 'lost', '✕', true, 900);
     step(t('The server is back', 'Сервер ожил'), t(`It takes requests from the line in order. The site sent this one ${sec(done! - sent)} s ago and stopped waiting after 0.5 s. The server does the work, but nobody needs the answer.`,
-      `Он берёт запросы из очереди по порядку. Этот сайт отправил ${sec(done! - sent)} с назад, а ждал только 0,5 с. Работа сделана, но ответ уже никому не нужен.`), s);
+      `Он берёт запросы из очереди по порядку. Этот запрос сайт отправил ${sec(done! - sent)} с назад, а ответа ждал только 0,5 с. Работа сделана, но ответ уже никому не нужен.`), s);
   };
 
   if (run.who === 'budget') {

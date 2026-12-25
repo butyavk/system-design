@@ -25,8 +25,8 @@ const kinds = [
   path={{ title: t('How each copy is replaced', 'Как заменяют каждую копию'), html: path({ start: 'now', leave: 'kill' }, ru) }}
   start={w.go}
   scene={t('The dispatcher, three old copies and three new ones', 'Диспетчер, три старые копии и три новые')}
-  caption={t(`A recording of a real run made on ${date}. Every copy is a separate program on one computer, and a small model of Kubernetes, the program that starts and replaces copies of a site, does the update. Most visits take 0.1 s, every eleventh takes 1.5 s. Replaying shows the same recording.`,
-    `Запись настоящего прогона от ${date}. Каждая копия — отдельная программа на одном компьютере, а меняет их небольшая модель Kubernetes — программы, которая запускает и заменяет копии сайта. Обычно ответ занимает 0,1 с, а у каждого одиннадцатого 1,5 с. Если запустить снова, покажем ту же запись.`)}
+  caption={t(`A recording of a real run made on ${date}. Every copy is a separate program on one computer, and a small model of Kubernetes, the program that starts and replaces copies of a site, does the update. Most visits take 0.1 s, but every eleventh takes 1.5 s. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}. Каждая копия — отдельная программа на одном компьютере, а меняет их небольшая модель Kubernetes — программы, которая запускает и заменяет копии сайта. Обычно ответ занимает 0,1 с, а каждый одиннадцатый — 1,5 с. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Errors', 'Ошибок') },
     { short: t('New', 'Новые'), long: t('From new copies', 'От новых копий') },
@@ -37,8 +37,8 @@ const kinds = [
     question: t('Shift change at a coffee shop. The new barista is still turning the machine on, and the old one has already left with an order half made. What would you change?',
       'В кафе меняется смена. Новый бариста ещё включает машину, а старый уже ушёл и бросил недоделанный заказ. Что поправить?'),
     options: [
-      ['wait', t('Send guests to the new barista only when the machine is hot, and let the old one go at once', 'Пускать гостей к новому, только когда машина нагрелась, а старого отпустить сразу')],
-      ['both', t('Send guests to the new barista only when the machine is hot, and let the old one go after the last order', 'Пускать гостей к новому, только когда машина нагрелась, а старого отпустить после последнего заказа')],
+      ['wait', t('Send guests to the new barista only when the machine is hot, and let the old one leave at once', 'Пускать гостей к новому, только когда машина нагрелась, а старого отпустить сразу')],
+      ['both', t('Send guests to the new barista only when the machine is hot, and let the old one leave after the last order', 'Пускать гостей к новому, только когда машина нагрелась, а старого отпустить после последнего заказа')],
       ['night', t('Change shifts when there are few guests', 'Меняться, когда гостей мало')],
     ],
   }}>

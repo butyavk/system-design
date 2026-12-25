@@ -67,7 +67,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected figures(prev: Run, run: Run): Figure[] {
-    const all: [string, number, number][] = [[this.t('Shipping was not told about', 'Доставке не сообщили'), prev.missing, run.missing], [this.t('Packages with no order', 'Посылок без заказа'), prev.stray, run.stray], [this.t('Extra packages', 'Лишних посылок'), prev.extra, run.extra]];
+    const all: [string, number, number][] = [[this.t('Orders shipping was not told about', 'Доставке не сообщили'), prev.missing, run.missing], [this.t('Packages with no order', 'Посылок без заказа'), prev.stray, run.stray], [this.t('Extra packages', 'Лишних посылок'), prev.extra, run.extra]];
     const seen: Figure[] = all.filter(([, before, now]) => before || now);
     // The price of the note: an order waits for the helper.
     if ((prev.way === 'note') !== (run.way === 'note')) seen.push([this.t('Longest wait to ship', 'Самое долгое ожидание'), this.sec(prev.wait), this.sec(run.wait)]);
@@ -238,7 +238,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     text(px + pad, py + pad + (wide ? 11 : 9) + gap, this.doing(s.shipping, 'shipping', low), small, s.shipping[0] === 'second' ? 'var(--bad)' : s.shipping[0] === 'known' ? 'var(--ask)' : undefined, s.shipping[0] === 'second' || s.shipping[0] === 'known' ? 650 : 500);
     amount(tall ? 190 : px + pad, py + (wide ? 90 : low ? 70 : 38), sent, this.t(sent === 1 ? 'package' : 'packages', plural(sent, 'посылка', 'посылки', 'посылок')), wrong);
     const memoryY = wide ? 128 : tall ? py + ph - 12 : 119;
-    if (!setup.memory) text(px + pad, memoryY, low ? this.t('no memory', 'не помнит') : this.t('remembers nothing', 'номеров не помнит'), small, gray);
+    if (!setup.memory) text(px + pad, memoryY, low ? this.t('no memory', 'не помнит') : this.t('remembers nothing', 'ничего не помнит'), small, gray);
     else {
       const name = low ? this.t('knows:', 'помнит:') : this.t('remembers:', 'помнит:'), known = s.parcels.flatMap((n, i) => n ? [i + 1] : []);
       text(px + pad, memoryY, name, small, gray);

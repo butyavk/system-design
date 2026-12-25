@@ -65,17 +65,17 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
   protected reason(prev: Run, run: Run) {
     const waits = run.start === 'ready', polite = run.leave === 'finish';
     if (prev.leave === run.leave) return waits && !polite
-      ? this.t(`There were ${prev.errors} errors. Now people come to a new copy only after it has warmed up, but that takes longer. And the old copies are still switched off with people inside.`, `Было ${prev.errors} ${plural(prev.errors, 'ошибка', 'ошибки', 'ошибок')}. Теперь к новой копии идут, только когда она прогрелась, но это дольше. А старые по-прежнему выключают вместе с людьми.`) + this.drift(prev, run)
+      ? this.t(`Now people come to a new copy only after it has warmed up, but that takes longer. And the old copies are still switched off with people inside.`, `Теперь к новой копии идут, только когда она прогрелась, но это дольше. А старые по-прежнему выключают вместе с людьми.`) + this.drift(prev, run)
       : waits
       ? this.t('Now people come to a new copy only after it has warmed up, and that takes longer.', 'Теперь к новой копии идут, только когда она прогрелась, и это дольше.') + this.drift(prev, run)
       : this.t('The update no longer waits for the new copies to warm up. It is faster, but people come to them too early.', 'Обновление больше не ждёт, пока новые копии прогреются. Это быстрее, но люди приходят к ним слишком рано.') + this.drift(prev, run);
     if (prev.start === run.start) return (polite
       ? this.t('An old copy now stays on until it has answered everyone who came to it.', 'Теперь старая копия выключается, только когда ответит всем, кто к ней пришёл.')
-        + (run.start === 'now' ? this.t(` The price: up to ${run.pods.length} copies are on for over a second, because the system says “done” without waiting for the old ones to leave.`, ` Цена: больше секунды включено до ${run.pods.length} копий, потому что система сообщает «готово», не дожидаясь ухода старых.`) : '')
+        + (run.start === 'now' ? this.t(` The price: up to ${run.pods.length} copies are on for over a second, because Kubernetes says “done” without waiting for the old ones to leave.`, ` Цена: больше секунды включено до ${run.pods.length} копий, потому что Kubernetes сообщает «готово», не дожидаясь ухода старых.`) : '')
       : this.t('Now the old copies are switched off together with the people they are serving, and the dispatcher keeps sending people to them for another 0.3 s.', 'Теперь старые копии выключают вместе с людьми, которым они отвечают, а диспетчер ещё 0,3 с шлёт к ним новых.')) + this.drift(prev, run);
     if (waits) return polite ? this.t('Both causes are gone: the new copies warm up first, and the old ones finish their work.', 'Ушли обе причины: новые копии сначала прогреваются, а старые доделывают начатое.')
-      : this.t('The new copies now warm up first, but the old ones are switched off while still serving people. One cause has replaced the other.', 'Новые копии теперь сначала прогреваются, зато старые выключают вместе с людьми. Одна причина сменила другую.');
-    return polite ? this.t('The old copies now finish their work, but people come to the new ones too early. One cause has replaced the other.', 'Старые копии теперь доделывают начатое, зато люди приходят к новым слишком рано. Одна причина сменила другую.')
+      : this.t('The new copies now warm up first, but the old ones are switched off while still serving people. One cause has replaced the other.', 'Новые копии теперь сначала прогреваются, но старые выключают вместе с людьми. Одна причина сменила другую.');
+    return polite ? this.t('The old copies now finish their work, but people come to the new ones too early. One cause has replaced the other.', 'Старые копии теперь доделывают начатое, но люди приходят к новым слишком рано. Одна причина сменила другую.')
       : this.t('Now both causes are at work: people come to cold copies, and the old ones are switched off while still needed.', 'Теперь действуют обе причины: люди приходят к непрогретым копиям, а старые выключают, когда они ещё нужны.');
   }
 
@@ -209,7 +209,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     const done = scene.report <= v, before = now < 0;
     // The report may come long before the update is really over.
     const settled = done && scene.copies.every((c, i) => i < OLD ? c.dead <= v : c.from <= v && c.warm <= v) ? '✓ ' : '';
-    out.push(label(2, H + 21, before ? this.t(`The update starts in ${this.seconds(-now)}`, `До обновления ${this.seconds(-now)}`) : done ? this.t(`${settled}Reported done in ${this.seconds(this.took)}`, `${settled}Система: готово за ${this.seconds(this.took)}`)
+    out.push(label(2, H + 21, before ? this.t(`The update starts in ${this.seconds(-now)}`, `До обновления ${this.seconds(-now)}`) : done ? this.t(`${settled}Reported done in ${this.seconds(this.took)}`, `${settled}Kubernetes: готово за ${this.seconds(this.took)}`)
       : this.t(`Updating for ${this.seconds(Math.min(now, this.took))}`, `Обновляется ${this.seconds(Math.min(now, this.took))}`), small, settled ? 'var(--good)' : gray, done ? 620 : 500),
     label(W - 2, H + 21, this.t(`Copies switched on: ${total}`, `Копий включено: ${total}`), small, total > OLD ? 'var(--wait)' : gray, total > OLD ? 620 : 500, 'end'));
     const svg = this.$('scene');
