@@ -32,7 +32,7 @@ In short: a load balancer (the “dispatcher” in the lab) picks a server by wh
 
 **Why the slow server was not skipped.** It answered within 2 s, and the balancer counted only errors and timeouts. If you added the same skipping to round robin, five timeouts in a row would take the slow server out too. The lab does not have that option.
 
-**The cost of skipping.** Two servers can finish up to 40 requests per second, and in this recording about 40 arrive. There is no room to spare, so the longest wait among people who got the page went up: from 0.2 s with three servers in turn to 0.4 s with two. If one more breaks, the load will be twice what the last one can take.
+**The cost of skipping.** Two servers can finish up to 40 requests per second, and in this recording about 40 arrive. There is no room to spare, so the longest wait among people who got the page went up: from 0.2 s in turn, with the broken server still taking its share, to 0.4 s with two servers. If one more breaks, the load will be twice what the last one can take.
 
 **The `/health` check noticed nothing.** Every 250 ms the balancer asks every server if it is alive. Server 3 kept saying yes while its real requests failed. This happens when a check looks only at the process itself.
 

@@ -70,7 +70,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     const all: [string, number, number][] = [[this.t('Shipping was not told about', 'Доставке не сообщили'), prev.missing, run.missing], [this.t('Packages with no order', 'Посылок без заказа'), prev.stray, run.stray], [this.t('Extra packages', 'Лишних посылок'), prev.extra, run.extra]];
     const seen: Figure[] = all.filter(([, before, now]) => before || now);
     // The price of the note: an order waits for the helper.
-    if ((prev.way === 'note') !== (run.way === 'note')) seen.push([this.t('Longest wait for shipping', 'Самое долгое ожидание'), this.sec(prev.wait), this.sec(run.wait)]);
+    if ((prev.way === 'note') !== (run.way === 'note')) seen.push([this.t('Longest wait to ship', 'Самое долгое ожидание'), this.sec(prev.wait), this.sec(run.wait)]);
     return seen;
   }
 

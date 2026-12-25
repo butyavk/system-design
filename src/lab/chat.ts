@@ -64,7 +64,7 @@ export function path({ number: numbered, ask }: Setup, ru: boolean, before: Setu
     [s.number ? t('The server saves the message if it does not have this number yet, and passes it on', 'Сервер сохраняет сообщение, если такого номера у него ещё нет, и передаёт другу')
       : t('The server saves everything and passes it on', 'Сервер сохраняет всё и передаёт другу')],
     s.ask ? [t('Your friend is back online: their phone asks for everything after the last message it has', 'Друг снова в сети: его телефон спрашивает всё, что было после последнего полученного')]
-      : [t('Your friend is back online and waits for new messages', 'Друг снова в сети: телефон ждёт новых сообщений')],
+      : [t('Your friend is back online: their phone waits for new messages', 'Друг снова в сети: телефон ждёт новых сообщений')],
   ];
   const old = steps(before).map(x => x[0]);
   return steps({ number: numbered, ask }).map(([line, code]) => `<li class="${old.includes(line) ? '' : 'new'}">${line}${code ? `<code>${code}</code>` : ''}</li>`).join('');

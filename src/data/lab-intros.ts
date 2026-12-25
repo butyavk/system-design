@@ -54,8 +54,8 @@ export const intros: Record<keyof typeof recordings, Intro> = {
   },
   'load-balancing': {
     question: ['What happens to people when one server in three slows down?', 'Что будет с людьми, если один сервер из трёх замедлится?'],
-    before: ['Round robin', 'По кругу'], after: ['Least outstanding', 'Наименьшая очередь'], metrics: [0, 1, 2, 3, 4, 5],
-    takeaway: ['Round robin keeps sending every third request to the slow backend, so its line grows until requests time out. Counting unfinished requests steers traffic away from it.', 'Круговой обход продолжает слать каждый третий запрос на медленный бэкенд, и очередь там растёт до тайм-аутов. Подсчёт незавершённых запросов уводит трафик от него.'],
+    before: ['Round robin', 'По кругу'], after: ['Least outstanding', 'Меньше всего незавершённых'], metrics: [0, 1, 2, 3, 4, 5],
+    takeaway: ['Round robin keeps sending every third request to the slow backend, so its line grows until requests time out. Counting unfinished requests steers traffic away from it.', 'Круговой обход продолжает слать каждый третий запрос на медленный сервер, и очередь там растёт до тайм-аутов. Подсчёт незавершённых запросов уводит трафик от него.'],
   },
   'news-feed-fan-out': {
     question: ['Why can a celebrity’s post delay your friend’s post?', 'Почему пост знаменитости задерживает пост друга?'],

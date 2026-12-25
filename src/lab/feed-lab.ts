@@ -65,10 +65,10 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     if (run.how === 'open') {
       const yours = run.opens.filter(o => o[4]), failed = yours.filter(o => o[3]).length;
       return this.t(`Your friend’s post could be seen right away. But the store could not keep up: your feed took up to ${slowest} to open, and ${failed ? `${failed} times out of ${yours.length} it` : 'some people’s'} did not open at all.`,
-        `Пост друга можно было увидеть сразу. Но хранилище не справилось: ваша лента открывалась до ${slowest}, а ${failed ? `${failed} раза из ${yours.length}` : 'у некоторых других людей лента'} не открылась совсем.`);
+        `Пост друга можно было увидеть сразу. Но хранилище не справилось: на открытие вашей ленты уходило до ${slowest}, а ${failed ? `${failed} раза из ${yours.length}` : 'у некоторых других людей лента'} не открылась совсем.`);
     }
     return run.who === 'one' ? this.t(`Every feed opened, and yours never took longer than ${slowest}.`, `Все ленты открылись, ваша — не дольше чем за ${slowest}.`)
-      : this.t(`Every feed opened, but yours took up to ${slowest}: the posts of 24 celebrities had to be added.`, `Все ленты открылись, но ваша открывалась до ${slowest}: в неё добавляли посты 24 знаменитостей.`);
+      : this.t(`Every feed opened, but yours took up to ${slowest}: the posts of 24 celebrities had to be added.`, `Все ленты открылись, но на вашу уходило до ${slowest}: в неё добавляли посты 24 знаменитостей.`);
   }
 
   protected figures(prev: Run, run: Run): Figure[] {
@@ -121,7 +121,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     if (run.who === 'one') return limit;
     const one = find({ how: 'mix', who: 'one' });
     return this.t(`The store looks up 24 celebrities on every open. That is why your feed takes up to ${this.w.open(this.w.top(run.slowest))}, and with one celebrity it takes up to ${this.w.open(this.w.top(one.slowest))}. The more of them you follow, the longer it takes.`,
-      `При каждом открытии хранилище ищет посты 24 знаменитостей. Поэтому лента открывается до ${this.w.open(this.w.top(run.slowest))}, а с одной знаменитостью — до ${this.w.open(this.w.top(one.slowest))}. Чем больше таких подписок, тем дольше.`);
+      `При каждом открытии хранилище ищет посты 24 знаменитостей. Поэтому на открытие ленты уходит до ${this.w.open(this.w.top(run.slowest))}, а с одной знаменитостью — до ${this.w.open(this.w.top(one.slowest))}. Чем больше таких подписок, тем дольше.`);
   }
 
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */
@@ -264,7 +264,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     };
     const there = scene.arrived <= v, written = scene.saved[1] <= v, waited = scene.waited(v);
     figure('friend', there ? this.t(wide ? 'Friend’s post took' : 'Post took', wide ? 'Пост друга шёл' : 'Пост шёл') : this.t(wide ? 'Friend’s post on its way' : 'Post on its way', wide ? 'Пост друга в пути' : 'Пост в пути'), there ? this.w.delay(run.delay) : written ? this.w.delay(waited) : '—', there ? run.delay > 1000 ? 'bad' : 'good' : waited > 1000 ? 'bad' : '');
-    figure('opened', over ? this.t('Slowest open', wide ? 'Самое долгое открытие' : 'Макс. открытие') : this.t('Feed opened in', 'Лента открылась'), over ? this.w.open(this.w.top(run.slowest)) : !last ? '—' : last.look === 'lost' ? this.t('failed', 'отказ') : this.w.open(last.took), !over && last?.look === 'lost' ? 'bad' : (over ? run.slowest : last?.took ?? 0) > 100 ? 'slow' : '');
+    figure('opened', over ? this.t('Slowest open', wide ? 'Самое долгое открытие' : 'Макс. открытие') : last?.look === 'lost' ? this.t('Your feed', 'Ваша лента') : this.t('Feed opened in', 'Лента открылась за'), over ? this.w.open(this.w.top(run.slowest)) : !last ? '—' : last.look === 'lost' ? this.t('failed', 'отказ') : this.w.open(last.took), !over && last?.look === 'lost' ? 'bad' : (over ? run.slowest : last?.took ?? 0) > 100 ? 'slow' : '');
     figure('made', this.t('Copies made', 'Сделано копий'), number(made));
   }
 }

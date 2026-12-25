@@ -53,7 +53,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
       : this.t(`${it} gets every third person. The first ${run.sick - lost(run)} got the page before it broke, and all the others got an error.`, `${it} получает каждого третьего. Первые ${run.sick - lost(run)} успели до поломки, остальные получили ошибку.`);
     if (run.ill === 'slow') return run.rule === 'fewest'
       ? this.t('People pile up at the slow server, so the dispatcher sends new ones there less often.', 'У медленного сервера люди скапливаются, и диспетчер реже отправляет туда новых.')
-      : this.t('People pile up at the slow server, so the dispatcher sends new ones there less often. But it does not skip it: a slow answer is not an error.', 'У медленного сервера люди скапливаются, и диспетчер реже отправляет туда новых. Но не пропускает его: медленный ответ — не ошибка.');
+      : this.t('People pile up at the slow server, so the dispatcher sends new ones there less often. But it does not skip it: a slow answer is not an error.', 'У медленного сервера люди скапливаются, и диспетчер реже отправляет туда новых. Но не исключает его: медленный ответ — не ошибка.');
     return run.rule === 'fewest'
       ? this.t(`${it} lets people go at once with an error, so it almost always looks free, and the dispatcher keeps sending more.`, `${it} сразу отпускает людей с ошибкой, почти всегда выглядит свободным, и диспетчер шлёт ещё.`)
       : this.t('After five errors in a row the dispatcher stopped sending people to the broken server.', 'После пяти ошибок подряд диспетчер перестал отправлять людей к сломанному серверу.');
@@ -70,19 +70,19 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
     if (prev.rule === run.rule) {
       const broke = run.ill === 'fail';
       if (run.rule === 'turn') return broke
-        ? this.t('Server 3 still gets every third person. But now nobody waits there: everyone gets an error right away.', 'К серверу 3 по-прежнему идёт каждый третий. Но теперь там никто не ждёт: ошибку выдают сразу.')
+        ? this.t('Server 3 still gets every third person. But now nobody waits there: once it breaks, the error comes right away.', 'К серверу 3 по-прежнему идёт каждый третий. Но теперь там никто не ждёт: ошибку выдают сразу.')
         : this.t('Server 3 still gets every third person. Now it does answer, but slowly: some people get the page, the rest wait for 2 s and leave.', 'К серверу 3 по-прежнему идёт каждый третий. Теперь он отвечает, но медленно: кто-то дожидается, остальные через 2 с уходят ни с чем.');
       if (run.rule === 'fewest') return broke
         ? this.t('People pile up at a slow server, and it looks busy. A broken one lets them go at once and looks free.', 'У медленного сервера люди скапливаются, и он выглядит занятым. Сломанный отпускает их сразу и выглядит свободным.')
         : this.t('The broken server let people go at once and looked free. At the slow one they pile up, and the dispatcher sends fewer people there.', 'Сломанный сервер отпускал людей сразу и выглядел свободным. У медленного они скапливаются, и диспетчер шлёт туда меньше людей.');
-      return broke ? this.t(`Now server 3 returns errors, and after five in a row the dispatcher skips it. Without skipping there would be ${find({ rule: 'fewest', ill: 'fail' }).errors} errors.`, `Теперь сервер 3 выдаёт ошибки, и после пятой подряд диспетчер его пропускает. Если сервер не пропускать, ошибок будет ${find({ rule: 'fewest', ill: 'fail' }).errors}.`)
-        : this.t('Slow answers are not errors, so the dispatcher does not skip server 3. It only sends fewer people there than to the others.', 'Медленный ответ — не ошибка, поэтому сервер 3 не пропускают. Просто людей туда идёт меньше, чем к другим.');
+      return broke ? this.t(`Now server 3 returns errors, and after five in a row the dispatcher skips it. Without skipping there would be ${find({ rule: 'fewest', ill: 'fail' }).errors} errors.`, `Теперь сервер 3 выдаёт ошибки, и после пятой подряд диспетчер его исключает. Если сервер не исключать, ошибок будет ${find({ rule: 'fewest', ill: 'fail' }).errors}.`)
+        : this.t('Slow answers are not errors, so the dispatcher does not skip server 3. It only sends fewer people there than to the others.', 'Медленный ответ — не ошибка, поэтому сервер 3 не исключают. Просто людей туда идёт меньше, чем к другим.');
     }
     if (run.ill === 'slow') {
       if (run.rule === 'turn') return this.t('The dispatcher no longer looks at how many people are waiting. Every third person goes to the slow server, and the line there only grows.', 'Диспетчер больше не смотрит, сколько людей где ждёт. К медленному идёт каждый третий, и очередь там только растёт.');
       if (prev.rule === 'turn') return this.why(run);
-      return run.rule === 'skip' ? this.t('Skipping changed nothing: server 3 is slow, but it returns no errors, and the dispatcher skips a server only because of errors.', 'Пропуск ничего не изменил: сервер 3 медленный, но ошибок не выдаёт, а диспетчер пропускает сервер только из-за ошибок.')
-        : this.t('Without skipping it is the same: a slow server returns no errors, so there was no reason to skip it.', 'Без пропуска то же самое: медленный сервер ошибок не выдаёт, и пропускать его было незачем.');
+      return run.rule === 'skip' ? this.t('Skipping changed nothing: server 3 is slow, but it returns no errors, and the dispatcher skips a server only because of errors.', 'Новое правило ничего не изменило: сервер 3 медленный, но ошибок не выдаёт, а диспетчер исключает сервер только из-за ошибок.')
+        : this.t('Without skipping it is the same: a slow server returns no errors, so there was no reason to skip it.', 'Без этого правила то же самое: медленный сервер ошибок не выдаёт, и исключать его было незачем.');
     }
     if (run.rule === 'turn') return prev.rule === 'fewest'
       ? this.t('Fewer errors, but only because the dispatcher no longer looks for a free server. It still does nothing about the errors.', 'Ошибок меньше, но лишь потому, что диспетчер больше не ищет, где свободно. На ошибки он по-прежнему не реагирует.')
@@ -106,7 +106,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
       : this.t('Taking turns is fair, but the dispatcher does not look at what people get. So every third person goes to the broken server.', 'По очереди — это честно, но диспетчер не смотрит, что люди получают. Поэтому каждый третий идёт на сломанный сервер.');
     if (run.ill === 'slow') return run.rule === 'fewest'
       ? this.t(`A slow server gives itself away: people pile up there. But it did not get any faster, and some people waited for up to ${this.seconds(run.longest)}.`, `Медленный сервер выдаёт себя сам: у него скапливаются люди. Но быстрее он не стал, и кто-то ждал до ${this.seconds(run.longest)}.`)
-      : this.t(`The dispatcher skips a server only because of errors. Server 3 is slow but works, so people still go there and wait for up to ${this.seconds(run.longest)}.`, `Диспетчер пропускает сервер только из-за ошибок. Сервер 3 медленный, но работает, поэтому люди туда попадают и ждут до ${this.seconds(run.longest)}.`);
+      : this.t(`The dispatcher skips a server only because of errors. Server 3 is slow but works, so people still go there and wait for up to ${this.seconds(run.longest)}.`, `Диспетчер исключает сервер только из-за ошибок. Сервер 3 медленный, но работает, поэтому люди туда попадают и ждут до ${this.seconds(run.longest)}.`);
     return run.rule === 'fewest' ? this.t('Few people at a server does not mean it is working. This one is empty because everyone leaves it at once with an error.', 'Мало людей — ещё не значит, что там работают. Здесь пусто, потому что все сразу уходят с ошибкой.')
       : this.t(`The first ${run.errors} people sent to the broken server still got an error: that is how the dispatcher found out. And with two servers instead of three someone waited ${this.seconds(run.longest)}. If one more breaks, the last one will not keep up.`,
         `Первые ${this.people(run.errors)}, которых послали к сломанному серверу, всё равно получили ошибку: по ним диспетчер и узнал о поломке. А на двух серверах вместо трёх кто-то ждал ${this.seconds(run.longest)}. Сломается ещё один — последний не справится.`);
@@ -180,7 +180,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
     const nx = left - (wide ? 14 : 10), next = going?.server ?? here.length % 3 + 1;
     for (let s = 1; s <= 3; s++) {
       const y = mid(s) + (wide ? 8 : 9);
-      if (s === SICK && skipped) out.push(wide ? label(nx, y - 1, this.t('✕ skip', '✕ пропускаем'), small, 'var(--bad)', 650, 'end') : label(nx, y - 2, this.t('✕ skip', '✕ стоп'), small, 'var(--bad)', 650, 'end'));
+      if (s === SICK && skipped) out.push(wide ? label(nx, y - 1, this.t('✕ skip', '✕ не шлём'), small, 'var(--bad)', 650, 'end') : label(nx, y - 2, this.t('✕ skip', '✕ стоп'), small, 'var(--bad)', 650, 'end'));
       else if (rule === 'turn') {
         if (s === next && here.length < PEOPLE) out.push(label(nx, y - 2, going ? this.t('here →', 'сюда →') : wide ? this.t('next →', 'следующий →') : this.t('next →', 'сюда →'), small, 'var(--ask)', 650, 'end'));
       } else {

@@ -224,7 +224,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       Object.assign(done.people[longest], { leave: 0 });
       reply(done, longest, 0, true);
       step(t('Slow is not broken', 'Медленный — не сломанный'), t(`After ${sec(took)} the page arrives. It is late, but it is not an error. Only errors make the dispatcher skip a server, and server 3 has given none.`,
-        `Через ${sec(took)} страница приходит. Поздно, но это не ошибка. Пропустить сервер диспетчер может только из-за ошибок, а их у сервера 3 нет.`), done);
+        `Через ${sec(took)} страница приходит. Поздно, но это не ошибка. Исключить сервер диспетчер может только из-за ошибок, а их у сервера 3 нет.`), done);
     }
     return steps;
   }
@@ -258,7 +258,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const next = people.findIndex((p, i) => i > fifth && p[0] > run.skipped! && p[4][0] > 0 && p[4][1] > 0), other = before(next);
   send(other, next, 0);
   step(t('The next person', 'Следующий человек'), t(`Nobody is at server 3, but the dispatcher skips it. The person goes to server ${people[next][3]}.`,
-    `У сервера 3 никого, но диспетчер его пропускает. Человек идёт к серверу ${people[next][3]}.`), other);
+    `У сервера 3 никого, но диспетчер туда не шлёт. Человек идёт к серверу ${people[next][3]}.`), other);
   const slow = people.reduce((best, p, i) => p[1] - p[0] > people[best][1] - people[best][0] ? i : best, 0), [x, y] = counts(slow), busy = before(slow);
   send(busy, slow, 0);
   step(t('Two do the work of three', 'Двое работают за троих'), t(`A little later: ${there([x, y])} The next person waits ${sec(people[slow][1] - people[slow][0])} for a page that takes 0.1 s to make.`.replace(': There', ', there'),
