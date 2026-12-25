@@ -161,8 +161,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const index = (test: (p: Run['people'][number]) => boolean) => run.people.findIndex(test);
 
   /** Someone opens a page that has got a new server: nothing is there yet. */
-  const missing = (title: string, text: (page: number, server: number) => string) => {
-    const i = index(p => p[6] === 'base'), [came, page, server] = run.people[i], s = moment(run, came - 1), job = s.jobs[run.jobs.findIndex(j => j[0] === page)];
+  const missing = (title: string, text: (page: number, server: number, wait: string) => string) => {
+    const i = index(p => p[6] === 'base'), [came, page, server, , , took] = run.people[i], s = moment(run, came - 1), job = s.jobs[run.jobs.findIndex(j => j[0] === page)];
     s.join = -1;
     s.big = [page, ...s.big.filter(x => x !== page)];
     s.focus = [server];
@@ -173,7 +173,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     fly(s, server, 'db', false, 3 * F, 'page', ready);
     fly(s, server, 'people', true, 4 * F, 'page', ready);
     s.clock = between([[0, came], [2 * F, came], [3 * F, run.people[i][0] + run.people[i][5]], [1e7, run.people[i][0] + run.people[i][5]]]);
-    step(title, text(page, server), s);
+    step(title, text(page, server, t((took / 1000).toFixed(2), (took / 1000).toFixed(2).replace('.', ','))), s);
   };
   /** The first person the database turns away. */
   const flood = () => {
@@ -217,8 +217,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       `Сервер сменился у ${moved} страниц из ${PAGES}. Сами копии никто не перевозил: они лежат на старых серверах, но там их больше не ищут. А на новых местах пусто.`), joining(), 2100);
   }
   if (how === 'rest' && run.what === 'all') {
-    missing(t('The first person', 'Первый человек'), (page, server) => t(`Someone opens page ${page}. Server ${server} does not have it, so it asks the database. The page takes 0.13 s, and a copy stays on the server.`,
-      `Кто-то открывает страницу ${page}. Копии на сервере ${server} нет, и сервер идёт в базу. Страница готова через 0,13 с, а её копия остаётся на сервере.`));
+    missing(t('The first person', 'Первый человек'), (page, server, wait) => t(`Someone opens page ${page}. Server ${server} does not have it, so it asks the database. The database takes 0.13 s, and the person waits ${wait} s in all. A copy stays on the server.`,
+      `Кто-то открывает страницу ${page}. Копии на сервере ${server} нет, и сервер идёт в базу. Базе нужно 0,13 с, а всего человек ждёт ${wait} с. Копия остаётся на сервере.`));
     flood();
   }
   if (how === 'rest' && run.what === 'same') flood();

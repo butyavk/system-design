@@ -429,6 +429,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private say({ title, text }: Text, main: string, figures: Line[] = []) {
     this.$('title').textContent = title;
     this.$('text').textContent = text;
+    this.$('text').hidden = false;
     for (const place of this.querySelectorAll<HTMLElement>('[data-figures]')) {
       place.replaceChildren(...figures.map(({ text, worse }) => Object.assign(document.createElement('span'), { textContent: text, className: worse ? 'worse' : '' })));
       place.hidden = !figures.length;
@@ -489,6 +490,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       // The settings are above the screen by now, so the title names what is running.
       const now = this.find(setup), name = this.heading(now);
       this.say(this.hurry ? this.hurrying(now) : { title: name.replace(/\p{L}/u, c => c.toUpperCase()), text: this.running(now) }, skip);
+      // On a small phone the hint must not push the picture down: it stays only where the panel has free lines.
+      this.$('text').hidden = this.classList.contains('cramped') && (!this.tallest || guide.offsetHeight > this.tallest + 1);
     }
     else if (walking) {
       const { title, text } = this.steps[this.step];

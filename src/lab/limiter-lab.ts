@@ -210,7 +210,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       frame(boxes.counter, line, 1, '4 5');
       const lines = wide ? [this.t('No shared counter', 'Общего счётчика нет'), this.t('Each gate counts only', 'Каждый вход считает своё:'),
         fresh ? this.t('new second: from zero', 'новая секунда: с нуля') : { clock: this.t('what it let in this second', 'прошло в эту секунду'), last: this.t('what it let in over the last second', 'прошло за последнюю секунду'), reserve: this.t('its own reserve', 'осталось в запасе') }[how]]
-        : [this.t('No shared', 'Общего счётчика'), this.t('counter', 'нет'), fresh ? this.t('gates: from zero', 'входы: с нуля') : ''];
+        : [this.t('No shared', 'Общего счётчика'), this.t('counter', 'нет'), fresh ? this.t('gates: from zero', 'входы: с нуля') : how === 'reserve' ? this.t('gates: left', 'входы: осталось') : this.t('gates: let in', 'входы: прошло')];
       lines.forEach((s, i) => text(cx + cw / 2, cy + ch / 2 + (i - 1) * (wide ? 21 : 19) + 5, s, small, fresh && i === 2 ? 'var(--sl-color-accent-high)' : gray, i ? fresh && i === 2 ? 700 : 500 : 600, 'middle'));
     }
 

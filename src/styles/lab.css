@@ -211,7 +211,6 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
   /* The texts have different heights and there is no room to spare, so the button goes above them: it stays under the finger. */
   .settings-lab.cramped:not(.choose) .guide { justify-content: flex-start; }
   .settings-lab.cramped:not(.choose) .buttons { order: -1; }
-  .settings-lab.cramped:not(.choose) .guide.fresh .say p { display: none; }
   .settings-lab .buttons { width: 100%; display: flex; flex-wrap: wrap; }
   .settings-lab .main { flex: 1; order: 2; padding-inline: .6rem; }
   .settings-lab .back { padding-inline: .7rem; font-size: .9375rem; }
@@ -224,7 +223,7 @@ html:has(.settings-lab) { font-size: min(100%, max(18px, min(1.25vw, 2.2vh))); }
   .settings-lab th { font-size: min(.8125rem, 4cqi); }
   /* Every column must fit on the narrowest phone: a cut number reads as another number. */
   .settings-lab :is(th, td):first-child { padding-inline-end: .3rem; }
-  .settings-lab :is(th, td):not(:first-child) { padding-inline-start: .3rem; }
+  .settings-lab :is(th, td):not(:first-child) { padding-inline-start: .5rem; }
 }
 /* On a narrow phone the picture takes the whole width of the screen, so that its labels stay readable. */
 @container (max-width: 21.5rem) {

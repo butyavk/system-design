@@ -111,7 +111,7 @@ The panel sends about 300 requests a second. The most popular key gets about 50 
 | 2. Single-flight per instance | 4 | about 18 | 0.91 s | 19/s |
 | 3. Shared lease | 1 | 0 | 0.9 s | 17/s |
 | 4. Stale-while-revalidate | 1 | 0 | 0.11 s | 17/s |
-| 5. XFetch with a lease | 1 | 0 | 0.12 s | 17/s |
+| 5. XFetch with a lease | 1 | 0 | 0.1–0.16 s | 17/s |
 
 - **Unprotected.** About 55 of the errors hit readers of other items. The copy was back after a second, but the database spent several more on duplicates it had accepted.
 - **Single-flight per instance.** Four loads took the whole database for almost a second, so other items still got errors.
@@ -121,8 +121,8 @@ The panel sends about 300 requests a second. The most popular key gets about 50 
 Three more experiments cover many keys at once:
 
 - **6. Synchronised expiry and TTL jitter.** Spreading deadlines over 5 to 15 s cut the peak from 291–292 to 205 requests/s and errors from 2,030–2,060 to 1,420. The queue still filled up, and the hot key had a stampede of its own.
-- **7. Cold cache and a load limit.** One load per instance cut the peak from 237 to 36 requests/s and errors from 1,840 to 760. The database worked without a queue, but the apps turned hundreds of requests away.
-- **8. Everything together after a flush.** The peak was 35–36 requests/s, and the apps turned away 721–756 requests. There are no old copies, so only the limit helps.
+- **7. Cold cache and a load limit.** One load per instance cut the peak from 235–239 to 32–36 requests/s and errors from about 1,840 to 720–760. The database worked without a queue, but the apps turned hundreds of requests away.
+- **8. Everything together after a flush.** The peak was 35–36 requests/s, and the apps turned away 721–757 requests. There are no old copies, so only the limit helps.
 
 **Reading the charts.** The orange line marks the expiry. Attempts include requests the database turned away. A fast refusal lowers p99, so read it together with the error chart.
 
