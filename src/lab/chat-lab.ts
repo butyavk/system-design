@@ -48,7 +48,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
-    return [[this.t('Extra copies', 'Лишних копий'), prev.copies, run.copies], [this.t('Never arrived', 'Не дошло'), prev.missing, run.missing], [this.t('Requests to the server', 'Запросов к серверу'), prev.requests, run.requests]];
+    return [[this.t('Extra copies', 'Лишних копий'), prev.copies, run.copies], [this.t('Missing', 'Не дошло'), prev.missing, run.missing], [this.t('Requests to the server', 'Запросов к серверу'), prev.requests, run.requests]];
   }
 
   protected reason(prev: Run, run: Run) {
@@ -69,7 +69,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
   private lesson(run: Run) {
     if (this.solved(run)) return this.t(`The number let the server recognise the repeat, and the question brought back what was missed. The cost: the server stores message numbers and history, and your friend’s phone makes one more request each time it reconnects.`,
       'По номеру сервер узнал повтор, а вопрос вернул пропущенное. Цена: сервер хранит номера и переписку, а телефон друга при каждом возвращении в сеть делает лишний запрос.');
-    if (run.number) return this.t('The number only helps to recognise a repeat. The two missed messages are safe on the server, but nobody has asked for them.', 'Номер помогает только узнать повтор. Два пропущенных сообщения лежат на сервере целыми, но их никто не спросил.');
+    if (run.number) return this.t('The number only helps to recognise a repeat. The two missed messages are safe on the server, but nobody has asked for them.', 'Номер помогает только узнать повтор. Два пропущенных сообщения лежат на сервере целыми, но их никто не запросил.');
     if (run.ask) return this.t('The question brings back what was missed but does not remove the copy: for the server these are two different messages.', 'Вопрос возвращает пропущенное, но копию не убирает: для сервера это два разных сообщения.');
     return this.t('These are two separate failures. The reply got lost, and the repeat became a second copy. Your friend was offline, and two messages stayed on the server.', 'Это два разных сбоя. Потерялся ответ, и повтор стал второй копией. Друг был без сети, и два сообщения остались на сервере.');
   }
@@ -86,7 +86,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
       return half ? this.t(' Each setting fixes one of them. What if you change both?', ' Каждая настройка исправляет один из них. А если изменить обе?') : this.t(' Change one setting. Which failure will it fix?', ' Измените одну настройку. Какой сбой она исправит?');
     }
     const missed = [[false, false], [true, false], [false, true]].map(([n, a]) => ({ number: n, ask: a })).filter(s => !this.tried(s)).map(s => this.heading(s));
-    const list = missed.length > 1 ? missed.slice(0, -1).join('; ') + this.t(' and ', ' и ') + missed.at(-1) : missed[0];
+    const list = missed.length > 1 ? missed.slice(0, -1).join(', ') + this.t(' and ', ' и ') + missed.at(-1) : missed[0];
     return missed.length ? this.t(` Not tried yet: ${list}.`, ` Ещё не пробовали: ${list}.`) : '';
   }
 
@@ -99,14 +99,14 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
   protected reply(choice: string) {
     return { right: choice === 'after', html: {
       new: this.t('<b>Not quite.</b> Letters that came while you were away stay on the server, like the two missed messages here.', '<b>Не совсем.</b> Письма, пришедшие за время похода, останутся на сервере, как два пропущенных сообщения здесь.'),
-      all: this.t('<b>Not quite.</b> Nothing gets lost, but every letter you already had will appear twice.', '<b>Не совсем.</b> Ничего не пропадёт, но все письма, которые уже были на телефоне, появятся второй раз.'),
-      after: this.t('<b>Yes.</b> The question brings back what you missed, and the numbers show which letters you already have.', '<b>Верно.</b> Вопрос вернёт пропущенное, а по номерам видно, какие письма уже есть.'),
+      all: this.t('<b>Not quite.</b> Nothing gets lost, but every email you already had will appear twice.', '<b>Не совсем.</b> Ничего не пропадёт, но все письма, которые уже были на телефоне, появятся второй раз.'),
+      after: this.t('<b>Yes.</b> The question brings back what you missed, and the numbers show which emails you already have.', '<b>Верно.</b> Вопрос вернёт пропущенное, а по номерам видно, какие письма уже есть.'),
     }[choice]! + ' ' + this.t('The pattern is always the same: when a connection breaks, something may come twice and something may not come at all. These are two problems, and each needs its own fix.', 'Признак везде один: когда рвётся связь, что-то может прийти дважды, а что-то не прийти совсем. Это две разные беды, и лечить их надо по отдельности.') };
   }
 
   protected sceneLabel(run?: Run) {
     const name = this.t('Your phone, the server and your friend’s phone', 'Ваш телефон, сервер и телефон друга');
-    return run ? name + this.t(`. Your friend got ${TOTAL - run.missing} of ${TOTAL} messages. Extra copies: ${run.copies}, never arrived: ${run.missing}. Requests to the server: ${run.requests}`,
+    return run ? name + this.t(`. Your friend got ${TOTAL - run.missing} of ${TOTAL} messages. Extra copies: ${run.copies}, missing: ${run.missing}. Requests to the server: ${run.requests}`,
       `. Друг получил сообщений: ${TOTAL - run.missing} из ${TOTAL}. Лишних копий: ${run.copies}, не дошло: ${run.missing}. Запросов к серверу: ${run.requests}`) : name;
   }
   protected cells(r: Run) {

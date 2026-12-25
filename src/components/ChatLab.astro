@@ -10,7 +10,7 @@ const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day
 const w = words(ru);
 ---
 <SettingsLab tag="chat-lab" lang={lang}
-  story={t('You send a friend 6 messages. Once the server’s reply does not reach you, and later your friend goes offline for a while.',
+  story={t('You send a friend 6 messages. One of the server’s replies never reaches you, and later your friend goes offline for a while.',
     'Вы пишете другу 6 сообщений. Один раз до вас не доходит ответ сервера, а потом друг на время остаётся без интернета.')}
   about={t('How the messages are delivered', 'Как доставляются сообщения')}
   settings={[
@@ -28,12 +28,12 @@ const w = words(ru);
     { short: t('Requests', 'Запросов'), rest: t(' to the server', ' к серверу') },
   ]}
   quiz={{
-    question: t('You are back from a hike with no signal. How can your mail app show every letter and none of them twice?',
+    question: t('You are back from a hike with no signal. How can your mail app show every email and none of them twice?',
       'Вы вернулись из похода, где не было связи. Как почте показать все письма и ни одного дважды?'),
     options: [
-      ['new', t('Show the letters that arrive from now on', 'Показывать письма, которые придут с этой минуты')],
+      ['new', t('Show the emails that arrive from now on', 'Показывать письма, которые придут с этой минуты')],
       ['all', t('Download everything again and add it to the list', 'Скачать всё заново и добавить в список')],
-      ['after', t('Ask for everything after the last letter and compare the numbers', 'Спросить всё, что было после последнего письма, и сверить номера')],
+      ['after', t('Ask for everything after the last email and compare the numbers', 'Спросить всё, что было после последнего письма, и сверить номера')],
     ],
   }}>
   <p class="tally" data-tally><span>&nbsp;</span></p>

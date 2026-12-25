@@ -178,7 +178,7 @@ The panel runs other experiments, the ones in the table above. The experiment at
 - SQLite, [Transactional](https://www.sqlite.org/transactional.html): a transaction happens completely or not at all, even if the program crashes.
 - PostgreSQL, [SELECT](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE): `SKIP LOCKED` for tables that work like a queue.
 - Kafka, [KafkaProducer](https://kafka.apache.org/41/javadoc/org/apache/kafka/clients/producer/KafkaProducer.html): the idempotent producer covers a single session.
-- Martin Kleppmann covers dual writes and log-based alternatives in chapter 11 of the first edition. [*Designing Data-Intensive Applications*](https://dataintensive.net/)
+- Martin Kleppmann covers dual writes and log-based alternatives in chapter 11 of the first edition of [*Designing Data-Intensive Applications*](https://dataintensive.net/).
 - Pat Helland, [*Life beyond Distributed Transactions*](https://www.cidrdb.org/cidr2007/papers/cidr07p15.pdf): how remembering processed messages makes retries harmless.
 
 </details>

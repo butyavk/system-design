@@ -145,7 +145,7 @@ The experiment at the top of this page is recorded by `python3 record_lab.py`, w
 - [Matrix, Client-Server API](https://spec.matrix.org/latest/client-server-api/): transaction IDs for sending and `since` for catching up. It also says what the server does when there is too much to catch up on.
 - [HTML Standard, Server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html): the browser reconnects by itself and tells the server the last event it received.
 - [XEP-0198: Stream Management](https://xmpp.org/extensions/xep-0198.html#acking): acknowledgements in XMPP. It says outright that resending unacknowledged messages may create duplicates and that the message `id` helps weed them out.
-- [RFC 9051, IMAP](https://www.rfc-editor.org/rfc/rfc9051.html#section-2.3.1.1): how a mail client identifies letters by increasing UIDs.
+- [RFC 9051, IMAP](https://www.rfc-editor.org/rfc/rfc9051.html#section-2.3.1.1): how a mail client identifies emails by increasing UIDs.
 - [SQLite, CREATE TABLE](https://www.sqlite.org/lang_createtable.html#uniqueconst): a `UNIQUE` constraint treats all `NULL` values as distinct, which is why every attempt without a number becomes a new row.
 
 </details>

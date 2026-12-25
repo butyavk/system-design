@@ -178,7 +178,7 @@ docker compose up --build --wait
 - SQLite, [Transactional](https://www.sqlite.org/transactional.html): транзакция применяется целиком или не применяется вовсе, даже если программа упала.
 - PostgreSQL, [SELECT](https://www.postgresql.org/docs/current/sql-select.html#SQL-FOR-UPDATE-SHARE): `SKIP LOCKED` для таблиц, которые работают как очередь.
 - Kafka, [KafkaProducer](https://kafka.apache.org/41/javadoc/org/apache/kafka/clients/producer/KafkaProducer.html): идемпотентность продюсера действует в пределах одной сессии.
-- Мартин Клеппман разбирает двойную запись и подход на основе журнала в главе 11 первого издания. [*Designing Data-Intensive Applications*](https://dataintensive.net/)
+- Мартин Клеппман разбирает двойную запись и подход на основе журнала в главе 11 первого издания книги [*Designing Data-Intensive Applications*](https://dataintensive.net/).
 - Пэт Хелланд, [*Life beyond Distributed Transactions*](https://www.cidrdb.org/cidr2007/papers/cidr07p15.pdf): как учёт обработанных сообщений делает повторы безопасными.
 
 </details>

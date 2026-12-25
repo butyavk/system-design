@@ -51,8 +51,9 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
       const [x, y] = [show(a), show(b)];
       return x === y ? this.t(`${x} every time`, `каждый раз ${x}`) : this.t(`from ${x} to ${y}`, `от ${x} до ${y}`);
     };
+    const longest = slowest[0] < 10 && slowest[1] >= 10 ? this.t(`no more than ${this.w.within(slowest[1])}`, `не больше ${this.w.within(slowest[1])}`) : range(slowest, this.w.within);
     const parts = [run.how !== 'open' && this.t(`the friend’s post took ${range(delay, this.w.delay)}`, `пост друга шёл ${range(delay, this.w.delay)}`),
-      this.t(`your slowest feed took ${range(slowest, this.w.within)}`, `самое долгое открытие вашей ленты — ${range(slowest, this.w.within)}`),
+      this.t(`your slowest feed took ${longest}`, `самое долгое открытие вашей ленты заняло ${longest}`),
       run.how === 'open' && this.t(`${range(failed, String)} feeds did not open`, `не открылось лент: ${range(failed, String)}`)].filter(Boolean);
     return this.t(` We made this run ${REPEATS} times: ${parts.join(', ')}.`, ` Этот прогон мы сделали ${REPEATS} раз: ${parts.join(', ')}.`);
   }
@@ -72,7 +73,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
     const { delay, open, number } = this.w;
-    return [[this.t('Friend’s post took', 'Пост друга шёл'), delay(prev.delay), delay(run.delay)], [this.t('Slowest open of your feed', 'Ваша лента, самое долгое открытие'), open(prev.slowest), open(run.slowest)],
+    return [[this.t('Friend’s post took', 'Пост друга шёл'), delay(prev.delay), delay(run.delay)], [this.t('Slowest open of your feed', 'Самое долгое открытие вашей ленты'), open(prev.slowest), open(run.slowest)],
       [this.t('Feeds that did not open', 'Не открылось лент'), prev.failed, run.failed], [this.t('Copies', 'Копий'), number(prev.copies), number(run.copies)]];
   }
 
@@ -133,8 +134,8 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
 
   protected reply(choice: string) {
     return { right: choice === 'site', html: {
-      faster: this.t('<b>Not quite.</b> The line will be half as long, but the class will still wait for all 3,000 parents, and next year there will be more of them.', '<b>Не совсем.</b> Очередь станет вдвое короче, но класс всё равно ждёт, пока уйдут письма всем 3000 родителям.'),
-      none: this.t('<b>Not quite.</b> Nobody waits in line now. But parents of the 25 will only learn the news when they happen to look, and in the morning everyone opens the site at once.', '<b>Не совсем.</b> Очереди больше нет. Но теперь и 25 родителей узнают новость, только если сами зайдут, а утром на сайт приходят все разом.'),
+      faster: this.t('<b>Not quite.</b> The line will move twice as fast, but the class will still wait until the emails to all 3,000 parents have gone out.', '<b>Не совсем.</b> Очередь пойдёт вдвое быстрее, но класс всё равно ждёт, пока уйдут письма всем 3000 родителям.'),
+      none: this.t('<b>Not quite.</b> Nobody waits in line now. But the parents in that class will only learn the news when they happen to look, and in the morning everyone opens the site at once.', '<b>Не совсем.</b> Очереди больше нет. Но теперь и 25 родителей узнают новость, только если сами зайдут, а утром на сайт приходят все разом.'),
       site: this.t('<b>Yes.</b> The short job no longer stands behind the long one. The price: a parent sees the school-wide news only after opening the site. A separate line for big mailings would also help the class, but all 3,000 emails would still have to be sent.', '<b>Верно.</b> Короткая работа больше не стоит за длинной. Цена: общее объявление увидит только тот, кто зашёл на сайт. Помогла бы и отдельная очередь для больших рассылок, но все 3000 писем всё равно пришлось бы отправить.'),
     }[choice]! + ' ' + this.t('The pattern is always the same: small jobs and a huge one share a single line.', 'Признак везде один: мелкие дела и одно огромное стоят в общей очереди.') };
   }
@@ -255,7 +256,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     };
     const there = scene.arrived <= v, written = scene.saved[1] <= v, waited = scene.waited(v);
     figure('friend', there ? this.t(wide ? 'Friend’s post took' : 'Post took', wide ? 'Пост друга шёл' : 'Пост шёл') : this.t(wide ? 'Friend’s post on its way' : 'Post on its way', wide ? 'Пост друга в пути' : 'Пост в пути'), there ? this.w.delay(run.delay) : written ? this.w.delay(waited) : '—', there ? run.delay > 1000 ? 'bad' : 'good' : waited > 1000 ? 'bad' : '');
-    figure('opened', over ? this.t('Slowest open', 'Лента, не дольше') : this.t('Feed opened in', 'Лента открылась'), over ? this.w.open(run.slowest) : !last ? '—' : last.look === 'lost' ? this.t('failed', 'отказ') : this.w.open(last.took), !over && last?.look === 'lost' ? 'bad' : (over ? run.slowest : last?.took ?? 0) > 100 ? 'slow' : '');
+    figure('opened', over ? this.t('Slowest open', 'Лента, максимум') : this.t('Feed opened in', 'Лента открылась'), over ? this.w.open(run.slowest) : !last ? '—' : last.look === 'lost' ? this.t('failed', 'отказ') : this.w.open(last.took), !over && last?.look === 'lost' ? 'bad' : (over ? run.slowest : last?.took ?? 0) > 100 ? 'slow' : '');
     figure('made', this.t('Copies made', 'Сделано копий'), number(made));
   }
 }

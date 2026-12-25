@@ -41,7 +41,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
   protected heading(s: Setup) { return this.quote(this.short(s)); }
   protected runName(s: Setup) { return this.t(`the run ${this.heading(s)}`, `запуском ${this.heading(s)}`); }
   private get lost() { return LOST.join(this.t(' and ', ' и ')); }
-  private get twice() { return `${TWICE.slice(0, -1).join(', ')}${this.t(TWICE.length > 2 ? ', and ' : ' and ', ' и ')}${TWICE.at(-1)}`; }
+  private get twice() { return `${TWICE.slice(0, -1).join(', ')}${this.t(' and ', ' и ')}${TWICE.at(-1)}`; }
 
   protected get start() { return this.w.start; }
   protected running(run: Run) {
@@ -62,7 +62,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     if (run.missing) return this.t(`The shop has saved all ${run.orders} orders, but only ${run.parcels} packages went out. Orders ${this.lost} are in the database, and their buyers will wait for nothing.`, `Магазин записал все ${run.orders} заказов, а посылок уехало ${run.parcels}. Заказы ${this.lost} в базе есть, но покупатели их не дождутся.`);
     if (run.stray) return this.t(`${run.parcels} packages went out, but the shop’s database has only ${run.orders} orders. It knows nothing about packages ${this.lost}.`, `Уехало ${run.parcels} посылок, а в базе магазина ${run.orders} заказов. О посылках ${this.lost} магазин ничего не знает.`);
     if (run.extra) return this.t(`Every order reached shipping, even the two on which the shop crashed. But orders ${this.twice} were shipped twice.`, `До доставки дошли все заказы, даже те два, на которых упал магазин. Но заказы ${this.twice} уехали дважды.`);
-    return this.t('The programs crashed in the same places: the shop twice, the helper three times. Still, every order got exactly one package.', 'Программы падали там же: магазин дважды, помощник трижды. И всё равно на каждый заказ вышла одна посылка.');
+    return this.t('The shop crashed twice and the helper three times. Still, every order got exactly one package.', 'Магазин упал дважды, помощник трижды. И всё равно на каждый заказ вышла одна посылка.');
   }
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
@@ -97,7 +97,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
   private lesson(run: Run) {
     if (run.way === 'save') return this.t('There is a gap between the two steps. The shop saved the order and crashed, and nothing in the database says that shipping still has to be told.', 'Между двумя делами есть промежуток. Магазин записал заказ и упал, а о том, что надо ещё сообщить доставке, нигде не записано.')
       + (run.memory ? this.t(' Shipping’s memory cannot help: there was nothing to remember.', ' Память доставки не поможет: ей нечего вспоминать.') : '');
-    if (run.way === 'tell') return this.t('The gap is still there, it just causes a different mistake: the package is on its way, and the shop has no such order.', 'Промежуток никуда не делся, другой стала ошибка: посылка едет, а заказа у магазина нет.')
+    if (run.way === 'tell') return this.t('The gap is still there, it just causes a different mistake: the package is on its way, and the shop has no such order.', 'Промежуток никуда не делся, изменилась только ошибка: посылка едет, а заказа у магазина нет.')
       + (run.memory ? this.t(' Shipping’s memory cannot help: it was told only once.', ' Память доставки не поможет: сообщили ей один раз.') : '');
     if (!run.memory) return this.t('A shop crash is no longer a problem: the note stays in the database. But the helper has two steps as well: tell shipping, then cross out the note. If it crashes in between, it tells shipping again.', 'Сбой магазина больше не страшен: заметка лежит в базе. Но у помощника тоже два дела: сообщить и вычеркнуть заметку. Упал между ними — сообщит ещё раз.');
     const plain = find({ way: 'save', memory: true });
@@ -110,21 +110,21 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
   private get advice(): [text: string, settings: string[]] {
     const run = this.last!, tried = (s: Partial<Setup>) => this.tried(s);
     if (run.way === 'save' && !tried({ way: 'tell' }) && !tried({ way: 'note' })) return [this.t(' Now try the other order of steps.', ' Теперь попробуйте поменять порядок.'), ['way']];
-    if (!tried({ way: 'note' })) return [this.t(` Now try “${this.w.ways.note}.”`, ` Теперь попробуйте ${this.quote(this.w.ways.note)}.`), ['way']];
+    if (!tried({ way: 'note' })) return [this.t(` Now try “${this.w.ways.note}”.`, ` Теперь попробуйте ${this.quote(this.w.ways.note)}.`), ['way']];
     if (!tried({ way: 'note', memory: true })) return run.way === 'note' ? [this.t(' Now let shipping remember past messages.', ' Теперь пусть доставка помнит прошлые сообщения.'), ['memory']]
       : run.memory ? [this.t(' Now bring the note back.', ' Теперь верните заметку.'), ['way']] : [this.t(' Now bring the note back and let shipping remember.', ' Теперь верните заметку, и пусть доставка помнит сообщения.'), ['way', 'memory']];
     if (!tried({ way: 'note', memory: false })) return run.way === 'note' ? [this.t(' Now check whether the memory is really needed: turn it off.', ' Проверьте, нужна ли тут память: выключите её.'), ['memory']]
-      : [this.t(' Now check the note without memory.', ' Проверьте ещё заметку без памяти.'), run.memory ? ['way', 'memory'] : ['way']];
+      : [this.t(' Now check the note when shipping doesn’t remember.', ' Проверьте ещё заметку, когда доставка не помнит.'), run.memory ? ['way', 'memory'] : ['way']];
     if (!this.runs.some(r => r.way !== 'note' && r.memory)) return [this.t(' Would memory alone be enough, without the note? Try it.', ' А хватит ли одной памяти, без заметки? Проверьте.'), run.memory ? ['way'] : run.way === 'note' ? ['way', 'memory'] : ['memory']];
-    if (!tried({ way: 'tell' })) return [this.t(` To compare, try “${this.w.ways.tell}.”`, ` Для сравнения попробуйте ${this.quote(this.w.ways.tell)}.`), ['way']];
-    if (!tried({ way: 'save' })) return [this.t(` To compare, try “${this.w.ways.save}.”`, ` Для сравнения попробуйте ${this.quote(this.w.ways.save)}.`), ['way']];
+    if (!tried({ way: 'tell' })) return [this.t(` To compare, try “${this.w.ways.tell}”.`, ` Для сравнения попробуйте ${this.quote(this.w.ways.tell)}.`), ['way']];
+    if (!tried({ way: 'save' })) return [this.t(` To compare, try “${this.w.ways.save}”.`, ` Для сравнения попробуйте ${this.quote(this.w.ways.save)}.`), ['way']];
     return ['', []];
   }
   protected suggest() { return this.advice[1]; }
 
   protected reply(choice: string) {
     return { right: choice === 'note', html: {
-      first: this.t('<b>Not quite.</b> If the doctor is interrupted after the call, the patient will come, but the visit is not in the book. The gap is still there, it just causes a different mistake.', '<b>Не совсем.</b> Если врача отвлекут после звонка, пациент придёт, а в журнале его нет. Промежуток остался, другой стала ошибка.'),
+      first: this.t('<b>Not quite.</b> If the doctor is interrupted after the call, the patient will come, but the visit is not in the book. The gap is still there, it just causes a different mistake.', '<b>Не совсем.</b> Если врача отвлекут после звонка, пациент придёт, а в журнале его нет. Промежуток остался, изменилась только ошибка.'),
       note: this.t('<b>Yes.</b> The note appears together with the entry, so the receptionist will find it even if the doctor has left. The worst case is a second call.', '<b>Верно.</b> Пометка появляется вместе с записью, и администратор найдёт её, даже если врач ушёл. В худшем случае пациенту позвонят дважды.'),
       patient: this.t('<b>Not quite.</b> That helps when there are two calls. Here there wasn’t even one.', '<b>Не совсем.</b> Это помогло бы, если бы позвонили дважды. А здесь не позвонили ни разу.'),
     }[choice]! + ' ' + this.t('The pattern is always the same: two steps in a row, and something can interrupt you in between. The first step has to leave a written trace, so that someone can finish the second.', 'Признак везде один: два дела подряд, и между ними могут прервать. Первое должно оставить письменный след, чтобы второе было кому доделать.') };

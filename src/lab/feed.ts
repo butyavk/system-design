@@ -60,7 +60,7 @@ export const plural = (n: number, one: string, few: string, many: string) =>
 
 export function words(ru: boolean) {
   const t = (en: string, russian: string) => ru ? russian : en;
-  const number = (n: number) => ru ? String(n).replace(/(\d)(?=\d{3}$)/, '$1 ') : n.toLocaleString('en-US');
+  const number = (n: number) => ru ? String(n).replace(/(\d{2,})(?=\d{3}$)/, '$1 ') : n.toLocaleString('en-US');
   const seconds = (ms: number, digits: number) => `${ru ? (ms / 1000).toFixed(digits).replace('.', ',') : (ms / 1000).toFixed(digits)} ${t('s', 'с')}`;
   return {
     number,

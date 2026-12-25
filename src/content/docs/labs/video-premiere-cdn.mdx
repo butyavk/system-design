@@ -39,7 +39,7 @@ The ranges are in parentheses. The processes share a model clock, so a repeat gi
 
 **A spare address** does not wait for DNS. The player decides by itself when it gets no answer, and it asks the dead edge at most once. The price: DNS or the manifest has to provide two addresses in advance, and the player needs failover logic that somebody has to test.
 
-**The neighbors get more load** in every variant: 60 viewers share two edges instead of three, so each edge has one and a half times as many. With a spare or a short TTL this takes about 2 s. With a 9 s TTL and no spare it is spread over 7–8 s.
+**The neighbours get more load** in every variant: 60 viewers share two edges instead of three, so each edge has one and a half times as many. With a spare or a short TTL this takes about 2 s. With a 9 s TTL and no spare it is spread over 7–8 s.
 
 **What we simplified**
 
@@ -47,7 +47,7 @@ The ranges are in parentheses. The processes share a model clock, so a repeat gi
 - DNS learns about the shutdown instantly. In real life a health check has to fail first.
 - Every player has its own DNS cache. In real life the operating system and the provider’s resolver cache answers too, so far fewer queries reach the site’s DNS servers.
 - After the shutdown DNS splits all viewers between the two edges again, so some move from one healthy edge to the other.
-- The first segments are already on the edges, and the rest come through a shared cache. The edges have no bandwidth limit, so the run does not show an overloaded neighbor.
+- The first segments are already on the edges, and the rest come through a shared cache. The edges have no bandwidth limit, so the run does not show an overloaded neighbour.
 
 **What is on the screen.** The replay starts 3 s into the show, when everybody is already watching. It runs at the real speed, and the calm ending is sped up. The step-by-step part slows the messages down.
 
@@ -60,7 +60,7 @@ The ranges are in parentheses. The processes share a model clock, so a repeat gi
 - **Check the timeout against the buffer.** The player has to give up on a silent edge and fetch the segment elsewhere before the reserve runs out. For example, [hls.js](https://github.com/video-dev/hls.js/blob/master/docs/API.md#fragloadpolicy) waits up to 10 s for the first byte of a segment by default.
 - **Pick a TTL for the failover speed you need.** For records with a health check, [Route 53 recommends](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-failover.html) 60 s or less. Going below a few seconds rarely pays off: you get more queries, and you still cannot count on the exact expiry. A resolver [may even serve an expired answer](https://www.rfc-editor.org/rfc/rfc8767.html) if it cannot get a fresh one.
 - **Do a planned shutdown in a different order.** Remove the edge from DNS, wait for the TTL plus a margin, check that requests to it have stopped, and only then turn it off.
-- **Keep spare capacity.** When one edge of three goes away, the others get one and a half times as many viewers. Spread the spare addresses over all the neighbors instead of sending everybody to one.
+- **Keep spare capacity.** When one edge of three goes away, the others get one and a half times as many viewers. Spread the spare addresses over all the neighbours instead of sending everybody to one.
 - **You can also keep the address the same.** With anycast many locations announce one IP address, and routing moves the traffic. The [DNS](/traffic/dns/) page has the details.
 - **Watch the pauses viewers get** and the requests to the dead edge. An updated DNS record does not mean that people have moved.
 

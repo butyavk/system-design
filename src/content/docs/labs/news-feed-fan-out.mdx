@@ -1,6 +1,6 @@
 ---
 title: 'Your friend’s post is stuck'
-description: 'Why a friend’s post takes 5.5 seconds to reach your feed, and what changes when feeds are built on open or celebrities get a path of their own. All numbers come from real runs.'
+description: 'Why a friend’s post takes about 5.6 seconds to reach your feed, and what changes when feeds are built on open or celebrities get a path of their own. All numbers come from real runs.'
 tableOfContents: false
 sidebar:
   order: 7
@@ -26,7 +26,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 In short: one post turns into thousands of small writes, and all of them share a single queue. Here are the details.
 
-**“Copy it to every follower”** is fan-out on write. Everyone’s feed is built ahead of time, and opening it is one quick read. But a single post costs as many writes as its author has followers. This is **write amplification**. The queue here is shared and first-in, first-out, so your friend’s short job waits for the long one (head-of-line blocking). At 480 copies a second, 2,400 copies take 5 s. The run took about 5.5 s: the fan-out itself loses some time between batches, and then it still has your friend’s 95 copies to get through. Feeds open as fast as ever, so open latency will not reveal the problem: the feeds are quick, just stale.
+**“Copy it to every follower”** is fan-out on write. Everyone’s feed is built ahead of time, and opening it is one quick read. But a single post costs as many writes as its author has followers. This is **write amplification**. The queue here is shared and first-in, first-out, so your friend’s short job waits for the long one (head-of-line blocking). At 480 copies a second, 2,400 copies take 5 s. The run took about 5.6 s: the fan-out itself loses some time between batches, and then it still has your friend’s 95 copies to get through. Feeds open as fast as ever, so open latency will not reveal the problem: the feeds are quick, just stale.
 
 **“Collect posts on open”** is fan-out on read. A post is saved once and is available to everyone right away. But every open reads all the authors that person follows. In this experiment, 42 opens a second at 20 to 21 authors on average make 840 to 880 reads a second. The store can do 667, so some feeds fail to open. The failures start before the two posts: the cause is the method, not the celebrity. If feeds are rarely opened and the store has room to spare, this option is fine.
 
@@ -183,6 +183,6 @@ The experiment on this page is recorded by `python3 record_lab.py`. It needs nei
 - A summary of that talk: Lady Gaga, the five minutes, and why the largest accounts are no longer fanned out. [High Scalability](https://highscalability.com/the-architecture-twitter-uses-to-deal-with-150m-active-users/)
 - Silberstein et al. compare push, pull and a choice for each pair of author and reader. [Feeding Frenzy](https://sns.cs.princeton.edu/assets/papers/2010-sigmod-silberstein.pdf) (SIGMOD 2010)
 - Jaz on fan-out, slow writes and hot shards at Bluesky. [Bluesky’s Lossy Timelines](https://jazco.dev/2025/02/19/imperfection/)
-- Martin Kleppmann uses a feed and follower counts in chapter 1 of the first edition. [*Designing Data-Intensive Applications*](https://dataintensive.net/)
+- Martin Kleppmann uses a feed and follower counts in chapter 1 of the first edition of [*Designing Data-Intensive Applications*](https://dataintensive.net/).
 
 </details>

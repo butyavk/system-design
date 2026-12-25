@@ -128,8 +128,26 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   /** How many people the dispatcher sees at the servers. */
   const there = (n: number[]) => n.length === 2 ? t(`There are ${men(n[0])} at server 1 and ${n[1]} at server 2.`, `У сервера 1 сейчас ${men(n[0])}, у сервера 2 — ${n[1]}.`)
     : t(`There are ${men(n[0])} at server 1, ${n[1]} at server 2 and ${n[2] || 'nobody'} at server 3.`.replace('There are 1 ', 'There is 1 '), `У сервера 1 сейчас ${men(n[0])}, у сервера 2 — ${n[1]}, у сервера 3 — ${n[2] || 'никого'}.`);
+  /** The same count in the past tense: by the end of the step one more person has come. */
+  const seen = ([a, b, c]: number[]) => t(`The dispatcher counted ${men(a)} at server 1, ${b} at server 2 and ${c || 'nobody'} at server 3.`,
+    `Диспетчер насчитал ${a} ${plural(a, 'человека', 'человека', 'человек')} у сервера 1, ${b} у сервера 2 и ${c || 'никого'} у сервера 3.`);
   const page = t('page', 'страница'), error = t('error', 'ошибка'), person = t('person', 'человек');
-  const before = (i: number) => moment(run, people[i][0] - 1);
+  /** The moment the dispatcher chooses for person `i`: the servers hold exactly the people it counts. */
+  const before = (i: number) => {
+    const s = moment(run, people[i][0]), [came, , , , counted] = people[i];
+    s.people.forEach((p, n) => {
+      if (n >= i) Object.assign(p, { send: never, at: never, start: never, free: never, leave: never, back: never, known: never });
+      // An error takes a few milliseconds: whoever is getting one is as good as gone.
+      else if (p.kind === 'error' && p.leave > 0) Object.assign(p, { leave: -1, back: -1, known: -1 });
+    });
+    counted.forEach((n, k) => {
+      const here = (p: Person) => p.server === k + 1 && p.at < 0, gone = s.people.filter(p => here(p) && p.leave < 0 && p.kind !== 'error').sort((a, b) => b.came + b.took - a.came - a.took);
+      const extra = n - s.people.filter(p => here(p) && p.leave > 0).length;
+      // The page has left, but the dispatcher has not crossed this person out yet.
+      gone.slice(0, Math.max(extra, 0)).forEach(p => { if (came - p.came - p.took < 20) Object.assign(p, { free: never, leave: never, back: never, known: never }); });
+    });
+    return s;
+  };
   const at = (i: number) => t(`${sec(people[i][0])} after the start`, `Прошло ${sec(people[i][0])}`);
   const step = (title: string, text: string, scene: Scene) => {
     scene.length = Math.max(...scene.messages.map(m => m.b), 0) + 200;
@@ -189,8 +207,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const i = first(n => { const [a, b, c] = counts(n); return people[n][3] !== SICK && c > Math.min(a, b) && a !== b && c >= 2; });
     const [a, b, c] = counts(i), s = before(i), to = people[i][3];
     send(s, i, 0);
-    step(t('Counting people', 'Диспетчер считает людей'), t(`${there([a, b, c])} The next person goes to server ${to}. The dispatcher does not know that server 3 is slow. It only counts people.`,
-      `${there([a, b, c])} Следующий идёт к серверу ${to}. Диспетчер не знает, что сервер 3 медленный: он просто считает людей.`), s);
+    step(t('Counting people', 'Диспетчер считает людей'), t(`${seen([a, b, c])} The next person goes to server ${to}. The dispatcher does not know that server 3 is slow. It only counts people.`,
+      `${seen([a, b, c])} Следующего он отправляет к серверу ${to}. Что сервер 3 медленный, он не знает: он просто считает людей.`), s);
   };
   if (run.ill === 'slow') {
     if (!brief) choice();
@@ -198,9 +216,9 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const [a, b, c] = counts(longest), s = before(longest), took = people[longest][1] - people[longest][0];
     send(s, longest, 0);
     step(t('Someone still goes there', 'Кто-то всё же попадает туда'), c < Math.min(a, b)
-      ? t(`${there([a, b, c])} The next person goes to the slow one and waits ${sec(took)}, longer than anyone else.`, `${there([a, b, c])} Следующий идёт к медленному и ждёт дольше всех, ${sec(took)}.`)
-      : t(`${there([a, b, c])} The slow server has no more people than the others, so the next person goes there and waits ${sec(took)}, longer than anyone else.`,
-        `${there([a, b, c])} У медленного не больше, чем у других, поэтому следующего отправляют туда. Он ждёт дольше всех, ${sec(took)}.`), s);
+      ? t(`${seen([a, b, c])} The next person goes to the slow one and waits ${sec(took)}, longer than anyone else.`, `${seen([a, b, c])} Следующий идёт к медленному и ждёт дольше всех, ${sec(took)}.`)
+      : t(`${seen([a, b, c])} The slow server had no more people than the others, so the next person goes there and waits ${sec(took)}, longer than anyone else.`,
+        `${seen([a, b, c])} У медленного не больше, чем у других, поэтому следующего отправляют туда. Он ждёт дольше всех, ${sec(took)}.`), s);
     if (run.rule === 'skip') {
       const done = moment(run, people[longest][1] - 1);
       Object.assign(done.people[longest], { leave: 0 });
@@ -215,8 +233,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const i = first(n => { const [a, b, c] = counts(n); return people[n][2] === 'error' && c === 0 && a > 0 && b > 0 && (run.rule === 'skip' || people[n + 1][3] === SICK && people[n + 1][4][2] === 0); });
     const n = i, [a, b] = counts(n), s = before(n);
     reply(s, n, send(s, n, 0), true);
-    step(t('Counting people', 'Диспетчер считает людей'), t(`${there([a, b, 0])} The dispatcher sends the next person to server 3, and the error comes back at once.`,
-      `${there([a, b, 0])} Следующего диспетчер отправляет к серверу 3, и тот сразу получает ошибку.`), s);
+    step(t('Counting people', 'Диспетчер считает людей'), t(`${seen([a, b, 0])} It sends the next person to server 3, and the error comes back at once.`,
+      `${seen([a, b, 0])} Следующего он отправляет к серверу 3, и тот сразу получает ошибку.`), s);
     if (run.rule === 'fewest') {
       const next = before(n + 1);
       Object.assign(next.people[n], { send: -1, at: -1, leave: -1, back: -1, known: -1 });

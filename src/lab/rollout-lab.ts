@@ -48,7 +48,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
 
   protected outcome(run: Run) {
     if (run.start === 'now') return run.leave === 'kill'
-      ? this.t(`${this.people(run.cold)} came to new copies that had not warmed up. ${lost(run)} more were lost by old copies: these were switched off while still needed.`, `${this.people(run.cold)} ${plural(run.cold, 'пришёл', 'пришли', 'пришли')} к новым копиям, а те ещё не прогрелись. Ещё ${lost(run)} потеряли старые копии: их выключили, не дав закончить.`)
+      ? this.t(`${this.people(run.cold)} came to new copies that had not warmed up. ${lost(run)} more were lost by old copies: these were switched off while still needed.`, `${this.people(run.cold)} ${plural(run.cold, 'пришёл', 'пришли', 'пришли')} к новым копиям, а те ещё не прогрелись. Ещё ${lost(run)} ${plural(lost(run), 'ошибку', 'ошибки', 'ошибок')} дали старые копии: их выключили, не дав закончить.`)
       : this.t('The old copies let nobody down. All the errors come from the new ones: people were sent to them before they had warmed up.', 'Старые копии никого не подвели. Все ошибки от новых: людей к ним слали, пока те ещё прогревались.');
     return run.leave === 'kill'
       ? this.t('The new copies had warmed up before anyone came to them. All the errors come from the old ones: they were switched off while still needed.', 'Новые копии встретили людей прогретыми. Все ошибки от старых: их выключили, не дав закончить.')
@@ -213,7 +213,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     svg.innerHTML = out.join('');
 
     // The replies have the same signs as the counters above the picture.
-    const key: [string, string, string, string?][] = [['', 'none', this.t('a person on the way', 'человек в пути'), 'dot'], ['', 'bad', this.t('sent in vain', 'шлёт зря'), 'dash']];
+    const key: [string, string, string, string?][] = [['', 'none', this.t('a person on the way', 'человек в пути'), 'dot'], ['', 'bad', this.t('sent in vain', 'отправлен зря'), 'dash']];
     const html = key.map(([sign, colour, name, kind]) => `<span><i class="${kind ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
     this.$('key').classList.toggle('off', this.step >= 0);
