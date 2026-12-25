@@ -247,15 +247,16 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
    * of the longest text at once: the result and the steps are known before the show.
    */
   private reserve() {
-    const { history, playing, explained, steps, step } = this, guide = this.querySelector<HTMLElement>('.guide')!;
+    const { history, playing, explained, steps, step, scene } = this, guide = this.querySelector<HTMLElement>('.guide')!;
     if (!this.settled) this.history = [...history, this.find(this.setup)];
-    const walk = this.walk(this.last!), views = [{ playing: true, step: -1 }, { playing: false, step: -1 }, ...walk.map((_, i) => ({ playing: false, step: i }))];
+    const whole = this.whole(this.last!), walk = this.walk(this.last!), views = [{ playing: true, step: -1 }, { playing: false, step: -1 }, ...walk.map((_, i) => ({ playing: false, step: i }))];
     this.fit(() => views.map(view => {
-      Object.assign(this, { explained: false, steps: walk, ...view });
+      // The texts may depend on the scene, and a turned phone measures them in the middle of a step.
+      Object.assign(this, { explained: false, steps: walk, scene: walk[view.step]?.scene ?? whole, ...view });
       this.update();
       return guide.offsetHeight;
     }));
-    Object.assign(this, { history, playing, explained, steps, step });
+    Object.assign(this, { history, playing, explained, steps, step, scene });
   }
 
   /** The height of the window under the header when the guide stands at the top. */
@@ -361,6 +362,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     const tick = (now: number) => {
       const passed = Math.max(0, Math.min(100, now - before));
       before = now;
+      // The open menu covers the picture.
+      if (document.querySelector('#starlight__sidebar:popover-open')) return this.frame = requestAnimationFrame(tick);
       if (wait > 0) wait -= passed;
       else this.at = Math.min(this.scene.length, this.at + passed * (this.hurry ? 3 : 1));
       if (!this.hurry && this.playing && this.at > (this.scene.tail ?? Infinity) && this.scene.length - this.at > 1500) {

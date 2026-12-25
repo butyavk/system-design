@@ -378,6 +378,8 @@ footer .sdp-attribution {
 
 @media (prefers-reduced-motion: reduce) {
   .sl-link-card { transition: none; }
+  /* The pictures of the labs have no preview button then. */
+  .with-motion { display: none; }
 }
 
 /* ---------- Skill map status glyphs (map, study plan, topic footer) ---------- */

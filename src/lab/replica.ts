@@ -250,14 +250,16 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       ` Сервер читает с главной базы, куда имя и записали. Имя новое.`));
     const all = run.people.flat(), slow = all.reduce((a, b) => wait(b) > wait(a) ? b : a), who = run.people.findIndex(l => l.includes(slow)), load = run.people[who].indexOf(slow);
     const ahead = all.filter(l => l !== slow && l.arrived <= slow.arrived && l.left > slow.arrived).length;
-    step(t(`Everyone else reads there too, and the main database serves pages one at a time. When person ${who + 1} comes, ${ahead} others are ahead. The page takes ${sec(wait(slow))} to open.`,
-      `Но туда же идут и все остальные, а главная отдаёт страницы по одной. Когда пришёл человек ${who + 1}, перед ним было ${ahead} других. Страница открывается ${sec(wait(slow))}.`), slow.arrived, s => {
-      const x = (time: number) => F + (time - slow.arrived) * 4;
+    const behind = all.filter(l => l.arrived > slow.arrived && l.arrived <= slow.left && l.started > slow.left).length;
+    step(t(`Everyone else reads there too, and the main database serves pages one at a time. When person ${who + 1} comes, ${ahead} others are ahead. The page takes ${sec(wait(slow))} to open, and by then ${behind} more are in line.`,
+      `Но туда же идут и все остальные, а главная отдаёт страницы по одной. Когда пришёл человек ${who + 1}, перед ним было ${ahead} других. Страница открывается ${sec(wait(slow))}, а за это время за ним встают ещё ${behind}.`), slow.arrived, s => {
+      // The picture waits while the reader compares it with the number in the text, and at the end it stops with this person's answer.
+      const x = (time: number) => F + (time > slow.arrived ? 1500 + (time - slow.arrived) * 4 : (time - slow.arrived) * 4), past = (time: number) => time > slow.left ? stay : x(time);
       s.still = F;
       for (const l of all) if (l.left > slow.arrived && l.arrived <= slow.left) {
         const came = x(l.arrived), mine = l === slow;
-        s.trips.push({ store: 0, out: true, a: mine || came > F ? came - F : came - F - 1, b: mine || came > F ? came : came - F, end: x(l.left), label: String(run.people.findIndex(p => p.includes(l)) + 1), tone: 'read' });
-        s.line.push({ a: mine || came > F ? came : -1, b: x(l.started) });
+        s.trips.push({ store: 0, out: true, a: mine || came > F ? came - F : came - F - 1, b: mine || came > F ? came : came - F, end: past(l.left), label: String(run.people.findIndex(p => p.includes(l)) + 1), tone: 'read' });
+        s.line.push({ a: mine || came > F ? came : -1, b: past(l.started) });
       }
       s.trips.push({ store: 0, out: false, a: x(slow.left), b: x(slow.left) + F, end: stay, label: t('new name', 'новое имя'), tone: 'fresh' });
       s.marks.push({ at: 0, person: who, load, mark: 'wait', ms: 0 }, { at: x(slow.left) + F, person: who, load, mark: 'slow', ms: wait(slow) });

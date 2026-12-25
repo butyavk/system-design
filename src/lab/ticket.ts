@@ -39,6 +39,7 @@ export function words(ru: boolean) {
     ticket: t('ticket', 'билет'),
     full: t('sold out', 'мест нет'),
     free: t('waits for the start', 'ждёт начала'),
+    took: t('took a buyer', 'взял покупателя'),
     asked: t('asked', 'спросил базу'),
     knows: (n: number) => t(`read ${n}`, `помнит ${n}`),
     prepares: (n: number) => t(`preparing, read ${n}`, `готовит, помнит ${n}`),
@@ -207,7 +208,7 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
   let dim = [0, 1, 2, 3].filter(s => s !== A && s !== B);
   const F = 900;
   const small = (s: number) => t(`server ${s + 1}`, `сервер ${s + 1}`);
-  const state: Record<number, string> = { [A]: run.rule === 'atomic' ? w.working : w.free, [B]: run.rule === 'atomic' ? w.working : w.free };
+  const state: Record<number, string> = { [A]: run.rule === 'atomic' ? w.working : w.took, [B]: run.rule === 'atomic' ? w.working : w.took };
   let db = { counter: 0, tickets: 0 };
   const steps: Step[] = [];
   let second = false, lefts = 1;

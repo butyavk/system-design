@@ -43,6 +43,8 @@ const w = words(ru);
 </SettingsLab>
 
 <style is:global>
+  /* An empty circle stands on the line like the ones with a sign. */
+  courier-lab .key i:empty::before { content: '\200b'; }
   courier-lab { --ratio: 700 / 216; --ratio-narrow: 340 / 242; }
   courier-lab .street { margin-bottom: .7rem; font-size: .9375rem; }
   courier-lab .street .over { color: var(--bad); font-weight: 650; }
