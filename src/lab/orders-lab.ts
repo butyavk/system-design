@@ -54,7 +54,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
     const rows: [string, string | number, string | number][] = [[this.t('Longest wait', 'Дольше всех ждали'), this.wait(prev.wait), this.wait(run.wait)],
       [this.t('Mixed-up statuses', 'Перепутано статусов'), prev.mixed, run.mixed], [this.t('Idle workers', 'Работников без дела'), this.idlers(prev), this.idlers(run)]];
-    if (prev.overtaken !== run.overtaken) rows.push([this.t('Overtaken orders', 'Заказов обогнали'), prev.overtaken, run.overtaken]);
+    if (prev.overtaken !== run.overtaken) rows.push([this.t('Overtaken by a newer order', 'Заказов обогнали более новые'), prev.overtaken, run.overtaken]);
     return rows;
   }
 
@@ -68,8 +68,8 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   private routing(from: Route, to: Route) {
     if (to === 'store') return this.t('The whole sale now goes to one queue, and only one worker reads it.', 'Вся распродажа теперь идёт в одну очередь, а читает её один работник.')
       + (from === 'any' ? this.t(' At least the statuses come in order.', ' Зато статусы идут по порядку.') : '');
-    if (to === 'any') return from === 'store' ? this.t('The sale is spread over all the queues. But messages about one order go to different workers, and a later one can finish first.', 'Распродажа разошлась по всем очередям. Но сообщения одного заказа попадают к разным работникам, и более позднее может обогнать.')
-      : this.t('Messages about one order now go to different workers, and a later one can finish first.', 'Сообщения одного заказа теперь попадают к разным работникам, и более позднее может обогнать.');
+    if (to === 'any') return from === 'store' ? this.t('The sale is spread over all the queues. But messages about one order go to different workers, and a later one can finish first.', 'Распродажа разошлась по всем очередям. Но сообщения одного заказа попадают к разным работникам, и более позднее могут обработать раньше.')
+      : this.t('Messages about one order now go to different workers, and a later one can finish first.', 'Сообщения одного заказа теперь попадают к разным работникам, и более позднее могут обработать раньше.');
     return from === 'store' ? this.t('Orders from the sale are spread over all the queues, and messages about one order stay together.', 'Заказы распродажи разошлись по всем очередям, а сообщения одного заказа остались вместе.')
       : this.t('All messages about one order now go through one queue, so they cannot overtake each other. The split is a bit less even, so the longest wait grew slightly.', 'Все сообщения одного заказа теперь идут через одну очередь и не обгоняют друг друга. Делится чуть менее ровно, поэтому самое долгое ожидание немного выросло.');
   }

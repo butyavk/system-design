@@ -52,7 +52,7 @@ export const plural = (n: number, one: string, few: string, many: string) =>
 export function words(ru: boolean) {
   const t = (en: string, russian: string) => ru ? russian : en;
   return {
-    routes: { store: t('Same queue for the whole store', 'Весь магазин в одну'), any: t('Next queue in turn', 'По кругу'), order: t('Same queue for the whole order', 'Весь заказ в одну') } as Record<Route, string>,
+    routes: { store: t('Same queue for the whole store', 'Весь магазин в одну очередь'), any: t('Next queue in turn', 'По кругу'), order: t('Same queue for the whole order', 'Весь заказ в одну очередь') } as Record<Route, string>,
     workers: (n: number) => glue(t(`${n} workers`, n === 4 ? '4 работника' : `${n} работников`)),
     steps: [t('created', 'создан'), t('paid', 'оплачен'), t('shipped', 'отправлен')],
     start: { title: t('Will the workers keep up?', 'Успеют ли работники?'), button: t('Start the sale', 'Начать распродажу'),

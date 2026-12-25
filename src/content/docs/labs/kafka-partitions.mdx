@@ -123,7 +123,7 @@ One model step is 50 ms. Orders arrive until second 16, and a run ends at second
 
 **4. Joining and leaving the group.** A fourth consumer joins at second 6 and leaves at second 11. With an eager rebalance, each of the four partitions stood still for 1.4 s. With a cooperative one, only P2 did, and there were 155 commits instead of 116.
 
-**5. A crash in the middle of a batch.** A consumer handles part of a batch and goes silent. A second later its partition goes to another consumer, which starts from the last committed offset.
+**5. A crash in the middle of a batch.** A consumer handles part of a batch and goes silent. 1.7 s later its partition goes to another consumer, which starts from the last committed offset.
 
 | When the offset is committed | In the view, out of 328 | Lost | Extra notifications | Handled again |
 |---|---:|---:|---:|---:|

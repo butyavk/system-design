@@ -60,7 +60,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
 
   protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
     const [a, b] = [totals(prev), totals(run)];
-    return [[this.t('Errors', 'Ошибки'), a.errors, b.errors], [this.t('Changed servers', 'Сменили сервер'), prev.moved, run.moved],
+    return [[this.t('Errors', 'Ошибки'), a.errors, b.errors], [this.t('Pages moved', 'Переехало страниц'), prev.moved, run.moved],
       [this.t('Peak at the database', 'Пик в базе'), a.peak, b.peak], [this.t('Busiest server', 'Самый занятый сервер'), a.share, this.t(`${b.share} people in 100`, `${b.share} из 100 человек`)]];
   }
 
@@ -77,7 +77,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     }
     if (how === 'rest') return what === 'all'
       ? this.t('The number of servers is part of the rule again. It changed, almost every page changed servers, and the database cannot keep up.', 'В правило снова входит число серверов. Оно изменилось, сервер сменился почти у всех страниц, и база не справляется.')
-      : this.t(`Now two of them are overloaded: the database, because almost every page changed servers, and server ${server} with the popular page.`, `Теперь перегружены двое: база, потому что сервер сменился почти у всех страниц, и сервер ${server} с популярной страницей.`);
+      : this.t(`Now two things are overloaded: the database, because almost every page changed servers, and server ${server} with the popular page.`, `Теперь перегружены и база, потому что сервер сменился почти у всех страниц, и сервер ${server} с популярной страницей.`);
     if (how === 'one') return what === 'all'
       ? prev.how === 'rest' ? this.t(`The new server took a piece from one server only, so the database is fine. But server ${server} has more than half of the pages, and now it is the one that cannot keep up.`, `Новый сервер отрезал кусок только у одного, и базе легко. Но у сервера ${server} больше половины страниц, и теперь не справляется он.`)
         : this.t(`Each server has a single piece, and its size is a matter of chance. Server ${server} got more than half of the pages.`, `Кусок у каждого один, и его размер — дело случая. Серверу ${server} досталось больше половины страниц.`)
@@ -111,7 +111,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
   private get untried() { return HOWS.filter(how => !this.tried({ how })); }
   private advice(run: Run) {
     if (run.what === 'same') return this.tried({ how: 'many', what: 'all' }) ? this.untried.length ? this.t(`To compare, try ${this.name(this.untried[0])}.`, `Для сравнения попробуйте ${this.name(this.untried[0])}.`) : ''
-      : this.t('Now go back to different pages.', 'Теперь верните разные страницы.');
+      : this.t('Now switch back to “Different pages”.', 'Теперь верните настройку «Разные страницы».');
     if (run.how === 'one' && !this.tried({ how: 'many', what: 'all' })) return this.t(`Now try ${this.name('many')}.`, `Теперь попробуйте ${this.name('many')}.`);
     if (!this.tried({ how: 'many', what: 'all' })) return this.t('Now change how the pages are split. What could help?', 'Теперь измените, как делим страницы. Что поможет?');
     if (this.untried.length) return this.t(`To compare, try ${this.name(this.untried[0])}.`, `Для сравнения попробуйте ${this.name(this.untried[0])}.`);
@@ -130,14 +130,14 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       six: this.t('<b>Not quite.</b> The remainder will change for 80 of the 100 possible endings, so almost all the parcels will have to change hands.', '<b>Не совсем.</b> Остаток сменится у 80 из 100 возможных окончаний, и почти все посылки придётся перекладывать.'),
       share: this.t('<b>Yes.</b> Only the parcels that go to the new courier change hands, about one in six. The cost: somebody has to keep the list and make sure that everyone uses the same version.', '<b>Верно.</b> Переложить придётся только то, что достанется новичку, примерно каждую шестую посылку. Цена: список надо хранить и следить, чтобы у всех он был один и тот же.'),
       night: this.t('<b>Not quite.</b> There will be less of a rush, but almost all the parcels will still have to change hands.', '<b>Не совсем.</b> Спешки будет меньше, но перекладывать всё равно придётся почти всё.'),
-    }[choice]! + ' ' + this.t('The pattern is always the same: the rule contains the total number, and when it changes, almost everything changes its place.', 'Признак везде один: в правило входит общее число, и когда оно меняется, своё место меняет почти всё.') };
+    }[choice]! + ' ' + this.t('The warning sign is always the same: the rule contains the total number, and when it changes, almost everything changes its place.', 'Примета этой ошибки везде одна: в правило входит общее число, и когда оно меняется, своё место меняет почти всё.') };
   }
 
   protected sceneLabel(run?: Run) {
     const names = this.t('Five cache servers with copies of pages and the database', 'Пять серверов с копиями страниц и база данных');
     if (!run) return names;
     const { peak, errors, share, server } = totals(run);
-    return `${names}. ${this.t(`Pages that changed servers: ${run.moved}, peak at the database: ${peak} requests a second, server ${server} gets ${share} people in 100, errors: ${errors}`, `Сменили сервер страниц: ${run.moved}, пик в базе: ${this.requests(peak)} в секунду, к серверу ${server} идут ${this.people(share)} из 100, ошибок: ${errors}`)}`;
+    return `${names}. ${this.t(`Pages that changed servers: ${run.moved}, peak at the database: ${peak} requests a second, server ${server} gets ${share} people in 100, errors: ${errors}`, `Переехало страниц: ${run.moved}, пик в базе: ${this.requests(peak)} в секунду, к серверу ${server} идут ${this.people(share)} из 100, ошибок: ${errors}`)}`;
   }
   protected cells(r: Run) {
     const { peak, share, errors } = totals(r);
@@ -263,8 +263,8 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       // Counted from the moment the fifth server joins and in steps: shares of a few people mean nothing and flicker.
       const since = here.filter(p => p.came >= 0), seen = since.slice(0, Math.floor(since.length / 50) * 50);
       const top = this.step >= 0 && joined ? totals(run) : seen.length >= 100 ? busiest(seen.map(p => p.server)) : undefined, over = !!top && top.share > SERVER_RATE;
-      out.push(label(2, H + 20, this.t('Changed servers', 'Сменили сервер'), small, gray), label(2, H + (wide ? 42 : 38), this.t(`${joined ? run.moved : 0} of ${PAGES} pages`, `${joined ? run.moved : 0} из ${PAGES} страниц`), wide ? 17 : 14, undefined, 680),
-        label(W - 2, H + 20, wide ? this.t(`Busiest server, can do ${SERVER_RATE} people in 100`, `Самый занятый сервер, успевает ${SERVER_RATE} из 100`) : this.t(`Busiest, can do ${SERVER_RATE}`, `Самый занятый, успевает ${SERVER_RATE}`), small, gray, 500, 'end'),
+      out.push(label(2, H + 20, this.t('Pages moved', 'Переехало страниц'), small, gray), label(2, H + (wide ? 42 : 38), this.t(`${joined ? run.moved : 0} of ${PAGES}`, `${joined ? run.moved : 0} из ${PAGES}`), wide ? 17 : 14, undefined, 680),
+        label(W - 2, H + 20, wide ? this.t(`Busiest server, limit ${SERVER_RATE} people in 100`, `Самый занятый сервер, предел ${SERVER_RATE} из 100`) : this.t(`Busiest server, limit ${SERVER_RATE}`, `Самый занятый, предел ${SERVER_RATE}`), small, gray, 500, 'end'),
         label(W - 2, H + (wide ? 42 : 38), top ? this.t(`server ${top.server}: ${top.share} in 100`, `сервер ${top.server}: ${top.share} из 100`) : '—', wide ? 17 : 14, over ? 'var(--bad)' : undefined, 680, 'end'));
     }
     const svg = this.$('scene');

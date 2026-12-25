@@ -248,7 +248,7 @@ export function walk(run: Run, ru: boolean, seen: { rule: boolean; freeze: boole
       s.settle(first);
       s.scene.focus = [lucky.n];
       const v = s.charge(lucky, 300);
-      step(title, t(`Purchase ${lucky.n} gets to the database first. It does not ask for the balance: it says “take ${$(PRICE)} if they are there”. The database checks and takes the money in one step.`,
+      step(title, t(`Purchase ${lucky.n} gets to the database first. It does not ask for the balance: it says “take ${$(PRICE)} if it is there”. The database checks and takes the money in one step.`,
         `Первой до базы доходит покупка ${lucky.n}. Остаток она не спрашивает, а сразу просит: спиши ${$(PRICE)}, если они есть. База проверяет и списывает одним действием.`), s.done(v + 200));
       const others = stage(520, false);
       others.settle(rest);

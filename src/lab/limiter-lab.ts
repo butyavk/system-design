@@ -118,19 +118,19 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       days: this.t('<b>Yes.</b> On Monday the three Sunday guests still count, so there is no room for three more. The gym has to remember the date of every visit.', '<b>Верно.</b> В понедельник троих воскресных гостей ещё помнят, и новых троих не пустят. За это зал хранит дату каждого визита.'),
       check: this.t('<b>Not quite.</b> The check will find three guests in one week and three in the next. By the calendar everything is fine.', '<b>Не совсем.</b> Проверка найдёт троих в одной неделе и троих в другой. По календарю всё в порядке.'),
       logs: this.t('<b>Not quite.</b> Now each entrance has its own three, and even more guests can get in. The logs would have to be added up.', '<b>Не совсем.</b> Теперь на каждом входе свои трое, и гостей можно провести ещё больше. Записи пришлось бы складывать.'),
-    }[choice]! + ' ' + this.t('The pattern is always the same: the count goes back to zero by the calendar, no matter what has just happened.', 'Признак везде один: счётчик обнуляется по календарю, что бы ни случилось минуту назад.') };
+    }[choice]! + ' ' + this.t('The warning sign is always the same: the count resets on a calendar date, no matter what has just happened.', 'Примета этой ошибки везде одна: счётчик обнуляется по календарю, что бы ни случилось минуту назад.') };
   }
 
   protected note(run?: Run) {
     if (!run) return '';
     const span = ([from, to]: [number, number]) => from === to ? '' : `${from}–${to}`, waited = span(run.spread.slow), errors = span(run.spread.errors);
     if (!waited) return '';
-    return errors ? this.t(` Errors and waits change a little from one recording to the next: we got ${errors} errors and ${waited} people waiting.`, ` От записи к записи число ошибок и ждавших немного меняется: у нас выходило ${errors} и ${waited}.`)
+    return errors ? this.t(` Errors and waits change a little from one recording to the next: we got ${errors} errors and ${waited} people waiting.`, ` От прогона к прогону число ошибок и ждавших немного меняется: у нас выходило ${errors} ошибки и ${waited} ждавших.`)
       : this.t(` The number of people waiting changes a little from one recording to the next: we got ${waited}.`, ` От записи к записи число ждавших немного меняется: у нас выходило ${waited}.`);
   }
   protected sceneLabel(run?: Run) {
     return this.t('People, the bot and the app, four gates and the server', 'Люди, бот и приложение, четыре входа и сервер')
-      + (run ? this.t(`. Got through from the bot: ${run.bot} of ${BOT}, answers to the app: ${run.app} of ${APP}, longest line: ${run.queue}`, `. Прошло от бота: ${run.bot} из ${BOT}, ответов приложению: ${run.app} из ${APP}, самая длинная очередь: ${run.queue}`) : '');
+      + (run ? this.t(`. Bot requests let in: ${run.bot} of ${BOT}, answers to the app: ${run.app} of ${APP}, longest line: ${run.queue}`, `. Прошло от бота: ${run.bot} из ${BOT}, ответов приложению: ${run.app} из ${APP}, самая длинная очередь: ${run.queue}`) : '');
   }
   protected cells(r: Run) {
     return `<td>${this.w.how[r.how]}, ${this.w.where[r.where].replace(/^\p{L}/u, c => c.toLowerCase())}</td><td class="${this.solved(r) ? r.bot > LIMIT ? 'slow' : 'good' : 'bad'}">${r.bot}</td>
@@ -204,7 +204,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       frame(boxes.counter, line, 1, '4 5');
       const lines = wide ? [this.t('No shared counter', 'Общего счётчика нет'), this.t('Each gate counts its own:', 'Каждый вход считает своё:'),
         fresh ? this.t('new second: from zero', 'новая секунда: с нуля') : { clock: this.t('let in this second', 'прошло в эту секунду'), last: this.t('let in over the last second', 'прошло за последнюю секунду'), reserve: this.t('left in reserve', 'осталось в запасе') }[how]]
-        : [this.t('Not shared', 'Общего нет'), this.t('at the gates:', 'на входах:'), fresh ? this.t('from zero', 'снова с нуля') : what];
+        : [this.t('No shared', 'Общего счётчика'), this.t('counter', 'нет'), fresh ? this.t('gates: from zero', 'входы: с нуля') : ''];
       lines.forEach((s, i) => text(cx + cw / 2, cy + ch / 2 + (i - 1) * (wide ? 21 : 19) + 5, s, small, fresh && i === 2 ? 'var(--sl-color-accent-high)' : gray, i ? fresh && i === 2 ? 700 : 500 : 600, 'middle'));
     }
 
@@ -213,7 +213,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     const crowded = queue.length >= PLACES - 1 || turned > 0;
     frame(boxes.server, crowded ? 'var(--bad)' : line, crowded ? 2 : 1);
     text(sx + pad, sy + (wide ? 23 : 18), this.t('Server', 'Сервер'), head, undefined, 650);
-    if (turned) text(sx + sw - pad, sy + (wide ? 23 : 18), this.t(`turned away: ${turned}`, `отказов: ${turned}`), small, 'var(--bad)', 650, 'end');
+    if (turned) text(sx + sw - pad, sy + (wide ? 23 : 18), this.t(`no room: ${turned}`, `не хватило мест: ${turned}`), small, 'var(--bad)', 650, 'end');
     const cell = wide ? 21 : 18, slot = (x: number, y: number, who?: Who) => out.push(`<rect x="${x}" y="${y}" width="${cell - 3}" height="${cell - 3}" rx="3" fill="none" stroke="${line}"/>${who ? shape(who, x + (cell - 3) / 2, y + (cell - 3) / 2, wide ? 5.5 : 4.8) : ''}`);
     const wy = sy + (wide ? 36 : 26), qy = sy + (wide ? 88 : 47), right = sx + pad + (wide ? 92 : 78);
     text(sx + pad, wy + cell - 7, this.t('working on', 'в работе'), small, gray);

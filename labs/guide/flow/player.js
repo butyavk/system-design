@@ -784,7 +784,7 @@ export function createFlow(root, { data, lang = 'en', mode = 'explore' }) {
     const entries = [
       ...(run.trigger ? [{ t: run.trigger.t, kind: 'trigger', label: tx(run.trigger.label) }] : []),
       ...visibleCauses.map(c => ({ t: c.from, to: c.to, kind: c.tone, label: flowCaption(data, run, c.title, lang, null, c) })),
-      ...relevantQuestions().map(q => ({ t: q.t, kind: 'question', label: tx(q.prompt), question: q })),
+      ...relevantQuestions().map(q => ({ t: q.t, kind: 'question', label: flowCaption(data, run, q.prompt, lang), question: q })),
     ];
     const key = JSON.stringify([entries, duration(), width]);
     if (key === displayedMarkers) return;

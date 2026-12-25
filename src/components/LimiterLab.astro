@@ -13,8 +13,8 @@ const long = [t('waited', 'ждали'), t(`longer than ${sec(SLOW)} s`, `дол
 const kinds: [string, string, string[]][] = [['now', '✓', [t('opened it', 'открыли')]], ['slow', '…', long], ['wrong', '!', [t('got an error', 'с ошибкой')]]];
 ---
 <SettingsLab tag="limiter-lab" lang={lang}
-  story={t(`A site serves each client no more than ${LIMIT} times a second. The limit is there so that one greedy bot can’t slow everyone else down. The bot sends ${BOT} requests almost at once, and how many get through depends on how you count.`,
-    `Сайт пускает каждого не больше ${LIMIT} раз в секунду. Это лимит: один жадный бот не должен мешать остальным. Бот шлёт ${BOT} запросов почти разом, и сколько из них пройдёт, зависит от того, как считать.`)}
+  story={t(`A site serves each client no more than ${LIMIT} times a second, so that a greedy bot can’t slow everyone down. The bot sends ${BOT} requests almost at once, and an honest app needs ${APP} answers as it starts. Who gets through?`,
+    `Сайт пускает каждого не больше ${LIMIT} раз в секунду, чтобы жадный бот не мешал остальным. Бот шлёт ${BOT} запросов почти разом, а честному приложению сразу нужны ${APP} ответов. Кого пропустят?`)}
   about={t('How the site counts', 'Как сайт считает')}
   settings={[
     { name: 'how', legend: t(`How to count “${LIMIT} per second”`, `Как считать «${LIMIT} в секунду»`), options: (['clock', 'last', 'reserve'] as const).map(x => [x, w.how[x]]) },
@@ -28,7 +28,7 @@ const kinds: [string, string, string[]][] = [['now', '✓', [t('opened it', 'о�
   columns={[
     { short: t('Bot', 'Бот'), long: t('Bot requests let in', 'Прошло от бота') },
     { short: t('App', 'Прил.'), long: t(`Answers to the app, of ${APP}`, `Ответов приложению, из ${APP}`) },
-    { short: t('Waited', 'Ждали'), long: t(`People who waited, of ${PEOPLE}`, `Людей ждали, из ${PEOPLE}`) },
+    { short: t('Waited', 'Ждали'), long: t(`People who waited, of ${PEOPLE}`, `Ждали, человек из ${PEOPLE}`) },
     { short: t('Errors', 'Ошибок') },
   ]}
   quiz={{

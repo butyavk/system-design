@@ -63,9 +63,9 @@ export function path({ how, where }: Setup, ru: boolean, before: Setup = { how, 
   const t = (en: string, russian: string) => ru ? russian : en;
   const steps = (s: Setup) => [
     s.where === 'own' ? [t('Look at this gate’s own counter', 'Посмотреть в свой счётчик')] : [t('Ask the shared counter and wait for the answer', 'Спросить общий счётчик и дождаться ответа')],
-    ...{ clock: [[t('How many requests from this client got through in this second on the clock?', 'Сколько запросов этого клиента прошло в эту секунду на часах?'), 'count[client, 10:00:01]'],
+    ...{ clock: [[t('How many requests from this client got through in the current second on the clock?', 'Сколько запросов этого клиента прошло в эту секунду на часах?'), 'count[client, 10:00:01]'],
       [t(`Fewer than ${LIMIT}: let it in. Already ${LIMIT}: refuse`, `Меньше ${LIMIT}: пропустить. Уже ${LIMIT}: отказать`)]],
-    last: [[t('How many requests from this client got through in the last second, up to this moment?', 'Сколько запросов этого клиента прошло за последнюю секунду, до этого мига?'), 'times[client] > now - 1s'],
+    last: [[t('How many requests from this client got through in the last second, up to this moment?', 'Сколько запросов этого клиента прошло за последнюю секунду, считая от этого момента?'), 'times[client] > now - 1s'],
       [t(`Fewer than ${LIMIT}: let it in. Already ${LIMIT}: refuse`, `Меньше ${LIMIT}: пропустить. Уже ${LIMIT}: отказать`)]],
     reserve: [[t(`How much does this client have in reserve? It holds up to ${RESERVE} and gains ${LIMIT} per second`, `Сколько у этого клиента в запасе? Там до ${RESERVE} запросов, и он растёт на ${LIMIT} в секунду`), 'reserve[client]'],
       [t('Something left: take one and let it in. Empty: refuse', 'Есть: взять один и пропустить. Пусто: отказать')]] }[s.how],

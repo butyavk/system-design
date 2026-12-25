@@ -37,7 +37,7 @@ In short: “12 per second” is not a rule yet. You still have to decide which 
 
 **“One for all gates”** is a shared store, usually Redis. Every request waits for its answer: about 6 ms in the recording, 4 ms of which we added to stand in for a network.
 
-**What we count.** “Got through from the bot” is the number of requests the limit let in. With separate counters it let in all 48, but the server completed only 27. It had no room in line for the rest and answered `503`. People got errors for the same reason. “Waited” means the page took longer than 0.25 s. It usually takes 0.05 s.
+**What we count.** “Bot requests let in” is the number of requests the limit let in. With separate counters it let in all 48, but the server completed only 27. It had no room in line for the rest and answered `503`. People got errors for the same reason. “Waited” means the page took longer than 0.25 s. It usually takes 0.05 s.
 
 **What we chose.** Over a second and a half, 60 people open a page, and each of them is counted separately. The bot sends 24 requests 0.07 s before the new second and 24 more 0.1 s later. The app sends its 20 requests 0.65 s into the second, after the server has dealt with the bot. That way you see what the limit decided, not the line. If the app starts right behind the bot, the limit decides the same, but wherever the bot has filled the line, the app loses some of its answers to that as well.
 
@@ -103,7 +103,7 @@ Follow one request through the gateways and compare a shared limit with separate
 
 Under steady load the bot sends 240 requests per second, and the server can handle about 80. The event happens two seconds in, at the dashed line on the charts. The figures come from separate runs.
 
-| Experiment | What to compare | Got through from the bot | p99 of ordinary clients |
+| Experiment | What to compare | Bot requests let in | p99 of ordinary clients |
 |---|---|---|---|
 | 1. One client fills the queue | No limit → shared limit | 960 → 48 | 303 → 230 ms |
 | 2–3. The change of seconds | Fixed → sliding window | 24 → 12 | 305 → 155 ms |
@@ -117,7 +117,7 @@ Under steady load the bot sends 240 requests per second, and the server can hand
 
 **6. The counter store stops answering.** After the event, 128 ordinary requests came in:
 
-| What the gateways do | Ordinary: OK / 429 / 503 | p99 of ordinary clients | Got through from the bot |
+| What the gateways do | Ordinary: OK / 429 / 503 | p99 of ordinary clients | Bot requests let in |
 |---|---:|---:|---:|
 | Store is slow, let everyone in | 15 / 0 / 113 | 364 ms | 960 |
 | Store is down, let everyone in | 14 / 0 / 114 | 304 ms | 960 |
