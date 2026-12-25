@@ -1,0 +1,297 @@
+/** The rate limit lab: its texts and picture. */
+import { APP, BOT, END, FROM, GATES, LAUNCH, LIMIT, PACKS, PEOPLE, PLACES, RESERVE, SLOTS, SLOW, attack, count, find, path, plural, walk, words, type How, type Place, type Run, type Scene, type Setup, type Where, type Who } from './limiter';
+import { LabShell, label } from './shell';
+
+type Box = [x: number, y: number, w: number, h: number];
+const COLOUR: Record<Who, string> = { person: 'var(--person)', bot: 'var(--bot)', app: 'var(--ask)' };
+/** Who sent a request is told by the shape as well as by the colour. */
+const shape = (who: Who, x: number, y: number, r: number, fill = COLOUR[who]) => who === 'person' ? `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`
+  : who === 'bot' ? `<rect x="${x - r}" y="${y - r}" width="${2 * r}" height="${2 * r}" rx="1.5" fill="${fill}"/>`
+  : `<path d="M${x} ${y - r * 1.15}l${r * 1.2} ${r * 2.15}h${-r * 2.4}z" fill="${fill}"/>`;
+
+class LimiterLab extends LabShell<Setup, Run, Scene> {
+  protected readonly settings: ('how' | 'where')[] = ['how', 'where'];
+  protected parse(v: Record<string, string>) { return { how: v.how as How, where: v.where as Where }; }
+  protected find(setup: Setup) { return find(setup); }
+  private get w() { return words(this.ru); }
+  protected whole(run: Run) { return attack(run); }
+  protected idle(run: Run): Scene { return { ...attack(run), asks: [], messages: [], second: Infinity }; }
+  /** The first pack goes the same way for every own counter, and for a shared one that does not have a reserve. */
+  protected walk(run: Run) { return walk(run, this.ru, this.walked.some(r => r.where === run.where && (run.where === 'own' || r.how !== 'reserve'))); }
+  protected path(setup: Setup, before?: Setup) { return path(setup, this.ru, before); }
+
+  protected bad(run: Run) { return !this.solved(run); }
+  /** The bot gets no more than was promised. A reserve is another promise, not a mistake. */
+  protected solved(run: Run) { return run.where === 'one' && run.how !== 'clock'; }
+  private name(text: string) { return this.t(`“${text}”`, `«${text}»`); }
+  protected option(setting: 'how' | 'where', s: Setup) { return this.name(setting === 'how' ? this.w.how[s.how] : this.w.where[s.where]); }
+  protected runName(r: Setup) { return `${this.option('how', r)}, ${this.option('where', r)}`; }
+  private people(n: number) { return `${n} ${this.t(n === 1 ? 'person' : 'people', plural(n, 'человек', 'человека', 'человек'))}`; }
+  private get wait() { return this.seconds(SLOW, 2); }
+
+  protected get start() { return this.w.start; }
+  protected running(run: Run) {
+    return run.where === 'one' ? this.t('Slowed down, most of all around the new second. Watch the shared counter.', 'Запись замедлена, сильнее всего у новой секунды. Следите за общим счётчиком.')
+      : this.t('Slowed down, most of all around the new second. Watch the counters at the gates.', 'Запись замедлена, сильнее всего у новой секунды. Следите за счётчиками на входах.');
+  }
+  protected hurrying(run: Run) { return { title: this.runName(run), text: this.running(run) }; }
+  protected question() { return this.t('How many of the bot’s requests will get through, and will the app start?', 'Сколько запросов бота пройдёт и запустится ли приложение?'); }
+  protected resultTitle(run: Run) {
+    if (run.where === 'own') return this.t(`The limit is ${LIMIT}, but all ${run.bot} got through`, `Лимит ${LIMIT}, а прошли все ${run.bot}`);
+    return { clock: this.t(`${run.bot} got through, twice the limit`, `От бота прошло ${run.bot}, вдвое больше лимита`), last: this.t(`Exactly ${run.bot} got through`, `От бота прошло ровно ${run.bot}`),
+      reserve: this.t('The app started, but the bot got plenty too', 'Приложение запустилось, но и бот успел много') }[run.how];
+  }
+  protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
+
+  protected outcome(run: Run) {
+    const waited = this.t(`${this.people(run.slow)} waited longer than ${this.wait}`, `${this.people(run.slow)} ${plural(run.slow, 'ждал', 'ждали', 'ждали')} дольше ${this.wait}`);
+    if (run.where === 'own') return this.t(`The limiter did not stop a single request from the bot. ${this.people(run.errors)} got an error, and ${waited}.`, `Ни одного запроса бота не остановили. ${this.people(run.errors)} ${plural(run.errors, 'получил', 'получили', 'получили')} ошибку, ещё ${waited}.`);
+    if (run.how === 'clock') return this.t(`And all of that in ${this.gap}. There are no errors, but ${waited}.`, `И всё это за ${this.gap}. Ошибок нет, но ${waited}.`);
+    if (run.how === 'last') return this.t(`Nobody waited longer than ${this.wait}. But the app got only ${run.app} answers out of ${APP}.`, `Никто не ждал дольше ${this.wait}. Но и приложению ответили только ${run.app} раз из ${APP}.`);
+    return this.t(`The app got all ${run.app} answers. The bot got ${run.bot} requests through, and ${waited}.`, `Приложение получило все ${run.app} ответов. От бота прошёл ${run.bot} запрос, и ${waited}.`);
+  }
+  /** Time between the bot's two packs. */
+  private get gap() { return this.seconds(PACKS[1] - PACKS[0]); }
+
+  protected figures(prev: Run, run: Run): [string, string | number, string | number][] {
+    return [[this.t('Bot requests let in', 'Прошло от бота'), prev.bot, run.bot], [this.t('Answers to the app', 'Ответов приложению'), prev.app, run.app],
+      [this.t('Waited or got an error', 'Ждали или получили ошибку'), prev.slow + prev.errors, run.slow + run.errors]];
+  }
+
+  /** Why the numbers differ from the earlier run: it must be true for this very pair. */
+  protected reason(prev: Run, run: Run) {
+    if (run.where === 'own') return prev.where === 'own' ? this.t('The count is different, but every gate still sees only a quarter of the bot’s requests.', 'Считаем иначе, но каждый вход по-прежнему видит только четверть запросов бота.')
+      : this.t(`Now every gate counts only its own requests. The bot sent ${BOT / GATES} to each, and no gate noticed anything wrong.`, `Теперь каждый вход считает только свои запросы. Бот прислал на каждый по ${BOT / GATES}, и ни один не заметил лишнего.`);
+    if (prev.where === 'own') return {
+      clock: this.t(`One counter now sees everything the bot sends. But it starts from zero with the new second, so ${LIMIT} got through twice. The app needed ${APP} within one second and got ${LIMIT}.`,
+        `Один счётчик видит все запросы бота. Но с новой секундой он начинает с нуля, и ${LIMIT} прошло дважды. Приложению нужно было ${APP} за одну секунду, а дали ${LIMIT}.`),
+      last: this.t('One counter now sees everything that came in the last second through any gate. The app hit the same limit.', 'Один счётчик видит всё, что пришло за последнюю секунду через любой вход. В тот же лимит упёрлось и приложение.'),
+      reserve: this.t(`The bot now has one reserve of ${RESERVE} for all the gates, not four. The app needs exactly ${APP}.`, `Теперь у бота один запас на все входы, ${RESERVE} запросов, а не четыре. Приложению как раз столько и нужно.`),
+    }[run.how];
+    if (run.how === 'clock') return prev.how === 'last' ? this.t(`The counter starts from zero with the new second again, and the bot gets ${LIMIT} more.`, `Счётчик снова начинает с нуля в новую секунду, и бот получает ещё ${LIMIT}.`)
+      : this.t(`There is no reserve now, just ${LIMIT} in each second on the clock. The bot caught two seconds, the app only one.`, `Запаса больше нет, есть по ${LIMIT} в каждую секунду на часах. Бот попал в две секунды, а приложение в одну.`);
+    if (run.how === 'last') return prev.how === 'clock' ? this.t('The new second on the clock no longer helps the bot: its first burst is still in the last second.', 'Новая секунда на часах боту больше не помогает: первая пачка всё ещё в последней секунде.')
+      : this.t(`There is no reserve now: ${LIMIT} requests in any one second, for the bot and the app alike.`, `Запаса больше нет: в любую секунду помещается ${LIMIT} запросов, и у бота, и у приложения.`);
+    return this.t(`A client that has been quiet may send ${RESERVE} at once. That is what the app needed, and the bot used it too. Bigger bursts mean more waiting.`, `Кто молчал, может прислать сразу ${RESERVE}. Приложению этого хватило, но и бот этим воспользовался. Пачки больше, поэтому люди ждут чаще.`);
+  }
+
+  protected conclusion(run: Run) {
+    const title = !this.solved(run) ? this.t('Why it happened', 'Почему так вышло') : run.how === 'last' ? this.t(`No more than ${LIMIT} in any one second`, `В любую секунду не больше ${LIMIT}`) : this.t('This is a different promise', 'Это другое обещание');
+    return { title, text: this.lesson(run) + this.advice(run) };
+  }
+
+  private lesson(run: Run) {
+    if (run.where === 'own') return this.t(`There are four gates, and each one gives the bot a separate limit. Together that is four times as much, and no gate can see it.`, 'Входов четыре, и каждый даёт боту отдельный лимит. Вместе выходит вчетверо больше, и ни один вход этого не видит.');
+    if (run.how === 'clock') return this.t(`“${LIMIT} in each second on the clock” is not the same as “${LIMIT} in any one second.” Around the change of seconds twice as much gets through, and a chart by seconds shows ${LIMIT} and ${LIMIT}.`,
+      `«${LIMIT} в каждую секунду на часах» и «${LIMIT} за любую секунду» — разные обещания. На стыке секунд проходит вдвое больше, а график по секундам показывает ${LIMIT} и ${LIMIT}.`);
+    const price = this.t(`every request waits about ${this.seconds(run.check, 3)} for the shared counter`, `каждый запрос ждёт общий счётчик, около ${this.seconds(run.check, 3)}`);
+    return run.how === 'last' ? this.t(`The cost: an honest app that needs ${APP} answers at once misses out on ${APP - run.app}. And ${price}.`, `Цена: честное приложение, которому нужны ${APP} ответов сразу, ${APP - run.app} из них не получает. И ${price}.`)
+      : this.t(`Up to ${RESERVE} at once, then ${LIMIT} per second. Good for apps that start with a burst, but the server must cope with such a burst from anyone. And ${price}.`,
+        `До ${RESERVE} сразу, а дальше ${LIMIT} в секунду. Удобно приложениям, которые на старте шлют пачку, но такую пачку сервер должен выдержать от любого. И ${price}.`);
+  }
+
+  /** The most useful run that is still missing, one change away where possible. */
+  private get missing() {
+    const tried = (part: Partial<Setup>) => this.tried(part);
+    return { one: !tried({ where: 'one' }), clock: !tried({ how: 'clock', where: 'one' }), last: !tried({ how: 'last', where: 'one' }), reserve: !tried({ how: 'reserve', where: 'one' }), own: !tried({ where: 'own' }) };
+  }
+  private advice(run: Run) {
+    const { missing } = this, own = this.runs.filter(r => r.where === 'own').length;
+    if (run.where === 'own') {
+      if (missing.one) return own > 1 ? this.t(' Counting differently does not help. Now change where the counter is.', ' Считать иначе не помогает. Теперь измените, где лежит счётчик.') : this.t(' Now change one setting. What could help?', ' Теперь измените одну настройку. Что поможет?');
+      return missing.last || missing.reserve || missing.clock ? this.t(' Now go back to one counter for all gates.', ' Теперь верните один счётчик на все входы.') : '';
+    }
+    if (run.how === 'clock' && missing.last) return this.t(' Now change how you count. What could help?', ' Теперь измените, как считать. Что поможет?');
+    if (missing.reserve) return this.t(` Now try “${this.w.how.reserve}.”`, ` Теперь попробуйте ${this.name(this.w.how.reserve)}.`);
+    const next = missing.last ? this.w.how.last : missing.clock ? this.w.how.clock : missing.own ? this.w.where.own : '';
+    return next && this.t(` To compare, try “${next}.”`, ` Для сравнения попробуйте ${this.name(next)}.`);
+  }
+  /** The settings the conclusion talks about. */
+  protected suggest(run: Run) {
+    const { missing } = this;
+    if (run.where === 'own') return missing.one ? this.runs.filter(r => r.where === 'own').length > 1 ? ['where'] : this.settings : missing.last || missing.reserve || missing.clock ? ['where'] : [];
+    return missing.last || missing.reserve || missing.clock ? ['how'] : missing.own ? ['where'] : [];
+  }
+
+  protected reply(choice: string) {
+    return { right: choice === 'days', html: {
+      days: this.t('<b>Yes.</b> On Monday the three Sunday guests still count, so there is no room for three more. The gym has to remember the date of every visit.', '<b>Верно.</b> В понедельник троих воскресных гостей ещё помнят, и новых троих не пустят. За это зал хранит дату каждого визита.'),
+      check: this.t('<b>Not quite.</b> The check will find three guests in one week and three in the next. By the calendar everything is fine.', '<b>Не совсем.</b> Проверка найдёт троих в одной неделе и троих в другой. По календарю всё в порядке.'),
+      logs: this.t('<b>Not quite.</b> Now each entrance has its own three, and even more guests can get in. The logs would have to be added up.', '<b>Не совсем.</b> Теперь на каждом входе свои трое, и гостей можно провести ещё больше. Записи пришлось бы складывать.'),
+    }[choice]! + ' ' + this.t('The pattern is always the same: the count goes back to zero by the calendar, no matter what has just happened.', 'Признак везде один: счётчик обнуляется по календарю, что бы ни случилось минуту назад.') };
+  }
+
+  protected note(run?: Run) {
+    if (!run) return '';
+    const span = ([from, to]: [number, number]) => from === to ? '' : `${from}–${to}`, waited = span(run.spread.slow), errors = span(run.spread.errors);
+    if (!waited) return '';
+    return errors ? this.t(` Errors and waits change a little from one recording to the next: we got ${errors} errors and ${waited} people waiting.`, ` От записи к записи число ошибок и ждавших немного меняется: у нас выходило ${errors} и ${waited}.`)
+      : this.t(` The number of people waiting changes a little from one recording to the next: we got ${waited}.`, ` От записи к записи число ждавших немного меняется: у нас выходило ${waited}.`);
+  }
+  protected sceneLabel(run?: Run) {
+    return this.t('People, the bot and the app, four gates and the server', 'Люди, бот и приложение, четыре входа и сервер')
+      + (run ? this.t(`. Got through from the bot: ${run.bot} of ${BOT}, answers to the app: ${run.app} of ${APP}, longest line: ${run.queue}`, `. Прошло от бота: ${run.bot} из ${BOT}, ответов приложению: ${run.app} из ${APP}, самая длинная очередь: ${run.queue}`) : '');
+  }
+  protected cells(r: Run) {
+    return `<td>${this.w.how[r.how]}, ${this.w.where[r.where].replace(/^\p{L}/u, c => c.toLowerCase())}</td><td class="${this.solved(r) ? r.bot > LIMIT ? 'slow' : 'good' : 'bad'}">${r.bot}</td>
+      <td class="${r.app < APP ? 'slow' : 'good'}">${r.app}</td><td class="${r.slow ? 'slow' : ''}">${r.slow}</td><td class="${r.errors ? 'bad' : 'good'}">${r.errors}</td>`;
+  }
+
+  protected draw() {
+    const { scene, at: v, wide, setup } = this, { how, where } = setup, one = where === 'one';
+    const gray = 'var(--sl-color-gray-3)', small = wide ? 14 : 12.5, head = wide ? 15 : 13, line = 'var(--sl-color-gray-4)';
+    const W = wide ? 700 : 340, H = wide ? 246 : 258;
+    const gates = Array.from({ length: GATES }, (_, g): Box => wide ? [214, g * 63, 154, 57] : [g * 87, 84, 79, 58]);
+    const boxes: Record<Who | 'counter' | 'server', Box> = wide
+      ? { person: [0, 0, 144, 40], bot: [0, 50, 144, 98], app: [0, 158, 144, 88], counter: [450, 0, 250, 96], server: [450, 106, 250, 140] }
+      : { person: [0, 0, 79, 60], bot: [85, 0, 123, 60], app: [214, 0, 126, 60], counter: [0, 170, 132, 88], server: [139, 170, 201, 88] };
+    const box = (p: Place) => typeof p === 'number' ? gates[p] : boxes[p];
+    const out: string[] = [], text = (x: number, y: number, s: string, size = small, fill?: string, weight?: number, anchor?: string) => out.push(label(x, y, s, size, fill, weight, anchor));
+    const frame = ([x, y, w, h]: Box, stroke = line, width = 1, dash = '') => out.push(`<rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}" rx="9" fill="${dash ? 'none' : 'var(--sl-color-gray-7)'}" stroke="${stroke}" stroke-width="${width}" stroke-dasharray="${dash}"/>`);
+    const pad = wide ? 12 : 8;
+
+    const mine = (who: Who) => scene.asks.filter(a => a.who === who), sent = (who: Who) => mine(who).filter(a => a.sent <= v).length;
+    const through = mine('bot').filter(a => a.passed && a.decided <= v).length, answers = mine('app').filter(a => a.passed && !a.refused && a.end <= v).length;
+
+    // Who sends requests.
+    const source = (who: Who, name: string, n?: number, word = '', of = '', colour?: string) => {
+      const [x, y, w, h] = boxes[who];
+      frame([x, y, w, h], COLOUR[who], 1.5);
+      out.push(shape(who, x + pad + 5, y + (wide ? 20 : 15), wide ? 6 : 5));
+      text(x + pad + (wide ? 18 : 14), y + (wide ? 25 : 19.5), name, head, undefined, 650);
+      if (n === undefined) return;
+      const big = wide ? 36 : 27, by = y + (wide ? h - 17 : 50), nx = x + pad + String(n).length * big * .6 + (wide ? 8 : 5);
+      text(x + pad, by, String(n), big, colour, 700);
+      text(nx, by - (wide ? 17 : 13.5), word, small, gray);
+      text(nx, by, of, small, gray);
+    };
+    source('person', this.t('People', 'Люди'));
+    if (!wide) text(pad, 45, this.t('one by one', 'по одному'), 12.5, gray);
+    source('bot', this.t('Bot', 'Бот'), through, this.t('got in', 'прошло'), this.t(`of ${sent('bot')}`, `из ${sent('bot')}`), through > LIMIT ? 'var(--bad)' : undefined);
+    source('app', this.t('App', 'Приложение'), answers, this.t('answers', 'ответов'), this.t(`of ${sent('app')}`, `из ${sent('app')}`));
+
+    const total = how === 'reserve' ? RESERVE : LIMIT;
+    const meter = (who: Who, x: number, y: number, gate?: number, size = small) => {
+      const n = count(scene, setup, who, v, gate), full = how === 'reserve' ? !n : n >= LIMIT;
+      out.push(shape(who, x + 5, y - 4.5, 4.5));
+      text(x + 14, y, this.t(`${n} of ${total}`, `${n} из ${total}`), size, full ? 'var(--wait)' : undefined, full ? 700 : 560);
+      return n;
+    };
+    const fresh = how === 'clock' && v >= scene.second && v < scene.second + 1100 && scene.second > 0;
+    gates.forEach(([x, y, w, h], g) => {
+      frame([x, y, w, h], fresh && !one ? 'var(--sl-color-accent)' : line, fresh && !one ? 2.5 : 1);
+      const name = this.t(`Gate ${g + 1}`, `Вход ${g + 1}`);
+      if (one) return text(x + w / 2, y + h / 2 + 5, name, head, undefined, 650, 'middle');
+      text(x + (wide ? pad : 7), y + (wide ? 22 : 17), name, head, undefined, 650);
+      meter('bot', x + (wide ? pad : 6), y + (wide ? 44 : 34), g);
+      meter('app', x + (wide ? 82 : 6), y + (wide ? 44 : 51), g);
+    });
+
+    // The shared counter, or a note about what the gates' own counters show.
+    const what = { clock: this.t('this second', 'в эту секунду'), last: this.t('last second', 'за последнюю'), reserve: this.t('left in reserve', 'осталось') }[how];
+    const [cx, cy, cw, ch] = boxes.counter;
+    if (one) {
+      frame(boxes.counter, fresh ? 'var(--sl-color-accent)' : line, fresh ? 2.5 : 1);
+      text(cx + pad, cy + (wide ? 23 : 18), this.t('Shared counter', 'Общий счётчик'), head, undefined, 650);
+      const note = fresh ? this.t(wide ? 'new second: from zero' : 'from zero', wide ? 'новая секунда: с нуля' : 'снова с нуля') : wide ? { clock: this.t('let in this second', 'прошло в эту секунду'), last: this.t('let in over the last second', 'прошло за последнюю секунду'), reserve: this.t('left in reserve', 'осталось в запасе') }[how] : what;
+      text(cx + pad, cy + (wide ? 42 : 35), note, wide ? 13.5 : 12.5, fresh ? 'var(--sl-color-accent-high)' : gray, fresh ? 700 : 500);
+      (['bot', 'app'] as const).forEach((who, i) => {
+        const y = cy + (wide ? 64 : 56) + i * (wide ? 20 : 19), n = meter(who, cx + pad, y);
+        const x0 = cx + (wide ? 104 : 84), space = cx + cw - pad - x0;
+        out.push(`<rect x="${x0}" y="${y - 9}" width="${space}" height="9" rx="2" fill="none" stroke="${line}"/><rect x="${x0}" y="${y - 9}" width="${space * n / total}" height="9" rx="2" fill="${COLOUR[who]}"/>`);
+      });
+    } else {
+      frame(boxes.counter, line, 1, '4 5');
+      const lines = wide ? [this.t('No shared counter', 'Общего счётчика нет'), this.t('Each gate counts its own:', 'Каждый вход считает своё:'),
+        fresh ? this.t('new second: from zero', 'новая секунда: с нуля') : { clock: this.t('let in this second', 'прошло в эту секунду'), last: this.t('let in over the last second', 'прошло за последнюю секунду'), reserve: this.t('left in reserve', 'осталось в запасе') }[how]]
+        : [this.t('Not shared', 'Общего нет'), this.t('at the gates:', 'на входах:'), fresh ? this.t('from zero', 'снова с нуля') : what];
+      lines.forEach((s, i) => text(cx + cw / 2, cy + ch / 2 + (i - 1) * (wide ? 21 : 19) + 5, s, small, fresh && i === 2 ? 'var(--sl-color-accent-high)' : gray, i ? fresh && i === 2 ? 700 : 500 : 600, 'middle'));
+    }
+
+    const [sx, sy, sw, sh] = boxes.server, inside = scene.asks.filter(a => a.at <= v && !a.refused && a.done > v);
+    const working = inside.filter(a => a.start <= v), queue = inside.filter(a => a.start > v).sort((a, b) => a.start - b.start), turned = scene.asks.filter(a => a.refused && a.at <= v).length;
+    const crowded = queue.length >= PLACES - 1 || turned > 0;
+    frame(boxes.server, crowded ? 'var(--bad)' : line, crowded ? 2 : 1);
+    text(sx + pad, sy + (wide ? 23 : 18), this.t('Server', 'Сервер'), head, undefined, 650);
+    if (turned) text(sx + sw - pad, sy + (wide ? 23 : 18), this.t(`turned away: ${turned}`, `отказов: ${turned}`), small, 'var(--bad)', 650, 'end');
+    const cell = wide ? 21 : 18, slot = (x: number, y: number, who?: Who) => out.push(`<rect x="${x}" y="${y}" width="${cell - 3}" height="${cell - 3}" rx="3" fill="none" stroke="${line}"/>${who ? shape(who, x + (cell - 3) / 2, y + (cell - 3) / 2, wide ? 5.5 : 4.8) : ''}`);
+    const wy = sy + (wide ? 36 : 26), qy = sy + (wide ? 88 : 47), right = sx + pad + (wide ? 92 : 78);
+    text(sx + pad, wy + cell - 7, this.t('working on', 'в работе'), small, gray);
+    for (let i = 0; i < SLOTS; i++) slot(right + i * cell, wy, working[i]?.who);
+    if (wide) text(sx + pad, qy - 7, this.t(`in line: ${queue.length} of ${PLACES}`, `в очереди: ${queue.length} из ${PLACES}`), small, queue.length ? 'var(--wait)' : gray, queue.length ? 650 : 500);
+    for (let i = 0; i < PLACES; i++) slot(sx + pad + i % 10 * cell, qy + Math.floor(i / 10) * cell, queue[i]?.who);
+
+    this.time(H + (wide ? 14 : 12), W, out);
+
+    // A labeled message stays clear of the boxes, and four of them to one box do not cover each other.
+    const side = (from: Place, to: Place, size = 0): [number, number, number, number] => {
+      const [a, b] = [box(from), box(to)], gate = typeof from === 'number' ? from : to as number;
+      const mid = (p: Place, [x, y, w, h]: Box) => {
+        const shift = size && typeof p !== 'number' ? (gate - (GATES - 1) / 2) * Math.min(wide ? 28 : 46, ((wide ? h : w) - (wide ? 20 : size)) / (GATES - 1)) : 0;
+        return [x + w / 2 + (wide ? 0 : shift), y + h / 2 + (wide ? shift : 0)];
+      };
+      const [ax, ay] = mid(from, a), [bx, by] = mid(to, b), off = size && (wide ? size / 2 + 3 : 12);
+      if (wide) return ax < bx ? [a[0] + a[2] + off, ay, b[0] - off, by] : [a[0] - off, ay, b[0] + b[2] + off, by];
+      return ay < by ? [ax, a[1] + a[3] + off, bx, b[1] - off] : [ax, a[1] - off, bx, b[1] + b[3] + off];
+    };
+    for (const m of scene.messages) {
+      if (v < m.a || v > m.end) continue;
+      const size = wide ? 14 : 12.5, h = wide ? 26 : 22, w = m.label ? Math.max(h, m.label.length * size * .58 + 14) : 0;
+      const p = (v - m.a) / (m.b - m.a), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2, [x0, y0, x1, y1] = side(m.from, m.to, w);
+      const x = x0 + (x1 - x0) * ease, y = y0 + (y1 - y0) * ease, colour = m.no ? 'var(--bad)' : COLOUR[m.who];
+      if (m.label) {
+        const px = Math.min(W - w / 2 - 1, Math.max(w / 2 + 1, x)), ask = m.label.endsWith('?');
+        out.push(`<rect x="${px - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${ask ? 'var(--sl-color-black)' : colour}" stroke="${colour}" stroke-width="1.5"/>`);
+        text(px, y + size * .35, m.label, size, ask ? colour : 'var(--sl-color-black)', 650, 'middle');
+      } else if (m.no) out.push(`<path d="M${x - 4} ${y - 4}l8 8m0 -8l-8 8" stroke="${colour}" stroke-width="2.5" stroke-linecap="round"/>`);
+      else out.push(shape(m.who, x, y, wide ? 5 : 4.5));
+    }
+    const svg = this.$('scene');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H + (wide ? 82 : 76)}`);
+    svg.innerHTML = out.join('');
+
+    const html = `<span><i class="cross">✕</i>${this.t('refused', 'отказ')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
+    if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
+    this.$('key').classList.toggle('off', this.step >= 0);
+    this.drawPeople();
+  }
+
+  /** The run along the clock: the packs, the change of seconds and what the counter still remembers. */
+  private time(top: number, W: number, out: string[]) {
+    const { scene, at: v, wide, setup: { how } } = this, size = wide ? 13.5 : 12.5, gray = 'var(--sl-color-gray-3)';
+    const x = (t: number) => 2 + (W - 4) * (Math.min(END, Math.max(FROM, t)) - FROM) / (END - FROM), base = top + 44, now = scene.clock(v), zero = x(0), started = scene.asks.length > 0;
+    if (started && how !== 'reserve') {
+      const from = how === 'last' ? now - 1000 : now < 0 ? FROM : 0;
+      out.push(`<rect x="${x(from)}" y="${top + 2}" width="${Math.max(0, x(now) - x(from))}" height="42" fill="var(--sl-color-accent)" opacity=".2"/>`);
+    }
+    out.push(`<path d="M2 ${base}H${W - 2}" stroke="var(--sl-color-gray-4)" stroke-width="1.5"/><path d="M${zero} ${top}V${base + 6}" stroke="var(--sl-color-gray-2)" stroke-width="1.5" stroke-dasharray="4 3"/>`,
+      label(zero - 8, base + 17, this.t('one second', 'одна секунда'), size, gray, 500, 'end'), label(zero + 8, base + 17, this.t('the next second', 'следующая секунда'), size, gray));
+    const bar = wide ? 18 : 13, tall = 26;
+    for (const [who, t] of [['bot', PACKS[0]], ['bot', PACKS[1]], ['app', LAUNCH]] as const) {
+      const pack = scene.asks.filter(a => a.who === who && Math.abs(a.came - t) < 40), known = pack.filter(a => a.decided <= v);
+      if (!known.length) continue;
+      const n = known.filter(a => a.passed).length, h = tall * pack.length / (BOT / 2), full = tall * n / (BOT / 2), left = x(t) - bar / 2;
+      out.push(`<rect x="${left}" y="${base - h}" width="${bar}" height="${h}" fill="none" stroke="${COLOUR[who]}" stroke-dasharray="2 2"/><rect x="${left}" y="${base - full}" width="${bar}" height="${full}" fill="${COLOUR[who]}"/>`,
+        label(t === PACKS[0] ? left - 5 : left + bar + 5, base - 8, String(n), wide ? 17 : 15, COLOUR[who], 700, t === PACKS[0] ? 'end' : 'start'));
+    }
+    if (started) out.push(`<path d="M${x(now)} ${top + 2}V${base + 4}" stroke="var(--sl-color-gray-1)" stroke-width="2"/>`);
+  }
+
+  /** People in the order they came: one mark for each. */
+  private drawPeople() {
+    const { scene, at: v } = this, people = scene.asks.filter(a => a.who === 'person'), seen = { now: 0, slow: 0, wrong: 0 };
+    const cells = this.$('people').children;
+    for (let i = 0; i < PEOPLE; i++) {
+      const a = people[i], state = !a || a.sent > v ? '' : a.end > v ? 'wait' : a.refused ? 'wrong' : a.slow ? 'slow' : 'now';
+      if (state && state !== 'wait') seen[state]++;
+      if (cells[i].className !== state) cells[i].className = state;
+    }
+    this.$('came').textContent = this.t(`People opening a page: ${people.filter(a => a.sent <= v).length} of ${PEOPLE}`, `Люди открывают страницу: ${people.filter(a => a.sent <= v).length} из ${PEOPLE}`);
+    for (const [name, n] of Object.entries(seen)) {
+      const number = this.querySelector<HTMLElement>(`[data-counts] .${name}`)!;
+      number.querySelector('b')!.textContent = String(n);
+      number.classList.toggle('zero', !n);
+    }
+  }
+}
+customElements.define('limiter-lab', LimiterLab);

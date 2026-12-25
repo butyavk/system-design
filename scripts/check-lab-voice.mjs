@@ -124,6 +124,8 @@ async function check(browser, lang, width, clips, interrupted) {
     });
     const load = async () => {
       await page.goto(new URL((ru ? 'ru/' : '') + 'labs/rate-limiter/', base).href);
+      // The player lives in a folded section below the lab.
+      await page.locator('details:has(lab-flow-view)').evaluate(el => { el.open = true; });
       await shell.scrollIntoViewIfNeeded();
       await flow.waitFor();
     };

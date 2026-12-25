@@ -1,0 +1,98 @@
+---
+import { APP, BOT, GATES, LIMIT, PAGE, PEOPLE, RECORDED, RESERVE, SLOW, path, words } from '../lab/limiter';
+import SettingsLab from './SettingsLab.astro';
+
+interface Props { lang: 'en' | 'ru' }
+const { lang } = Astro.props;
+const ru = lang === 'ru';
+const t = (en: string, russian: string) => ru ? russian : en;
+const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
+const w = words(ru);
+const sec = (ms: number) => String(ms / 1000).replace('.', ru ? ',' : '.');
+const long = [t('waited', 'ждали'), t(`longer than ${sec(SLOW)} s`, `дольше ${sec(SLOW)} с`)];
+const kinds: [string, string, string[]][] = [['now', '✓', [t('opened it', 'открыли')]], ['slow', '…', long], ['wrong', '!', [t('got an error', 'с ошибкой')]]];
+---
+<SettingsLab tag="limiter-lab" lang={lang}
+  story={t(`A site serves each client no more than ${LIMIT} times a second. The limit is there so that one greedy bot can’t slow everyone else down. The bot sends ${BOT} requests almost at once, and how many get through depends on how you count.`,
+    `Сайт пускает каждого не больше ${LIMIT} раз в секунду. Это лимит: один жадный бот не должен мешать остальным. Бот шлёт ${BOT} запросов почти разом, и сколько из них пройдёт, зависит от того, как считать.`)}
+  about={t('How the site counts', 'Как сайт считает')}
+  settings={[
+    { name: 'how', legend: t(`How to count “${LIMIT} per second”`, `Как считать «${LIMIT} в секунду»`), options: (['clock', 'last', 'reserve'] as const).map(x => [x, w.how[x]]) },
+    { name: 'where', legend: t(`The site has ${GATES} gates. Where is the counter?`, `На сайт ${GATES} входа. Где счётчик?`), options: (['own', 'one'] as const).map(x => [x, w.where[x]]) },
+  ]}
+  path={{ title: t('What a gate does with each request', 'Что вход делает с каждым запросом'), html: path({ how: 'clock', where: 'own' }, ru) }}
+  start={w.start}
+  scene={t('People, the bot and the app, four gates and the server', 'Люди, бот и приложение, четыре входа и сервер')}
+  caption={t(`A recording of a real run made on ${date}: the gates, the counter and the server are separate programs on one computer, and one answer takes ${sec(PAGE)} s. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: входы, счётчик и сервер — отдельные программы на одном компьютере, а на ответ уходит ${sec(PAGE)} с. Если запустить снова, покажем ту же запись.`)}
+  columns={[
+    { short: t('Bot', 'Бот'), long: t('Bot requests let in', 'Прошло от бота') },
+    { short: t('App', 'Прил.'), long: t(`Answers to the app, of ${APP}`, `Ответов приложению, из ${APP}`) },
+    { short: t('Waited', 'Ждали'), long: t(`People who waited, of ${PEOPLE}`, `Людей ждали, из ${PEOPLE}`) },
+    { short: t('Errors', 'Ошибок') },
+  ]}
+  quiz={{
+    question: t('A gym member may bring up to three guests a week. The count starts over every Monday. Someone brought three guests on Sunday and three more on Monday. How do you close the loophole?',
+      'В спортзал можно привести не больше трёх гостей в неделю. Счёт начинается заново каждый понедельник. Человек привёл троих в воскресенье и ещё троих в понедельник. Как закрыть лазейку?'),
+    options: [
+      ['days', t('Count the guests over the last seven days', 'Считать гостей за последние семь дней')],
+      ['check', t('Check the count again at the end of the week', 'Проверять ещё раз в конце недели')],
+      ['logs', t('Keep a separate log at every entrance', 'Завести на каждом входе свой журнал')],
+    ],
+  }}>
+  <div class="crowd">
+    <span data-came>{t(`People opening a page: 0 of ${PEOPLE}`, `Люди открывают страницу: 0 из ${PEOPLE}`)}</span>
+    <div class="people" data-people aria-hidden="true">{Array.from({ length: PEOPLE }, () => <i></i>)}</div>
+    <div class="counts" data-counts>{kinds.map(([name, sign, [text, more]]) => <span class={`${name} zero`}><i aria-hidden="true">{sign}</i><b>0</b> {text}{more && <span class="more"> {more}</span>}</span>)}</div>
+  </div>
+</SettingsLab>
+
+<style is:global>
+  limiter-lab { --person: var(--sl-color-gray-2); --bot: #7d3fc4; --ratio: 700 / 328; --ratio-narrow: 340 / 334; }
+  :root:not([data-theme='light']) limiter-lab { --bot: #c39bff; }
+  limiter-lab .crowd { margin-bottom: .8rem; font-size: .9375rem; }
+  limiter-lab .people { display: grid; grid-template-columns: repeat(60, 1fr); gap: 2px; margin: .35rem 0 .45rem; }
+  limiter-lab .people i { height: .95rem; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--sl-color-gray-5); }
+  limiter-lab .now { --c: var(--good); }
+  limiter-lab .slow { --c: var(--wait); }
+  limiter-lab .wrong { --c: var(--bad); }
+  limiter-lab .people i:is(.now, .slow, .wrong) { background: var(--c); box-shadow: none; }
+  limiter-lab .people i.wait { box-shadow: inset 0 0 0 1.5px var(--sl-color-gray-3); }
+  limiter-lab .people i.slow { background: repeating-linear-gradient(0deg, var(--c) 0 3px, color-mix(in srgb, var(--c) 45%, var(--sl-color-bg)) 3px 5px); }
+  limiter-lab .people i.wrong { background: linear-gradient(var(--c) 0 58%, transparent 58% 74%, var(--c) 74%); }
+  limiter-lab .counts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1rem; font-variant-numeric: tabular-nums; }
+  limiter-lab .counts i { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; margin-inline-end: .35rem; border-radius: 1rem; font: 700 .75rem/1 var(--sl-font); background: var(--c); color: var(--sl-color-black); }
+  limiter-lab .counts b { font-size: 1.125rem; }
+  limiter-lab .counts .wrong:not(.zero) { color: var(--bad); }
+  limiter-lab .counts .zero { color: var(--sl-color-gray-3); }
+  limiter-lab.settings-lab .key i.cross { background: none; color: var(--bad); min-width: .8rem; margin-inline-end: .2rem; }
+  limiter-lab.settings-lab .key i.seen { display: inline-block; min-width: 0; width: .9rem; height: .9rem; vertical-align: -.1rem; border-radius: 2px; background: color-mix(in srgb, var(--sl-color-accent) 25%, transparent); }
+  @media (forced-colors: active) {
+    limiter-lab .people i { forced-color-adjust: none; }
+  }
+  @media (max-height: 30rem) and (min-width: 42rem) {
+    /* The time axis goes below the fold; without this the labels would be too small to read. */
+    limiter-lab.settings-lab .duo svg { max-height: 16.2rem; }
+    limiter-lab .duo .crowd { margin-bottom: .4rem; font-size: .8125rem; }
+    limiter-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
+  }
+  @container (max-width: 35rem) {
+    limiter-lab .crowd { margin-bottom: .45rem; font-size: .8125rem; }
+    limiter-lab .people { gap: 1px; margin: .2rem 0 .25rem; }
+    limiter-lab .people i { height: .8rem; border-radius: 1px; }
+    limiter-lab .counts { gap: 0 .3rem; }
+    limiter-lab .counts i { margin-inline-end: .25rem; }
+    limiter-lab .counts b { font-size: 1rem; }
+    limiter-lab .counts .more { display: none; }
+  }
+</style>
+
+<script>
+  import '../lab/limiter-lab';
+
+  // The narrated videos of this page live in folded sections: a folded one must not keep talking.
+  document.addEventListener('toggle', e => {
+    const section = e.target as HTMLDetailsElement;
+    if (!section.open) section.querySelectorAll('video').forEach(video => video.pause());
+  }, true);
+</script>

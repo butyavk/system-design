@@ -1,6 +1,7 @@
 ---
-title: 'Lab: Rate limiting, windows, buckets and a shared counter'
-description: 'Watch a noisy client fill a backend queue, compare quotas across gateways, and decide how to handle a counter store outage.'
+title: "There’s a limit, but the bot gets past it"
+description: 'Why a limit of 12 requests per second lets a bot get 24 through, and all 48 through four gates. What changes with a shared counter, the last second and a reserve. All numbers come from real runs.'
+tableOfContents: false
 sidebar:
   order: 8
   label: 'Rate limiting'
@@ -9,31 +10,132 @@ sidebar:
     variant: tip
 ---
 
+import LimiterLab from '~/components/LimiterLab.astro';
 import LabQuick from '~/components/LabQuick.astro';
 import LabFlow from '~/components/LabFlow.astro';
 import LabPanelStart from '~/components/LabPanelStart.astro';
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-<LabQuick slug="rate-limiter" />
+<div id="quick">
+  <LimiterLab lang="en" />
+</div>
 
-Your app sends 20 requests when it opens. At the same time another client fills the backend queue. How many of your requests get through depends on how the gateway keeps its quota and what it does when the counter store stops answering.
+## For engineers
 
 <details>
-<summary>Preview the local panel</summary>
+<summary>Why it happens and how the options differ</summary>
 
-![Fixed-window run. The bot's admissions over the last second reach 24 at the dashed window boundary, twice the quota line of 12, while the backend queue grows and ordinary latency spikes.](../../../assets/labs/rate-limiter-en.png)
+In short: “12 per second” is not a rule yet. You still have to decide which second you mean and who keeps the count. A gate in this lab is a **gateway**, and a refusal by the limit is a `429 Too Many Requests` response.
+
+**“Within each second on the clock”** is a fixed window. It stores one number per client, but the number drops to zero when a window starts. A burst just before the boundary and a burst just after it both get in, so up to two limits can pass within 0.1 s.
+
+**“Over the last second”** is a sliding log. The counter keeps the time of every request it let in and drops entries older than a second before each decision. It is exact, but it needs up to 12 timestamps per client, and up to 10,000 with a limit of 10,000. That is why many systems approximate it with two adjacent windows, giving the previous one a weight. Cloudflare measured 0.003% wrong decisions over 400 million requests.
+
+**“From a reserve that refills”** is a token bucket. It stores two numbers per client: how much is left and when that was last updated. The bucket holds up to 20 tokens and gains 12 per second. In any one second a client can get up to 20 + 12 = 32 requests through, and 12 per second on average over a long time. With a bucket of 12, the app would lose part of its launch again.
+
+**“Each gate has its own”** is a counter in the gateway’s memory. Requests go to the gateways in turn (round-robin), so the bot gets a full limit at each of the four. If a load balancer spreads requests unevenly, the total lands somewhere between one limit and four. If it pins each client to one gateway, a local counter is enough as long as the set of gateways stays the same.
+
+**“One for all gates”** is a shared store, usually Redis. Every request waits for its answer: about 6 ms in the recording, 4 ms of which we added to stand in for a network.
+
+**What we count.** “Got through from the bot” is the number of requests the limit let in. With separate counters it let in all 48, but the server completed only 27. It had no room in line for the rest and answered `503`. People got errors for the same reason. “Waited” means the page took longer than 0.25 s. It usually takes 0.05 s.
+
+**What we chose.** Over a second and a half, 60 people open a page, and each of them is counted separately. The bot sends 24 requests 0.07 s before the new second and 24 more 0.1 s later. The app sends its 20 requests 0.65 s into the second, after the server has dealt with the bot. That way you see what the limit decided, not the line. If the app starts right behind the bot, the limit decides the same, but wherever the bot has filled the line, the app loses some of its answers to that as well.
+
+**What we simplified.** Every request keeps the server busy for 0.05 s. Nobody retries after a refusal. The bot uses one name. A real one can switch addresses or keys, and then a per-client limit is not enough.
+
+**What is on the screen.** Who came when, what the counter decided and what the server was doing all come from the run. A message in the run takes about a millisecond, so its trip is stretched.
+
+We repeated each of the six combinations 15 times. The bot’s requests that got through and the app’s answers came out the same every time. The number of people who waited or got an error changed by one or two, because it depends on milliseconds. We picked the moments people arrive so that the result is stable. With other arrivals we saw anywhere from zero to four errors. We threw out the runs where the program that sends the requests was itself 4 ms late or more.
 
 </details>
 
-## Goal
+<details>
+<summary>How to fix it in production</summary>
 
-- See which clients pay when requests crowd into a shared backend.
-- Compare a fixed window, an exact sliding log and a token bucket using the same quota rate.
-- Measure the coordination cost of a shared quota and choose behavior for a slow or unavailable counter store.
+- Write the promise down first: how many requests, over what time, and how big a burst is fine. Then pick the algorithm.
+- Check the burst size from both sides. Is it enough for an app to start, and can the server’s queue take it if several clients do it at once?
+- Check and update the counter in one atomic operation, such as a Lua script in Redis. If you read first and write later, two gateways see the same last free place and let both requests in. In our experiment that let through all 48 requests instead of 12.
+- A per-client limit does not protect you from many clients at once. Cap the number of concurrent requests and the queue length on the server itself.
+- You can put a generous local limit in front of the shared counter. It absorbs the worst bursts without asking the store. Splitting the limit evenly between gateways is risky: a client that lands on one gateway gets only its share.
+- Decide in advance what happens when the store is silent, and give it a short timeout. You can let everyone in (fail open), refuse everyone (fail closed) or count a share at each gateway (local fallback). It is a choice between availability and protection, and it can differ between browsing a catalog and signing in.
+- Send `Retry-After` with a `429`, and have clients retry with a growing, randomized pause. The [retry storm lab](/labs/retry-storm/) shows what happens without it.
 
-## Run it
+The [rate limiting chapter](/reliability/rate-limiting/) covers choosing the key and the algorithm. [Resilience patterns](/reliability/resilience-patterns/) covers concurrency limits, and the [URL shortener](/practice/url-shortener-pastebin/) puts it all into one system.
 
-The code is in [the lab folder](https://github.com/butyavk/system-design/tree/main/labs/rate-limiter).
+</details>
+
+<details>
+<summary>Interview questions</summary>
+
+You promised clients 100 requests per minute. You have eight gateways and Redis. How will you count? What happens to an app that needs 150 when it starts? What do clients see if Redis goes silent for 10 seconds?
+
+Three more to check yourself:
+
+1. A chart by seconds shows 12 and 12. How did the bot get 24 requests through in 0.1 s, and which chart would show it?
+2. What changes for the app if the reserve goes from 20 down to 12?
+3. The store is down, and each of the four gateways lets in 3 requests per second. Who suffers if the load balancer pins a client to one gateway?
+
+</details>
+
+<details>
+<summary>Detailed recordings and the path of a request</summary>
+
+<div id="recordings">
+
+This is a different experiment, six seconds long. Eight ordinary clients send four requests per second each, next to a bot and an app.
+
+With a fixed window, 24 of the bot’s requests got through around the change of seconds, and the queue reached 20. With a sliding window 12 got through, and the queue reached 8. Under steady load, four separate counters let in 192 of the bot’s requests over four seconds, and one shared counter let in 48.
+
+</div>
+
+<LabQuick slug="rate-limiter" afterFilm />
+
+### Trace a request
+
+Follow one request through the gateways and compare a shared limit with separate ones.
+
+<LabFlow slug="rate-limiter" />
+
+</details>
+
+<details>
+<summary>Six experiments in the local panel</summary>
+
+Under steady load the bot sends 240 requests per second, and the server can handle about 80. The event happens two seconds in, at the dashed line on the charts. The figures come from separate runs.
+
+| Experiment | What to compare | Got through from the bot | p99 of ordinary clients |
+|---|---|---|---|
+| 1. One client fills the queue | No limit → shared limit | 960 → 48 | 303 → 230 ms |
+| 2–3. The change of seconds | Fixed → sliding window | 24 → 12 | 305 → 155 ms |
+| 3. Room for a launch | Sliding window → token bucket | 12 → 21 | 155 → 259 ms |
+| 4. Four gateways | Separate counters → shared | 192 → 48 | 282 → 230 ms |
+| 5. Check and update | GET + SET → atomic check | 48 → 12 | 195 → 124 ms |
+
+- **With no limit**, 114 of 128 ordinary requests after the event got a 503. With the shared limit, none did.
+- **The bucket** let in all 20 of the app’s requests, and the sliding window let in 12. Under steady load the bucket gave the bot 67 of its 960 requests over four seconds: the initial reserve plus the refill.
+- **GET + SET** let in 36 requests over the limit, and the server answered 503 to 32. We added the 20 ms pause between the read and the write to make the race visible.
+
+**6. The counter store stops answering.** After the event, 128 ordinary requests came in:
+
+| What the gateways do | Ordinary: OK / 429 / 503 | p99 of ordinary clients | Got through from the bot |
+|---|---:|---:|---:|
+| Store is slow, let everyone in | 15 / 0 / 113 | 364 ms | 960 |
+| Store is down, let everyone in | 14 / 0 / 114 | 304 ms | 960 |
+| Store is down, refuse everyone | 0 / 128 / 0 | 1.9 ms | 0 |
+| Store is down, a share per gateway | 96 / 32 / 0 | 220 ms | 48 |
+
+The fastest responses came from refusing everyone, so read latency together with the error counts. With a share per gateway the bot still got its 48 by using all four. An ordinary client here lands on one gateway, and every fourth request it sent was refused.
+
+**Reading the charts.** “Admitted” means the request passed the limit, but the server may still answer 503. The chart of requests over the limit in whole seconds sees what a fixed window sees: it shows zero at the boundary even though 24 got through. Watch the “last 1 s” line instead.
+
+**Limits of the lab.** Everything lives in memory, and there is one store with no replicas or recovery. Sockets and set delays stand in for a network. A gateway gives the store 60 ms per decision.
+
+</details>
+
+<details id="run-it">
+<summary>Run it yourself</summary>
+
+The code is in [the lab folder](https://github.com/butyavk/system-design/tree/main/labs/rate-limiter). You don’t need any accounts or keys.
 
 <Tabs>
 <TabItem label="Python 3.11+">
@@ -42,7 +144,7 @@ git clone https://github.com/butyavk/system-design.git
 cd system-design/labs/rate-limiter
 ./run.sh
 ```
-The launcher opens `http://localhost:8196`. Use `NO_OPEN=1` to skip opening a browser. Press Ctrl+C to stop.
+The script installs the dependencies and opens the panel at `http://localhost:8196`. Set `NO_OPEN=1` to skip the browser. Press Ctrl+C to stop.
 </TabItem>
 <TabItem label="Docker">
 ```sh
@@ -57,115 +159,20 @@ Stop with `docker compose down`. Add `--rmi local` to remove the lab image.
 
 <LabPanelStart port={8196} />
 
-### Trace a request
+`python3 record_lab.py` records the experiment on this page: it runs all six combinations and replaces `flow/lab.json`, no panel needed. With `--dry` it only prints the numbers. `python3 check_limiter.py` repeats all the panel’s comparisons while the panel is running.
 
-Follow one request through the gateways and compare a shared limit with local limits.
+![The panel after the fixed-window experiment. At the dashed boundary the bot got 24 requests through in the last second, twice the limit line of 12. The server queue grows and the latency of ordinary requests jumps.](../../../assets/labs/rate-limiter-en.png)
 
-<LabFlow slug="rate-limiter" />
+</details>
 
-| Process | Connection | Role |
-|---|---|---|
-| Panel | HTTP on port 8196 | Generates traffic, routes round-robin, resets the lab and samples metrics |
-| Four gateways | One Unix socket each | Check the per-key quota, return 429 with a whole-second `Retry-After`, or forward the request |
-| Counter store | Unix socket | Holds shared quotas, exposes separate reads and writes or an atomic check |
-| Backend | Unix socket | Runs four requests concurrently and queues up to 20 more, then returns 503 |
+<details>
+<summary>Sources</summary>
 
-**Run** resets the lab, sets the switches and starts a six-second experiment. The dashed line marks the event at two seconds. **Run with these settings** uses your selected switches. Use **EN/RU** to change languages or run `python3 check_limiter.py` while the panel is running to compare the presets from a terminal.
+- Stripe, [Scaling your API with rate limiters](https://stripe.com/blog/rate-limiters): token buckets, a concurrent request limit, and letting requests through if the limiter itself breaks.
+- Cloudflare, [How we built rate limiting capable of scaling to millions of domains](https://blog.cloudflare.com/counting-things-a-lot-of-different-things/): an approximate sliding window and how accurate it is.
+- Redis, [INCR](https://redis.io/docs/latest/commands/incr/): a rate limiter pattern, the race in it and the Lua script that removes it.
+- Envoy, [Global rate limiting](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/other_features/global_rate_limiting): why a shared limit is needed and how a local one takes load off it.
+- [RFC 6585, section 4](https://www.rfc-editor.org/rfc/rfc6585.html#section-4) defines 429, and [RFC 9110, section 10.2.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3) defines `Retry-After`.
+- [IETF RateLimit header fields draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/): telling a client its limit and what is left.
 
-## How one key slows down the others
-
-Eight ordinary keys send four requests per second each. The app-open key sends 20 once. In the sustained scenario, one bot key sends 240 per second. Each admitted request needs about 50 ms of backend work. Four slots give a nominal capacity of 80 requests/s. Once the queue fills, the next admitted request sees a 503.
-
-The quota is 12 requests per key per second. A fixed window starts fresh at each whole second of the run. A sliding log stores the timestamps of admissions in the last second and removes expired entries before checking the next request. A token bucket starts with 20 tokens, refills at 12/s, and spends one per request. Store calls add an artificial 4 ms per operation. A gateway gives the entire store decision 60 ms before applying its fault policy.
-
-## Read the charts
-
-- **Admitted and rejected.** Each point groups 100 ms of scheduled arrivals by client kind. An admitted request passed the limiter and can still receive a backend 503.
-- **Bot key, admitted in the last 1 s.** Each point counts the bot's admissions in the trailing second and compares them with the quota line. This is what a client can actually send in any one-second span, including one that straddles a window boundary.
-- **Backend and ordinary latency.** Active requests use four slots. Queue depth shows waiting requests while the spike builds. Ordinary p50 and p99 include all responses, including fast errors. Read the 429 and 503 counts alongside latency.
-- **Limiter and store.** Decision p99 includes store time and excludes backend work. Store operations/s counts accepted data operations, including slow operations that may outlive a caller. State counts active fields or log entries for the bot key across the relevant processes. It excludes the key itself and is a memory proxy.
-- **Bot over aligned quotas.** Counts admissions above 12 within each aligned one-second interval, the way a fixed-window counter sees them. A fixed-window boundary can show zero excess even when two adjacent 100 ms bins total 24. A token bucket can exceed the aligned quota temporarily by design.
-
-## Experiments
-
-### 1. A noisy neighbor
-
-- **Do.** Compare **No limit** and **Shared limit**.
-- **Predict.** What happens to ordinary clients even though each uses only one-third of its quota?
-- **Watch.** In our run without a limit, ordinary p99 went from 106 to 303 ms and 114 of 128 ordinary requests after the dashed line got a 503. The shared limit reduced those errors to zero and ordinary p99 to 230 ms. The decision p99 rose from below 0.1 to 5.5 ms.
-- **Explain.** All requests compete for the same slots. The shared limiter keeps most bot traffic out of the queue, but the check now sits on every request's path and a fixed window can still spend its entire quota at once.
-
-### 2. Spend two fixed windows together
-
-- **Do.** Run **Fixed window at the boundary**. The generator offers 24 bot requests at 1.93 s and 24 at 2.03 s.
-- **Predict.** How many will the gateway admit in total? When will their backend work overlap?
-- **Watch.** In our run, 24 passed in two 100 ms bins, twice the 12-request quota, and the bot's last-second line rose to 24. The backend queue reached 20 and ordinary p99 rose from 112 to 305 ms. The aligned over-quota chart stayed at zero.
-- **Explain.** The second group spends a fresh quota while work from the first is still in flight. A quota per clock bucket leaves a burst across the boundary.
-
-### 3. Smooth the boundary or keep room for app startup
-
-- **Do.** Compare **Sliding log** and **Token bucket**, then run **Token bucket under sustained load**.
-- **Predict.** Which policy lets all 20 app requests through? What happens after the bucket runs out?
-- **Watch.** In our boundary runs, the sliding log admitted 12 bot requests, peaked at eight queued requests, and returned eight app rejections. The bucket admitted 21 bot requests and all 20 app requests succeeded. The queue reached 17 and ordinary p99 rose from 155 ms with the log to 259 ms with the bucket. The log used up to 12 live timestamps for the bot and the bucket used two fields. Under sustained load the bucket admitted 67 of 960 bot requests over four seconds. That fits the initial 20 tokens plus the tokens refilled during the run.
-- **Explain.** The log checks the immediately preceding second. The bucket gives idle keys room to burst, including the bot. After its startup burst, a continuously busy key can spend only the tokens that refill at 12/s. A sliding-window counter, covered in the [rate limiting chapter](/reliability/rate-limiting/), approximates the log with two window counts. The lab runs the exact log so you can see the state cost.
-
-### 4. Four gateways, four quotas
-
-- **Do.** Compare **Four local counters** and **One shared counter**.
-- **Predict.** How often does the same key reach an instance that still has quota left?
-- **Watch.** In our run, the bot passed 192 times with independent counters and 48 times with shared state. Ordinary p99 fell from 282 to 230 ms. The shared decision p99 was 5.5 ms versus under 0.1 ms locally.
-- **Explain.** Round-robin spreads one key across all four processes. One shared atomic state enforces a single quota at the cost of a store round trip and a dependency on store availability.
-
-### 5. Make the check and update indivisible
-
-- **Do.** Compare **GET + SET** and **Atomic check** on the same batch of 48 requests.
-- **Predict.** What happens when two requests both read the last available slot?
-- **Watch.** In our run, the split update admitted 48, including 36 above quota. The backend rejected 32 with 503. The atomic check admitted 12 and returned 36 quota responses. Ordinary p99 fell from 195 to 124 ms. An admitted request needed one store operation instead of two.
-- **Explain.** A separate write can overwrite another request's increment. The atomic primitive does the check and update together. This requires store-side support and serializes updates to one hot key.
-
-### 6. Lose the store
-
-- **Do.** Compare **Slow store · fail open**, then all three **Store down** choices. The slow store takes 250 ms per operation.
-- **Predict.** Which policy lets the bot through? Which one denies an ordinary key before its normal quota?
-- **Watch.** In our runs below, ordinary requests offered after the event total 128.
-
-| Policy | Ordinary OK / 429 / 503 | Ordinary p99 | Decision p99 | Bot admitted |
-|---|---:|---:|---:|---:|
-| Slow, fail open | 15 / 0 / 113 | 364 ms | 62 ms | 960 |
-| Down, fail open | 14 / 0 / 114 | 304 ms | 1.4 ms | 960 |
-| Down, fail closed | 0 / 128 / 0 | 1.9 ms | 0.9 ms | 0 |
-| Down, local fallback | 96 / 32 / 0 | 220 ms | 0.8 ms | 48 |
-
-Under local fallback the bot used its full four-second quota of 48. Ordinary keys collectively lost 32 admissions they would have had with a healthy shared counter. The slow store added about 60 ms before traffic reached the backend. The fastest ordinary responses came from fail closed, when every ordinary request received 429.
-
-- **Explain.** Fail open sends traffic to the backend again. Fail closed protects the backend but denies every key while the store is unavailable. Local fallback gives each gateway three requests per key per second. The bot spreads evenly and uses all 12. Each ordinary key lands on a single gateway in this workload and can use only three of its four requests per second. Unused quota on another gateway cannot help it.
-
-## What to take away
-
-- A per-key quota and backend concurrency limit protect different resources.
-- Pick burst capacity based on what the backend can absorb and what app startup needs.
-- Measure the tail added by sharing a quota and keep the read and update atomic.
-- Compare fault policies using successful requests, 429s and backend errors per cohort.
-
-## How this maps to the designs
-
-In [Design a URL shortener and pastebin](/practice/url-shortener-pastebin/), creation requests can fill the same resources used by regular clients. Use [Rate limiting](/reliability/rate-limiting/) to choose the quota key and [Resilience patterns](/reliability/resilience-patterns/) to set the backend's concurrency and queue limits. The [retry storm lab](/labs/retry-storm/) covers what clients can do after a 429 or a transient backend error.
-
-## Check yourself
-
-1. Why can the bot pass 24 requests in 200 ms while the excess chart shows zero?
-2. What would lowering the bucket size from 20 to 12 do to app startup?
-3. If sticky routing pins the bot to one gateway, what happens to the local fallback quota?
-
-## Limits of the lab
-
-All state is in memory. The store models one Redis-like authority and uses Unix sockets with simulated latency. There is no replication, recovery protocol, or network partition between gateways. Fixed windows use the generator's scheduled ingress time. Sliding logs and tokens use elapsed time at the decision point. The split update includes 20 ms between read and write to make overlapping requests visible. The slow store can finish an operation after a gateway gives up, while run IDs prevent late operations from affecting a later run. Fixed-window state charts count live counters and the short run retains historical counters until reset. The panel sends a fixed synthetic workload to local processes. Clients never retry or act on `Retry-After`.
-
-## Further reading
-
-- [Stripe, Scaling your API with rate limiters](https://stripe.com/blog/rate-limiters) describes token buckets and several policies for protecting an API.
-- [Cloudflare, How we built rate limiting capable of scaling to millions of domains](https://blog.cloudflare.com/counting-things-a-lot-of-different-things/) explains its approximate sliding window.
-- [Redis INCR](https://redis.io/docs/latest/commands/incr/) includes a rate limiter pattern and shows where a script is needed for an atomic update.
-- [RFC 6585, section 4](https://www.rfc-editor.org/rfc/rfc6585.html#section-4) defines 429. [RFC 9110, section 10.2.3](https://www.rfc-editor.org/rfc/rfc9110.html#section-10.2.3) defines Retry-After.
-- [IETF RateLimit header fields draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/) proposes fields for communicating quota policy and remaining service limits.
-- [Envoy global rate limiting](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/other_features/global_rate_limiting) explains when a shared limit can protect a downstream service.
+</details>

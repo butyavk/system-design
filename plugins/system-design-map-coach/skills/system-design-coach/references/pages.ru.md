@@ -99,7 +99,7 @@
 - [Имя сохранили, а на странице старое](https://butyavk.github.io/system-design/ru/labs/replication-lag/)
 - [Лаба: очереди, обратное давление и DLQ](https://butyavk.github.io/system-design/ru/labs/queues-back-pressure/)
 - [Лаба: новостная лента, рассылка и популярные авторы](https://butyavk.github.io/system-design/ru/labs/news-feed-fan-out/)
-- [Лаба: ограничение частоты запросов, окна и общий счётчик](https://butyavk.github.io/system-design/ru/labs/rate-limiter/)
+- [Лимит есть, а бот проходит мимо](https://butyavk.github.io/system-design/ru/labs/rate-limiter/)
 - [Лаба: видеопремьера, узлы CDN, щит источника и переключение через DNS](https://butyavk.github.io/system-design/ru/labs/video-premiere-cdn/)
 - [Работников добавили, а заказы стоят](https://butyavk.github.io/system-design/ru/labs/kafka-partitions/)
 - [Добавили сервер, а стало хуже](https://butyavk.github.io/system-design/ru/labs/consistent-hashing/)

@@ -13,3 +13,12 @@ The FastAPI panel dispatches synthetic requests in round-robin order. The four g
 With the panel running, use `python3 check_limiter.py` to run the comparisons or pass preset IDs, for example `python3 check_limiter.py fixed sliding token`. The checker uses the standard library.
 
 From the repository root, run `PANEL_PORT=18196 python3 labs/rate-limiter/record_flow.py` to re-record both flow comparisons and sync the public copy. Add `--panel http://127.0.0.1:18196` to use an already running panel.
+
+## Record the web lab
+
+```sh
+python3 record_lab.py         # writes flow/lab.json
+python3 record_lab.py --dry   # only prints the numbers
+```
+
+The lab on the site replays a separate run: 60 people open a page, a bot sends two bursts of 24 requests around the change of seconds, and an app sends 20 requests at once. The script runs three ways to count (`fixed`, `sliding`, `token`) with separate counters at the gateways and with one shared counter. It repeats each combination 15 times and keeps the most frequent outcome. It needs Python 3.11 or newer and no packages. On a busy computer requests go out late, and the script throws such runs away.
