@@ -52,7 +52,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
 
   /** Why the numbers differ from the earlier run. */
   protected reason(prev: Run, run: Run) {
-    const more = this.t('The cost: a player asks the directory before every piece of video, not before every fifth one.', 'Цена: справочную спрашивают перед каждым куском видео, а не перед каждым пятым.');
+    const more = this.t('The cost: twice as many questions to the directory. After its first question, a player asks before every piece of video, not before every fifth one.', 'Цена: вопросов справочной вдвое больше. После первого вопроса плеер спрашивает её перед каждым куском видео, а не перед каждым пятым.');
     const less = this.t('Players ask the directory less often: before every fifth piece of video, not before every one.', 'Справочную спрашивают реже: перед каждым пятым куском видео, а не перед каждым.');
     if (run.retry === 'same') {
       if (run.memory === 'long') {

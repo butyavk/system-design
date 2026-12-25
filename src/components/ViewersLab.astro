@@ -10,7 +10,7 @@ const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-US', { day
 const w = words(ru);
 const kinds = [
   ['now', '✓', t('no pause', 'без пауз')],
-  ['paused', '–', t('paused', 'с паузой')],
+  ['paused', '–', t('had a pause', 'с паузой')],
   ['wait', '▸', t('no pause yet', 'пока без пауз')],
 ];
 ---
@@ -25,10 +25,10 @@ const kinds = [
   path={{ title: t('What the player does for the next piece of video', 'Что плеер делает ради следующего куска видео'), html: path({ memory: 'long', retry: 'same' }, ru) }}
   start={w.start}
   scene={t('The directory, three servers and their viewers', 'Справочная, три узла и их зрители')}
-  caption={t(`A recording of a real run made on ${date}: the directory and the servers are separate programs on one computer. Their clock moves in steps of 0.1 s, and the show lasts only 16 s. Replaying shows the same recording.`,
-    `Запись настоящего прогона от ${date}: справочная и узлы — отдельные программы на одном компьютере. Их часы идут шагами по 0,1 с, а серия длится всего 16 с. Если запустить снова, покажем ту же запись.`)}
+  caption={t(`A recording of a real run made on ${date}: the directory and the servers are separate programs on one computer. Their clock moves in steps of 0.1 s, and the show lasts only 16 s, longer with pauses. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: справочная и узлы — отдельные программы на одном компьютере. Их часы идут шагами по 0,1 с, а серия длится всего 16 с, с паузами дольше. Если запустить снова, покажем ту же запись.`)}
   columns={[
-    { short: t('Paused', 'С\u00a0паузой'), long: t('Viewers with a pause', 'Зрителей с паузой') },
+    { short: t('Had a pause', 'С\u00a0паузой'), long: t('Viewers with a pause', 'Зрителей с паузой') },
     { short: t('No answer', 'Без ответа'), long: t('Requests with no answer', 'Запросов без ответа') },
     { short: t('Questions', 'Вопросов'), long: t('Questions to the directory before the shutdown', 'Вопросов справочной до выключения') },
   ]}

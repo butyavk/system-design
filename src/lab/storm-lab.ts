@@ -54,7 +54,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   }
   protected question() { return this.t('Will the service come back on its own?', 'Оживёт ли сервис сам?'); }
   protected resultTitle(run: Run) {
-    return run.back === null ? this.t('The server was repaired, the service never came back', 'Сервер ожил, а сервис так и не заработал')
+    return run.back === null ? this.t('The server came back, but the service never did', 'Сервер ожил, а сервис так и не заработал')
       : this.t(`The service works again ${this.back(run).replace('after ', '')} after the repair`, `Сервис заработал ${this.back(run)} после починки`);
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
@@ -80,13 +80,13 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       : this.t(' Only people who came before the freeze got an answer.', ' Ответ получили только пришедшие до сбоя.');
     if (prev.who === run.who) {
       if (run.who === 'budget') return this.t('There are hardly any retries here, so pauses between them change little.', 'Повторов здесь почти нет, поэтому и паузы между ними мало что меняют.');
-      return (run.when === 'later' ? this.t('The retries came a little later, but there were just as many of them.', 'Повторы пришли чуть позже, но их осталось столько же.')
-        : this.t('The retries came a little sooner, but there were just as many of them.', 'Повторы пришли чуть раньше, но их осталось столько же.')) + early;
+      return (run.when === 'later' ? this.t('The retries came a little later, but there were just as many of them.', 'Повторы пришли чуть позже, но их было столько же.')
+        : this.t('The retries came a little sooner, but there were just as many of them.', 'Повторы пришли чуть раньше, но их было столько же.')) + early;
     }
     if (run.who === 'budget') return this.t(`There are hardly any retries now. While the line was shrinking, requests came in at ${few}.`, `Повторов почти не осталось. Пока очередь таяла, запросов приходило ${few}.`);
     if (run.who === 'both') return this.t(`Now both the app and the site retry, up to 4 × 4 = 16 requests per person. That is ${few}.`, `Теперь повторяют и приложение, и сайт: до 4 × 4 = 16 запросов на человека. Это ${few}.`) + early;
-    return (prev.who === 'both' ? this.t(`Only the site retries: far fewer requests, but still too many, ${few}.`, `Повторяет один сайт. Запросов намного меньше, но всё ещё много: ${few}.`)
-      : this.t(`Without the limit, everyone who gets no answer costs up to 4 requests again. That is ${few}.`, `Без лимита каждый, кто не дождался, снова обходится серверу до 4 запросов. Это ${few}.`)) + early;
+    return (prev.who === 'both' ? this.t(`Only the site retries: far fewer requests, but still too many, ${few}.`, `Повторяет только сайт. Запросов намного меньше, но всё ещё много: ${few}.`)
+      : this.t(`Without the “1 retry per 10 requests” rule, everyone who gets no answer costs up to 4 requests again. That is ${few}.`, `Без правила «1 повтор на 10 запросов» каждый, кто не дождался, снова обходится серверу до 4 запросов. Это ${few}.`)) + early;
   }
 
   protected conclusion(run: Run) {
@@ -97,10 +97,10 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   private lesson(run: Run) {
     if (run.back !== null) return this.t('Requests now arrive more slowly than the server works, so it clears the line. The cost: few people get a second try, the rest see an error after 0.5 s.',
       'Запросы приходят медленнее, чем сервер работает, и он разбирает очередь. Цена: вторую попытку получают немногие, остальные через 0,5 с видят ошибку.');
-    if (run.when === 'later') return this.t('The line is 20 s long, and the pauses are under half a second. The retries still come, and there are just as many.', 'Очередь длиной 20 с, а паузы меньше полсекунды. Повторы всё равно приходят, и их столько же.');
-    if (run.who === 'both') return this.t('The server works, but only on old requests: the line is 20 s long, and the site waits 0.5 s. Everyone who gets no answer adds up to 16 new ones.',
+    if (run.when === 'later') return this.t('The line is 20 s long, and the pauses are under half a second. The retries still come, and there are just as many.', 'Очередь длиной 20 с, а паузы короче полусекунды. Повторы всё равно приходят, и их столько же.');
+    if (run.who === 'both') return this.t('The server works, but only on old requests: the line is 20 s long, and the site waits 0.5 s. Everyone who gets no answer sends as many as 16 new ones.',
       'Сервер работает, но только над старыми запросами: очередь на 20 с, а сайт ждёт 0,5 с. Каждый, кто не дождался, добавляет до 16 новых.');
-    return this.t(`Only the site retries, but that is still about ${load(run)} requests a second, and the server handles ${SPEED}.`, `Повторяет один сайт, но всё равно приходит около ${load(run)} запросов в секунду, а сервер успевает ${SPEED}.`);
+    return this.t(`Only the site retries, but that is still about ${load(run)} requests a second, and the server handles ${SPEED}.`, `Повторяет только сайт, но всё равно приходит около ${load(run)} запросов в секунду, а сервер успевает ${SPEED}.`);
   }
 
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */

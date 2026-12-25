@@ -163,7 +163,7 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
     ? t(`The site asks 4 times. The app gives up on it and starts over, also 4 times. After ${sec(end(first) - CAME[first.index])} s the person sees an error, and the server has ${requests(n)} from them.`,
       `Сайт спрашивает 4 раза. Приложение его не дожидается и начинает сначала, тоже 4 раза. Через ${sec(end(first) - CAME[first.index])} с человек видит ошибку, а серверу досталось ${requests(n)}.`) + pauses
     : t('After 1 s the app shows an error. The site does not know that and keeps asking the server, up to 4 times in all.', 'Через 1 с приложение показывает ошибку. Сайт об этом не знает и спрашивает сервер дальше, всего до 4 раз.')
-      + (late ? t(` Here the last ${late === 1 ? 'request was' : `${late} requests were`} for nobody.`, ` Здесь ${late === 1 ? 'последнего запроса' : `последних ${late} запросов`} уже никто не ждал.`) : ''), chain(first));
+      + (late ? t(` Here the last ${late === 1 ? 'request was' : `${late} requests were`} for nobody.`, ` Здесь ответа на ${late === 1 ? 'последний запрос' : `последние ${late} запроса`} уже никто не ждал.`) : ''), chain(first));
   if (!seen.waste) waste();
   if (both) {
     const refused = after.requests.filter(r => r[4]).length, m = after.requests.length;

@@ -38,7 +38,7 @@ In short: a queue smooths out a short burst, but it does not add capacity. When 
 
 **What is on the screen.** When a video came, when it was taken, drawn or returned, all comes from the run. The trip to the artist takes about a millisecond in the run, so the picture stretches it. The recording does not say which worker carried a video, so the picture uses any free one.
 
-**Repeats.** We ran every combination 11 times, and the screen shows the middle run. People arrive at the same moments in all of them.
+**Repeats.** We ran every combination 11 times, and the screen shows the median run. People arrive at the same moments in all of them.
 
 | Queue | Workers | Within a second | Waited for nothing | Refused at once | Slowest thumbnail |
 |---|---|---|---|---|---|
@@ -111,7 +111,7 @@ Without a limit the queue accepted all 210 jobs. Up to 86 of them piled up, and 
 
 <LabFlow slug="queues-back-pressure" />
 
-The table below comes from another run of the same experiment, so its numbers differ by a few jobs.
+“Compare now” opens a table from another run of the same experiment, so its numbers differ by a few jobs.
 
 <LabQuick slug="queues-back-pressure" afterFilm />
 
@@ -148,7 +148,7 @@ Stop with `docker compose down`.
 
 The panel has every experiment from the detailed recordings and from the section on failures. In its settings you can change the limit, the deadline, the lease, and the number of workers and deliveries. The API, the broker, the renderer and every worker are separate processes. At the end of a run the panel stops handing out jobs. The broker and the renderer keep everything in memory, retries have no jitter, and leases are not extended. While the panel runs, `./.venv/bin/python check_queues.py` checks every experiment.
 
-The experiment on this page (150 videos, a limit of 10, three or nine workers) is recorded by `python3 record_lab.py`. It runs every combination 11 times, saves the middle run to `flow/lab.json` and does not need the panel. `python3 record_lab.py 5` runs every combination 5 times and prints the spread without saving anything.
+The experiment on this page (150 videos, a limit of 10, three or nine workers) is recorded by `python3 record_lab.py`. It runs every combination 11 times, saves the median run to `flow/lab.json` and does not need the panel. `python3 record_lab.py 5` runs every combination 5 times and prints the spread without saving anything.
 
 </details>
 

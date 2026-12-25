@@ -76,7 +76,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
         + (many ? ` ${this.why(run)}` : prev.workers > PLACES ? this.t(' And three workers fit into three places: nobody hears “busy”.', ' А трём работникам места у художника хватает: «занято» никто не слышит.') : '');
     }
     if (prev.workers !== run.workers) {
-      const stuck = run.refused <= prev.refused ? this.why(run) : this.t('Some videos hear “busy” again and again. They come out too late and hold spots, so more people are refused.', 'Некоторые видео слышат «занято» раз за разом. Они опаздывают и держат места, поэтому отказов больше.');
+      const stuck = run.refused <= prev.refused ? this.why(run) : this.t('Some videos hear “busy” again and again. They come out too late and hold spots in the queue, so more people are refused.', 'Некоторые видео слышат «занято» раз за разом. Они опаздывают и держат места в очереди, поэтому отказов больше.');
       const fewer = run.refused < prev.refused;
       if (open) return many ? this.t('The artist still draws three at a time. The extra workers only hear “busy” and carry videos back, so the queue moves no faster.', 'Художник по-прежнему рисует три обложки сразу. Лишние работники только слышат «занято» и носят видео обратно, поэтому быстрее очередь не идёт.')
         : this.t('Nobody hears “busy” any more, but the artist draws as fast as before. The queue grows just the same.', 'Теперь никто не слышит «занято», но рисует художник с той же скоростью. Очередь растёт так же.');
@@ -86,10 +86,10 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     if (open) return '';
     if (!many) return run.rule === 'drop' ? this.t('It changed nothing. With a short queue every video it takes is ready within a second, so there is nothing to throw out.', 'Это ничего не изменило. Очередь короткая, всё, что она берёт, готово за секунду, и выбрасывать нечего.')
       : this.t('The queue no longer throws videos out, and nothing changed: it is short, so no video was ever too late.', 'Очередь больше не выбрасывает опоздавшие, и ничего не изменилось: она короткая, и опоздавших не было.');
-    return run.rule === 'drop' ? this.t('The queue now throws out late videos, and the artist does not draw them for nothing. But this does not help the people who uploaded them: they still get no thumbnail.', 'Опоздавшие видео очередь теперь выбрасывает, и художник не рисует их зря. Но их людей это не спасает: обложку они не получили.') + this.luck
+    return run.rule === 'drop' ? this.t('The queue now throws out late videos, and the artist does not draw them for nothing. But this does not help the people who uploaded them: they still get no thumbnail.', 'Опоздавшие видео очередь теперь выбрасывает, и художник не рисует их зря. Но тем, кто их загрузил, это не помогает: обложку они не получили.') + this.luck
       : this.t('Late videos stay in the queue again. They take up spots, and the artist draws them for people who have left.', 'Опоздавшие видео снова остаются в очереди. Они занимают места, и художник рисует их для тех, кто уже ушёл.') + this.luck;
   }
-  private get luck() { return this.t(' How many videos are unlucky depends on milliseconds.', ' Сколько видео не повезёт, зависит от миллисекунд.'); }
+  private get luck() { return this.t(' How many videos are unlucky depends on milliseconds.', ' Скольким видео не повезёт, зависит от миллисекунд.'); }
   private why(run: Run) {
     return run.rule === 'drop' ? this.t('And some videos hear “busy” so many times that the queue throws them out.', 'А некоторые видео слышат «занято» столько раз, что очередь их выбрасывает.')
       : this.t('And some videos hear “busy” so many times that they are too late.', 'А некоторые видео слышат «занято» столько раз, что опаздывают.');
@@ -104,7 +104,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
       ? this.t('Videos come faster than the artist draws, and the queue hides it: it says yes to everyone, and people find out only after waiting.', 'Видео приходят быстрее, чем художник рисует, а очередь это прячет: всем говорит «да», и люди узнают правду, только когда прождут.')
       : this.t('The bottleneck is the artist, not the workers. More workers ask more often, but the artist does not draw any faster.', 'Не успевает художник, а не работники. Девять работников чаще спрашивают, но рисовать быстрее он не стал.');
     if (run.workers > PLACES) return run.rule === 'limit' ? this.t('The queue is short, but the workers get in each other’s way at the artist.', 'Очередь короткая, но у художника работники мешают друг другу.')
-      : this.t('Throwing videos out saves the artist’s time, but it does not fix the cause: too many workers for three places.', 'Выбрасывать опоздавшие полезно: художник не тратит на них время. Но причина осталась: работников слишком много для трёх мест.');
+      : this.t('Throwing videos out saves the artist’s time, but it does not fix the cause: too many workers for an artist who draws three at a time.', 'Выбрасывать опоздавшие полезно: художник не тратит на них время. Но причина осталась: работников слишком много для художника, который рисует по три обложки сразу.');
     return this.t(`The price is ${run.refused} refusals. The artist cannot draw for everyone anyway, but now people learn it at once and can decide: try later or go on without a thumbnail.`,
       `Цена — ${run.refused} ${plural(run.refused, 'отказ', 'отказа', 'отказов')}. На всех художника всё равно не хватит, но теперь люди узнают это сразу и решают сами: попробовать позже или обойтись без обложки.`);
   }
