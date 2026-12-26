@@ -60,7 +60,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     return this.t(`${run.orders} orders, ${run.parcels} packages`, `${run.orders} заказов, ${run.parcels} посылок`);
   }
   protected outcome(run: Run) {
-    if (run.missing) return this.t(`The shop has saved all ${run.orders} orders, but only ${run.parcels} packages went out. Orders ${this.lost} are in the database, and their buyers will wait for nothing.`, `Магазин записал все ${run.orders} заказов, а посылок уехало ${run.parcels}. Заказы ${this.lost} в базе есть, но покупатели их не дождутся.`);
+    if (run.missing) return this.t(`The shop has saved all ${run.orders} orders, but only ${run.parcels} packages went out. Orders ${this.lost} are in the database, but the customers will never receive their packages.`, `Магазин записал все ${run.orders} заказов, а посылок уехало ${run.parcels}. Заказы ${this.lost} в базе есть, но покупатели их не дождутся.`);
     if (run.stray) return this.t(`${run.parcels} packages went out, but the shop’s database has only ${run.orders} orders. It knows nothing about packages ${this.lost}.`, `Уехало ${run.parcels} посылок, а в базе магазина ${run.orders} заказов. О посылках ${this.lost} магазин ничего не знает.`);
     if (run.extra) return this.t(`Every order reached shipping, even the two on which the shop crashed. But orders ${this.twice} were shipped twice.`, `До доставки дошли все заказы, даже те два, на которых упал магазин. Но заказы ${this.twice} уехали дважды.`);
     return this.t('The shop crashed twice and the helper three times. Still, every order got exactly one package.', 'Магазин упал дважды, помощник трижды. И всё равно на каждый заказ вышла одна посылка.');
@@ -78,11 +78,11 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     const { lost } = this, same = prev.way === run.way, swapped = !same && prev.way !== 'note' && run.way !== 'note';
     const aside = swapped && prev.memory !== run.memory ? this.t(' Memory made no difference: nothing was sent twice.', ' Память тут ни при чём: повторов не было.') : '';
     if (run.way === 'note') {
-      if (same) return run.memory ? this.t(`The helper crashes just as before and sends ${run.messages} messages instead of ${ORDERS}. But shipping recognises the order number and does not send a second package.`, `Помощник падает так же и шлёт ${run.messages} сообщений вместо ${ORDERS}. Но доставка узнаёт номер заказа и вторую посылку не отправляет.`)
+      if (same) return run.memory ? this.t(`The helper still sends ${run.messages} messages for ${ORDERS} orders. But shipping now recognises the order number and does not send a second package.`, `Помощник по-прежнему шлёт ${run.messages} сообщений о ${ORDERS} заказах. Но доставка теперь узнаёт номер заказа и вторую посылку не отправляет.`)
         : this.t(`The helper sends the same ${run.messages} messages. Shipping used to recognise the repeated ones, and now it sends a package for each.`, `Помощник шлёт те же ${run.messages} сообщений. Раньше доставка узнавала повторы, а теперь на каждое сообщение отправляет посылку.`);
       return (prev.way === 'save' ? this.t('The note was saved together with the order, so after the shop crashed, the helper still told shipping.', 'Заметка записана вместе с заказом, и после сбоя магазина по ней сообщил помощник.')
         : this.t('The note is saved together with the order, so shipping hears only about saved orders.', 'Доставка узнаёт только о записанных заказах: заметка попадает в базу вместе с заказом.'))
-        + (run.memory ? this.t(' The helper crashed too and repeated itself three times, but shipping recognised the numbers.', ' Помощник тоже падал и трижды повторил сообщение, но доставка опознала повторы по номерам.')
+        + (run.memory ? this.t(' The helper crashed too and sent the messages for three orders again, but shipping recognised the numbers.', ' Помощник тоже падал и о трёх заказах сообщил повторно, но доставка узнала их по номерам.')
           : this.t(' But the helper crashes too: three times it did not get to cross out a note, so three orders were shipped twice.', ' Но падает и помощник: три раза он не успел вычеркнуть заметку, и три заказа уехали дважды.'));
     }
     if (same) return !run.memory ? this.t('Shipping no longer remembers past messages, but its memory did not help before either: nothing was sent twice.', 'Памяти больше нет, но она и раньше не помогала: повторов здесь не было.')
@@ -109,8 +109,8 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
       + (run.memory ? this.t(' Shipping’s memory cannot help: it was told only once.', ' Память доставки не поможет: сообщили ей один раз.') : '');
     if (!run.memory) return this.t('A shop crash is no longer a problem: the note stays in the database. But the helper has two steps as well: tell shipping, then cross out the note. If it crashes in between, it tells shipping again.', 'Сбой магазина больше не страшен: заметка лежит в базе. Но у помощника тоже два дела: сообщить и вычеркнуть заметку. Упал между ними — сообщит ещё раз.');
     const plain = find({ way: 'save', memory: true });
-    return this.t(`The note keeps an order from being forgotten, and memory keeps it from being shipped twice. The cost: one more program, and while it is down, orders wait: up to ${this.sec(run.wait)} instead of ${this.sec(plain.wait)}.`,
-      `Заметка не даёт забыть о заказе, а память — отправить его дважды. Цена: ещё одна программа, и пока она не работает, заказы ждут: до ${this.sec(run.wait)} вместо ${this.sec(plain.wait)}.`);
+    return this.t(`The note keeps an order from being forgotten, and memory keeps it from being shipped twice. The cost: one more program, and while it is down, orders wait: up to ${this.sec(run.wait)}, while without a note those that shipped waited up to ${this.sec(plain.wait)}.`,
+      `Заметка не даёт забыть о заказе, а память — отправить его дважды. Цена: ещё одна программа, и пока она не работает, заказы ждут: до ${this.sec(run.wait)}, а без заметки те, что уехали, ждали до ${this.sec(plain.wait)}.`);
   }
   private sec(ms: number) { return this.seconds(ms, 2); }
 

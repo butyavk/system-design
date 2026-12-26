@@ -175,8 +175,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     `Обложка для него готова через ${sec(a.end - a.came)} после загрузки. Очередь короткая и проходит быстро.`), taker, a.trips[0].leave - 60, a.end + 12);
   else {
     const slow = videos.reduce((best, x, i) => x.kind === 'ok' && x.trips[0].leave - x.came > videos[best].trips[0].leave - videos[best].came ? i : best, taker), x = videos[slow];
-    step(t('The queue checks the time', 'Очередь смотрит на время'), t(`Before giving a video to a worker, the queue checks its age. This one waited the longest, ${sec(x.trips[0].leave - x.came)}, and can still make it. There was nothing to throw out.`,
-      `Прежде чем отдать видео работнику, очередь смотрит, сколько оно ждало. Это ждало дольше всех, ${sec(x.trips[0].leave - x.came)}, и ещё успевает. Выбрасывать оказалось нечего.`), slow, x.trips[0].leave - 60, x.end + 12);
+    step(t('The queue checks the time', 'Очередь смотрит на время'), t(`Before giving a video to a worker, the queue checks its age. This one waited the longest, ${sec(x.trips[0].leave - x.came)}, and with the drawing its thumbnail took ${sec(x.end - x.came)}. There was nothing to throw out.`,
+      `Прежде чем отдать видео работнику, очередь смотрит, сколько оно ждало. Это ждало дольше всех, ${sec(x.trips[0].leave - x.came)}, а вместе с рисованием вышло ${sec(x.end - x.came)}. Выбрасывать оказалось нечего.`), slow, x.trips[0].leave - 60, x.end + 12);
   }
   return steps;
 }

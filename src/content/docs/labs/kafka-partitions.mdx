@@ -34,7 +34,7 @@ This is how Apache Kafka works. A queue here is a **partition**, a worker is a *
 
 **“Same queue for the whole order”.** The key is the order ID. All steps of an order go to one partition and stay in sequence. There are many orders, so they spread over all the partitions. The order between different orders of a store is lost.
 
-**When the order between orders matters.** Statuses do not need it. But if orders share something, such as the last item in stock, whoever is handled first gets it. It is usually safer to protect the stock with a [conditional update in the database](/labs/ticket-oversell/) than with a queue. If you do want a queue for this, the product ID can be the key.
+**When the sequence of different orders matters.** Statuses do not need it. But if orders share something, such as the last item in stock, whoever is handled first gets it. It is usually safer to protect the stock with a [conditional update in the database](/labs/ticket-oversell/) than with a queue. If you do want a queue for this, the product ID can be the key.
 
 **What if we add queues?** With an even load it helps: in the local panel, eight partitions with eight consumers handled 52.1 orders a second instead of 32.6. It does not help a hot key, which still goes to one partition. And after you add partitions, [the same key may point to a different one](https://kafka.apache.org/43/operations/basic-kafka-operations/#modifying-topics), while old records stay where they were. Until those are processed, order for that key is not guaranteed.
 
@@ -44,7 +44,7 @@ This is how Apache Kafka works. A queue here is a **partition**, a worker is a *
 
 **The delays we set.** Handling a message takes 0.1 s, and about one in ten takes 0.4 s. Here 20 of the 240 messages were slow. A hash of the order number and the step decides which ones, and they are the same in every option. After each batch a worker waits 0.1 s before taking new messages; without that pause the longest waits for the three ways of splitting, in the order of the settings, would be 13.6, 0.6 and 0.85 s. We did not swap anything by hand: an old status arrives last when a slow message holds up one worker while another one is free. If the slow messages took 0.15 s instead of 0.4 s, there would be hardly any mix-up under this load: at most one order out of 80 in each of 60 runs. That is still not a guarantee.
 
-**What we count.** The wait is the time from the store’s message to the new status on the customer’s screen. A status is mixed up if an earlier step was shown after a later one. An order was overtaken if its “created” was handled after the “created” of a newer order from the same store. A worker is almost idle if it was busy for less than a quarter of the whole run.
+**What we count.** The wait is the time from the store’s message to the new status on the customer’s screen. A status is mixed up if an earlier step was shown after a later one. An order was overtaken if its “created” was handled after the “created” of a newer order from the same store. Newer means a higher order number, and when two statuses are handled at the same moment, the order in which they were written decides. A worker is almost idle if it was busy for less than a quarter of the whole run.
 
 **How stable the numbers are.** The processes share a model clock, so the same stream of orders always gives the same result. We tried 60 different streams and show the one with the median number of mixed-up statuses.
 
@@ -58,7 +58,7 @@ With eight workers all these numbers are the same.
 
 **What you see on the screen.** The times, the order and the content of the messages come from the run. In the run a message arrives instantly. On the screen its trip is stretched so that you can see it.
 
-**What we simplified.** This is not Apache Kafka: we wrote a small broker in Python that follows the same rules. One consumer reads each partition, and records are fetched in batches. The customer’s screen just shows the last message that arrived. The broker keeps its log in memory, and there is only one of it, so nothing is replicated. Crashes, offset commits and rebalances have their own experiments below.
+**What we simplified.** This is not Apache Kafka: we wrote a small broker in Python that follows the same rules. One consumer reads each partition, and records are fetched in batches. The customer’s screen just shows the last message that arrived. A single broker keeps the log in memory, without replication. Crashes, offset commits and rebalances have their own experiments below.
 
 </details>
 
@@ -176,7 +176,7 @@ Stop with `docker compose down`. Add `--rmi local` to remove the image too.
 
 <LabPanelStart port={8198} />
 
-The panel has the six experiments from the previous section. The one with three steps per order is recorded by `python3 record_lab.py`. It needs only Python 3.11 or newer and no packages. The script replaces `flow/lab.json`, and `python3 record_lab.py 60` runs 60 other streams of orders and prints the spread without saving anything. With the panel running, `python3 check_stream.py` checks all of its experiments.
+The panel has the six experiments from the previous section. The one with three steps per order is recorded by `python3 record_lab.py`. It needs only Python 3.11 or newer and no packages. The script replaces `flow/lab.json`, and `python3 record_lab.py 60` runs 60 streams of orders, including the one on this page, and prints the spread without saving anything. With the panel running, `python3 check_stream.py` checks all of its experiments.
 
 ![Hot-key run. After the dashed trigger, P4 pulls away from the other partitions and reaches 123 orders of committed lag. The oldest unprocessed order reaches 8.2 seconds.](../../../assets/labs/kafka-partitions-en.png)
 

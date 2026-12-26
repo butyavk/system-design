@@ -9,7 +9,7 @@ type Reply = 'paid' | 'refused' | 'silent';
 interface Record { n: number; reply: Reply; sent: number; answered: number; read: number | null; saw: number | null; done: number; charged: boolean; order: number }
 export interface Run extends Setup {
   paid: number; refused: number; balance: number; silent: number;
-  /** Buyers without an answer whose money was taken all the same. */
+  /** Buyers who got an error and whose money was taken all the same. */
   late: number;
   /** How long the new service was frozen. */
   woken: number;
@@ -279,11 +279,11 @@ export function walk(run: Run, ru: boolean, seen: { rule: boolean; freeze: boole
       'Позже новая служба зависает на 3 с, и платят ещё восемь человек, каждый со своего счёта. Через службу ничего не идёт, поэтому никто ничего не заметил.'), s.done(up + 400));
   } else if (seen.freeze) {
     const v = s.late(s.wake(up + 900) + 350, 190);
-    step(frozen, t(`${silent.length === COUNT ? 'None of the eight buyers got an answer' : `${who} got no answer`} within ${PATIENCE} s. After ${FREEZE} s the service came back and took the money from ${run.late === COUNT ? 'all eight' : 'both'} anyway.`,
-      `${who} за ${PATIENCE} с не получили ответа. Через ${FREEZE} с служба очнулась и всё равно списала деньги у ${run.late === COUNT ? 'всех восьми' : 'обоих'}.`), s.done(v + 300));
+    step(frozen, t(`${silent.length === COUNT ? 'All eight buyers' : who} got an error after ${PATIENCE} s. After ${FREEZE} s the service came back and took the money from ${run.late === COUNT ? 'all eight' : 'both'} anyway.`,
+      `${who} через ${PATIENCE} с получили ошибку. Через ${FREEZE} с служба очнулась и всё равно списала деньги у ${run.late === COUNT ? 'всех восьми' : 'обоих'}.`), s.done(v + 300));
   } else {
-    step(frozen, t(`Later eight more people pay, each from their own account, and the new service freezes. The old program waits for ${PATIENCE} s and gives up. ${who} get no answer.`,
-      `Позже платят ещё восемь человек, каждый со своего счёта, а новая служба зависает. Старая программа ждёт её ${PATIENCE} с и сдаётся. ${who} остались без ответа.`), s.done(up + 700));
+    step(frozen, t(`Later eight more people pay, each from their own account, and the new service freezes. The old program waits for ${PATIENCE} s and gives up. ${who} get an error.`,
+      `Позже платят ещё восемь человек, каждый со своего счёта, а новая служба зависает. Старая программа ждёт её ${PATIENCE} с и сдаётся. ${who} получили ошибку.`), s.done(up + 700));
     const end = stage(700, false);
     end.finish(first);
     end.finish(second.filter(p => p.reply !== 'silent'));
@@ -291,8 +291,8 @@ export function walk(run: Run, ru: boolean, seen: { rule: boolean; freeze: boole
     for (const n of silent) end.buy(n).end = -1;
     Object.assign(end.scene, { second: -1, frozen: [-1, 0], clock: [[0, PATIENCE * 1000]] });
     const v = end.late(end.wake(900) + 400, 200);
-    step(t(`${FREEZE} s after the freeze began`, `Через ${FREEZE} с после зависания`), t(`The service comes back, finds the purchases it was given and takes the money. The old program has stopped waiting, so nobody hears about it. “No answer” does not mean “not charged”.`,
-      'Служба очнулась, нашла переданные ей покупки и списала деньги. Старая программа её уже не ждёт, и об этом никто не узнал. «Без ответа» не значит «не списали».'), end.done(v + 300));
+    step(t(`${FREEZE} s after the freeze began`, `Через ${FREEZE} с после зависания`), t(`The service comes back, finds the purchases it was given and takes the money. The old program has stopped waiting, so nobody hears about it. An error does not mean “not charged”.`,
+      'Служба очнулась, нашла переданные ей покупки и списала деньги. Старая программа её уже не ждёт, и об этом никто не узнал. Ошибка не значит, что деньги не списали.'), end.done(v + 300));
   }
   return steps;
 }

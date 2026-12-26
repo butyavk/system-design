@@ -45,7 +45,7 @@ In short: an update has two moments when a request goes to the wrong place. A ne
 
 **What is on the screen.** Who came when, which copy they reached and what they got all come from the run. A message in the run takes about a millisecond, so its trip is stretched.
 
-We repeated each of the four combinations 15 times. With only one setting changed, all errors came from the other half every time: 68–72 from new copies, or 30–36 from old ones. With both, there were never any. With neither, we got 96 to 99 errors.
+We repeated each of the four combinations 15 times. With only one setting changed, all errors came from the other half every time: 68–72 from new copies, or 30–36 from old ones. With both, there were never any. With neither, we got 96 to 99 errors. We threw out and repeated the runs where someone waited for an answer longer than 2 s or the program that records the events was 25 ms late or more.
 
 </details>
 
@@ -110,7 +110,7 @@ A strict liveness probe is dangerous under load. A busy copy answers slowly, the
 
 Nothing makes the first finish before the second. So a `preStop` pause gives the proxies time but guarantees nothing.
 
-A container that fails its liveness probe is stopped the same way: `preStop`, SIGTERM, grace period. A container that goes over its memory limit is not: the kernel kills the process with no `preStop` and no SIGTERM.
+A container that fails its liveness probe is stopped the same way: `preStop`, SIGTERM, grace period. A container that goes over its memory limit is not: the kernel can kill the process at any moment, with no `preStop` and no SIGTERM.
 
 </details>
 

@@ -216,14 +216,14 @@ class StormLab extends LabShell<Setup, Run, Scene> {
 
     if (scene.flow && scene.to) {
       if (this.streams?.run !== run) this.streams = { run, dots: { calls: passes(run, Count.calls), sent: passes(run, Count.sent), useful: passes(run, Count.useful), wasted: passes(run, Count.wasted) } };
-      const speed = (scene.to - scene.from || END) / (scene.length || 1), trip = 500 * speed, { dots } = this.streams;
+      const trip = 500 * PACE, { dots } = this.streams;
       const stream = (times: number[], road: 'app' | 'server', back: boolean, delay: number, colour: string, hollow = false) => times.forEach((time, i) => {
         const k = (t - time - delay * trip) / trip;
         if (k < 0 || k > 1) return;
         const [x, y] = spot(road, back ? 1 - k : k, !wide && road === 'app' ? back ? flat ? -2 : -5 : flat ? 10 + (i * 7 % 5 - 2) * 1.8 : 7 + (i * 7 % 5 - 2) * 2.6 : back ? -13 : 9 + (i * 7 % 5 - 2) * 3.4);
         out.push(`<circle cx="${x}" cy="${y}" r="${hollow ? 3.6 : 3.4}" fill="${hollow ? 'none' : `var(--${colour})`}" stroke="var(--${colour})" stroke-width="1.5"/>`);
       });
-      // A dot leaves when its request is sent, so no wave is seen before its cause. At the usual pace the road holds what was sent in 2.5 s, the same span as in the figure above it.
+      // A dot leaves when its request is sent, so no wave is seen before its cause. The road always holds what was sent in 2.5 s, the same span as in the figure above it, so the crowd on it can be compared.
       stream(dots.calls, 'app', false, 0, 'wait');
       stream(dots.sent, 'server', false, 0, 'wait');
       stream(dots.useful, 'server', true, 0, 'good');

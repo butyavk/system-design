@@ -247,8 +247,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
         'На ошибку время не нужно, поэтому у сервера 3 снова никого. Он кажется самым свободным, и следующий идёт туда же.'), next);
       const row = before(best + 2);
       for (let k = 2; k < length; k++) reply(row, best + k, send(row, best + k, (k - 2) * 260, 600), k === length - 1, 600);
-      step(t(`${length} people in a row`, `${length} ${plural(length, 'человек', 'человека', 'человек')} подряд`), t(`It went on like this: all ${length} of them came to the broken server. In all it got ${run.sick} people out of ${PEOPLE}: the first ${run.sick - run.errors} came while it still worked, the other ${run.errors} saw an error.`,
-        `Так и пошло: все они попали к сломанному серверу. Всего ему ${plural(run.sick, 'достался', 'достались', 'досталось')} ${run.sick} из ${PEOPLE}: первые ${run.sick - run.errors} пришли, пока он ещё работал, остальные ${run.errors} увидели ошибку.`), row);
+      step(t(`${length} people in a row`, `${length} ${plural(length, 'человек', 'человека', 'человек')} подряд`), t(`It went on like this: all ${length} of them came to the broken server. In all it got ${run.sick} people out of ${PEOPLE}: the first ${run.sick - run.errors} got the page, the other ${run.errors} saw an error.`,
+        `Так и пошло: все они попали к сломанному серверу. Всего ему ${plural(run.sick, 'достался', 'достались', 'досталось')} ${run.sick} из ${PEOPLE}: первые ${run.sick - run.errors} получили страницу, остальные ${run.errors} — ошибку.`), row);
       return steps;
     }
   }

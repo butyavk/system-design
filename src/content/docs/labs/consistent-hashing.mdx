@@ -50,7 +50,7 @@ We used the same server names as in earlier versions of this lab and did not pic
 <summary>How real systems split keys</summary>
 
 - **Memcached clients.** Memcached servers know nothing about each other, and the client picks the server for a key. In libmemcached the default is the remainder, and consistent hashing is a setting. The original ketama library puts 160 points per server on the ring on average.
-- **Redis Cluster** does not use a ring. A key goes to one of 16,384 slots by `CRC16(key) mod 16384`. This is a remainder too, but the divisor is the number of slots, and that never changes. When you add a node, you move some of the slots to it, together with their data.
+- **Redis Cluster** does not use a ring. A key goes to one of 16,384 slots by `CRC16(key) mod 16384`. If the key has a part in braces, such as `cart:{42}`, only that part is hashed, so related keys share a slot. This is a remainder too, but the divisor is the number of slots, and that never changes. When you add a node, you move some of the slots to it, together with their data.
 - **Cassandra** keeps data on a ring with virtual nodes. Since version 4.0 the standard configuration has 16 tokens per node. A joining node receives its data over the network, because this is a database and not a cache.
 - **Envoy** offers two options: Ring Hash (a ring with at least 1,024 points by default) and Maglev (a table with 65,537 entries). Maglev finds a server faster but moves more keys when the set of servers changes.
 

@@ -35,7 +35,7 @@ export const BOT = all('bot').length;
 export const APP = all('app').length;
 export const LAUNCH = all('app')[0][2];
 export const FROM = runs[0].rows[0][2];
-/** Nobody comes after this moment, so the counters do not change any more. */
+/** Nobody comes after this moment. The counters are shown as they were then: later they only run out or refill. */
 export const END = 900;
 /** When the bot sends its two packs. */
 export const PACKS = [...new Set(all('bot').map(r => r[2] < 0))].map(early => all('bot').find(r => r[2] < 0 === early)![2]);
@@ -131,7 +131,7 @@ export function count(scene: Scene, { how }: Setup, who: Who, v: number, gate?: 
   let left = RESERVE, before = -Infinity;
   const refill = (t: number) => { left = Math.min(RESERVE, left + (t - before) * LIMIT / 1000); before = t; };
   for (const { came } of mine) { refill(came); left -= 1; }
-  if (mine.length) refill(Math.max(before, scene.clock(v)));
+  if (mine.length) refill(Math.max(before, Math.min(END, scene.clock(v))));
   return Math.max(0, Math.floor(left + 1e-6));
 }
 
@@ -225,8 +225,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       `Бот до сих пор молчал, и запас у него полный: ${RESERVE} запросов. Он шлёт ${pack} разом. Проходят ${first}, и запас пуст.`), wave('bot', true));
     step(later, t(`The reserve gains ${LIMIT} requests per second, so there is ${second} new one by now. It gets through, and the other ${pack - second} are refused.`,
       `Запас растёт на ${LIMIT} запросов в секунду, и пока в нём появился только ${second}. Он и проходит, остальные ${pack - second} получают отказ.`), wave('bot', false));
-    step(t('The app starts', 'Запускается приложение'), t(`The app has a reserve of its own, also ${RESERVE}, so the app opens right away. But ${APP} requests at once make people wait too: ${byApp} more ${byApp === 1 ? 'is' : 'are'} about to wait longer than ${wait} s, ${byBot + byApp} in all.`,
-      `У приложения свой запас, тоже ${RESERVE}, и оно открывается сразу. Но и ${APP} запросов разом задерживают людей: ещё ${byApp} ${people(byApp)} ${plural(byApp, 'прождёт', 'прождут', 'прождут')} дольше ${wait} с, всего выйдет ${byBot + byApp}.`), wave('app', false));
+    step(t('The app starts', 'Запускается приложение'), t(`The app has a reserve of its own, also ${RESERVE}, enough for all its requests. But ${APP} at once make people wait too: ${byApp} more ${byApp === 1 ? 'is' : 'are'} about to wait longer than ${wait} s, ${byBot + byApp} in all.`,
+      `У приложения свой запас, тоже ${RESERVE}, и его хватает на все запросы. Но и ${APP} запросов разом задерживают людей: ещё ${byApp} ${people(byApp)} ${plural(byApp, 'прождёт', 'прождут', 'прождут')} дольше ${wait} с, всего выйдет ${byBot + byApp}.`), wave('app', false));
     return steps;
   }
 

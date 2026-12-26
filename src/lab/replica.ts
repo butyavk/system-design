@@ -105,6 +105,8 @@ export function play(run: Run, w: { yes: string; no: string }): Scene {
 
   const scene: Scene = { length: 0, trips: [], logs: [], marks: [], has: [0, 1, 2].map(store => ({ at: 0, store, n: 0 })), saved: [], reads: [], line: [] };
   const { trips } = scene;
+  // The clock stops when the last page opens, and so does everything else.
+  const end = Math.max(...loads.map(l => l.opened));
   run.saves.forEach((_, p) => {
     const t = v[`save${p}`];
     trips.push({ store: 0, out: true, a: t - flight, b: t, end: t, label: String(p + 1), tone: 'save' });
@@ -113,7 +115,7 @@ export function play(run: Run, w: { yes: string; no: string }): Scene {
     for (const copy of [1, 2]) {
       const there = v[`copy${copy}-${p}`];
       scene.logs.push({ copy, a: t, b: there });
-      scene.has.push({ at: there, store: copy, n: p + 1 });
+      if (run.applied[copy - 1][p] <= end) scene.has.push({ at: there, store: copy, n: p + 1 });
     }
   });
   for (const l of loads) {
@@ -130,7 +132,8 @@ export function play(run: Run, w: { yes: string; no: string }): Scene {
     if (!l.store) scene.line.push({ a: came, b: start });
     scene.length = Math.max(scene.length, left + flight + 300);
   }
-  const end = Math.max(...loads.map(l => l.opened));
+  // Saves that reach a copy later are still on their way in the last frame.
+  for (const l of scene.logs) if (l.b > (clock.findLast(c => c[1] <= end)![0])) l.b = Math.max(l.b, scene.length + 1);
   for (const key of ['has', 'marks', 'saved'] as const) scene[key].sort((x: { at: number }, y: { at: number }) => x.at - y.at);
   scene.clock = x => {
     const i = clock.findIndex(c => c[0] >= x);

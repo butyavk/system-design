@@ -298,7 +298,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.classList.remove('crowded');
     measure();
     // A lab may hide what its steps do not need above the picture (`crowded` in its styles).
-    if (longest - room > 32) {
+    if (Math.max(longest, this.tallest) - room > 4) {
       this.classList.add('crowded');
       measure();
     }
@@ -623,6 +623,9 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.$('log').hidden = !this.history.length;
     this.$('return').hidden = this.runs.length < 2;
     this.querySelector('tbody')!.innerHTML = this.runs.map(r => `<tr class="${r === this.last ? 'last' : ''}">${this.cells(r)}</tr>`).join('');
+    // With large letters on a phone every number stands under the name of the run, next to the name of its column.
+    const names = [...this.querySelectorAll('thead th')].map(th => (th.querySelector('.less') ? th.querySelector('.more')! : th).textContent!.trim());
+    for (const row of this.querySelectorAll('tbody tr')) [...row.children].forEach((cell, i) => i && cell.setAttribute('data-name', names[i]));
   }
 }
 

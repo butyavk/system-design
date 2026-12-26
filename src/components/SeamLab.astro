@@ -26,7 +26,7 @@ const chips = (from: number) => Array.from({ length: COUNT }, (_, i) => from + i
   columns={[
     { short: t('Went through', 'Прошло'), long: t('Went through', 'Прошло покупок') },
     { short: t('Balance', 'Остаток') },
-    { short: t('No answer', 'Без ответа') },
+    { short: t('Errors', 'Ошибок') },
   ]}
   quiz={{
     question: t('Two partners pay from a shared account at the same moment, and there is only enough money for one payment. What keeps the balance from going below zero?',
@@ -34,7 +34,7 @@ const chips = (from: number) => Array.from({ length: COUNT }, (_, i) => from + i
     options: [
       ['twice', t('Check the balance twice', 'Проверить остаток дважды')],
       ['move', t('Move the check to a separate server', 'Перенести проверку на отдельный сервер')],
-      ['one', t('Let the bank refuse if the money is gone at the moment of the charge', 'Пусть банк откажет, если в момент списания денег уже нет')],
+      ['one', t('Let the bank check the balance as it charges, and decline if there is not enough', 'Пусть банк проверяет остаток в момент списания и отказывает, если денег не хватает')],
     ],
   }}>
   <div class="buyers">

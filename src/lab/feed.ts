@@ -10,7 +10,7 @@ type Range = [least: number, most: number];
 export interface Run extends Setup {
   /** How long the friend's post took to become available to our reader, and the longest our reader waited for a feed. */
   delay: number; slowest: number;
-  /** Feeds that did not open, for all readers together. */
+  /** Failed attempts to open a feed, for all readers together. */
   failed: number; copies: number;
   posted: [star: number, friend: number]; queued: [star: number, friend: number]; arrived: number;
   opens: [came: number, took: number, many: number, failed: number, mine: number, star: number, friend: number][];
@@ -233,8 +233,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     fly(full, 'you', 'store', 0, 'ask', feed);
     fly(full, 'store', 'you', F, 'no', t('refused', 'отказ'), true);
     full.jobs[refused].at = F;
-    step(t('Everybody opens feeds', 'Ленты открывают все'), t(`${OPENS} feeds are opened every second. The store collects ${SLOTS} at a time, and ${LINE} more wait. There is no more room, so the next person gets nothing. In this run ${run.failed} of ${ALL} feeds did not open.`,
-      `Каждую секунду открывают ${OPENS} ${plural(OPENS, 'ленту', 'ленты', 'лент')}. Хранилище собирает ${SLOTS} сразу, ещё ${LINE} ждут. Мест больше нет, и следующему отказано. За весь прогон не ${plural(run.failed, 'открылась', 'открылись', 'открылось')} ${run.failed} ${plural(run.failed, 'лента', 'ленты', 'лент')} из ${ALL}.`), full, ['store']);
+    step(t('Everybody opens feeds', 'Ленты открывают все'), t(`${OPENS} feeds are opened every second. The store collects ${SLOTS} at a time, and ${LINE} more wait. There is no more room, so the next person gets nothing. In this run ${run.failed} of ${ALL} attempts to open a feed failed.`,
+      `Каждую секунду открывают ${OPENS} ${plural(OPENS, 'ленту', 'ленты', 'лент')}. Хранилище собирает ${SLOTS} сразу, ещё ${LINE} ждут. Мест больше нет, и следующему отказано. За весь прогон ленту не удалось открыть в ${run.failed} ${plural(run.failed, 'случае', 'случаях', 'случаях')} из ${ALL}.`), full, ['store']);
     return steps;
   }
 

@@ -23,7 +23,7 @@ Below, the delivery service is also called the provider. In the recordings the s
 
 **“Do not retry”.** The request got lost or the reply did, and the shop sees the same thing: a timeout. Closing the connection cannot call back a courier who has already left. This is at-most-once delivery: no duplicates, but some orders are lost.
 
-**“Retry”, “Address only”.** This is the at-least-once approach: a lost request gets through on the second try, but every lost reply turns into a second courier. A pause before the retry reduces the load, but it does not tell the two cases apart. `POST` is not idempotent by itself: two identical requests are two actions.
+**“Retry”, “Address only”.** This is the at-least-once approach: a lost request gets through on the second try, but every lost reply turns into a second courier. A pause before the retry reduces the load, but it does not tell the two cases apart. `POST` is not idempotent by itself: without a key, every request that arrives sends a courier.
 
 **“Address and request number”.** This happens when the key is created inside the function that sends the request: the retry calls the function again and gets a new key. The service stores every key, but no key ever comes twice.
 

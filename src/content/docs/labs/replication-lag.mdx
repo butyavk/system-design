@@ -46,7 +46,7 @@ This approach has a limit. If both replicas fall behind, all such reads go to th
 
 **What you see on the screen.** The order of events and the content of every answer come from the run. The trip of each message is stretched so that you can see it, and the clock slows down at those moments.
 
-**What we simplified.** The databases are three separate processes with their own SQLite files, the log is an ordinary table, and the lag is a delay before a save is applied. The server asks both copies before every read. A production system usually tracks the replica positions in advance and keeps them in memory.
+**What we simplified.** The databases are three separate processes with their own SQLite files, the log is an ordinary table, and the lag is a delay before a save is applied. With “A copy that has caught up”, the server asks both copies before every read; the other settings make no such checks. A production system usually tracks the replica positions in advance and keeps them in memory.
 
 </details>
 

@@ -64,7 +64,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
   protected figures(prev: Run, run: Run): Figure[] {
     const [a, b] = [totals(prev), totals(run)], share = this.t(`${b.share} people in 100`, `${this.people(b.share)} из 100`);
     return [[this.t('Errors', 'Ошибки'), a.errors, b.errors], [this.t('Pages that changed servers', 'Страниц сменило сервер'), prev.moved, run.moved],
-      [this.t('Peak at the database', 'Пик в базе'), a.peak, b.peak],
+      [this.t('Database requests a second, peak', 'Запросов к базе в секунду, пик'), a.peak, b.peak],
       // While no server was overloaded, a few people more or fewer mean nothing and would only look like a price.
       ...(a.full || b.full ? [[this.t('Busiest server', 'Самый занятый сервер'), a.share === b.share ? share : a.share, share] as Figure] : [])];
   }
@@ -79,8 +79,8 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       if (what === 'same') return how === 'rest'
         ? this.t(`The database is still overloaded, although it gets fewer requests: the other pages are opened less often. And now server ${server}, with the popular page, cannot keep up either.`, `База по-прежнему перегружена, хотя запросов меньше: остальные страницы открывают реже. А теперь не справляется ещё и сервер ${server} с популярной страницей.`)
         : how === 'one' ? this.t('The pages are split the same way, and the popular one is on the server with the biggest piece.', 'Страницы поделены так же, и популярная лежит как раз на сервере с самым большим куском.')
-        : this.t(`The pages are split the same way, but the popular one is on server ${server} only, and it cannot keep up.`, `Страницы поделены так же, но популярная лежит только на сервере ${server}, и он не справляется.`);
-      return how === 'rest' ? this.t('People are now spread almost evenly over the servers. But they open a wider range of pages, so more requests go to the database.', 'Теперь люди идут на все серверы примерно поровну. Но разных страниц они открывают больше, и в базу идёт больше запросов.')
+        : this.t(`The pages are split the same way, but everyone who wants the popular one goes to server ${server}, and it cannot keep up.`, `Страницы поделены так же, но за популярной все идут на сервер ${server}, и он не справляется.`);
+      return how === 'rest' ? this.t('People are now spread almost evenly over the servers. But in the first second they open a wider range of pages, so more requests go to the database at once.', 'Теперь люди идут на все серверы примерно поровну. Но за первую секунду они открывают больше разных страниц, и в базу разом идёт больше запросов.')
         : how === 'one' ? this.t(`All pages are equally popular now, but server ${server} still has more than half of them.`, `Теперь все страницы открывают одинаково часто, но у сервера ${server} по-прежнему больше половины страниц.`)
         : this.t('All pages are equally popular now, and the pieces are small, so no server is overloaded.', 'Теперь все страницы открывают одинаково часто, а куски мелкие, и ни один сервер не перегружен.');
     }
@@ -94,13 +94,13 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
         : this.t(`Each server has a single piece, and its size is a matter of chance. Server ${server} got more than half of the pages.`, `Кусок у каждого один, и его размер — дело случая. Серверу ${server} досталось больше половины страниц.`)
       : this.t(`The popular page is on the server with the biggest piece. ${share} people in 100 go there.`, `Популярная страница попала на сервер с самым большим куском. Туда идут ${this.people(share)} из 100.`);
     if (what === 'same' && prev.what === 'all') return prev.how === 'rest'
-      ? this.t(`The database keeps up now. But 40 people in 100 open the same page. Only server ${server} has it, and it cannot keep up.`, `База теперь справляется. Но 40 человек из 100 открывают одну страницу. Она лежит только на сервере ${server}, и он не успевает.`)
-      : this.t(`Nobody has a big piece any more. But now 40 people in 100 open the same page. Only server ${server} has it, and it cannot keep up.`, `Большого куска ни у кого нет. Но теперь 40 человек из 100 открывают одну страницу. Она лежит только на сервере ${server}, и он не успевает.`);
+      ? this.t(`The database keeps up now. But 40 people in 100 open the same page. They all go to server ${server}, and it cannot keep up.`, `База теперь справляется. Но 40 человек из 100 открывают одну страницу. Все они идут на сервер ${server}, и он не успевает.`)
+      : this.t(`Nobody has a big piece any more. But now 40 people in 100 open the same page. They all go to server ${server}, and it cannot keep up.`, `Большого куска ни у кого нет. Но теперь 40 человек из 100 открывают одну страницу. Все они идут на сервер ${server}, и он не успевает.`);
     return what === 'all'
       ? prev.how === 'rest' ? this.t('The new server took a little from each of the others. The rest of the copies stayed where they were, so the database keeps up.', 'Новый сервер взял понемногу у каждого. Остальные копии остались на местах, и база справляется.')
         : this.t('More pages changed servers, but the database keeps up. And nobody has a big piece any more.', 'Сервер сменился у большего числа страниц, но база справляется. А большого куска больше нет ни у кого.')
-      : prev.how === 'rest' ? this.t(`The database keeps up now. But the popular page is again on just one server, now server ${server}, and it cannot keep up.`, `База теперь справляется. Но популярная страница снова только на одном сервере, теперь это сервер ${server}, и он не успевает.`)
-        : this.t(`Nobody has a big piece any more. But the popular page is again on just one server, now server ${server}, and it cannot keep up.`, `Большого куска ни у кого нет. Но популярная страница снова только на одном сервере, теперь это сервер ${server}, и он не успевает.`);
+      : prev.how === 'rest' ? this.t(`The database keeps up now. But everyone who wants the popular page still goes to one server, now server ${server}, and it cannot keep up.`, `База теперь справляется. Но за популярной страницей все по-прежнему идут на один сервер, теперь это сервер ${server}, и он не успевает.`)
+        : this.t(`Nobody has a big piece any more. But everyone who wants the popular page still goes to one server, now server ${server}, and it cannot keep up.`, `Большого куска ни у кого нет. Но за популярной страницей все по-прежнему идут на один сервер, теперь это сервер ${server}, и он не успевает.`);
   }
 
   protected conclusion(run: Run) {
@@ -111,8 +111,8 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
 
   private lesson(run: Run) {
     const { server, share, waited } = totals(run);
-    if (run.what === 'same') return this.t(`One page is always on one server, and 40 people in 100 want it. What helps is to keep copies of this page on several servers.${run.how === 'rest' ? ' And dividing by the number of servers overloads the database as well.' : run.how === 'one' ? ` Here server ${server} also has the biggest piece.` : ''}`,
-      `Страница целиком лежит на одном сервере, а нужна она 40 людям из 100. Помогут её копии на нескольких серверах.${run.how === 'rest' ? ' А деление на число серверов перегружает ещё и базу.' : run.how === 'one' ? ` А здесь у сервера ${server} ещё и самый большой кусок.` : ''}`);
+    if (run.what === 'same') return this.t(`Everyone who wants a page goes to the same server, and 40 people in 100 want this one. What helps is to keep copies of this page on several servers.${run.how === 'rest' ? ' And dividing by the number of servers overloads the database as well.' : run.how === 'one' ? ` Here server ${server} also has the biggest piece.` : ''}`,
+      `За одной страницей все идут на один сервер, а нужна она 40 людям из 100. Помогут её копии на нескольких серверах.${run.how === 'rest' ? ' А деление на число серверов перегружает ещё и базу.' : run.how === 'one' ? ` А здесь у сервера ${server} ещё и самый большой кусок.` : ''}`);
     if (run.how === 'rest') return this.t('The rule divides by the number of servers. The number changed, so most pages changed servers, and the database had to build those pages again almost all at once. After 1.5 s, half of the copies are back, the database keeps up again, and the errors stop.',
       'Правило делит на число серверов. Число изменилось, и сервер сменился у большинства страниц. Базе пришлось собирать их заново почти разом. Через полторы секунды собрана половина копий, база снова успевает, и ошибки прекращаются.');
     if (run.how === 'one') return this.t(`The size of a piece is a matter of chance. The fifth server took ${this.pages(run.moved)} and did nothing for server ${server}, which gets ${share} people in 100. This will not go away on its own: the errors go on as long as people come.`,

@@ -51,7 +51,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected figures(prev: Run, run: Run): Figure[] {
-    return [[this.t('Extra copies', 'Лишних копий'), prev.copies, run.copies], [this.t('Missing', 'Не дошло'), prev.missing, run.missing], [this.t('Requests to the server', 'Запросов к серверу'), prev.requests, run.requests]];
+    return [[this.t('Extra copies', 'Лишних копий'), prev.copies, run.copies], [this.t('Missing', 'Не дошло'), prev.missing, run.missing], [this.t('Sends and history requests', 'Отправок и запросов истории'), prev.requests, run.requests]];
   }
 
   protected reason(prev: Run, run: Run) {
@@ -110,8 +110,8 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
 
   protected sceneLabel(run?: Run) {
     const name = this.t('Your phone, the server and your friend’s phone', 'Ваш телефон, сервер и телефон друга');
-    return run ? name + this.t(`. Your friend got ${TOTAL - run.missing} of ${TOTAL} messages. Extra copies: ${run.copies}, missing: ${run.missing}. Requests to the server: ${run.requests}`,
-      `. Друг получил сообщений: ${TOTAL - run.missing} из ${TOTAL}. Лишних копий: ${run.copies}, не дошло: ${run.missing}. Запросов к серверу: ${run.requests}`) : name;
+    return run ? name + this.t(`. Your friend got ${TOTAL - run.missing} of ${TOTAL} messages. Extra copies: ${run.copies}, missing: ${run.missing}. Sends and history requests: ${run.requests}`,
+      `. Друг получил сообщений: ${TOTAL - run.missing} из ${TOTAL}. Лишних копий: ${run.copies}, не дошло: ${run.missing}. Отправок и запросов истории: ${run.requests}`) : name;
   }
   protected cells(r: Run) {
     const name = this.w.short(r);

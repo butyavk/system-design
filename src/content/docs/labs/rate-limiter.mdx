@@ -27,7 +27,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 In short: “12 per second” is not a rule yet. You still have to decide which second you mean and who keeps the count. A gate in this lab is a **gateway**, and a refusal by the limit is a `429 Too Many Requests` response.
 
-**“Within each second on the clock”** is a fixed window. It stores one number per client, but the number drops to zero when a window starts. A burst just before the boundary and a burst just after it both get in, so up to two limits can pass within 0.1 s.
+**“Within each second on the clock”** is a fixed window. Each client has a separate counter for every window, and it starts from zero. Counters of past windows are deleted by their time to live (TTL). A burst just before the boundary and a burst just after it both get in, so up to two limits can pass within 0.1 s.
 
 **“Over the last second”** is a sliding log. The counter keeps the time of every request it let in and drops entries older than a second before each decision. It is exact, but it needs up to 12 timestamps per client, and up to 10,000 with a limit of 10,000. That is why many systems approximate it with two adjacent windows, giving the previous one a weight. Cloudflare measured 0.003% wrong decisions over 400 million requests.
 
@@ -43,9 +43,9 @@ In short: “12 per second” is not a rule yet. You still have to decide which 
 
 **What we simplified.** Every request keeps the server busy for 0.05 s. Nobody retries after a refusal. The bot uses one name. A real one can switch addresses or keys, and then a per-client limit is not enough.
 
-**What is on the screen.** Who came when, what the counter decided and what the server was doing all come from the run. A message in the run takes about a millisecond, so its trip is stretched.
+**What is on the screen.** Who came when, what the counter decided and what the server was doing all come from the run. A message in the run takes about a millisecond, so its trip is stretched. The counters are shown as they were 0.9 s into the second, when nobody else was coming.
 
-We repeated each of the six combinations 15 times. The bot’s requests that got through and the app’s answers came out the same every time. The number of people who waited or got an error changed by one or two, because it depends on milliseconds. We picked the moments people arrive so that the result is stable. With other arrivals we saw anywhere from zero to four errors. We threw out the runs where the program that sends the requests was itself 4 ms late or more.
+We repeated each of the six combinations 15 times. The bot’s requests that got through and the app’s answers came out the same every time. The number of people who waited or got an error changed by one or two, because it depends on milliseconds. The page shows the run with the most common outcome. With separate counters all three ways of counting let the same requests in, so we looked for that outcome among their 45 runs together: 11–13 people waited and 1–2 got an error. We picked the moments people arrive so that the result is stable. With other arrivals we saw anywhere from zero to four errors. We threw out the runs where the program that sends the requests was itself 4 ms late or more.
 
 </details>
 

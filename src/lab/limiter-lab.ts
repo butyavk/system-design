@@ -51,15 +51,15 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       return this.t(`The limit did not stop a single request from the bot. But the server ran out of room: ${turned} of those requests and ${this.people(run.errors)} got an error. Another ${waited}.`,
         `Лимит не остановил ни одного запроса бота. Но серверу не хватило мест: ошибку получили ${turned} ${plural(turned, 'запрос', 'запроса', 'запросов')} бота и ${this.people(run.errors)}. Ещё ${waited}.`);
     }
-    if (run.how === 'clock') return this.t(`All ${run.bot} got through within ${this.gap}. No person got an error, but ${waited}. The app got only ${run.app} answers out of ${APP}.`, `Все ${run.bot} прошли за ${this.gap}. Люди ошибок не получили, но ${waited}. Приложение получило ${run.app} ответов из ${APP}.`);
-    if (run.how === 'last') return this.t(`Nobody waited longer than ${this.wait}. But the app got only ${run.app} answers out of ${APP}.`, `Никто не ждал дольше ${this.wait}. Но приложение получило только ${run.app} ответов из ${APP}.`);
+    if (run.how === 'clock') return this.t(`All ${run.bot} got through within ${this.gap}. No person got an error, but ${waited}. Only ${run.app} of the app’s ${APP} requests got through.`, `Все ${run.bot} прошли за ${this.gap}. Люди ошибок не получили, но ${waited}. От приложения прошли только ${run.app} из ${APP}.`);
+    if (run.how === 'last') return this.t(`Nobody waited longer than ${this.wait}. But only ${run.app} of the app’s ${APP} requests got through. The rest were refused.`, `Никто не ждал дольше ${this.wait}. Но от приложения прошли только ${run.app} запросов из ${APP}, остальные получили отказ.`);
     return this.t(`The app got all ${run.app} answers. The bot got ${run.bot} requests through, and ${waited}.`, `Приложение получило все ${run.app} ответов. От бота прошёл ${run.bot} запрос, и ${waited}.`);
   }
   /** Time between the bot's two packs. */
   private get gap() { return this.seconds(PACKS[1] - PACKS[0]); }
 
   protected figures(prev: Run, run: Run): Figure[] {
-    return [[this.t('Bot requests let in', 'Прошло от бота'), prev.bot, run.bot], [this.t('Answers to the app', 'Ответов приложению'), prev.app, run.app, true],
+    return [[this.t('Bot requests let in', 'Прошло от бота'), prev.bot, run.bot], [this.t('App requests served', 'Успешных запросов приложения'), prev.app, run.app, true],
       [this.t('People who waited or got an error', 'Людей с ожиданием или ошибкой'), prev.slow + prev.errors, run.slow + run.errors]];
   }
 
@@ -136,7 +136,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   }
   protected sceneLabel(run?: Run) {
     return this.t('People, the bot and the app, four gates and the server', 'Люди, бот и приложение, четыре входа и сервер')
-      + (run ? this.t(`. Bot requests let in: ${run.bot} of ${BOT}, answers to the app: ${run.app} of ${APP}, longest queue: ${run.queue}`, `. Прошло от бота: ${run.bot} из ${BOT}, ответов приложению: ${run.app} из ${APP}, самая длинная очередь: ${run.queue}`) : '');
+      + (run ? this.t(`. Bot requests let in: ${run.bot} of ${BOT}, app requests served: ${run.app} of ${APP}, longest queue: ${run.queue}`, `. Прошло от бота: ${run.bot} из ${BOT}, успешных запросов приложения: ${run.app} из ${APP}, самая длинная очередь: ${run.queue}`) : '');
   }
   protected cells(r: Run) {
     return `<td>${this.w.how[r.how]}, ${r.where === 'one' ? this.t('one counter for all gates', 'счётчик один на все входы') : this.t('each gate has its own counter', 'у каждого входа свой счётчик')}</td><td class="${this.solved(r) ? r.bot > LIMIT ? 'slow' : 'good' : 'bad'}">${r.bot}</td>
@@ -211,8 +211,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       });
     } else {
       frame(boxes.counter, line, 1, '4 5');
-      const lines = wide ? [this.t('No shared counter', 'Общего счётчика нет'), fresh ? this.t('New second:', 'Новая секунда:') : this.t('Each gate counts only', 'Каждый вход сам считает,'),
-        fresh ? this.t('every gate starts from zero', 'каждый вход считает с нуля') : { clock: this.t('what it let in this second', 'что прошло в эту секунду'), last: this.t('what it let in over the last second', 'что прошло за последнюю секунду'), reserve: this.t('its own reserve', 'сколько осталось в запасе') }[how]]
+      const lines = wide ? [this.t('No shared counter', 'Общего счётчика нет'), fresh ? this.t('New second:', 'Новая секунда:') : this.t('Each gate counts only', how === 'last' ? 'Каждый вход сам считает, что' : 'Каждый вход сам считает,'),
+        fresh ? this.t('every gate starts from zero', 'каждый вход считает с нуля') : { clock: this.t('what it let in this second', 'что прошло в эту секунду'), last: this.t('what it let in over the last second', 'прошло за последнюю секунду'), reserve: this.t('its own reserve', 'сколько осталось в запасе') }[how]]
         : fresh ? [this.t('No shared', 'Общего счётчика'), this.t('counter', 'нет'), this.t('gates: from zero', 'входы: с нуля')]
           : [this.t('No shared counter:', 'Общего счётчика'), this.t('each gate', 'нет: у каждого'), this.t('has its own', 'входа свой')];
       lines.forEach((s, i) => text(cx + cw / 2, cy + ch / 2 + (i - 1) * (wide ? 21 : 19) + 5, s, small, fresh && i === 2 ? 'var(--sl-color-accent-high)' : gray, i ? fresh && i === 2 ? 700 : 500 : 600, 'middle'));
@@ -264,7 +264,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     const full = this.find(setup).rows.some(r => r[4] === 'full'), over = this.find(setup).rows.some(r => r[4] === 'limit');
     const html = (over ? `<span><i class="cross">✕</i>${this.t('over the limit', 'сверх лимита')}</span>` : '') + (full ? `<span><i class="cross">!</i>${this.t('no room at the server', 'на сервере нет места')}</span>` : '')
       + (one && this.step >= 0 ? `<span><i class="ask">5?</i>${this.t('let 5 in?', 'пустить 5?')}</span><span><i class="yes">✓3</i>${this.t('yes, 3 of them', 'можно 3')}</span>` : '')
-      + (this.wide ? `<span><i class="yet"></i>${this.t('a person still waiting', 'человек ещё ждёт')}</span>` : '') + `<span><i class="sent"></i>${this.t('sent', 'прислали')}</span><span><i class="in"></i><i class="in app"></i>${this.t('let in', 'прошло')}</span><span><i class="at"></i>${this.t('now', 'сейчас')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
+      + `<span><i class="yet"></i>${this.wide ? this.t('a person still waiting', 'человек ещё ждёт') : this.t('still waiting', 'ещё ждёт')}</span>` + `<span><i class="sent"></i>${this.t('sent', 'прислали')}</span><span><i class="in"></i><i class="in app"></i>${this.t('let in', 'прошло')}</span><span><i class="at"></i>${this.t('now', 'сейчас')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
     this.drawPeople();
   }

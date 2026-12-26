@@ -40,9 +40,9 @@ Follower count is a simplification. The *Feeding Frenzy* paper decides for each 
 
 **What we chose ourselves.** Fan-out makes 480 copies a second. The store spends 6 ms per author, builds 4 feeds at a time, keeps 8 more waiting and refuses the next one. There are 2,400 readers. Half of them follow one celebrity, half follow 24, and everyone has 8 friends. The second setting changes only your feed; everyone else stays the same. Real celebrities have millions of followers, but real fan-out is faster too. What matters is the ratio.
 
-**What we measured.** We ran each combination 11 times. The page shows the first run; the ranges in parentheses cover all of them. On the screen the slowest open is rounded up to 0.01 s, so 14 ms becomes 0.02 s.
+**What we measured.** We ran each combination 11 times. The page shows the first run; the ranges in parentheses cover all of them. On the screen the slowest open is rounded up to 0.01 s, so 14 ms becomes 0.02 s. “Friend’s post ready in” is the time until the post can be read, from your ready feed or from the store. You see it the next time you refresh.
 
-| Option | Celebrities | Friend’s post, ms | Your feed, ms | Failed, of 336 | Copies |
+| Option | Celebrities | Friend’s post ready in, ms | Your feed, ms | Failed attempts, of 336 | Copies |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Copy it to every follower | 1 | 5,551 (5,514–5,659) | 3 (3–33) | 0 | 2,495 |
 | Copy it to every follower | 24 | 5,501 (5,501–5,551) | 4 (3–5) | 0 | 2,495 |
@@ -51,7 +51,7 @@ Follower count is a simplification. The *Feeding Frenzy* paper decides for each 
 | Copy all except celebrity posts | 1 | 168 (168–217) | 14 (13–30) | 0 | 95 |
 | Copy all except celebrity posts | 24 | 181 (164–211) | 157 (151–157) | 0 | 95 |
 
-“Your feed” is the slowest successful open. You opened the feed 14 times in all. With one celebrity and feeds built on open, 2 of the 14 failed. If you follow 24 celebrities and feeds are built on open, more feeds fail: you keep refreshing a heavy feed and add to the load yourself. We threw out and repeated the runs where the load generator was 25 ms late or more.
+“Your feed” is the slowest successful open. You opened the feed 14 times in all. With one celebrity and feeds built on open, 2 of the 14 failed. If you follow 24 celebrities and feeds are built on open, more attempts fail: you keep refreshing a heavy feed and add to the load yourself. We threw out and repeated the runs where the load generator was 25 ms late or more.
 
 **What we simplified.** Nobody else posts, so the queue drains quickly. In real life everyone who posted later would be stuck behind the celebrity. “You” are one of the last followers to get your friend’s copy. The store reads authors one by one; a production system would read them in parallel or in a batch.
 

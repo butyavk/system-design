@@ -38,7 +38,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
   protected outcome(run: Run) {
     const longest = this.seconds(run.longest);
     if (run.rule === 'any' && run.lag === 'usual') return this.t('They reloaded before the new name reached the copy. The next reload was already fine.', 'Они обновили страницу раньше, чем новое имя дошло до копии. При следующем обновлении всё уже в порядке.');
-    if (run.rule === 'any') return this.t(`For ${this.people(run.back)} the new name appeared first and then the old one came back.`, `У ${run.back} из них сначала появилось новое имя, а потом вернулось старое.`);
+    if (run.rule === 'any') return this.t(`For ${this.people(run.back)} the old name came back after the new one had already appeared.`, `У ${run.back} из них после нового имени снова появилось старое.`);
     if (run.old) return this.t('Each of them saw the new name first, and then the old one came back.', 'Каждый из них сначала увидел новое имя, а потом снова старое.');
     if (run.rule === 'primary') return this.t(`One database serves all ${PAGES} pages. The slowest took ${longest}. Without the queue, it would have taken ${this.seconds(find({ rule: 'any', lag: run.lag }).longest)}.`, `Все ${PAGES} страниц отдаёт одна база. Самая долгая открывалась ${longest}. Без очереди хватило бы ${this.seconds(find({ rule: 'any', lag: run.lag }).longest)}.`);
     return this.t(`The main database served ${run.primary} of ${PAGES} pages. The slowest took ${longest}.`, `Главная база отдала ${run.primary} из ${PAGES} страниц. Самая долгая открывалась ${longest}.`);

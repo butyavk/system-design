@@ -251,6 +251,16 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
   .settings-lab :is(th, td):first-child { padding-inline-end: .3rem; }
   .settings-lab :is(th, td):not(:first-child) { padding-inline-start: min(.5rem, 1.8cqi); }
 }
+/* Large letters on a phone: the table would have to shrink them, so each run becomes a short list. */
+@container (max-width: 17rem) {
+  .settings-lab table { font-size: .875rem; }
+  .settings-lab :is(table, tbody, tr, td) { display: block; }
+  .settings-lab thead { display: none; }
+  .settings-lab tbody tr { padding-block: .4rem; border-bottom: 1px solid var(--sl-color-gray-5); }
+  .settings-lab tbody td { padding: .1rem 0; border: 0; }
+  .settings-lab tbody td:not(:first-child) { display: flex; justify-content: space-between; gap: .75rem; padding-inline: 0; }
+  .settings-lab tbody td::before { content: attr(data-name); font-weight: 500; color: var(--sl-color-gray-3); text-align: start; }
+}
 /* On a narrow phone the picture takes the whole width of the screen, so that its labels stay readable. */
 @container (max-width: 21.5rem) {
   .settings-lab .stage { margin-inline: -1rem; border-inline: 0; border-radius: 0; padding-inline: .25rem; }

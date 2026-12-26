@@ -86,7 +86,7 @@ export function words(ru: boolean) {
 export function path(how: How, ru: boolean, before: How = how) {
   const t = (en: string, russian: string) => ru ? russian : en;
   const spot = [t('Find the page’s place on a scale. It never changes', 'Посчитать место страницы на шкале. Оно не меняется никогда'), 'hash(11)'];
-  const load = [t('No copy: get the page from the database, 0.13\u00a0s, and keep it', 'Копии нет: взять страницу в базе, 0,13\u00a0с, и оставить себе'), 'SELECT …'];
+  const load = [t('No copy? Get the page from the database, 0.13\u00a0s, and keep a copy', 'Копии нет? Взять страницу в базе, 0,13\u00a0с, и сохранить копию'), 'SELECT …'];
   const steps: Record<How, string[][]> = {
     rest: [[t('Divide the page number by the number of servers', 'Разделить номер страницы на число серверов'), '11 % 5 = 1'],
       [t('The remainder is the server number; 0 means the last server', 'Остаток — это номер сервера. Остаток 0 — последний сервер')], load],
@@ -274,8 +274,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     s.clock = () => came;
     const again = how === 'rest' ? t('Back to the start. ', 'Вернёмся к началу. ') : '';
     step(t('The popular page', 'Популярная страница'), again + (old === server
-      ? t(`40 people in 100 open page ${HOT}. As before, it is on server ${server}. They all go there and stand in the queue.`,
-        `40 человек из 100 открывают страницу ${HOT}. Она, как и раньше, на сервере ${server}. Все они идут туда и встают в очередь.`)
+      ? t(`40 people in 100 open page ${HOT}. As before, it is on server ${server}. They all go there: some wait in the queue, and when it is full, the rest are refused.`,
+        `40 человек из 100 открывают страницу ${HOT}. Она, как и раньше, на сервере ${server}. Все они идут туда: кто-то ждёт в очереди, а когда она полна, остальные получают отказ.`)
       : t(`40 people in 100 open page ${HOT}. Its place on the scale now belongs to server ${server}. They used to crowd at server ${old}, and now they all come here.`,
         `40 человек из 100 открывают страницу ${HOT}. Её место на шкале теперь у сервера ${server}. Раньше все они шли на сервер ${old}, а теперь идут сюда.`)), s);
     crowded(t('One server for everyone', 'Один сервер на всех'), n => t(`Together with the other pages, server ${n} gets ${sum.share} people in 100 and can handle ${SERVER_RATE}. The queue is full, so the next person gets an error. Nobody looks for this page on the other servers.`,

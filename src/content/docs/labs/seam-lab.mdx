@@ -22,9 +22,9 @@ import LabPanelStart from '~/components/LabPanelStart.astro';
 
 In short: the decision relies on a balance that is already out of date, and moving the code does not change that. The [ticket lab](/labs/ticket-oversell/) covers the race itself. This one is about the move.
 
-**“Check, then charge”.** There is a 0.5 s gap between the read and the write, and all eight purchases read the balance inside it. This is a check-then-act race (TOCTOU). The charge itself is relative, `balance = balance - 7`, so none of them gets lost: eight times $7 leaves −$46. In the ticket lab, updates of the counter were lost. Here every write is correct, and the decision is wrong.
+**“Check, then charge”.** There is a 0.5 s gap between the read and the write, and all eight purchases read the balance inside it. This is a check-then-act race (TOCTOU). The charge itself is relative, `balance = balance - 7`, so none of them gets lost: $10 minus eight times $7 leaves −$46. In the ticket lab, updates of the counter were lost. Here every write is correct, and the decision is wrong.
 
-**“Check and charge in one step”.** The condition is part of the write, and the database evaluates it on the current row.
+**“Check and charge in one step”.** The condition is part of the write, and the database evaluates it on the current row. It stores amounts in cents, so $7 is 700.
 
 ```sql
 UPDATE billing_balances
@@ -36,17 +36,17 @@ If 0 rows changed, there was not enough money, and the purchase is declined. SQL
 
 **Why the move did not help.** The old program and the new service run the same module and write to the same database. What matters is where the check happens, not which process runs it. If the new service had its own database, you would also have to decide who owns the balance: two owners of one account can overspend it again.
 
-**“No answer” does not mean “not charged”.** The old program waits 2 s for the service, and the service is frozen for 3 s. All that time the operating system keeps accepting connections and requests, so the service finds them when it wakes up and carries them out. In the recording, everyone who got no answer was charged. Then we sent each of those requests again with the same key: the answer was a success, and there was no second charge.
+**An error does not mean “not charged”.** The old program waits 2 s for the service, gives up and answers the buyer with a `503` error. But the service is frozen for 3 s. All that time the operating system keeps accepting connections and requests, so the service finds them when it wakes up and carries them out. In the recording, everyone who got the error was charged. Then we sent each of those requests again with the same key: the answer was a success, and there was no second charge.
 
-**The share is the blast radius.** 0, 2 or 8 purchases out of 8 went through the service, and exactly those got no answer. We picked the purchase keys so that a quarter is exactly 2 of 8; with random keys it would only be about a quarter. Usually the share is picked by a hash of the user, so that one person does not jump between versions. Here we split purchases, not people, to show both programs competing for one account.
+**The share is the blast radius.** 0, 2 or 8 purchases out of 8 went through the service, and exactly those got an error. We picked the purchase keys so that a quarter is exactly 2 of 8; with random keys it would only be about a quarter. Usually the share is picked by a hash of the user, so that one person does not jump between versions. Here we split purchases, not people, to show both programs competing for one account.
 
-**What we count.** “Went through” and “Balance” describe the eight purchases from one account. “No answer” describes the second eight: they are different people, each with their own $10 account, so they do not race each other. The groups are separate to keep the effects of the race and the freeze apart.
+**What we count.** “Went through” and “Balance” describe the eight purchases from one account. “Errors” describes the second eight: they are different people, each with their own $10 account, so they do not race each other. The groups are separate to keep the effects of the race and the freeze apart.
 
 **What we simplified.** The 0.5 s pause between the read and the write is there on purpose, to make the race easy to see. Without it fewer extra purchases would go through, but the risk would stay. The freeze is a real one: the process is stopped with `SIGSTOP`. If the service had crashed instead, the requests in its memory would be gone, and some of the money might have stayed put.
 
 **What is on the screen.** The order of the reads and charges comes from the run. The trips of the messages and the gaps between them are stretched.
 
-We repeated each of the six combinations 15 times. The number of purchases that went through, the balance and the number of people without an answer were the same every time. Only the purchase that got there first changed.
+We repeated each of the six combinations 15 times. The number of purchases that went through, the balance and the number of errors were the same every time. Only the purchase that got there first changed.
 
 </details>
 
@@ -66,7 +66,7 @@ We repeated each of the six combinations 15 times. The number of purchases that 
 <details>
 <summary>Interview questions</summary>
 
-You moved a quarter of the charges to a new service, and it froze. What do you do in the first minute, what do you tell the buyers who got no answer, and how do you find out who was charged anyway?
+You moved a quarter of the charges to a new service, and it froze. What do you do in the first minute, what do you tell the buyers who got an error, and how do you find out who was charged anyway?
 
 Four more to test yourself:
 

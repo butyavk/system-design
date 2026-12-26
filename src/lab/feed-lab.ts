@@ -27,7 +27,6 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
   private stars(who: Who) { return this.w.who[who]; }
   protected option(setting: 'how' | 'who', s: Setup) { return setting === 'how' ? this.name(s.how) : this.stars(s.who); }
   protected runName(r: Setup) { return `${this.name(r.how)}, ${this.stars(r.who)}`; }
-  private feeds(n: number) { return this.t(`${n} ${n === 1 ? 'feed' : 'feeds'}`, `${n} ${plural(n, 'лента', 'ленты', 'лент')}`); }
 
   protected get start() { return this.w.start; }
   protected running(run: Run) {
@@ -41,7 +40,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
   protected question() { return this.t('When will your friend’s post arrive, and how fast will the feed open?', 'Когда дойдёт пост друга и быстро ли откроется лента?'); }
   protected resultTitle(run: Run) {
     if (run.how === 'copy') return this.t(`Your friend’s post took ${this.w.delay(run.delay)} to arrive`, `Пост друга шёл ${this.w.delay(run.delay)}`);
-    if (run.how === 'open') return this.t(`${run.failed} of ${ALL} feeds did not open`, `Не ${plural(run.failed, 'открылась', 'открылись', 'открылось')} ${this.feeds(run.failed)} из ${ALL}`);
+    if (run.how === 'open') return this.t(`${run.failed} of ${ALL} attempts to open a feed failed`, `Не удалось открыть ленту в ${run.failed} ${plural(run.failed, 'случае', 'случаях', 'случаях')} из ${ALL}`);
     return this.t(`Your friend’s post arrived in ${this.w.delay(run.delay)}`, `Пост друга дошёл за ${this.w.delay(run.delay)}`);
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
@@ -54,7 +53,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     const longest = slowest[0] < 10 && slowest[1] >= 10 ? this.t(`no more than ${this.w.within(slowest[1])}`, `не больше ${this.w.within(slowest[1])}`) : range(slowest, this.w.within);
     const parts = [run.how !== 'open' && this.t(`the friend’s post took ${range(delay, this.w.delay)}`, `пост друга шёл ${range(delay, this.w.delay)}`),
       this.t(`the slowest open of your feed took ${longest}`, `самое долгое открытие вашей ленты заняло ${longest}`),
-      run.how === 'open' && this.t(`${range(failed, String)} feeds did not open`, `не открылось ${range(failed, String)} лент`)].filter(Boolean);
+      run.how === 'open' && this.t(`${range(failed, String)} attempts failed`, `неудачных открытий было ${range(failed, String)}`)].filter(Boolean);
     return this.t(` We made this run ${REPEATS} times: ${parts.slice(0, -1).map(p => `${p}, `).join('')}${parts.length > 1 ? 'and ' : ''}${parts.at(-1)}.`, ` Этот прогон мы сделали ${REPEATS} раз: ${parts.join(', ')}.`);
   }
 
@@ -64,8 +63,8 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
       `Лента каждый раз открывалась быстро, но ${this.w.delay(run.delay)} поста друга в ней не было.`);
     if (run.how === 'open') {
       const yours = run.opens.filter(o => o[4]), failed = yours.filter(o => o[3]).length;
-      return this.t(`Your friend’s post could be seen right away. But the store could not keep up: your feed took up to ${slowest} to open, and ${failed ? `${failed} times out of ${yours.length} it` : 'some people’s'} did not open at all.`,
-        `Пост друга можно было увидеть сразу. Но хранилище не справилось: на открытие вашей ленты уходило до ${slowest}, а ${failed ? `${failed} раза из ${yours.length} она` : 'у некоторых других людей лента'} не открылась совсем.`);
+      return this.t(`Your friend’s post was available right away. But the store could not keep up: your feed took up to ${slowest} to open, and ${failed ? `${failed} times out of ${yours.length} it` : 'some people’s'} did not open at all.`,
+        `Пост друга был доступен сразу. Но хранилище не справилось: на открытие вашей ленты уходило до ${slowest}, а ${failed ? `${failed} раза из ${yours.length} она` : 'у некоторых других людей лента'} не открылась совсем.`);
     }
     return run.who === 'one' ? this.t(`Every feed opened, and yours never took longer than ${slowest}.`, `Все ленты открылись, ваша — не дольше чем за ${slowest}.`)
       : this.t(`Every feed opened, but yours took up to ${slowest}: the posts of 24 celebrities had to be added.`, `Все ленты открылись, но на вашу уходило до ${slowest}: в неё добавляли посты 24 знаменитостей.`);
@@ -73,10 +72,10 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
 
   protected figures(prev: Run, run: Run): Figure[] {
     const { delay, open, top, number } = this.w;
-    const failed: Figure = [this.t('Feeds that did not open', 'Не открылось лент'), prev.failed, run.failed];
-    // Feeds that did not open are the worst that can happen here, so once the number moves, it leads.
+    const failed: Figure = [this.t('Failed attempts', 'Неудачных открытий'), prev.failed, run.failed];
+    // Failed attempts are the worst that can happen here, so once the number moves, it leads.
     const lead = prev.failed !== run.failed;
-    return [...(lead ? [failed] : []), [this.t('Friend’s post took', 'Пост друга шёл'), delay(prev.delay), delay(run.delay)], [this.t('Slowest open', 'Самое долгое открытие'), open(top(prev.slowest)), open(top(run.slowest))],
+    return [...(lead ? [failed] : []), [this.t('Friend’s post ready in', 'Пост друга готов за'), delay(prev.delay), delay(run.delay)], [this.t('Slowest open', 'Самое долгое открытие'), open(top(prev.slowest)), open(top(run.slowest))],
       ...(lead ? [] : [failed]), [this.t('Copies', 'Копий'), number(prev.copies), number(run.copies)]];
   }
 
@@ -89,8 +88,8 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
       const mine = run.opens.filter(o => o[4] && o[3]).length;
       if (how === 'open') return who === 'many' ? this.t(`Now the store reads the posts of ${n} authors for your feed instead of ${authors(prev.who)}. That takes longer, so there is less room for the others.${mine ? '' : ' Your feed opened every time, but other people were refused.'}`, `Теперь для вашей ленты хранилище читает посты ${n} авторов вместо ${authors(prev.who)}. Это дольше, и остальным чаще не хватает места.${mine ? '' : ' Ваша лента открылась каждый раз, отказали другим.'}`)
         : this.t(`Now the store reads the posts of ${n} authors for your feed instead of ${authors(prev.who)}. But the other people’s feeds are the same, so it is still overloaded.${mine ? ` This time your feed was refused too, ${mine === 2 ? 'twice' : `${mine} times`}: whoever comes when there is no room is refused.` : ''}`, `Теперь для вашей ленты хранилище читает посты ${n} авторов вместо ${authors(prev.who)}. Но у остальных людей ленты прежние, и оно по-прежнему перегружено.${mine ? ` На этот раз отказали и вам, ${mine === 2 ? 'дважды' : `${mine} ${plural(mine, 'раз', 'раза', 'раз')}`}: отказ получает тот, кто пришёл, когда места нет.` : ''}`);
-      return who === 'many' ? this.t('Your friend’s post still does not wait. But for each open the store now looks up 24 celebrities instead of one.', 'Пост друга по-прежнему не ждёт. Но при каждом открытии хранилище ищет посты 24 знаменитостей, а не одной.')
-        : this.t('Your friend’s post still does not wait. And for each open the store now looks up one celebrity instead of 24.', 'Пост друга по-прежнему не ждёт. А при каждом открытии хранилище ищет посты одной знаменитости, а не 24.');
+      return who === 'many' ? this.t('Your friend’s post still does not wait for other copies. But for each open the store now looks up 24 celebrities instead of one.', 'Пост друга по-прежнему не ждёт чужих копий. Но при каждом открытии хранилище ищет посты 24 знаменитостей, а не одной.')
+        : this.t('Your friend’s post still does not wait for other copies. And for each open the store now looks up one celebrity instead of 24.', 'Пост друга по-прежнему не ждёт чужих копий. А при каждом открытии хранилище ищет посты одной знаменитости, а не 24.');
     }
     if (how === 'copy') return prev.how === 'open' ? this.t(`Feeds are ready in advance now, so they open quickly. But your friend’s copy waits for ${star} others.`, `Ленты теперь готовы заранее и открываются быстро. Но копия поста друга ждёт, пока сделают ${star} чужих.`)
       : this.t(`Now the celebrity’s post is copied too, and ${star} copies joined the queue ahead of your friend’s. `, `Теперь и пост знаменитости копируют: ${star} копий встали в очередь раньше копий поста друга. `)
@@ -141,7 +140,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
 
   protected reply(choice: string) {
     return { right: choice === 'site', html: {
-      faster: this.t('<b>Not quite.</b> The queue will move twice as fast, but the class will still wait until the emails to all 3,000 parents have gone out.', '<b>Не совсем.</b> Очередь пойдёт вдвое быстрее, но класс всё равно ждёт, пока уйдут письма всем 3000 родителей.'),
+      faster: this.t('<b>Not quite.</b> Even if the emails go out twice as fast, the class will still wait at the back of the queue.', '<b>Не совсем.</b> Даже если письма пойдут вдвое быстрее, класс всё равно останется в конце очереди.'),
       none: this.t('<b>Not quite.</b> Nobody waits in the queue now. But the parents in that class will only learn the news when they happen to look, and in the morning everyone opens the site at once.', '<b>Не совсем.</b> Очереди больше нет. Но теперь и 25 родителей узнают новость, только если сами зайдут, а утром на сайт приходят все разом.'),
       site: this.t('<b>Yes.</b> The short job no longer stands behind the long one. The price: a parent sees the school-wide news only after opening the site. A separate queue for big mailings would also help the class, but all 3,000 emails would still have to be sent.', '<b>Верно.</b> Короткая работа больше не стоит за длинной. Цена: общее объявление увидит только тот, кто зашёл на сайт. Помогла бы и отдельная очередь для больших рассылок, но все 3000 писем всё равно пришлось бы отправить.'),
     }[choice]! + ' ' + this.t('Such problems always look the same: small jobs and a huge one share a single queue.', 'Такие сбои всегда устроены одинаково: мелкие дела и одно огромное стоят в общей очереди.') };
@@ -149,7 +148,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
 
   protected sceneLabel(run?: Run) {
     const names = this.t('The queue of copies, the ready feeds and the post store', 'Очередь копий, готовые ленты и хранилище постов');
-    return run ? `${names}. ${this.t(`Friend’s post took: ${this.w.delay(run.delay)}, copies made: ${this.w.number(run.copies)}, feeds that did not open: ${run.failed}`, `Пост друга шёл: ${this.w.delay(run.delay)}, сделано копий: ${this.w.number(run.copies)}, не открылось лент: ${run.failed}`)}` : names;
+    return run ? `${names}. ${this.t(`Friend’s post ready in: ${this.w.delay(run.delay)}, copies made: ${this.w.number(run.copies)}, failed attempts to open a feed: ${run.failed}`, `Пост друга готов за: ${this.w.delay(run.delay)}, сделано копий: ${this.w.number(run.copies)}, неудачных открытий: ${run.failed}`)}` : names;
   }
   protected cells(r: Run) {
     return `<td>${this.w.how[r.how]}, ${this.stars(r.who)}</td><td class="${r.delay > 1000 ? 'bad' : 'good'}">${this.w.delay(r.delay)}</td><td class="${r.slowest > 100 ? 'slow' : ''}">${this.w.open(this.w.top(r.slowest)).replace('<', '&lt;')}</td>
@@ -268,7 +267,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
       el.innerHTML = `<span>${title}</span><b>${value.replace('<', '&lt;')}</b>`;
     };
     const there = scene.arrived <= v, written = scene.saved[1] <= v, waited = scene.waited(v);
-    figure('friend', there ? this.t(wide ? 'Friend’s post took' : 'Post took', wide ? 'Пост друга шёл' : 'Пост шёл') : this.t(wide ? 'Friend’s post on its way' : 'Post on its way', wide ? 'Пост друга в пути' : 'Пост в пути'), there ? this.w.delay(run.delay) : written ? this.w.delay(waited) : '—', there ? run.delay > 1000 ? 'bad' : 'good' : waited > 1000 ? 'bad' : '');
+    figure('friend', there ? this.t(wide ? 'Friend’s post ready in' : 'Post ready in', wide ? 'Пост друга готов за' : 'Пост готов за') : this.t(wide ? 'Friend’s post on its way' : 'Post on its way', wide ? 'Пост друга в пути' : 'Пост в пути'), there ? this.w.delay(run.delay) : written ? this.w.delay(waited) : '—', there ? run.delay > 1000 ? 'bad' : 'good' : waited > 1000 ? 'bad' : '');
     figure('opened', over ? this.t('Slowest open', wide ? 'Самое долгое открытие' : 'Открывалась до') : last?.look === 'lost' ? this.t('Your feed', 'Ваша лента') : this.t('Feed opened in', wide ? 'Лента открылась за' : 'Открылась за'), over ? this.w.open(this.w.top(run.slowest)) : !last ? '—' : last.look === 'lost' ? this.t('failed', 'отказ') : this.w.open(last.took), !over && last?.look === 'lost' ? 'bad' : (over ? run.slowest : last?.took ?? 0) > 100 ? 'slow' : '');
     figure('made', this.t('Copies made', 'Сделано копий'), number(made));
   }

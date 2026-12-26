@@ -32,7 +32,7 @@ const kinds = [
     `Запись настоящего прогона от ${date}: входы, счётчик и сервер — отдельные программы на одном компьютере, а на ответ уходит ${sec(PAGE)} с. К каждому обращению к общему счётчику мы добавили ${sec(4)} с вместо сети. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Bot', 'Бот'), long: t('Bot requests let in', 'Прошло от бота') },
-    { short: t('App', 'Прил.'), long: t(`Answers to the app, of ${APP}`, `Ответов приложению, из ${APP}`) },
+    { short: t('App', 'Прил.'), long: t(`App requests served, of ${APP}`, `Успешных запросов приложения, из ${APP}`) },
     { short: t('Waited', 'Ждали'), long: t(`People who waited, of ${PEOPLE}`, `Ждали, человек из ${PEOPLE}`) },
     { short: t('People with errors', 'Ошибки у людей'), long: t('People with an error', 'Людей с ошибкой') },
   ]}

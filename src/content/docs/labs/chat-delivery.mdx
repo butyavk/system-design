@@ -50,7 +50,7 @@ If the row is already there, the server gives the same reply as the first time a
 <details>
 <summary>How to fix it in production</summary>
 
-**On the sender's phone.** Save the message and its number in a local database before the first attempt, so the app retries with the same number after a restart. Increase the pause between attempts and add random jitter. When you run out of attempts, tell the person that the message was not sent.
+**On the sender's phone.** Save the message and its number in a local database before the first attempt, so the app retries with the same number after a restart. Increase the pause between attempts and add random jitter. If no attempt gets a reply, show “No confirmation from the server”: the message may well have arrived. A retry with the same number is safe.
 
 **On the server.**
 

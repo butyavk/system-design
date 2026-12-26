@@ -152,7 +152,8 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     else out.push(label(pad, 18, this.t('Directory', 'Справочная'), big, undefined, 650), label(W - pad, 18, names, small, down ? 'var(--sl-color-gray-1)' : gray, down ? 620 : 500, 'end'),
       label(pad, 34, tally, small, gray));
 
-    // Viewers in the rows of the servers they remember.
+    // Viewers in the rows of the servers they remember. With a spare a player has two addresses, so the row is the one it asks first.
+    const spare = this.setup.retry === 'spare';
     const across = wide ? 17 : 11, stepX = wide ? 23.6 : 18.6, stepY = wide ? 19 : 14, iw = wide ? 19 : 15, ih = wide ? 14 : 11;
     const spot = (node: number, slot: number) => [pad + slot % across * stepX, y(node) + (wide ? 29 : 21) + Math.floor(slot / across) * stepY];
     for (const n of [1, 2, 3]) {
@@ -161,7 +162,8 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
         `<rect x="1" y="${y(n) + 1}" width="${left - 1}" height="${boxH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--sl-color-gray-4)"/>`,
         `<rect x="${x2}" y="${y(n) + 1}" width="${right - 1}" height="${boxH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="${tint}" stroke-width="${dead ? 2 : 1}"/>`,
         label(x2 + pad, y(n) + (wide ? 24 : 18), (dead && !wide ? '✕ ' : '') + this.t(`Server ${n}`, `Узел ${n}`), big, dead && !wide ? 'var(--bad)' : undefined, 650));
-      titles.push(label(pad, y(n) + (wide ? 20 : 15), wide ? this.t(`Players that remember server ${n}: ${counts[n - 1]}`, `Плееры, которые помнят узел ${n}: ${counts[n - 1]}`) : this.t(`Remember server ${n}: ${counts[n - 1]}`, `Помнят узел ${n}: ${counts[n - 1]}`), small, gray));
+      titles.push(label(pad, y(n) + (wide ? 20 : 15), spare ? wide ? this.t(`Players that ask server ${n} first: ${counts[n - 1]}`, `Плееры, которые сначала идут к узлу ${n}: ${counts[n - 1]}`) : this.t(`Ask server ${n} first: ${counts[n - 1]}`, `Сначала к узлу ${n}: ${counts[n - 1]}`)
+        : wide ? this.t(`Players that remember server ${n}: ${counts[n - 1]}`, `Плееры, которые помнят узел ${n}: ${counts[n - 1]}`) : this.t(`Remember server ${n}: ${counts[n - 1]}`, `Помнят узел ${n}: ${counts[n - 1]}`), small, gray));
       // On a phone the time stands in the box of server 1: in the box of the directory it would seem to be about the directory.
       const past = this.seconds(Math.abs(now - OFF)), status = dead ? wide ? this.t('✕ is down', '✕ выключен') : this.t(`down ${past}`, `выкл. ${past}`) : this.t('works', 'работает');
       if (wide) out.push(label(x2 + pad + (this.ru ? 54 : 68), y(n) + 24, status, small, dead ? 'var(--bad)' : gray, dead ? 650 : 500));

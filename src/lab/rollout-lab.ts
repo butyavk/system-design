@@ -99,8 +99,8 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     if (run.start === 'now') return this.t('The old copies leave properly. But a program that has started is not yet a program that can answer.', 'Старые копии уходят аккуратно. Но «запустилась» ещё не значит «может отвечать».');
     if (run.leave === 'kill') return this.t('The new copies start work on time. But an old one is still serving people, and more are on the way.', 'Новые копии вступают в работу вовремя. Но старая копия ещё отвечает людям, и к ней идут новые.');
     const fast = find({ start: 'now', leave: run.leave }).took;
-    return this.t(`The price is time: ${this.seconds(run.took)} instead of ${this.seconds(fast)}. The three new copies warm up one after another, ${this.seconds(WARMUP)} each, and there has to be room for extra copies.`,
-      `Цена — время: ${this.seconds(run.took)} вместо ${this.seconds(fast)}. Три новые копии прогреваются по очереди, каждая ${this.seconds(WARMUP)}, и всё это время нужно место для лишних копий.`);
+    return this.t(`The price is time: ${this.seconds(run.took)}, while without waiting for readiness it takes ${this.seconds(fast)}. The three new copies warm up one after another, ${this.seconds(WARMUP)} each, and there has to be room for extra copies.`,
+      `Цена — время: ${this.seconds(run.took)}, а без ожидания готовности хватает ${this.seconds(fast)}. Три новые копии прогреваются по очереди, каждая ${this.seconds(WARMUP)}, и всё это время нужно место для лишних копий.`);
   }
 
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */

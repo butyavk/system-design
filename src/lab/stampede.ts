@@ -129,9 +129,11 @@ export function rush(run: Run): Scene {
   const over = Math.max(...people.map(p => p.end)), busy = Math.max(...jobs.map(j => j.refused ? 0 : j.done));
   const length = Math.max(over, busy) + 300;
   const points: [number, number][] = [[0, -from], [start, -from], [plain(run.filled), run.filled], [v(run.filled), run.filled], [v(run.filled) + 1e6, run.filled + 1e6 / pace]];
+  // The clock stops with the last answer or the last page the database has built.
+  const passed = between(points), quiet = Math.max(...run.people.map(([came, took]) => came + took), ...run.jobs.map(j => j[3] ?? 0));
   return { length, tail: busy > over + 600 ? over + 200 : undefined, people, jobs, messages,
     copy: [[0, 'fresh'], [plain(0), run.who === 'old' ? 'old' : 'none'], [ready, 'fresh']],
-    mark: lone ? [[0, -1], [first.at - far, first.server], [ready, -1]] : [[0, -1]], clock: between(points) };
+    mark: lone ? [[0, -1], [first.at - far, first.server], [ready, -1]] : [[0, -1]], clock: x => Math.min(quiet, passed(x)) };
 }
 
 function between(points: [number, number][]) {
