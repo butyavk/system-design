@@ -184,7 +184,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
 
     const one = s.homes.filter(Boolean).length, two = s.homes.filter(n => n > 1).length, none = s.homes.filter((n, i) => !n && s.done[i]).length;
     const text = (wide ? this.t(`Houses with a courier on the way: ${one} of ${HOMES}`, `Домов, куда едет курьер: ${one} из ${HOMES}`) : this.t(`With a courier: ${one} of ${HOMES}`, `С курьером: ${one} из ${HOMES}`))
-      + (two ? `. <span class="over">${wide ? this.t(`Two couriers: ${this.homes(two)}`, `Два курьера: ${this.homes(two)}`) : this.t(`Two couriers: ${two}`, `Два курьера: ${two}`)}</span>` : '')
+      + (two ? `. <span class="over">${this.t(wide ? `Two couriers: ${this.homes(two)}` : `Two at ${this.homes(two)}`, `Два курьера: ${this.homes(two)}`)}</span>` : '')
       + (none ? `. <span class="over">${wide ? this.t(`No courier: ${this.homes(none)}`, `Без курьера: ${this.homes(none)}`) : this.t(`No courier: ${none}`, `Без курьера: ${none}`)}</span>` : '');
     if (this.$('street').innerHTML !== text) this.$('street').innerHTML = text;
     const look = [wide, s.homes, s.done, scene.focus, s.house].join();

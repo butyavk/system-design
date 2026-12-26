@@ -288,7 +288,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
   private row(s: State) {
     const { wide, scene } = this, { good, missing, stray, extra } = this.tally(s);
     const part = (cls: string, sign: string, words: string) => `<span class="${cls}"><i aria-hidden="true">${sign}</i>${words}</span>`;
-    const html = part(good ? 'good' : 'good zero', '✓', (wide ? this.t('saved and shipped once: ', 'записан и отправлен один раз: ') : this.t('one package: ', 'одна посылка: ')) + (wide ? this.t(`${good} of ${ORDERS}`, `${good} из ${ORDERS}`) : good))
+    const html = part(good ? 'good' : 'good zero', '✓', (wide ? this.t('saved and shipped once: ', 'записан и отправлен один раз: ') : this.t('order and one package: ', 'заказ и одна посылка: ')) + (wide ? this.t(`${good} of ${ORDERS}`, `${good} из ${ORDERS}`) : good))
       + (missing ? part('bad line', '–', (wide ? this.t('shipping was not told: ', 'доставке не сообщили: ') : this.t('not told: ', this.low ? 'не знает: ' : 'не сообщили: ')) + missing) : '')
       + (stray ? part('bad', '!', this.t('no order: ', 'без заказа: ') + stray) : '')
       + (extra ? part('bad', '×2', this.t('shipped twice: ', 'уехали дважды: ') + extra) : '');

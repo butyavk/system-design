@@ -75,7 +75,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
       if (run.rule === 'fewest') return broke
         ? this.t('People pile up at a slow server, and it looks busy. A broken one lets them go at once and looks free.', 'У медленного сервера люди скапливаются, и он выглядит занятым. Сломанный отпускает их сразу и выглядит свободным.')
         : this.t('The broken server let people go at once and looked free. At the slow one they pile up, and the dispatcher sends fewer people there.', 'Сломанный сервер отпускал людей сразу и выглядел свободным. У медленного они скапливаются, и диспетчер шлёт туда меньше людей.');
-      return broke ? this.t(`Now server 3 returns errors, and after five in a row the dispatcher skips it. Without skipping there would be ${find({ rule: 'fewest', ill: 'fail' }).errors} errors.`, `Теперь сервер 3 выдаёт ошибки, и после пятой подряд диспетчер его исключает. Если сервер не исключать, ошибок будет ${find({ rule: 'fewest', ill: 'fail' }).errors}.`)
+      return broke ? this.t(`Now server 3 returns errors, and after five in a row the dispatcher skips it. Without this rule there would be not ${run.errors} errors but ${find({ rule: 'fewest', ill: 'fail' }).errors}.`, `Теперь сервер 3 выдаёт ошибки, и после пятой подряд диспетчер его исключает. Без этого правила ошибок было бы не ${run.errors}, а ${find({ rule: 'fewest', ill: 'fail' }).errors}.`)
         : this.t('Slow answers are not errors, so the dispatcher does not skip server 3. It only sends fewer people there than to the others.', 'Медленный ответ — не ошибка, поэтому сервер 3 не исключают. Просто людей туда идёт меньше, чем к другим.');
     }
     if (run.ill === 'slow') {

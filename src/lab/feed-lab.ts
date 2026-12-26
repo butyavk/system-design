@@ -40,7 +40,11 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
   protected question() { return this.t('When will your friend’s post arrive, and how fast will the feed open?', 'Когда дойдёт пост друга и быстро ли откроется лента?'); }
   protected resultTitle(run: Run) {
     if (run.how === 'copy') return this.t(`Your friend’s post took ${this.w.delay(run.delay)} to arrive`, `Пост друга шёл ${this.w.delay(run.delay)}`);
-    if (run.how === 'open') return this.t(`Among all readers, ${run.failed} of ${ALL} attempts to open a feed failed`, `Среди всех читателей лента не открылась ${run.failed} ${plural(run.failed, 'раз', 'раза', 'раз')} из ${ALL}`);
+    if (run.how === 'open') {
+      const mine = run.opens.filter(o => o[4]), good = mine.filter(o => !o[3]).length;
+      return this.t(`Your feed opened ${good} times out of ${mine.length}. For all readers together, ${run.failed} of ${ALL} attempts failed`,
+        `Ваша лента открылась ${good} ${plural(good, 'раз', 'раза', 'раз')} из ${mine.length}, а у всех читателей вместе ${run.failed} ${plural(run.failed, 'отказ', 'отказа', 'отказов')} из ${ALL}`);
+    }
     return this.t(`Your friend’s post arrived in ${this.w.delay(run.delay)}`, `Пост друга дошёл за ${this.w.delay(run.delay)}`);
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }

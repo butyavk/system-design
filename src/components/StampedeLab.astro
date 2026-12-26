@@ -9,9 +9,9 @@ const t = (en: string, russian: string) => ru ? russian : en;
 const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
 const w = words(ru);
 const kinds = [
-  ['now', '✓', t('got it at once', 'открыли сразу')],
+  ['now', '✓', t('saw a fresh page', 'открыли свежую')],
   ['waited', '…', t('after a wait', 'дождались')],
-  ['old', '↺', t('saw the old page', 'увидели старую')],
+  ['old', '↺', t('saw the old page', 'открыли старую')],
   ['wrong', '!', t('got an error', 'с ошибкой')],
 ];
 ---
@@ -80,7 +80,7 @@ const kinds = [
     stampede-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
   }
   @container (max-width: 42rem) {
-    stampede-lab .counts { display: grid; grid-template-columns: 5fr 4fr; gap: 0 .4rem; }
+    stampede-lab .counts { display: grid; grid-template-columns: auto auto; justify-content: space-between; gap: 0 .4rem; }
   }
   @container (max-width: 35rem) {
     stampede-lab .crowd { margin-bottom: .45rem; font-size: .8125rem; }
