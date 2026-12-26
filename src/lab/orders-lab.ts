@@ -154,7 +154,8 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
       const y = i * (half + gap), hue = i ? 'ask' : 'mark';
       out.push(`<rect x="1" y="${y + 1}" width="${storeW}" height="${half - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${hue})" stroke-width="1.5"/>`,
         label(pad, y + (wide ? 25 : 21), String(title), wide ? name : 12.5, undefined, 650), label(pad, y + (wide ? 46 : 39), wide ? this.t(i ? '8 stores' : '1 store', i ? '8 магазинов' : '1 магазин') : this.t('orders:', 'заказов:'), small, gray),
-        label(pad, y + (wide ? 71 : 58), wide ? this.t(`orders: ${n} of ${all}`, `заказов: ${n} из ${all}`) : this.t(`${n} of ${all}`, `${n} из ${all}`), small, undefined, 600));
+        label(pad, y + (wide ? 71 : 58), wide ? this.t(`orders: ${n} of ${all}`, `заказов: ${n} из ${all}`) : this.t(`${n} of ${all}`, `${n} из ${all}`), small, undefined, 600),
+        ...(wide ? [this.t('3 messages each', 'по 3 сообщения')] : [this.t('3 messages', 'по 3'), this.t('each', 'сообщения')]).map((s, j) => label(pad, y + (wide ? 91 : 73 + 14 * j), s, small, gray)));
     });
 
     for (let i = 0; i < QUEUES; i++) {
@@ -275,6 +276,9 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     const run = this.find(this.setup), legend = this.$('legend');
     legend.classList.toggle('calm', !run.mixed);
     legend.classList.toggle('quick', !run.late);
+    // Their place is kept, but a sign comes with the first such order, or it would give the result away.
+    const seen = { mixed: mixed > 0, waits: orders.some(o => o.waits || o.late), late: orders.some(o => o.late) };
+    for (const [name, on] of Object.entries(seen)) legend.querySelector(`.${name}`)!.parentElement!.style.visibility = on ? '' : 'hidden';
   }
 }
 customElements.define('orders-lab', OrdersLab);

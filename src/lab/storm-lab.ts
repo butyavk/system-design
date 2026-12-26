@@ -268,7 +268,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     // A step follows one person, but the queue is still everybody's.
     const row = sy + (wide ? 84 : flat ? 61 : 66), hot = line > 40, alone = this.step >= 0 && !scene.flow;
     out.push(label(bx, row, String(line), wide ? 32 : 24, hot ? 'var(--bad)' : undefined, 700),
-      label(bx + String(line).length * (wide ? 19 : 14.5) + 8, row - (wide ? 2 : 1), alone ? this.t('queued, from everyone', 'в очереди, от всех') : this.t(line === 1 ? 'request queued' : 'requests queued', `${plural(line, 'запрос', 'запроса', 'запросов')} в очереди`), small));
+      label(bx + String(line).length * (wide ? 19 : 14.5) + 8, row - (wide ? 2 : 1), alone ? this.t('queued, from everyone', 'в очереди, от всех') : wide ? this.t(line === 1 ? 'request queued' : 'requests queued', `${plural(line, 'запрос', 'запроса', 'запросов')} в очереди`) : this.t('queued', 'в очереди'), small));
     const cell = (sw - 2 * pad) / 20, cy = row + (wide ? 11 : 8), ch = wide ? 10 : 9;
     for (let i = 0; i < PLACES / GRAIN; i++) {
       const x = bx + i % 20 * cell + .75, y = cy + Math.floor(i / 20) * (ch + 3), part = (n: number) => Math.max(0, Math.min(1, n / GRAIN - i)), old = part(stale), on = part(line), long = cell - 2.5;
@@ -279,19 +279,21 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     const under = cy + 2 * ch + (wide ? 23 : 19), next = wide ? 19 : 0;
     out.push(label(bx, under, this.t(`no longer needed: ${stale}`, `из них уже не ждут: ${stale}`), small, stale ? 'var(--bad)' : gray, stale ? 620 : 500));
     if (wide) out.push(label(bx, under + next, this.t(`done for nothing in all: ${wasted}`, `всего сделано впустую: ${wasted}`), small, wasted ? 'var(--bad)' : gray, wasted ? 620 : 500));
-    else out.push(label(sx + sw - pad, under, this.t(`wasted in all: ${wasted}`, `всего впустую: ${wasted}`), small, wasted ? 'var(--bad)' : gray, wasted ? 620 : 500, 'end'));
+    else out.push(label(sx + sw - pad, under, this.t(`answered too late: ${wasted}`, `ответили поздно: ${wasted}`), small, wasted ? 'var(--bad)' : gray, wasted ? 620 : 500, 'end'));
     const many = this.ru ? String(refused).replace(/(\d{2,})(?=\d{3}$)/, '$1\u00a0') : refused.toLocaleString('en-US');
-    if (full || refused) out.push(wide ? label(bx, under + 2 * next, this.t(`requests refused: ${many}`, `отклонено запросов: ${many}`), small, 'var(--bad)', 620) : label(sx + sw - pad, row - 1, this.t(`refused in all: ${many}`, `всего отказов: ${many}`), small, 'var(--bad)', 620, 'end'));
+    if (full || refused) out.push(wide ? label(bx, under + 2 * next, this.t(`requests refused: ${many}`, `отклонено запросов: ${many}`), small, 'var(--bad)', 620) : label(sx + sw - pad, row - 1, alone ? this.t(`refused in all: ${many}`, `всего отказов: ${many}`) : this.t(`requests refused: ${many}`, `отклонено запросов: ${many}`), small, 'var(--bad)', 620, 'end'));
 
+    // The short road on a phone has no room for a row of numbers: they would cover each other, and the counters beside it say how many.
+    const dots = !wide && flying.filter(m => m.from === 'server' || m.to === 'server').length > 6;
     for (const m of flying) {
       if (v < m.a || v > m.end) continue;
       const p = Math.min(1, (v - m.a) / (m.b - m.a)), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
-      const road = m.from === 'app' || m.to === 'app' ? 'app' : 'server', back = m.to === 'app' || m.from === 'server', r = wide ? 11 : 10;
+      const road = m.from === 'app' || m.to === 'app' ? 'app' : 'server', back = m.to === 'app' || m.from === 'server', dot = dots && road === 'server', r = dot ? 4.5 : wide ? 11 : 10;
       // A message stops before the box, not on its text.
       const [[x0, y0], [x1, y1]] = roads[road], edge = (r + 2) / Math.hypot(x1 - x0, y1 - y0), k = edge + (1 - 2 * edge) * ease;
       const [x, y] = spot(road, back ? 1 - k : k, !back ? 11 : wide || road === 'server' ? -11 : flat ? 2 : -4), colour = `var(--${COLOUR[m.tone]})`, hollow = m.tone === 'lost';
       out.push(`<circle cx="${x}" cy="${y}" r="${r}" fill="${hollow ? 'var(--sl-color-bg)' : colour}" stroke="${colour}" stroke-width="1.75"/>`,
-        label(x, y + 4.5, m.label, 12.5, hollow ? colour : 'var(--sl-color-black)', 700, 'middle'));
+        dot ? '' : label(x, y + 4.5, m.label, 12.5, hollow ? colour : 'var(--sl-color-black)', 700, 'middle'));
     }
 
     const clock = t < run.freeze ? this.t(`Freezes in ${this.seconds(run.freeze - t, 0)}`, `Зависнет через ${this.seconds(run.freeze - t, 0)}`) : frozen ? t - run.freeze < 100 ? this.t('Has just frozen', 'Только что завис') : this.t(`Frozen for ${this.seconds(t - run.freeze)}`, `Завис ${this.seconds(t - run.freeze)} назад`)
@@ -305,9 +307,9 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     const old = ['bad', 'cell gone', this.t('no longer needed', 'уже не ждут')], has = (tone: Message['tone']) => flying.some(m => m.tone === tone);
     // A step shows every request of one person; the dots of the whole recording stand for ten.
     const key = scene.flow ? [['wait', 'dot', wide ? this.t('requests on the way', 'запросы в пути') : this.t('on the way', 'в пути')], ['wait', 'cell', this.t(`full cell: ${GRAIN}`, `полная клетка: ${GRAIN}`)], ['good', 'dot', this.t('answers', 'ответы')], ['bad', 'dot line', this.t(wide ? 'late answers' : 'late', wide ? 'ответы с опозданием' : 'опоздали')], old]
-      : [...has('ask') ? [['wait', '', this.t('their request', 'его запрос'), '1']] : [], ...has('ok') ? [['good', '', this.t('answer', 'ответ'), '✓']] : [], ...has('full') ? [['bad', '', this.t('refused', 'отказ'), '✕']] : [], ...has('no') ? [['bad', '', this.t('error', 'ошибка'), '!']] : [],
+      : [...has('ask') ? [['wait', dots ? ',dot' : '', this.t('their request', 'его запрос'), '1']] : [], ...has('ok') ? [['good', '', this.t('answer', 'ответ'), '✓']] : [], ...has('full') ? [['bad', dots ? ',dot' : '', this.t('refused', 'отказ'), '✕']] : [], ...has('no') ? [['bad', '', this.t('error', 'ошибка'), '!']] : [],
         ...has('lost') ? [['bad', 'line', this.t('late answer', 'ответ опоздал'), '✕']] : [], ['wait', 'cell', wide ? this.t(`full cell: ${GRAIN} requests`, `полная клетка: ${GRAIN} запросов`) : this.t(`full cell: ${GRAIN}`, `полная клетка: ${GRAIN}`)], old];
-    const html = key.map(([colour, shapes, name, sign]) => `<span>${shapes.split(',').map(shape => `<i class="${shape}" style="--c:var(--${colour})">${sign ?? ''}</i>`).join('')}${name}</span>`).join('');
+    const html = key.map(([colour, shapes, name, sign]) => `<span>${shapes.split(',').map(shape => `<i class="${shape}" style="--c:var(--${colour})">${shape === 'dot' ? '' : sign ?? ''}</i>`).join('')}${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
   }
 }

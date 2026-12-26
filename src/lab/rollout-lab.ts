@@ -54,13 +54,13 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
       : this.t('The old copies let nobody down. All the errors come from the new ones: people were sent to them before they had warmed up.', 'Старые копии никого не подвели. Все ошибки от новых: людей к ним слали, пока те ещё прогревались.');
     return run.leave === 'kill'
       ? this.t('The new copies had warmed up before anyone came to them. All the errors come from the old ones: they were switched off while still needed.', 'К приходу людей новые копии уже прогрелись. Все ошибки от старых: их выключили, когда они ещё были нужны.')
-      : this.t(`All ${PEOPLE} people got an answer. The update took ${this.seconds(run.took)}, and at least one extra copy was running all that time.`, `Ответ получили все ${PEOPLE} человек. Обновление заняло ${this.seconds(run.took)}, и всё это время работала хотя бы одна лишняя копия.`);
+      : this.t(`All ${PEOPLE} people got an answer. The update reported “done” after ${this.seconds(run.took)}, and at least one extra copy was running all that time.`, `Ответ получили все ${PEOPLE} человек. Отчёт «готово» пришёл через ${this.seconds(run.took)}, и всё это время работала хотя бы одна лишняя копия.`);
   }
 
   protected figures(prev: Run, run: Run): Figure[] {
     const rows: Figure[] = [[this.t('Errors', 'Ошибки'), prev.errors, run.errors],
       [this.t('From new copies', 'От новых копий'), prev.cold, run.cold], [this.t('From old copies', 'От старых копий'), lost(prev), lost(run)],
-      [this.t('Update', 'Обновление'), this.seconds(prev.took), this.seconds(run.took)]];
+      [this.t('Report “done” after', 'Отчёт «готово» через'), this.seconds(prev.took), this.seconds(run.took)]];
     return rows.filter(([, a, b]) => a !== 0 || b !== 0);
   }
 
@@ -100,8 +100,8 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     if (run.start === 'now') return this.t('The old copies leave properly. But a program that has started is not yet a program that can answer.', 'Старые копии уходят аккуратно. Но «запустилась» ещё не значит «может отвечать».');
     if (run.leave === 'kill') return this.t('The new copies start work on time. But an old one is still serving people, and more are on the way.', 'Новые копии вступают в работу вовремя. Но старая копия ещё отвечает людям, и к ней идут новые.');
     const fast = find({ start: 'now', leave: run.leave }).took;
-    return this.t(`The price is time: ${this.seconds(run.took)}, while without waiting for readiness it takes ${this.seconds(fast)}. The three new copies warm up one after another, ${this.seconds(WARMUP)} each, and there has to be room for extra copies.`,
-      `Цена — время: ${this.seconds(run.took)}, а без ожидания готовности хватает ${this.seconds(fast)}. Три новые копии прогреваются по очереди, каждая ${this.seconds(WARMUP)}, и всё это время нужно место для лишних копий.`);
+    return this.t(`The price is time: the report “done” comes after ${this.seconds(run.took)}, and without waiting for readiness after ${this.seconds(fast)}. The three new copies warm up one after another, ${this.seconds(WARMUP)} each, and there has to be room for extra copies.`,
+      `Цена — время: отчёт «готово» приходит через ${this.seconds(run.took)}, а без ожидания готовности — через ${this.seconds(fast)}. Три новые копии прогреваются по очереди, каждая ${this.seconds(WARMUP)}, и всё это время нужно место для лишних копий.`);
   }
 
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */
@@ -227,7 +227,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     // The report may come long before the update is really over.
     // Kubernetes reports success after a run with errors too, and there the picture must not praise it.
     const settled = done && !this.shown.errors && scene.copies.every((c, i) => i < OLD ? c.dead <= v : c.from <= v && c.warm <= v) ? '✓ ' : '';
-    out.push(label(2, H + 21, before ? this.t(`The update starts in ${this.seconds(-now)}`, `До обновления ${this.seconds(-now)}`) : done && this.step >= 0 ? this.t(`${this.seconds(now)} from the start. Reported “done”`, `Прошло ${this.seconds(now)}. Отчёт: «готово»`) : done ? this.t(`${settled}Reported “done” in ${this.seconds(this.took)}`, `${settled}Отчёт «готово» через ${this.seconds(this.took)}`)
+    out.push(label(2, H + 21, before ? this.t(`The update starts in ${this.seconds(-now)}`, `До обновления ${this.seconds(-now)}`) : done && this.step >= 0 ? this.t(`${this.seconds(now)} from the start. Reported “done” at ${this.seconds(this.took)}`, `Прошло ${this.seconds(now)}. Отчёт «готово» был на ${this.seconds(this.took)}`) : done ? this.t(`${settled}Reported “done” in ${this.seconds(this.took)}`, `${settled}Отчёт «готово» через ${this.seconds(this.took)}`)
       : this.t(`Updating for ${this.seconds(Math.min(now, this.took))}`, `Обновляется ${this.seconds(Math.min(now, this.took))}`), small, settled ? 'var(--good)' : gray, done ? 620 : 500),
     label(W - 2, H + 21, this.step >= 0 && !wide ? this.t(`Copies on: ${total}`, `Копий: ${total}`) : this.t(`Copies switched on: ${total}`, `Копий включено: ${total}`), small, total > OLD ? 'var(--wait)' : gray, total > OLD ? 620 : 500, 'end'));
     const svg = this.$('scene');

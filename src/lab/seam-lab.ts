@@ -44,7 +44,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
 
   protected outcome(run: Run) {
-    const first = run.balance < 0 ? this.t('There was only enough money for one.', 'Денег хватало только на одну.')
+    const first = run.balance < 0 ? this.t(`There was only enough money for one. The other ${run.paid - 1}, marked “!”, took the balance below zero.`, `Денег хватало только на одну. Остальные ${run.paid - 1}, с пометкой «!», увели счёт в минус.`)
       : run.silent ? this.t(`One purchase of eight went through, and ${this.money(run.balance)} is left.`, `Из восьми покупок прошла одна, на счёте ${this.money(run.balance)}.`)
       : this.t('The other seven were declined.', 'Остальные семь получили отказ.');
     return `${first} ` + (!run.silent ? this.t('The new service froze later, but nobody was paying through it.', 'Новая служба позже зависла, но через неё никто не платил.')
@@ -225,9 +225,11 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     this.$('through').innerHTML = this.t(`${wide ? 'Eight purchases, one account. Went through' : this.either('One account, went through', 'Went through')}: <b>${through}</b>`, `${wide ? 'Восемь покупок с одного счёта. Прошло' : this.either('С одного счёта прошло', 'Прошло')}: <b>${through}</b>`);
     this.$('left').innerHTML = this.t(`Balance: <b>${this.money(left)}</b>`, `Остаток: <b>${this.money(left)}</b>`);
     this.$('left').classList.toggle('bad', left < 0);
+    // With large letters the picture with this count may be under the edge.
+    const others = scene.others.findLast(o => o[0] <= v)![1], charged = this.t(`Charged: ${others} of ${COUNT}`, `Списано: ${others} из ${COUNT}`);
     this.$('later').innerHTML = wide ? this.t('Later the service freezes while eight other people pay', 'Позже служба зависает, а платят восемь других людей')
-      : v >= scene.frozen[1] ? this.either(this.t('What buyers 9–16 saw', 'Что увидели покупатели 9–16'), this.t('Buyers 9–16', 'Другие люди'))
-      : later ? this.either(this.t('Service frozen, 8 others pay', 'Служба зависла, платят другие'), this.t('8 other people', 'Другие люди')) : this.either(this.t('Later 8 other people pay', 'Позже платят другие люди'), this.t('8 other people', 'Другие люди'));
+      : v >= scene.frozen[1] ? this.either(this.t('What buyers 9–16 saw', 'Что увидели покупатели 9–16'), charged)
+      : later ? this.either(this.t('Service frozen, 8 others pay', 'Служба зависла, платят другие'), charged) : this.either(this.t('Later 8 other people pay', 'Позже платят другие люди'), this.t('8 other people', 'Другие люди'));
     this.$('later').classList.toggle('off', !later);
     this.$('silent').innerHTML = this.t(`Errors: <b>${silent}</b>`, `Ошибок: <b>${silent}</b>`);
     this.$('silent').classList.toggle('slow', silent > 0);

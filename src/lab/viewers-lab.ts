@@ -183,20 +183,22 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     const rank = new Map<number, number>();
     if (!scene.focus && this.step < 0 && v >= scene.length) for (const n of [1, 2, 3]) scene.viewers.map((p, i) => [row(p)?.[2] ?? 0, i, row(p)?.[1]]).filter(x => x[2] === n).sort((a, b) => a[0]! - b[0]!).forEach(([, i], k) => rank.set(i!, k));
     let ring = '';
+    const front: string[] = [];
     const state = (p: Scene['viewers'][number]) => p.states.findLast(s => s[0] <= v)![1];
     scene.viewers.forEach((p, i) => {
       const k = p.stays.findLastIndex(s => s[0] <= v);
       if (k < 0) return;
-      const [at, node, slot] = p.stays[k], part = v < scene.length ? Math.min(1, (v - at) / 350) : 1;
+      const [at, node, slot] = p.stays[k], part = v < scene.length ? Math.min(1, (v - at) / 350) : 1, moving = part < 1 && k > 0 && at >= 0;
       let [x, yy] = spot(node, rank.get(i) ?? slot);
-      if (part < 1 && k > 0 && at >= 0) {
+      if (moving) {
         const [x0, y0] = spot(p.stays[k - 1][1], p.stays[k - 1][2]);
         x = x0 + (x - x0) * part; yy = y0 + (yy - y0) * part;
       }
       const s = state(p), c = started ? `var(--${ICON[s]})` : 'var(--sl-color-gray-4)', solid = s === 'stop' || s === 'fine' || s === 'late', cx = x + iw / 2, cy = yy + ih / 2, mark = solid ? 'var(--sl-color-black)' : c, u = ih / 14;
       // The frame is drawn over the title of the group: the top row stands right under it.
       if (scene.focus === i) ring = `<rect x="${x - 3}" y="${yy - 3}" width="${iw + 6}" height="${ih + 6}" rx="5" fill="none" stroke="var(--sl-color-white)" stroke-width="2"/>`;
-      out.push(`<rect x="${x + .5}" y="${yy + .5}" width="${iw - 1}" height="${ih - 1}" rx="2.5" fill="${solid ? c : 'var(--sl-color-bg)'}" stroke="${c}" stroke-width="${s === 'again' ? 2 : 1.2}"/>`,
+      // Somebody who changes places goes over the others, or they would hide the only one whose video stands still.
+      (moving ? front : out).push(`<rect x="${x + .5}" y="${yy + .5}" width="${iw - 1}" height="${ih - 1}" rx="2.5" fill="${solid ? c : 'var(--sl-color-bg)'}" stroke="${c}" stroke-width="${s === 'again' ? 2 : 1.2}"/>`,
         s === 'stop' ? `<path d="M${cx - 2.5 * u} ${cy - 4 * u}v${8 * u}M${cx + 2.5 * u} ${cy - 4 * u}v${8 * u}" stroke="${mark}" stroke-width="${2.4 * u}"/>`
           : s === 'fine' ? `<path d="M${cx - 4 * u} ${cy}l${3 * u} ${3 * u}l${5 * u} ${-6 * u}" fill="none" stroke="${mark}" stroke-width="${2 * u}"/>`
             : s === 'late' ? `<path d="M${cx - 4 * u} ${cy}h${8 * u}" stroke="${mark}" stroke-width="${2.2 * u}"/>`
@@ -204,7 +206,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     });
 
     // Players on their way to another server pass under the titles, not over them.
-    out.push(`<g paint-order="stroke" stroke="var(--sl-color-gray-7)" stroke-width="6" stroke-linejoin="round">${titles.join('')}</g>${ring}`);
+    out.push(...front, `<g paint-order="stroke" stroke="var(--sl-color-gray-7)" stroke-width="6" stroke-linejoin="round">${titles.join('')}</g>${ring}`);
 
     for (const m of scene.messages) {
       if (v < m.a || v >= m.end) continue;

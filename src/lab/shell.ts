@@ -118,6 +118,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     // The panel may grow under the pointer between the two halves of a double click, and the second one would select a word.
     this.addEventListener('mousedown', e => { if (e.detail > 1 && this.recent) e.preventDefault(); });
     this.$('return').addEventListener('click', () => this.toSetup());
+    addEventListener('scroll', () => this.below(), { passive: true });
     this.$('ask').addEventListener('click', () => {
       this.moved = performance.now();
       // At once: a tap on an answer that is still sliding into place would miss it.
@@ -260,12 +261,20 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.update();
   }
 
+  /** The buttons stick to the bottom of the screen while the table is read, and a table cut between two rows looks complete. */
+  private below() {
+    if (!this.$('log').classList.contains('reading')) return;
+    const edge = this.$('return').parentElement!.getBoundingClientRect().top, n = [...this.querySelectorAll('tbody tr')].filter(row => row.getBoundingClientRect().bottom > edge + 4).length;
+    this.$('below').textContent = n ? this.t(`↓ ${n} more below`, `↓ ниже ещё ${n}`) : '';
+  }
+
   private toRuns() {
     this.moved = performance.now();
     // A long table is read from its beginning, and the way to the question stays at the bottom of the screen meanwhile.
     const log = this.$('log');
     log.classList.add('reading');
     this.reveal(log);
+    this.below();
     log.querySelector('h2')!.focus({ preventScroll: true });
   }
 
@@ -578,6 +587,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.classList.toggle('start', !run && !this.playing);
     // The reader is at the settings: on a small phone the button stands right under them.
     this.classList.toggle('choose', !this.playing && !walking && (!settled || this.explained));
+    // On a low screen, too, but only once something has changed: the conclusion stands next to the picture.
+    this.classList.toggle('pick', this.low && !!run && !this.playing && !walking && !settled);
     guide.classList.toggle('bad', result && !this.explained && this.bad(run!));
     for (const input of this.querySelectorAll<HTMLInputElement>('.setup input')) input.disabled = this.playing;
     for (const set of this.querySelectorAll<HTMLElement>('fieldset')) set.classList.toggle('invite', invited.includes(set.dataset.group!));

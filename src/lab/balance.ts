@@ -185,8 +185,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     if (run.ill === 'fail') {
       const next = before(i + 5);
       reply(next, i + 5, send(next, i + 5, 0), true);
-      step(t('The next round', 'Следующий круг'), t(`The dispatcher sees the error but changes nothing, and in the next round it is server 3’s turn again. That is how ${run.errors} people got an error.`,
-        `Диспетчер видит ошибку, но ничего не меняет, и в следующем круге снова доходит очередь до сервера 3. Так ошибку получили ${run.errors} ${plural(run.errors, 'человек', 'человека', 'человек')}.`), next);
+      step(t('The next round', 'Следующий круг'), t(`The dispatcher sees the error but changes nothing, and in the next round it is server 3’s turn again. By the end of the run ${run.errors} people out of ${PEOPLE} will get an error this way.`,
+        `Диспетчер видит ошибку, но ничего не меняет, и в следующем круге снова доходит очередь до сервера 3. Так к концу прогона ошибку получат ${run.errors} ${plural(run.errors, 'человек', 'человека', 'человек')} из ${PEOPLE}.`), next);
       return steps;
     }
     const p = people.findIndex(x => x[2] === 'late'), [c1, c2, c3] = counts(p), full = before(p);
@@ -197,8 +197,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     Object.assign(gone.people[p], { leave: F, back: F, known: F });
     gone.messages.push({ server: SICK, out: false, a: F, b: F, end: never, tone: 'wrong', still: true, label: error });
     gone.length = F;
-    step(t('2 seconds later', 'Прошло ещё 2 с'), t(`This person still has no page${began ? '' : ': their turn has not even come'}. The dispatcher waits no longer than 2 s, then shows an error. In all, this happened to ${men(run.late)}.`,
-      `${began ? 'Страница этого человека ещё не готова' : 'До этого человека очередь так и не дошла'}. Диспетчер ждёт не дольше 2 с, а потом показывает ошибку. Всего так вышло с ${run.late} людьми.`), gone);
+    step(t('2 seconds later', 'Прошло ещё 2 с'), t(`This person still has no page${began ? '' : ': their turn has not even come'}. The dispatcher waits no longer than 2 s, then shows an error. By the end of the run this will happen to ${men(run.late)}.`,
+      `${began ? 'Страница этого человека ещё не готова' : 'До этого человека очередь так и не дошла'}. Диспетчер ждёт не дольше 2 с, а потом показывает ошибку. К концу прогона так выйдет с ${run.late} людьми.`), gone);
     return steps;
   }
 

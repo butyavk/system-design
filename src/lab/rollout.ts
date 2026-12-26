@@ -219,13 +219,13 @@ export function walk(run: Run, ru: boolean, seen: { start: boolean; leave: boole
     const { scene, count } = cut(true);
     step(t('The new copy is ready', 'Новая копия готова'), t(`It has warmed up and said so. Old copy 1 is switched off right away, and the ${count} people it was serving get an error.`,
       `Она прогрелась и сообщила об этом. Старую копию 1 тут же выключают, и ${those(count)}, которым она отвечала, получают ошибку.`), scene, [0, OLD]);
-    step(t('The dispatcher does not know yet', 'Диспетчер ещё не знает'), t(`For another ${news} it keeps sending people to the copy that is off. The same happens to old copies 2 and 3. That makes ${run.errors} errors.`,
-      `Ещё ${news} он шлёт людей к выключенной копии. С копиями 2 и 3 выходит то же самое. Итого ${run.errors} ${plural(run.errors, 'ошибка', 'ошибки', 'ошибок')}.`), visit(late()), [0]);
+    step(t('The dispatcher does not know yet', 'Диспетчер ещё не знает'), t(`For another ${news} it keeps sending people to the copy that is off. The same will happen with old copies 2 and 3. By the end of the update that makes ${run.errors} errors.`,
+      `Ещё ${news} он шлёт людей к выключенной копии. С копиями 2 и 3 выйдет то же самое, и к концу обновления наберётся ${run.errors} ${plural(run.errors, 'ошибка', 'ошибки', 'ошибок')}.`), visit(late()), [0]);
     return steps;
   }
   step(t('The old copy gets to finish', 'Старая копия доделывает'), t(`The new copy is ready, so old copy 1 may leave. The dispatcher still sends people to it for ${news}. The copy stays on for another second, so they get an answer.`,
     `Новая копия готова, и старая 1 может уходить. Диспетчер по старой памяти шлёт к ней людей ещё ${news}. Но секунду она остаётся включённой, и ответ получают все.`), visit(late()), [0, OLD]);
-  step(t('The same with the other two', 'Так же с остальными'), t(`Each new copy warms up first, and only then does an old one leave. Nobody got an error, but the update took ${sec(run.took)}, and at least one extra copy was running all that time. Now there are three again.`,
-    `Сначала прогревается новая копия, и только потом уходит старая. Ошибок нет, но обновление заняло ${sec(run.took)}, и всё это время работала хотя бы одна лишняя копия. Теперь копий снова три.`), film(run, pods[0].stop! + 400, calm(run), 1.6, 220));
+  step(t('The same with the other two', 'Так же с остальными'), t(`Each new copy warms up first, and only then does an old one leave. Nobody got an error, but the report “done” came only after ${sec(run.took)}, and at least one extra copy was running all that time. Once the old ones finish, three copies are left again.`,
+    `Сначала прогревается новая копия, и только потом уходит старая. Ошибок нет, но отчёт «готово» пришёл только через ${sec(run.took)}, и всё это время работала хотя бы одна лишняя копия. Когда старые закончат, копий снова станет три.`), film(run, pods[0].stop! + 400, calm(run), 1.6, 220));
   return steps;
 }

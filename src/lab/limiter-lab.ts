@@ -39,7 +39,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   protected resultTitle(run: Run) {
     if (run.where === 'own') return run.how === 'reserve' ? this.t(`A reserve of ${RESERVE} at every gate, and all ${run.bot} were let in`, `Запас ${RESERVE} на каждом входе, и впустили все ${run.bot}`)
       : this.t(`The limit is ${LIMIT}, but all ${run.bot} were let in`, `Лимит ${LIMIT}, а впустили все ${run.bot}`);
-    return { clock: this.t(`${run.bot} bot requests got through, twice the limit`, `От бота прошло ${run.bot}, вдвое больше лимита`), last: this.t(`The bot got exactly ${run.bot}, but the app lost ${APP - run.app} answers`, `Бот получил ровно ${run.bot}, а приложение потеряло ${APP - run.app} ответов`),
+    return { clock: this.t(`${run.bot} bot requests got through, twice the limit`, `От бота прошло ${run.bot}, вдвое больше лимита`), last: this.t(`Only ${run.bot} from the bot, but also only ${run.app} of the app’s ${APP}`, `От бота прошло ${run.bot}, но и от приложения только ${run.app} из ${APP}`),
       reserve: this.t('The app got everything, but the bot got plenty too', 'Приложение получило всё, но и бот успел много') }[run.how];
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }

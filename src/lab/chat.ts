@@ -205,11 +205,13 @@ export function walk(run: Run, ru: boolean, w: Words, known = false, seenNumber 
     if (!known) step(gone, t(`The server saves ${m1} and ${m2}, but there is nobody to pass them on to. You still see check marks: they only mean “the server has saved it”.`,
       `Сервер сохраняет ${m1} и ${m2}, но передать их некому. А у вас на обоих появятся галочки: они значат только «сервер сохранил».`), index('off'), last('reply', MISSED.at(-1)) + 1, missed);
     const after = events[last('ask')]?.[2];
+    // The text names the last message the friend had, so that row stays bright too.
+    const had = after === undefined ? [] : slots(after);
     if (run.ask && !known) step(back, t(`Their phone asks the server what came after ${w.quote(after)}, the last message it has. The server sends both missed messages in order, and then the new one arrives.`,
-      `Его телефон спрашивает сервер, что было после ${w.quote(after)}: это последнее, что он получил. Сервер передаёт оба пропущенных по порядку, а потом приходит новое.`), on, end, all);
+      `Его телефон спрашивает сервер, что было после ${w.quote(after)}: это последнее, что он получил. Сервер передаёт оба пропущенных по порядку, а потом приходит новое.`), on, end, [...had, ...all]);
     else if (run.ask) {
       step(back, t(`Two messages are waiting on the server. The phone remembers that the last one it got was ${w.quote(after)}, and asks what came after it.`,
-        `На сервере лежат два сообщения. Телефон помнит, что последним получил ${w.quote(after)}, и спрашивает, что было после него.`), on, index('ask') + 1, missed);
+        `На сервере лежат два сообщения. Телефон помнит, что последним получил ${w.quote(after)}, и спрашивает, что было после него.`), on, index('ask') + 1, [...had, ...missed]);
       step(back, t(`The server finds ${m1} and ${m2} in its log and sends them in order. The new message arrives as usual.`,
         `Сервер находит у себя ${m1} и ${m2} и передаёт их по порядку. Новое сообщение приходит как обычно.`), index('ask') + 1, end, all);
     } else {

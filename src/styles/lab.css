@@ -55,6 +55,8 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
 .settings-lab .back { background: transparent; color: inherit; border-color: currentColor; padding: .35rem 1rem; }
 .settings-lab .after { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .3rem; padding-block: .5rem; background: var(--sl-color-bg); }
 .settings-lab .reading .after { position: sticky; bottom: 0; }
+.settings-lab .below { margin-inline-start: auto; align-self: center; font-size: .875rem; color: var(--sl-color-gray-2); }
+.settings-lab .log:not(.reading) .below { display: none; }
 .settings-lab button:focus-visible { outline: 3px solid var(--sl-color-white); outline-offset: 2px; }
 
 .settings-lab .stage { margin: 0; border: 1px solid var(--sl-color-gray-5); border-radius: .7rem; padding: .8rem; }
@@ -129,6 +131,8 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
   .settings-lab .duo .stage { padding: .5rem; }
   /* A table of many runs is taller than such a screen. */
   .settings-lab .rows { overflow: visible; }
+  .settings-lab td { padding-block: .3rem; line-height: 1.35; }
+  .settings-lab td:not(:first-child) { white-space: nowrap; }
   .settings-lab thead th { position: sticky; top: 0; background: var(--sl-color-bg); }
   /* Code is for a big screen: on a phone it only frightens those who came for the idea. The numbers in these two labs are examples, not code. */
   .settings-lab:not(chat-lab, courier-lab) .path code { display: none; }
@@ -178,6 +182,19 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
   .settings-lab.choose .stage { order: 3; }
   .settings-lab.choose :is(.log, .quiz) { order: 4; }
 }
+/* The changed setting, what has changed and the button fit on a low screen together when the button stands right under the settings. */
+.settings-lab.pick { display: flex; flex-direction: column; }
+.settings-lab.pick .duo { display: contents; }
+.settings-lab.pick .duo .guide { order: 1; flex-direction: row; align-items: center; gap: 1rem; margin: .2rem 0 .7rem; scroll-margin-bottom: .4rem; }
+.settings-lab.pick .duo .buttons { width: auto; order: 0; }
+.settings-lab.pick .main { scroll-margin-bottom: .5rem; }
+.settings-lab.pick .stage { order: 3; }
+.settings-lab.pick :is(.log, .quiz) { order: 4; }
+@media (max-width: 47rem) {
+  .settings-lab.pick .setup { display: contents; }
+  .settings-lab.pick fieldset { margin-bottom: .5rem; }
+  .settings-lab.pick .path { order: 2; margin-bottom: .7rem; }
+}
 
 /* With very large letters the settings take the whole screen, so the start button goes above them. */
 @media (min-height: 480.1px) and (max-height: 34rem), (max-width: 639.9px) and (max-height: 34rem) {
@@ -218,6 +235,8 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
   .settings-lab .buttons { width: 100%; display: flex; }
 }
 @container (max-width: 35rem) {
+  .settings-lab .below { flex: 1 0 100%; order: -1; margin: 0; }
+  .settings-lab .below:empty { display: none; }
   .settings-lab .say .deltas:not(.lead) { display: none; }
   .settings-lab .say .deltas { gap: 0 1rem; margin-top: .15rem; font-size: .875rem; line-height: 1.4; }
   .settings-lab .stage .deltas { display: flex; gap: 0 1rem; margin: .4rem 0 .3rem; font-size: .875rem; line-height: 1.4; color: var(--sl-color-white); }
