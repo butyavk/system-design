@@ -169,8 +169,8 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
   step(both ? t('Retries multiply', 'Повторы множатся') : t(`${n} requests instead of one`, `${requests(n)} вместо одного`), both
     ? t(`The site asks 4 times: the first try and 3 more. The app gives up waiting for the site and tries again, also 4 times in all. After ${sec(end(first) - CAME[first.index])} s the person sees an error, and ${n} of their requests have reached the server.`,
       `Сайт спрашивает 4 раза: первый раз и 3 повтора. Приложение не дожидается и тоже делает 4 попытки. Через ${sec(end(first) - CAME[first.index])} с человек видит ошибку, а до сервера дошло ${requests(n)}.`) + pauses
-    : t('After 1 s the app shows an error. The site does not know that and keeps asking the server, up to 4 times in all.', 'Через 1 с приложение показывает ошибку. Сайт об этом не знает и спрашивает сервер дальше, всего до 4 раз.')
-      + (late ? t(` Here the last ${late === 1 ? 'request was' : `${late} requests were`} for nobody.`, ` Здесь ответа на ${late === 1 ? 'последний запрос' : `последние ${late} запроса`} уже никто не ждал.`) : ''), failed(first));
+    : t('After 1 s the app shows an error. The site does not know that and keeps asking, up to 4 times in all.', 'Через 1 с приложение показывает ошибку. Сайт этого не знает и спрашивает дальше, всего до 4 раз.')
+      + (late ? t(` The last ${late === 1 ? 'request was' : `${late} requests were`} for nobody.`, ` ${late === 1 ? 'Последний запрос уже никому не нужен.' : `Последние ${late} запроса уже никому не нужны.`}`) : ''), failed(first));
   if (!seen.waste) waste();
   if (both) {
     const refused = after.requests.filter(r => r[4]).length, m = after.requests.length;
@@ -178,8 +178,8 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
       `Сервер уже ожил, но очередь полна: ${PLACES} запросов, 20 с работы. ${refused === m ? `Все ${m} запросов этого человека получают отказ.` : `От этого человека приходит ещё ${requests(m)}: ${m - refused} ${m - refused === 1 ? 'встаёт' : 'встают'} в очередь, ${refused} ${refused === 1 ? 'получает' : 'получают'} отказ.`} Так и с остальными, и очередь не убывает.`), failed(after));
   } else {
     const full = Math.min(END, data.step * run.series[Count.line].findIndex((x, i) => x > PLACES - 5 && i * data.step > run.heal) + 1000);
-    step(t('Still too many', 'Всё равно слишком много'), t(`14 people a second, up to 4 requests each: on average about ${load(run)} a second in this run. The server handles ${SPEED}. The queue grows to ${PLACES} and stays there.`,
-      `14 человек в секунду, до 4 запросов от каждого: в этом прогоне в среднем около ${load(run)} в секунду. Сервер успевает ${SPEED}. Очередь дорастает до ${PLACES} и там держится.`), scene(run.heal, full, 3600));
+    step(t('Still too many', 'Всё равно слишком много'), t(`14 people a second, up to 4 requests each: about ${load(run)} a second on average. The server handles ${SPEED}. The queue grows to ${PLACES} and stays there.`,
+      `14 человек в секунду, до 4 запросов от каждого: в среднем около ${load(run)} в секунду. Сервер успевает ${SPEED}. Очередь растёт до ${PLACES} и там держится.`), scene(run.heal, full, 3600));
   }
   return steps;
 }

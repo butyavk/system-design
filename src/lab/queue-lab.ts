@@ -29,7 +29,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
 
   protected get start() { return this.w.start; }
   protected running() {
-    if (this.setup.rule !== 'all') return this.t(`Shown 3× slower. When all ${LIMIT} spots are taken, the next video is refused at once.`, `Замедлено в 3 раза. Когда все ${LIMIT} мест заняты, следующее видео сразу получает отказ.`);
+    if (this.setup.rule !== 'all') return this.t(`Shown 3× slower. The ${LIMIT} spots cover the queue, the workers and the artist together. When all are taken, the next video is refused at once.`, `Замедлено в 3 раза. ${LIMIT} мест — это очередь, работники и художник вместе. Когда все заняты, новое видео сразу получает отказ.`);
     return this.t('Shown 3× slower. Watch the queue: after one second the person leaves, and their video becomes a red ring.', 'Замедлено в 3 раза. Следите за очередью: через секунду человек уходит, и его видео становится красным кольцом.');
   }
   protected hurrying() { return { title: this.t('No more uploads', 'Новых видео больше нет'), text: this.t('The artist is working through what is left in the queue, so we sped this up.', 'Художник дорисовывает то, что осталось в очереди. Показываем быстрее.') }; }
@@ -203,8 +203,8 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     const later: [Video, Point][] = [];
     line.forEach((x, i) => {
       const last = x.trips.findLast(y => y.back <= t);
-      // A video that has just been turned away is still on its way back.
-      if (last && t - last.back < TO_ARTIST) later.push([x, between(between(stop(last.worker), worker(last.worker), (t - last.back) / 12), door, (t - last.back - 12) / 13)]);
+      // A video that has just been turned away is still on its way back. In a step only its own video is seen moving: a still picture must not leave the others in mid-air.
+      if (last && t - last.back < TO_ARTIST && (focus === undefined || run.videos[focus] === x)) later.push([x, between(between(stop(last.worker), worker(last.worker), (t - last.back) / 12), door, (t - last.back - 12) / 13)]);
       else if (run.videos[focus!] === x) later.push([x, inLine(i)]);
       else mark(x, inLine(i), wide ? 4.7 : 4);
     });

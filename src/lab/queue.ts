@@ -148,8 +148,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const unlucky = run.rule === 'drop' ? clear < 0 ? pick(gone) : clear : videos.reduce((best, x, i) => x.end - x.came > videos[best].end - videos[best].came ? i : best, 0);
     const i = unlucky < 0 ? pick(x => x.kind === 'dropped') : unlucky, x = videos[i], last = x.trips.at(-1)!, misses = x.trips.filter(y => !y.done).length;
     const first = x.trips[0], there = first.leave + 42;
-    step(t('Nine workers, three places', 'Девять работников, три места'), t('The queue is short, but the artist draws only three at a time. To this video the artist says “busy”.',
-      'Очередь короткая, но рисует художник только три сразу. Этому видео он отвечает «занято».'), i, first.leave - 5, there, 1700);
+    step(t('Nine workers, three places', 'Девять работников, три места'), t(`The queue is short: most of the ${LIMIT} spots are taken by videos with the workers and the artist. The artist draws only three at a time and says “busy” to this one.`,
+      `Очередь короткая: большую часть из ${LIMIT} мест заняли видео у работников и художника. Рисует он только три сразу и этому видео отвечает «занято».`), i, first.leave - 5, there, 1700);
     if (run.rule === 'limit') {
       step(t('Unlucky again and again', 'Снова и снова не везёт'), t(`This video came back to the queue ${times(misses)}. All that time it held one of the ${LIMIT} spots, and new people were refused.`,
         `Это видео возвращалось в очередь ${times(misses)}. Всё это время оно занимало одно из ${LIMIT} мест, а новым отказывали.`), i, there, last.leave - 5, 4200);

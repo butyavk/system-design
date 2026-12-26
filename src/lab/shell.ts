@@ -590,7 +590,9 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       hint.hidden = false;
       if (this.classList.contains('cramped') && over()) {
         // The last sentence says where to look, and it may still fit on its own.
-        hint.textContent = hint.textContent!.match(/[^.]+\.$/)?.[0].trim() ?? '';
+        // If it does not, the first one is shorter: it says how the time runs.
+        const whole = hint.textContent!;
+        for (const part of [/[^.]+\.$/, /^.*?\.(?=\s)/]) if (over()) hint.textContent = whole.match(part)?.[0].trim() ?? '';
         hint.hidden = over();
       }
     }
