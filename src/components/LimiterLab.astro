@@ -34,7 +34,7 @@ const kinds = [
     { short: t('Bot let in', 'Прошло от бота'), long: t('Bot requests let in', 'Прошло от бота') },
     { short: t('App served', 'Ответы прил.'), long: t(`App requests served, of ${APP}`, `Успешных запросов приложения, из ${APP}`) },
     { short: t('Waited', 'Ждали'), long: t(`People who waited, of ${PEOPLE}`, `Ждали, человек из ${PEOPLE}`) },
-    { short: t('People with errors', 'Ошибки у людей'), long: t('People with an error', 'Людей с ошибкой') },
+    { short: t('People with errors', 'Ошибки у\u00a0людей'), long: t('People with an error', 'Людей с ошибкой') },
   ]}
   note={t(`Bot: requests let in, of ${BOT}. App: requests answered, of ${APP}. The last two columns: of ${PEOPLE} people, how many waited and how many got an error`, `Бот — сколько его запросов впустили, из ${BOT}. Приложение — сколько запросов получили ответ, из ${APP}. Последние два столбца: из ${PEOPLE} человек — сколько ждали и сколько получили ошибку`)}
   quiz={{
@@ -105,6 +105,8 @@ const kinds = [
     limiter-lab .counts i { margin-inline-end: .25rem; }
     limiter-lab .counts b { font-size: 1rem; }
     limiter-lab .counts .more { display: none; }
+    /* The columns of numbers are as wide as their longest word, and the rest goes to the names. */
+    limiter-lab .log th:first-child { width: 100%; }
   }
 </style>
 
