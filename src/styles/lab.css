@@ -53,7 +53,8 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
 .settings-lab button { font: inherit; border-radius: .55rem; padding: .7rem 1rem; cursor: pointer; border: 1px solid transparent; min-height: 2.75rem; }
 .settings-lab .main { background: var(--sl-color-accent); color: var(--sl-color-black); font-weight: 650; }
 .settings-lab .back { background: transparent; color: inherit; border-color: currentColor; padding: .35rem 1rem; }
-.settings-lab .after { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; scroll-margin-bottom: .75rem; }
+.settings-lab .after { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .3rem; padding-block: .5rem; background: var(--sl-color-bg); }
+.settings-lab .reading .after { position: sticky; bottom: 0; }
 .settings-lab button:focus-visible { outline: 3px solid var(--sl-color-white); outline-offset: 2px; }
 
 .settings-lab .stage { margin: 0; border: 1px solid var(--sl-color-gray-5); border-radius: .7rem; padding: .8rem; }

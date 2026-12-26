@@ -261,11 +261,11 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
 
   private toRuns() {
     this.moved = performance.now();
-    // A long table is shown from its end: the latest run and the way to the question are there, and the names of the columns stay in sight.
-    const log = this.$('log'), after = this.$('return').parentElement!;
-    if (after.getBoundingClientRect().bottom - log.getBoundingClientRect().top > innerHeight - 80) this.reveal(after, 'end');
-    else this.reveal(log);
-    this.$('log').querySelector('h2')!.focus({ preventScroll: true });
+    // A long table is read from its beginning, and the way to the question stays at the bottom of the screen meanwhile.
+    const log = this.$('log');
+    log.classList.add('reading');
+    this.reveal(log);
+    log.querySelector('h2')!.focus({ preventScroll: true });
   }
 
   private explain() {
@@ -348,6 +348,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   }
 
   private run() {
+    this.$('log').classList.remove('reading');
     if (document.activeElement === this.$('back')) {
       this.$('main').hidden = false;
       this.$('main').focus({ preventScroll: true });
@@ -474,6 +475,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
 
   private toSetup() {
     this.moved = performance.now();
+    this.$('log').classList.remove('reading');
     this.reveal(this.form);
     (this.querySelector<HTMLInputElement>('.invite input:checked') ?? this.querySelector<HTMLInputElement>('input:checked')!).focus({ preventScroll: true });
   }

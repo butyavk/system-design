@@ -23,12 +23,12 @@ const w = words(ru);
   caption={t(`A recording of a real run made on ${date}: the queue, the feeds and the store are separate programs on one computer, and instead of doing real work they wait for a set time. Together, people open ${OPENS} feeds a second. Replaying shows the same recording.`,
     `Запись настоящего прогона от ${date}: очередь, ленты и хранилище — отдельные программы на одном компьютере, а вместо настоящей работы они выжидают заданное время. Все люди вместе открывают ${OPENS} ленты в секунду. Если запустить снова, покажем ту же запись.`)}
   columns={[
-    { short: t('Friend’s post', 'Пост друга'), long: t('Friend’s post ready in', 'Пост друга готов за') },
+    { short: t('Friend’s post', 'Пост друга'), long: t('Wait for a copy of the friend’s post', 'Копию поста друга ждали') },
     { short: t('Opening', 'Открытие'), long: t('Slowest open of your feed', 'Самое долгое открытие вашей ленты') },
     { short: t('Failed', 'Отказы'), long: t('Failed attempts to open a feed', 'Неудачных открытий ленты') },
     { short: t('Copies', 'Копий'), long: t('Copies made', 'Сделано копий') },
   ]}
-  note={t('Friend’s post: how soon it is ready. Opening: your longest wait. Failed: total for all readers', 'Пост друга — за сколько готов. Открытие — ваше самое долгое ожидание, отказы — сумма по всем читателям')}
+  note={t('Friend’s post: how long you waited for its copy. Opening: your longest wait. Failed: total for all readers', 'Пост друга — сколько ждали его копию. Открытие — ваше самое долгое ожидание, отказы — сумма по всем читателям')}
   quiz={{
     question: t('A school emails announcements: one to the 25 parents of a class, another to all 3,000 parents. The class email waits until all 3,000 have gone out. What should the school do?',
       'Школа рассылает объявления: одно 25 родителям одного класса, другое всем 3000. Письмо классу ждёт, пока уйдут все 3000. Что сделать?'),

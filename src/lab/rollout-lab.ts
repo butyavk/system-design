@@ -227,7 +227,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     // The report may come long before the update is really over.
     // Kubernetes reports success after a run with errors too, and there the picture must not praise it.
     const settled = done && !this.shown.errors && scene.copies.every((c, i) => i < OLD ? c.dead <= v : c.from <= v && c.warm <= v) ? '✓ ' : '';
-    out.push(label(2, H + 21, before ? this.t(`The update starts in ${this.seconds(-now)}`, `До обновления ${this.seconds(-now)}`) : done && this.step >= 0 ? this.t(`${this.seconds(now)} from the start. Kubernetes: done`, `Прошло ${this.seconds(now)}. Kubernetes: готово`) : done ? this.t(`${settled}Kubernetes: done in ${this.seconds(this.took)}`, `${settled}Kubernetes: готово за ${this.seconds(this.took)}`)
+    out.push(label(2, H + 21, before ? this.t(`The update starts in ${this.seconds(-now)}`, `До обновления ${this.seconds(-now)}`) : done && this.step >= 0 ? this.t(`${this.seconds(now)} from the start. Reported “done”`, `Прошло ${this.seconds(now)}. Отчёт: «готово»`) : done ? this.t(`${settled}Reported “done” in ${this.seconds(this.took)}`, `${settled}Отчёт «готово» через ${this.seconds(this.took)}`)
       : this.t(`Updating for ${this.seconds(Math.min(now, this.took))}`, `Обновляется ${this.seconds(Math.min(now, this.took))}`), small, settled ? 'var(--good)' : gray, done ? 620 : 500),
     label(W - 2, H + 21, this.step >= 0 && !wide ? this.t(`Copies on: ${total}`, `Копий: ${total}`) : this.t(`Copies switched on: ${total}`, `Копий включено: ${total}`), small, total > OLD ? 'var(--wait)' : gray, total > OLD ? 620 : 500, 'end'));
     const svg = this.$('scene');
