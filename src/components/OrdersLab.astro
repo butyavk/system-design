@@ -80,6 +80,7 @@ const late = LATE * TICK / 1000;
   orders-lab.settings-lab .key i.own { min-width: 0; width: .55rem; height: .95rem; border-radius: 0; border: 1.5px solid var(--sl-color-white); vertical-align: -.1rem; }
   /* With large letters on a phone the steps need this room for the queues. */
   orders-lab.crowded.walking .legend { display: none; }
+  @media (max-width: 21em) { orders-lab.crowded.walking :is(.groups, .numbers) { display: none; } }
   /* The numbers and the card share one place, so the picture does not jump between a run and its explanation. */
   orders-lab .facts { display: grid; }
   orders-lab .facts > * { grid-area: 1 / 1; }

@@ -88,6 +88,11 @@ const kinds = [
     stampede-lab .counts b { font-size: 1rem; }
     stampede-lab.settings-lab .options label { flex-basis: 40%; }
   }
+  /* Two counts of a line stay on it on the smallest phones. */
+  @container (max-width: 18.6rem) {
+    stampede-lab .counts { font-size: .71875rem; gap: 0 .3rem; }
+    stampede-lab .counts i { margin-inline-end: .2rem; }
+  }
 </style>
 
 <script>

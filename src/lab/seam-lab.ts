@@ -167,7 +167,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
 
     const ax = wide ? 34 : 22, busy = setup.share > 0, ink = busy ? 'var(--sl-color-gray-3)' : 'var(--sl-color-gray-4)';
     out.push(`<path d="M${ax} ${boxH + 2}v${gap - 5}m-5 -6l5 6l5 -6" fill="none" stroke="${ink}" stroke-width="1.75"${busy ? '' : ' stroke-dasharray="3 4"'}/>`,
-      label(ax + 14, boxH + gap / 2 + 5, busy ? setup.share === 100 ? this.t('every purchase', 'все покупки') : this.t('every fourth one', 'каждая четвёртая') : this.t('nothing is sent', 'ничего не идёт'), small, gray));
+      label(ax + 14, boxH + gap / 2 + 5, busy ? setup.share === 100 ? this.t(wide ? 'every purchase' : 'all of them', 'все покупки') : this.t(wide ? 'every fourth one' : 'every 4th', wide ? 'каждая четвёртая' : 'каждая 4-я') : this.t('nothing is sent', 'ничего не идёт'), small, gray));
 
     const left = scene.balance.findLast(b => b[0] <= v)![1], others = scene.others.findLast(o => o[0] <= v)![1], c = x2 + dbW / 2, minus = left < 0;
     out.push(`<rect x="${x2}" y="1" width="${dbW - 1}" height="${H - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${minus ? 'bad' : 'sl-color-gray-4'})" stroke-width="${minus ? 2 : 1}"/>`,

@@ -172,9 +172,9 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
         }).join('')}
         ${scene.peaks && v >= scene.length ? label(queueX + pad, by + 8, this.t(`Peak: ${scene.peaks[i]}`, `Пик: ${scene.peaks[i]}`), small, slow ? 'var(--bad)' : gray, slow ? 650 : 500) : ''}</g>`);
 
-      const item = holds[i], little = share(i) < IDLE, lazy = little && v >= scene.length, on = walking ? !!item : v >= scene.length && now > 0 && !little;
+      const item = holds[i], little = share(i) < IDLE, lazy = little && v >= scene.length, other = walking && item && scene.orders && !scene.orders.includes(item.order), on = walking ? !!item && !other : v >= scene.length && now > 0 && !little;
       const percent = Math.round(share(i) * 100);
-      const state = walking || !(now > 0) ? item ? this.t(`“${this.w.steps[item.step]}”`, `«${this.w.steps[item.step]}»`) : this.t('free', 'свободен')
+      const state = walking || !(now > 0) ? other ? this.t(`order ${item!.order + 1}`, `заказ ${item!.order + 1}`) : item ? this.t(`“${this.w.steps[item.step]}”`, `«${this.w.steps[item.step]}»`) : this.t('free', 'свободен')
         : wide && !extra ? lazy ? this.t(`almost idle: busy ${percent}%`, `почти без дела: занят ${percent}%`) : this.t(`busy ${percent}% of the time`, `занят ${percent}% времени`) : this.t(`busy ${percent}%`, `занят ${percent}%`);
       out.push(`<g opacity="${fade(i)}"><rect x="${workX}" y="${y + 1}" width="${workW}" height="${rowH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${on ? 'good' : 'sl-color-gray-4'})" stroke-width="${on ? 1.75 : 1}"/>
         ${label(workX + pad, y + (wide ? 21 : 19), this.t(`Worker ${i + 1}`, `Работник ${i + 1}`), wide && !extra ? name : 12.5, undefined, 650)}

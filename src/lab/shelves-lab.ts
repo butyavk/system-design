@@ -273,7 +273,9 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     for (const m of scene.messages) {
       if (v < m.a || v > m.end) continue;
       const p = Math.min(1, (v - m.a) / (m.b - m.a)), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2, way = m.out ? ease : 1 - ease;
-      const size = wide ? 14 : 12.5, h = wide ? 26 : 22, w = m.label ? m.label.length * size * .58 + 16 : 0, sy = shelf(m.server) + boxH / 2, mid = (left + x2) / 2;
+      // On a phone the word would cover the last copies of a full server, and the server already counts its errors with this sign.
+      const words = m.label && !wide && m.tone === 'no' ? '!' : m.label;
+      const size = wide ? 14 : 12.5, h = wide ? 26 : 22, w = words ? Math.max(h, words.length * size * .58 + 16) : 0, sy = shelf(m.server) + boxH / 2, mid = (left + x2) / 2;
       const colour = m.tone === 'page' ? 'good' : m.tone === 'no' ? 'bad' : 'wait';
       let x, y;
       if (m.to === 'db') {
@@ -285,12 +287,12 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
         // On a phone the label is wider than the gap, so it leans on the servers and keeps the database readable.
         // There it also stays off the first line of the server, where the numbers are.
         const low = wide ? sy : sy + 11;
-        x = Math.min(mid, x2 - 3 - w / 2);
+        x = words === '!' ? mid : Math.min(mid, x2 - 3 - w / 2);
         y = 14 + (low - 14) * (m.out ? 1 - ease : ease);
         // An answer that stays on the screen stays next to the server that gave it.
-        if (m.end > m.b) { x += (ease - 1) * (wide ? 40 : 16); y = low; }
+        if (m.end > m.b) { x += (ease - 1) * (wide ? 40 : words === '!' ? 4 : 16); y = low; }
       }
-      if (m.label) out.push(`<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="var(--${colour})" stroke="var(--sl-color-bg)" stroke-width="1.5"/>`, label(x, y + size * .35, m.label, size, 'var(--sl-color-black)', 620, 'middle'));
+      if (words) out.push(`<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="var(--${colour})" stroke="var(--sl-color-bg)" stroke-width="1.5"/>`, label(x, y + size * .35, words, size, 'var(--sl-color-black)', 620, 'middle'));
       else signs.push({ x, y, tone: m.tone, n: 1 });
     }
     const width = (n: number) => n > 1 ? 13 + 7.5 * (1.5 + String(n).length) : 2 * r;

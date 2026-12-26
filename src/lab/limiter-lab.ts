@@ -172,7 +172,9 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       text(nx, by, of, small, gray);
     };
     source('person', this.t('People', 'Люди'));
-    if (!wide) text(pad, 42, this.t('one by one', 'по одному'), 12.5, gray);
+    // On the smallest phones a step has no row of people above, so their errors are counted here.
+    const wrong = this.step >= 0 ? mine('person').filter(a => a.refused && a.end <= v).length : 0;
+    if (!wide) text(pad, 42, wrong ? this.t(`errors: ${wrong}`, `ошибок: ${wrong}`) : this.t('one by one', 'по одному'), 12.5, wrong ? 'var(--bad)' : gray, wrong ? 620 : undefined);
     source('bot', this.t('Bot', 'Бот'), through, this.t('let in', 'впустили'), this.t(`of ${sent('bot')}`, `из ${sent('bot')}`), through > LIMIT ? one && how !== 'clock' ? 'var(--wait)' : 'var(--bad)' : undefined);
     source('app', this.t('App', 'Приложение'), answers, this.t(answers === 1 ? 'answer' : 'answers', plural(answers, 'ответ', 'ответа', 'ответов')), this.t(`of ${sent('app')}`, `из ${sent('app')}`));
 

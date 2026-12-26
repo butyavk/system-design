@@ -88,7 +88,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     return prev.rule === 'primary' ? late ? this.t('Copy 1 serves most of the pages, the server skips copy 2 because it is behind, and the queue is gone.', 'Большую часть страниц отдаёт копия 1, отставшую копию 2 сервер обходит, и очередь исчезла.')
         : this.t('The copies now serve most of the pages, and the queue is gone.', 'Теперь большую часть страниц отдают копии, и очередь исчезла.')
       : prev.rule === 'any' ? this.t('The server first asks both copies if they have the save. If neither has it, the main database answers.', 'Сервер сначала спрашивает обе копии, есть ли у них запись. Если нигде нет, отвечает главная база.')
-      : this.t('The server does not count seconds. It asks both copies if they have the save.', 'Сервер не отсчитывает секунду, а спрашивает обе копии, есть ли у них запись.');
+      : this.t(`The server asks both copies if they have the save.${run.primary ? ` If neither has it, the main database answers: ${run.primary} of ${PAGES} times.` : ''}`, `Сервер спрашивает обе копии, есть ли у них запись.${run.primary ? ` Если нигде нет, отвечает главная база: так было ${run.primary} ${plural(run.primary, 'раз', 'раза', 'раз')} из ${PAGES}.` : ''}`);
   }
 
   protected conclusion(run: Run) {
