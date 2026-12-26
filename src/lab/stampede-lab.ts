@@ -174,7 +174,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     // A copy that stays on its way from the cache gets a line of its own; a neighbour's line to the database would lead it to the wrong place.
     const shown = scene.messages.filter(m => m.to === 'cache' && m.end === Infinity && v >= m.a && ['old', 'fresh'].includes(m.tone));
     const height = (s: number) => corner(s)[1] + (between ? boxH + gap / 2 : boxH / 2);
-    for (const m of shown) out.push(`<path d="M${left} ${height(m.server)}L${x2} ${cacheH / 2}" stroke="var(--${COLOUR[m.tone]})" stroke-width="1.5" opacity=".6"/>`);
+    for (const m of shown) out.push(`<path d="${between ? `M${corner(m.server)[0] + boxW / 2} ${height(m.server) - gap / 2}V${height(m.server)}H${left}` : `M${left} ${height(m.server)}`}L${x2} ${cacheH / 2}" fill="none" stroke="var(--${COLOUR[m.tone]})" stroke-width="1.5" opacity=".6"/>`);
     for (const { y, to, xs, lit } of rows.values()) if (lit || !shown.some(m => height(m.server) === y)) out.push(`<path d="${xs.map(x => `M${x} ${y - gap / 2 - 1}V${y}`).join('')}M${Math.min(...xs)} ${y}H${left}L${x2} ${to}" fill="none" stroke="var(--wait)" stroke-width="1.5" stroke-dasharray="4 5" opacity="${lit ? .65 : .3}"/>`);
 
     for (let s = 0; s < servers; s++) {

@@ -117,8 +117,8 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     const order: Setup[] = [{ rule: 'all', workers: 3 }, { rule: 'all', workers: 9 }, { rule: 'limit', workers: 3 }, { rule: 'drop', workers: 3 }, { rule: 'drop', workers: 9 }, { rule: 'limit', workers: 9 }];
     const left = order.filter(s => !this.tried(s)), run = this.last!;
     if (run.rule === 'all') return left.find(s => s.rule === 'all') ?? left[0];
-    if (run.workers > PLACES) return left.find(s => s.rule === run.rule) ?? left[0];
-    return left.find(s => s.workers === run.workers && s.rule !== 'all') ?? left[0];
+    if (run.workers > PLACES) return left.find(s => s.rule === run.rule) ?? left.find(s => s.workers === run.workers) ?? left[0];
+    return left.find(s => s.workers === run.workers && s.rule !== 'all') ?? left.find(s => s.rule === run.rule) ?? left[0];
   }
   private advice(run: Run) {
     const next = this.ahead;

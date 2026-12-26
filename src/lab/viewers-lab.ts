@@ -209,7 +209,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     for (const m of scene.messages) {
       if (v < m.a || v >= m.end) continue;
       const p = m.b > m.a ? Math.min(1, (v - m.a) / (m.b - m.a)) : 1, ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
-      const c = `var(--${COLOUR[m.tone]})`, walking = this.step >= 0 && scene.focus !== undefined, addresses = walking && m.tone === 'address' ? (m.label ?? '').replace(/\D+/g, ' ').trim().replace(' ', ', ') : '', text = wide ? m.label : undefined, r = walking ? 10.5 : 4;
+      const c = `var(--${COLOUR[m.tone]})`, walking = this.step >= 0 && scene.focus !== undefined, addresses = walking && m.tone === 'address' ? (m.label ?? '').replace(/\D+/g, ' ').trim().replace(' ', this.t(' & ', ' и ')) : '', text = wide ? m.label : undefined, r = walking ? 10.5 : 4;
       const w = text ? text.length * 14 * .57 + 18 : 2 * r;
       let x = lane, cy = 0;
       if (!m.node) {
@@ -225,7 +225,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
       else {
         const radius = m.tone === 'silent' && !walking ? 6.5 : r;
         // On a phone there is room only for the numbers of the servers.
-        if (addresses.length > 1) out.push(`<rect x="${x - 16}" y="${cy - r}" width="32" height="${2 * r}" rx="${r}" fill="${c}"/>`);
+        if (addresses.length > 1) out.push(`<rect x="${x - 20}" y="${cy - r}" width="40" height="${2 * r}" rx="${r}" fill="${c}"/>`);
         else out.push(`<circle cx="${x}" cy="${cy}" r="${radius}" fill="${c}"/>`);
         if (walking || m.tone === 'silent') out.push(label(x, cy + (walking ? 5 : 4), addresses || SIGN[m.tone], walking ? 14 : 11, 'var(--sl-color-black)', 750, 'middle'));
       }
@@ -243,11 +243,16 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     // The signs of a single viewer's messages appear only in the steps, and only on a phone: a wide screen has room for words.
     if (!wide && this.step >= 0 && scene.focus !== undefined) {
       const said = scene.messages.find(m => m.tone === 'address')?.label?.match(/\d/g), has = (tone: Tone) => scene.messages.some(m => m.tone === tone && (!this.still || m.a <= v && v < m.end));
-      key.splice(3, 3, ...([['question', '?', 'wait', this.t('to the directory', 'в справочную')], ['address', said?.join(', ') ?? '', 'wait', said?.length === 2 ? this.t('two addresses', 'два адреса') : this.t('address', 'адрес')],
+      key.splice(3, 3, ...([['question', '?', 'wait', this.t('to the directory', 'в справочную')], ['address', said?.join(this.t(' & ', ' и ')) ?? '', 'wait', said?.length === 2 ? this.t('two addresses', 'два адреса') : this.t('address', 'адрес')],
         ['request', '?', 'ask', this.t('video request', 'запрос видео')], ['video', '▸', 'ask', this.t('video', 'видео')], ['silent', '✕', 'bad', this.t('no answer', 'нет ответа')]] as [Tone, string, string, string][]).filter(x => has(x[0])).map(([tone, sign, colour, name]): [string, string, string, string] => [sign, colour, name, tone]));
     }
+    // Once somebody has finished, their signs need words too.
+    else if (scene.viewers.some(p => /^(fine|late)$/.test(state(p)))) {
+      if (!scene.viewers.some(p => state(p) === 'stop')) key.splice(1, 1);
+      key.push(['✓', 'good', this.t('watched with no pause', 'досмотрел без пауз'), 'tile'], ['–', 'wait', this.t('finished after a pause', 'досмотрел с паузой'), 'tile']);
+    }
     // When everybody has finished, only two signs are left in the picture.
-    if (scene.viewers.every(p => /^(fine|late)$/.test(state(p)))) key.splice(0, key.length, ['✓', 'good', this.t('watched with no pause', 'досмотрел без пауз'), 'tile'], ['–', 'wait', this.t('had a pause', 'была пауза'), 'tile']);
+    if (scene.viewers.every(p => /^(fine|late)$/.test(state(p)))) key.splice(0, key.length, ['✓', 'good', this.t('watched with no pause', 'досмотрел без пауз'), 'tile'], ['–', 'wait', this.t('finished after a pause', 'досмотрел с паузой'), 'tile']);
     const html = key.map(([sign, colour, name, kind]) => `<span><i class="${kind ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
 
@@ -263,7 +268,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     }
     const frozen = count('stop');
     this.$('frozen').textContent = frozen ? this.t(`Video is frozen right now: ${frozen}`, `Видео стоит прямо сейчас: ${frozen}`)
-      : count('fine', 'late') === PEOPLE ? this.t(`All ${PEOPLE} have finished watching`, `Все ${PEOPLE} досмотрели`) : started ? this.t('Video is playing for everyone', 'Видео идёт у всех') : this.t('The video has not started yet', 'Видео ещё не включили');
+      : count('fine', 'late') === PEOPLE ? this.t(`All ${PEOPLE} have finished watching`, `Все ${PEOPLE} досмотрели`) : started ? count('fine', 'late') ? this.t(`Nobody is frozen, ${count('fine', 'late')} of ${PEOPLE} have finished`, `Остановок нет, досмотрели ${count('fine', 'late')} из ${PEOPLE}`) : this.t('Video is playing for everyone', 'Видео идёт у всех') : this.t('The video has not started yet', 'Видео ещё не включили');
     this.$('frozen').classList.toggle('some', !!frozen);
   }
 }

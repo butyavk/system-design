@@ -49,7 +49,7 @@ for (const slug of LABS.filter(s => !process.env.ONLY || s === process.env.ONLY)
     for (let step = 1; ; step++) {
       const { buttons } = await look(`${state} step ${step}`);
       await click();
-      if (/conclusion|выводу/.test(buttons[0])) break;
+      if (/[Cc]onclusion|выводу/.test(buttons[0])) break;
       if (step > 9) { problems.push(`${name} ${state}: the walk does not end`); break; }
     }
     return look(`${state} conclusion`);

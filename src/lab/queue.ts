@@ -76,8 +76,8 @@ export function path(setup: Setup, ru: boolean, before: Setup = setup) {
   const t = (en: string, russian: string) => ru ? russian : en;
   const steps = (s: Setup) => [
     s.rule === 'all' ? [t('Put it at the end of the queue', 'Поставить в конец очереди')]
-      : [t(`Fewer than ${LIMIT} spots taken? Queue it. Otherwise refuse`, `Занято меньше ${LIMIT} мест? В очередь. Иначе отказ`), `taken < ${LIMIT}`],
-    ...s.rule === 'drop' ? [[t('Too late to make it? Throw it out', 'Уже не успеть? Выбросить'), 'waited >= 0.88']] : [],
+      : [t(`Fewer than ${LIMIT} spots taken? Queue it. Otherwise refuse`, `Занято меньше ${LIMIT} мест? В очередь. Иначе отказ`), t(`taken < ${LIMIT}`, `занято < ${LIMIT}`)],
+    ...s.rule === 'drop' ? [[t('Too late to make it? Throw it out', 'Уже не успеть? Выбросить'), t('waited >= 0.88 s', 'ждёт >= 0,88 с')]] : [],
     [t('A free worker takes it to the artist', 'Свободный работник несёт его художнику')],
     ...s.workers > PLACES ? [[t('The artist is busy? Back to the queue', 'Художник занят? Назад в очередь')]] : [],
   ];
