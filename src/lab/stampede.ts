@@ -223,7 +223,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     s.people[who].end = 2 * F;
     tick(s, run.people[who][0], run.people[who][0]);
     step(t(`${sec(fixed(run.people[who][0], 2))} s after expiry`, `Копия устарела ${sec(fixed(run.people[who][0], 2))} с назад`),
-      t(`${n} requests are already in. The database works on ${WORKERS}, and ${QUEUE} wait in line. There is no more room, so the next person gets an error right away.`,
+      t(`${n} requests are already in. The database works on ${WORKERS}, and ${QUEUE} wait in the queue. There is no more room, so the next person gets an error right away.`,
         `Пришло уже ${n} запросов: база выполняет ${WORKERS}, ещё ${QUEUE} ждут в очереди. Мест больше нет, и следующий человек сразу получает ошибку.`), s, [C]);
     const end = arrives(), waiting = end.people.filter(x => x.come < 0 && x.end === never).length;
     finish(t(`The first person has the page, and new people get it from the cache. But ${refused(run)} were turned away, and ${waiting} still wait for the database: ${waiting - late(run)} will get the page, ${late(run)} will give up. That makes ${run.errors} errors.`,
@@ -246,7 +246,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     step(t('The other servers', 'Остальные серверы'), run.requests <= WORKERS
       ? t(`Each server sends its own request, because it knows nothing about the others. That makes ${run.requests}, exactly as many as the database can work on at once.`,
         `Каждый сервер шлёт свой запрос: о других он не знает. Всего ${run.requests}, и база как раз может собирать ${WORKERS} страницы одновременно.`)
-      : t(`Each server sends its own request, because it knows nothing about the others. That makes ${run.requests}: the database works on ${WORKERS}, and ${run.requests - WORKERS} wait in line.`,
+      : t(`Each server sends its own request, because it knows nothing about the others. That makes ${run.requests}: the database works on ${WORKERS}, and ${run.requests - WORKERS} wait in the queue.`,
         `Каждый сервер шлёт свой запрос: о других он не знает. Всего ${run.requests}: база выполняет ${WORKERS}, ещё ${run.requests - WORKERS} ждут в очереди.`), others);
     const next = p + run.servers, s = moment(run, before(next));
     s.people[next].come = 0;

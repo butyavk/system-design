@@ -90,7 +90,7 @@ Read about [partitioning and sharding](/data/partitioning-and-sharding/), [cachi
 
 <div id="recordings">
 
-This is a different, larger experiment: 10,000 keys and 10,000 requests a second. The placement of the keys is real. The traffic, the capacity of the nodes and the lines are modelled. So the numbers differ from those at the top, but the conclusions are the same.
+This is a different, larger experiment: 10,000 keys and 10,000 requests a second. The placement of the keys is real. The traffic, the capacity of the nodes and the queues are modelled. So the numbers differ from those at the top, but the conclusions are the same.
 
 With the remainder, 79% of the keys got a new address, and the load on the database peaked at 242% of its capacity. On a ring with 128 points per node, 19% of the keys got a new address, and the load on the database never went above 67%. With one point per node, less than 2% of the keys moved, but one node held 58% of all the keys. When 40% of the requests went to one key, one node got 51% of all requests.
 

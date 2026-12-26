@@ -27,7 +27,7 @@ The server works on two requests at a time, 0.1 s each, so it handles 20 a secon
 
 1. The server freezes, and requests pile up in its line.
 2. The site waits 0.5 s and the app waits 1 s. With no answer, they ask again.
-3. The line grows to its limit of 400 requests. That is 20 s of work, and the site waits half a second. When the line is full it refuses right away, but a place in it is worth nothing: the server runs flat out, and almost every answer is late.
+3. The queue grows to its limit of 400 requests. That is 20 s of work, and the site waits half a second. When the queue is full it refuses right away, but a place in it is worth nothing: the server runs flat out, and almost every answer is late.
 4. No answer means everyone retries. Back to step 2.
 
 **“Both the app and the site”.** Three retries make four attempts. Across two layers they multiply: 4 × 4 = 16 requests for everyone who gets no answer. The average is 13.4 because people who came before the freeze needed only one.
@@ -59,11 +59,11 @@ The server works on two requests at a time, 0.1 s each, so it handles 20 a secon
 - Cap retries at a share of normal traffic, for example 10%. You need the cap even when only one layer retries.
 - Keep the pauses and add randomness to them. They help with short glitches and stop clients from arriving together, but they do not cap the number of retries.
 - Send a deadline with every request, the time after which nobody needs the answer. The server can then skip work nobody is waiting for.
-- Keep the line short. When it is full, refuse right away (load shedding): a fast refusal is cheaper than a late answer.
+- Keep the queue short. When it is full, refuse right away (load shedding): a fast refusal is cheaper than a late answer.
 - A circuit breaker on the calling side stops sending requests when most of them fail and tries again from time to time.
 - Retry only what is safe to do twice. A booking needs an idempotency key.
 - Test the recovery as well as the failure: freeze a test server for five seconds under normal load and do not touch anything. The service should come back without a restart.
-- If a storm is already running, bring the load below normal: turn off retries, shed part of the traffic or clear the line. Fixing the original cause is not enough.
+- If a storm is already running, bring the load below normal: turn off retries, shed part of the traffic or clear the queue. Fixing the original cause is not enough.
 
 [Resilience patterns](/reliability/resilience-patterns/) covers these one by one. A retry budget is a rate limit on retries, and load shedding is a limit on work in progress: see [rate limiting](/reliability/rate-limiting/). The [rate limiter lab](/labs/rate-limiter/) shows how a gateway decides when to return 429 and what wait time to suggest.
 
@@ -90,7 +90,7 @@ Four more to test yourself:
 
 This is an earlier recording of the same experiment: 880 people, the same five-second freeze and almost 50 seconds of watching after it. That is why the numbers differ a little from the ones at the top.
 
-When both the app and the site retried, one user request took 13.3 attempts on average, and 151 of 880 got an answer. When the freeze ended, 400 attempts were in line, and the service did not recover. When only the site retried, with a 10% budget, there were 1.05 attempts per request, 582 of 880 got an answer, and the first answers came back about 17 s after the freeze.
+When both the app and the site retried, one user request took 13.3 attempts on average, and 151 of 880 got an answer. When the freeze ended, 400 attempts were in the queue, and the service did not recover. When only the site retried, with a 10% budget, there were 1.05 attempts per request, 582 of 880 got an answer, and the first answers came back about 17 s after the freeze.
 
 </div>
 
@@ -117,9 +117,9 @@ The figures come from separate runs in the panel. “Calls per new request” is
 | 8. Fast failure instead of a freeze | within the next 5 s | — | 14 |
 
 - **The circuit breaker** counts calls over the last second. When there are at least ten calls and half or more fail, it stops calling the server for 2 s and fails right away, then lets one trial call through. The client still retries, but the retries never reach the server.
-- **Deadlines and load shedding.** The server skips a request it cannot finish in time and refuses right away when ten are already waiting. Answers are not late in a short line, so the server survives aggressive retries.
-- **Fast failure.** For five seconds the server answers everything with a 503. There are just as many retries, but no line builds up, and the service recovers by itself. A slow failure is more dangerous: work piles up where nobody sees it.
-- In experiment 4 the budget brought the service back more slowly than at the top. In four more runs everyone got an answer after 15 to 30 s. The time depends on the length of the line and on how many people arrive meanwhile.
+- **Deadlines and load shedding.** The server skips a request it cannot finish in time and refuses right away when ten are already waiting. Answers are not late in a short queue, so the server survives aggressive retries.
+- **Fast failure.** For five seconds the server answers everything with a 503. There are just as many retries, but no queue builds up, and the service recovers by itself. A slow failure is more dangerous: work piles up where nobody sees it.
+- In experiment 4 the budget brought the service back more slowly than at the top. In four more runs everyone got an answer after 15 to 30 s. The time depends on the length of the queue and on how many people arrive meanwhile.
 
 </details>
 

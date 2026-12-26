@@ -79,7 +79,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
         : this.t('Slow answers are not errors, so the dispatcher does not skip server 3. It only sends fewer people there than to the others.', 'Медленный ответ — не ошибка, поэтому сервер 3 не исключают. Просто людей туда идёт меньше, чем к другим.');
     }
     if (run.ill === 'slow') {
-      if (run.rule === 'turn') return this.t('The dispatcher no longer looks at how many people are waiting. Every third person goes to the slow server, and the line there only grows.', 'Диспетчер больше не смотрит, сколько людей где ждёт. К медленному идёт каждый третий, и очередь там только растёт.');
+      if (run.rule === 'turn') return this.t('The dispatcher no longer looks at how many people are waiting. Every third person goes to the slow server, and the queue there only grows.', 'Диспетчер больше не смотрит, сколько людей где ждёт. К медленному идёт каждый третий, и очередь там только растёт.');
       if (prev.rule === 'turn') return this.why(run);
       return run.rule === 'skip' ? this.t('Skipping changed nothing: server 3 is slow, but it returns no errors, and the dispatcher skips a server only because of errors.', 'Новое правило ничего не изменило: сервер 3 медленный, но ошибок не выдаёт, а диспетчер исключает сервер только из-за ошибок.')
         : this.t('Without skipping it is the same: a slow server returns no errors, so there was no reason to skip it.', 'Без этого правила то же самое: медленный сервер ошибок не выдаёт, и исключать его было незачем.');
@@ -148,9 +148,9 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
   protected reply(choice: string) {
     return { right: choice === 'errors', html: {
       turn: this.t('<b>Not quite.</b> Fewer people will go there, but every fourth one still will, and will leave with nothing.', '<b>Не совсем.</b> Туда пойдёт меньше людей, но всё равно каждый четвёртый, и уйдёт он ни с чем.'),
-      errors: this.t('<b>Yes.</b> The error count shows what the short line hides. The cost: the first few people still get an error, and the lines at the other checkouts get longer.', '<b>Верно.</b> Счёт ошибок показывает то, что скрывает короткая очередь. Цена: первые несколько человек всё же получат ошибку, а у других касс очереди вырастут.'),
+      errors: this.t('<b>Yes.</b> The error count shows what the short queue hides. The cost: the first few people still get an error, and the queues at the other checkouts get longer.', '<b>Верно.</b> Счёт ошибок показывает то, что скрывает короткая очередь. Цена: первые несколько человек всё же получат ошибку, а у других касс очереди вырастут.'),
       fast: this.t('<b>Not quite.</b> The broken checkout lets people go faster than any other, so even more of them will be sent there.', '<b>Не совсем.</b> Сломанная касса отпускает людей быстрее всех, и туда отправят ещё больше.'),
-    }[choice]! + ' ' + this.t('The lesson is the same: a short line does not mean the work is getting done.', 'Вывод тот же: короткая очередь не значит, что там работают.') };
+    }[choice]! + ' ' + this.t('The lesson is the same: a short queue does not mean the work is getting done.', 'Вывод тот же: короткая очередь не значит, что там работают.') };
   }
 
   protected sceneLabel(run?: Run) {
@@ -208,7 +208,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
       const cell = wide ? 16 : 14, step = wide ? 11.5 : 7.8, r = wide ? 4.6 : 3.3;
       const sx = wide ? x + pad + 74 : x + pad, sy = y + (wide ? 33 : 26), lx = wide ? sx + 4 : sx + 2 * cell + 10, ly = wide ? y + 60 : y + 30;
       const late = (p: { came: number }) => now - p.came > LONG;
-      if (wide) out.push(label(x + pad, sy + 12, this.t('working', 'в работе'), 13.5, gray), label(x + pad, y + 70, this.t('in line', 'в очереди'), 13.5, gray));
+      if (wide) out.push(label(x + pad, sy + 12, this.t('working', 'в работе'), 13.5, gray), label(x + pad, y + 70, this.t('queue', 'в очереди'), 13.5, gray));
       for (let i = 0; i < SLOTS; i++) {
         const p = busy[i], useless = p && p.leave <= v, colour = p ? useless ? 'var(--bad)' : late(p) ? 'var(--wait)' : 'var(--ask)' : 'var(--sl-color-gray-4)';
         const cx = sx + i * cell;
@@ -241,7 +241,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 28}`);
     svg.innerHTML = out.join('');
 
-    const key: [string, string, string, string?][] = [...(wide ? [['', 'ask', this.t('a person', 'человек'), 'dot']] : [['', 'ask', this.t('being served', 'в работе'), 'box'], ['', 'ask', this.t('on the way or in line', 'в пути или в очереди'), 'dot']]) as [string, string, string, string][], ['', 'wait', this.t('waiting for over 0.3 s', 'ждёт дольше 0,3 с'), 'dot'],
+    const key: [string, string, string, string?][] = [...(wide ? [['', 'ask', this.t('a person', 'человек'), 'dot']] : [['', 'ask', this.t('being served', 'в работе'), 'box'], ['', 'ask', this.t('on the way or in the queue', 'в пути или в очереди'), 'dot']]) as [string, string, string, string][], ['', 'wait', this.t('waiting for over 0.3 s', 'ждёт дольше 0,3 с'), 'dot'],
       ['', 'ask', wide ? this.t('no page yet', 'пока без ответа') : this.t('no page yet', 'пока ждут'), 'dash']];
     if (wide) key.push(['✓', 'good', this.t('got the page', 'получил страницу')]);
     if (wide) key.push(['!', 'bad', this.t('no page', 'без страницы')]);

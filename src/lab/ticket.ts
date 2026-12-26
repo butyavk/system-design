@@ -247,7 +247,7 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
       write(a, t(`The server sends one command: add 1 if fewer than 20 are sold. The database checks and writes at once: 0 becomes 1.`,
         `Сервер посылает одну команду: прибавь 1, если продано меньше 20. База сама проверяет и сразу записывает: было 0, стало 1.`));
       second = true;
-      write(b, t(`Then the next buyer, same command: 1 becomes 2. All 60 people wait in one line.`,
+      write(b, t(`Then the next buyer, same command: 1 becomes 2. All 60 people wait in one queue.`,
         `Потом следующий покупатель и та же команда: было 1, стало 2. Все 60 человек ждут в одной очереди.`));
       return steps;
     }
@@ -293,7 +293,7 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
         say(0, w.knows(b.value!), (2 * n + 2) * F);
       }
     });
-    write(b, t(`It writes 2. There is no mistake, but all 60 people stand in one line.`,
+    write(b, t(`It writes 2. There is no mistake, but all 60 people stand in one queue.`,
       `Сервер записывает 2. Ошибки нет, но все 60 человек стоят в одной очереди.`));
     return steps;
   }

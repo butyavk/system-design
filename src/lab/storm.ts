@@ -133,7 +133,7 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
   const waste = () => {
     const [sent, , start, done] = served.requests.find(r => r[2]! >= run.heal)!, s = scene(start!, done!, F, false);
     fly(s, 'server', 'site', 500, 'lost', '✕', true, 900);
-    step(t('The server is back', 'Сервер ожил'), t(`It takes requests from the line in order. The site sent this one ${sec(done! - sent)} s ago and stopped waiting after 0.5 s. The server does the work, but nobody needs the answer.`,
+    step(t('The server is back', 'Сервер ожил'), t(`It takes requests from the queue in order. The site sent this one ${sec(done! - sent)} s ago and stopped waiting after 0.5 s. The server does the work, but nobody needs the answer.`,
       `Он берёт запросы из очереди по порядку. Этот запрос сайт отправил ${sec(done! - sent)} с назад, а ответа ждал только 0,5 с. Работа сделана, но ответ уже никому не нужен.`), s);
   };
 
@@ -144,14 +144,14 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
       'Сервер завис. У сайта было в запасе 10 повторов, но их уже потратили на других. Этому человеку второй попытки не досталось: через 0,5 с он видит ошибку.'), lone);
     if (!seen.waste) waste();
     const line = Math.round(count(run, Count.line, run.heal));
-    step(t('The line gets shorter', 'Очередь тает'), t(`When the server came back, ${line} requests were in line. With retries, ${load(run)} new ones arrive every second on average, and it handles ${SPEED}. So it slowly catches up.`,
+    step(t('The queue gets shorter', 'Очередь тает'), t(`When the server came back, ${line} requests were in the queue. With retries, ${load(run)} new ones arrive every second on average, and it handles ${SPEED}. So it slowly catches up.`,
       `Когда сервер ожил, в очереди было ${requests(line)}. Новых вместе с повторами приходит в среднем ${load(run)} в секунду, а успевает он ${SPEED}. Поэтому он понемногу догоняет.`), scene(run.heal, run.back!, 3600));
     const good = chain(back!), n = back!.requests.length;
     good.messages.push({ from: 'server', to: 'site', a: good.length, b: good.length + F, end: good.length + F, tone: 'ok', label: '✓' });
     fly(good, 'site', 'app', good.length + F, 'ok', '✓', true);
     step(t(`${revival(run)} s after the server came back`, `Сервер ожил ${revival(run)} с назад`), (n > 1
       ? t(`This person's first request did not make it in 0.5 s, but there was a retry to spare, and it worked. `, 'Первый запрос этого человека не уложился в 0,5 с, но повтор нашёлся, и он успел. ')
-      : t('The line is short again, and this person gets an answer in time. ', 'Очередь снова короткая, и этот человек успевает получить ответ. '))
+      : t('The queue is short again, and this person gets an answer in time. ', 'Очередь снова короткая, и этот человек успевает получить ответ. '))
       + t('From here on, everyone gets an answer.', 'С этого момента отвечают всем.'), good);
     return steps;
   }
@@ -161,7 +161,7 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
     const s = scene(CAME[first.index], first.requests[0][1], 0, false);
     fly(s, 'app', 'site', 0, 'ask', '1', false, 800);
     fly(s, 'site', 'server', 800, 'ask', '1', false, 800);
-    step(t('One person', 'Один человек'), t('The server has just frozen. The app asks the site, and the site asks the server. The request gets in line, and no answer comes.',
+    step(t('One person', 'Один человек'), t('The server has just frozen. The app asks the site, and the site asks the server. The request joins the queue, and no answer comes.',
       'Сервер только что завис. Приложение спрашивает сайт, сайт спрашивает сервер. Запрос встаёт в очередь, ответа нет.'), s);
   }
   const pauses = run.when === 'later' ? t(' Pauses only stretch this out.', ' Паузы это только растянули.') : '';
@@ -174,11 +174,11 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
   if (!seen.waste) waste();
   if (both) {
     const refused = after.requests.filter(r => r[4]).length, m = after.requests.length;
-    step(t('The next person', 'Следующий человек'), t(`The server is back, but the line is full: ${PLACES} requests, 20 s of work. ${refused === m ? `All ${m} of this person’s requests are refused.` : `This person sends ${m} more requests: ${m - refused} ${m - refused === 1 ? 'gets' : 'get'} in line, ${refused} are refused.`} The same goes for the others, so the line stays full.`,
+    step(t('The next person', 'Следующий человек'), t(`The server is back, but the queue is full: ${PLACES} requests, 20 s of work. ${refused === m ? `All ${m} of this person’s requests are refused.` : `This person sends ${m} more requests: ${m - refused} ${m - refused === 1 ? 'joins' : 'join'} the queue, ${refused} are refused.`} The same goes for the others, so the queue stays full.`,
       `Сервер уже ожил, но очередь полна: ${PLACES} запросов, 20 с работы. ${refused === m ? `Все ${m} запросов этого человека получают отказ.` : `От этого человека приходит ещё ${requests(m)}: ${m - refused} ${m - refused === 1 ? 'встаёт' : 'встают'} в очередь, ${refused} ${refused === 1 ? 'получает' : 'получают'} отказ.`} Так и с остальными, и очередь не убывает.`), failed(after));
   } else {
     const full = Math.min(END, data.step * run.series[Count.line].findIndex((x, i) => x > PLACES - 5 && i * data.step > run.heal) + 1000);
-    step(t('Still too many', 'Всё равно слишком много'), t(`14 people a second, up to 4 requests each: on average about ${load(run)} a second in this run. The server handles ${SPEED}. The line grows to ${PLACES} and stays there.`,
+    step(t('Still too many', 'Всё равно слишком много'), t(`14 people a second, up to 4 requests each: on average about ${load(run)} a second in this run. The server handles ${SPEED}. The queue grows to ${PLACES} and stays there.`,
       `14 человек в секунду, до 4 запросов от каждого: в этом прогоне в среднем около ${load(run)} в секунду. Сервер успевает ${SPEED}. Очередь дорастает до ${PLACES} и там держится.`), scene(run.heal, full, 3600));
   }
   return steps;

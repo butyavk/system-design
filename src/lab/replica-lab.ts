@@ -71,7 +71,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
         : prev.rule === 'caught' ? this.t('For the first second only the main database answers, and a queue builds up there. After that the server goes to the copies again, and copy 2 is 3 s behind.', 'Первую секунду теперь отвечает только главная база, и у неё очередь. Потом сервер снова идёт к копиям, но копия 2 отстаёт на 3 с.')
         : this.t('After 1 s the server goes to the copies again, and copy 2 is 3 s behind.', 'Через секунду сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.');
       return same ? this.t('The copies catch up in 0.3 s again, so one second is enough.', 'Копии снова догоняют за 0,3 с, и одной секунды хватает.')
-        : prev.rule === 'any' ? this.t('For the first second the main database answers, and then the copies have caught up. But now there is a queue at the main one.', 'Первую секунду отвечает главная база, а потом копии уже догнали. Но у главной базы появилась очередь.')
+        : prev.rule === 'any' ? this.t('For the first second the main database answers, and by then the copies have caught up. But now there is a queue at the main one.', 'Первую секунду отвечает главная база, а за это время копии догоняют. Но у главной базы появилась очередь.')
         : prev.rule === 'primary' ? this.t('Only the reads of the first second go to the main database, so the queue is shorter.', 'К главной базе идут только чтения первой секунды, поэтому очередь короче.')
         : this.t('Now the main database answers for a whole second, even when a copy already has the save. So a queue builds up there.', 'Теперь главная база отвечает целую секунду, даже если запись уже есть на копии. Поэтому у неё появилась очередь.');
     }

@@ -45,7 +45,7 @@
       ["Hot-key DB attempts", "Попытки загрузить горячий ключ"],
       ["Concurrent DB queries, peak", "Пик одновременных запросов к БД"],
       ["Peak DB queue", "Пик очереди БД"],
-      ["Errors on other keys", "Ошибки по другим ключам"],
+      ["Errors on other items", "Ошибки по другим товарам"],
       ["Peak p99 latency", "Пик задержки p99"]
     ],
     "runs": {

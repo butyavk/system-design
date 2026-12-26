@@ -136,7 +136,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   }
   protected sceneLabel(run?: Run) {
     return this.t('People, the bot and the app, four gates and the server', 'Люди, бот и приложение, четыре входа и сервер')
-      + (run ? this.t(`. Bot requests let in: ${run.bot} of ${BOT}, answers to the app: ${run.app} of ${APP}, longest line: ${run.queue}`, `. Прошло от бота: ${run.bot} из ${BOT}, ответов приложению: ${run.app} из ${APP}, самая длинная очередь: ${run.queue}`) : '');
+      + (run ? this.t(`. Bot requests let in: ${run.bot} of ${BOT}, answers to the app: ${run.app} of ${APP}, longest queue: ${run.queue}`, `. Прошло от бота: ${run.bot} из ${BOT}, ответов приложению: ${run.app} из ${APP}, самая длинная очередь: ${run.queue}`) : '');
   }
   protected cells(r: Run) {
     return `<td>${this.w.how[r.how]}, ${r.where === 'one' ? this.t('one counter for all gates', 'счётчик один на все входы') : this.t('each gate has its own counter', 'у каждого входа свой счётчик')}</td><td class="${this.solved(r) ? r.bot > LIMIT ? 'slow' : 'good' : 'bad'}">${r.bot}</td>
@@ -227,7 +227,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     const wy = sy + (wide ? 36 : 5), qy = sy + (wide ? 88 : 44), right = wide ? sx + pad + 92 : sx + sw - 4 - SLOTS * cell;
     text(wide ? sx + pad : right - 5, wy + cell - (wide ? 7 : 5), this.t(wide ? 'working on' : 'working', 'в работе'), small, gray, 500, wide ? 'start' : 'end');
     for (let i = 0; i < SLOTS; i++) slot(right + i * cell, wy, working[i]?.who);
-    text(sx + pad, qy - 7, wide ? this.t(`in line: ${queue.length} of ${PLACES}`, `в очереди: ${queue.length} из ${PLACES}`) : this.t(`in line: ${queue.length}/${PLACES}`, `очередь: ${queue.length}/${PLACES}`), small, queue.length ? 'var(--wait)' : gray, queue.length ? 650 : 500);
+    text(sx + pad, qy - 7, wide ? this.t(`queue: ${queue.length} of ${PLACES}`, `в очереди: ${queue.length} из ${PLACES}`) : this.t(`queue: ${queue.length}/${PLACES}`, `очередь: ${queue.length}/${PLACES}`), small, queue.length ? 'var(--wait)' : gray, queue.length ? 650 : 500);
     for (let i = 0; i < PLACES; i++) slot(sx + pad + i % 10 * cell, qy + Math.floor(i / 10) * cell, queue[i]?.who);
 
     this.time(H + (wide ? 14 : 8), W, out);

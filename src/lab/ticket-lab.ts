@@ -114,7 +114,7 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
     return { right: choice === 'command', html: {
       again: this.t(`<b>Not quite.</b> The gap gets shorter but does not disappear, and sometimes both get booked. With “Ask twice, then write” there are ${recheck} tickets instead of 20.`, `<b>Не совсем.</b> Промежуток станет короче, но не исчезнет, и иногда запишутся оба. В варианте «Спросить дважды, потом записать» выходит ${recheck} билетов вместо 20.`),
       command: this.t('<b>Yes.</b> The database checks and writes by itself, and the second person is refused. If a booking is a new row, the database must also forbid duplicates.', '<b>Верно.</b> База сама проверит и запишет, а второй получит отказ. Если запись создаётся новой строкой, нужен ещё запрет дублей.'),
-      single: this.t('<b>Not quite.</b> It helps only while the server takes people strictly one by one, and then everybody waits in one line.', '<b>Не совсем.</b> Поможет, только пока сервер берёт людей строго по одному, а тогда все ждут в одной очереди.'),
+      single: this.t('<b>Not quite.</b> It helps only while the server takes people strictly one by one, and then everybody waits in one queue.', '<b>Не совсем.</b> Поможет, только пока сервер берёт людей строго по одному, а тогда все ждут в одной очереди.'),
     }[choice]! + ' ' + this.t('Such mistakes always look the same: the program reads, thinks, then writes, and someone else gets in between.', 'У таких ошибок один признак: программа прочитала, подумала, записала, а в промежутке успел другой.') };
   }
 
@@ -155,7 +155,7 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
       out.push(`<g opacity="${faded ? .28 : 1}"><line x1="${x1}" x2="${x2}" y1="${mid(s)}" y2="${mid(s)}" stroke="var(--sl-color-gray-5)" stroke-width="2"/>
         <rect x="1" y="${top(s) + 1}" width="${boxW}" height="${rowH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--sl-color-gray-4)"/>
         ${label(1 + pad, top(s) + (wide ? 22 : 17), this.t(`Server ${s + 1}`, `Сервер ${s + 1}`), wide ? 15 : 13, undefined, 650)}
-        ${faded || !state || !state.left && state.text === this.w.done ? '' : wide ? label(boxW - 8, top(s) + 22, this.t(`in line: ${state.left}`, `в очереди: ${state.left}`), 13, 'var(--sl-color-gray-3)', 500, 'end') : label(1 + pad, top(s) + 48, this.t(`in line: ${state.left}`, `в очереди: ${state.left}`), 12.5, 'var(--sl-color-gray-3)')}
+        ${faded || !state || !state.left && state.text === this.w.done ? '' : wide ? label(boxW - 8, top(s) + 22, this.t(`queue: ${state.left}`, `в очереди: ${state.left}`), 13, 'var(--sl-color-gray-3)', 500, 'end') : label(1 + pad, top(s) + 48, this.t(`queue: ${state.left}`, `в очереди: ${state.left}`), 12.5, 'var(--sl-color-gray-3)')}
         ${faded || !state ? '' : label(1 + pad, top(s) + (wide ? 44 : 33), wide ? state.text : state.text.replace('готовит, ', ''), wide ? 14 : 12.5, state.text === this.w.waits ? 'var(--wait)' : undefined)}</g>`);
     }
     const dx = W - dbW, c = dx + dbW / 2 - 1;

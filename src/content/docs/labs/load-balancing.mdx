@@ -78,7 +78,7 @@ Tail latency matters more than it looks. A page that calls ten servers waits for
 | Power of two choices (P2C) | Two random servers, the less loaded of them | Many balancers, large pools | Also drawn to fast errors, but less: the server has to come up in the draw first |
 | Consistent hashing | A hash of a key: user, session, cache key | One key, one server | Hot keys; ignores how fast a server is |
 
-When all servers have the same weight, the least request balancer [in Envoy](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/load_balancers) does exactly that: it takes two at random and picks the one with fewer active requests. [Mitzenmacher](https://www.eecs.harvard.edu/~michaelm/postscripts/tpds2001.pdf) explains why two are enough: the second random choice already cuts the longest line dramatically. The [consistent hashing lab](/labs/consistent-hashing/) shows how many keys move when a node joins.
+When all servers have the same weight, the least request balancer [in Envoy](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/load_balancers) does exactly that: it takes two at random and picks the one with fewer active requests. [Mitzenmacher](https://www.eecs.harvard.edu/~michaelm/postscripts/tpds2001.pdf) explains why two are enough: the second random choice already cuts the longest queue dramatically. The [consistent hashing lab](/labs/consistent-hashing/) shows how many keys move when a node joins.
 
 </details>
 
@@ -120,8 +120,8 @@ The whole run had 1,795 requests. With round robin 363 of them timed out and p99
 
 A smarter choice does not add capacity. The third run in the detailed recordings shows what happens when traffic jumps from 90 to 160 requests per second while server 2 is still slow.
 
-- **4.0 s.** The spike starts. The servers fall behind, and the line grows.
-- **5.0 s.** The line has stayed above the threshold for 500 ms, and the autoscaler starts server 4, then server 5 at 6.0 s.
+- **4.0 s.** The spike starts. The servers fall behind, and the queue grows.
+- **5.0 s.** The queue has stayed above the threshold for 500 ms, and the autoscaler starts server 4, then server 5 at 6.0 s.
 - **9.3 s.** After a 4 s warm-up and a health check, server 4 gets its first request. By now 91 requests have timed out. Another 126 time out later, because they stay in the old lines.
 - **12.0 s.** The spike ends. In all, 217 of 2,357 requests timed out.
 - **17.3 s.** After a cooldown the autoscaler removes server 5: first the balancer stops sending it requests, then the server finishes the ones it has (draining).
@@ -129,7 +129,7 @@ A smarter choice does not add capacity. The third run in the detailed recordings
 | Signal | Reacts to | Pitfall |
 |---|---|---|
 | CPU utilisation | Compute-bound work | Misses database waits, locks and a full connection pool |
-| Line or unfinished requests per server | Work that has arrived but is not done | A long line is already a symptom |
+| Line or unfinished requests per server | Work that has arrived but is not done | A long queue is already a symptom |
 | Latency (p95, p99) | What people feel | Also rises when new servers will not help, for example because of a slow database |
 | Request rate per server | Expected load | Assumes every request costs the same |
 

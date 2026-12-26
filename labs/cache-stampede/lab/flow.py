@@ -79,7 +79,7 @@ METRICS = [
     dict(key="hot_p99", label=("Hot-key p99 (ms)", "p99 горячего ключа (мс)"), better="lower", chart=False),
     dict(key="stale", label=("Stale responses", "Устаревшие ответы"), better="none", chart=False),
     dict(key="hot_errors", label=("Hot-key errors", "Ошибки по горячему ключу"), better="lower", chart=False),
-    dict(key="reuse", label=("Reads served by the shared fill", "Чтения из общей копии"), better="higher", chart=False),
+    dict(key="reuse", label=("Got it by waiting for the shared load", "Дождались общей загрузки"), better="higher", chart=False),
 ]
 
 

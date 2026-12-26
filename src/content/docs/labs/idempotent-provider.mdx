@@ -65,7 +65,7 @@ The draft standard puts the value in quotes, but many APIs take it without them:
 
 **What if the provider ignores the key?** Explain why a unique row in your own database cannot stop the provider from sending another courier. Ask about a status lookup or a unique merchant reference. If neither exists, mark the order as unresolved. What is left is the provider’s report, the invoice or a phone call. Whether to retry blindly is a business decision: what costs more, a missed order or a second courier?
 
-In the lab [about chat messages](/labs/chat-delivery/) our server recognises a repeated message. In the lab [about orders and shipping](/labs/dual-write-outbox/) the receiver, shipping, recognises it. Here the provider sends the courier, so it must recognise the operation too. Read more about [idempotency keys](/reliability/resilience-patterns/#idempotency-keys) and [safe retries in RPC and REST](/communication/rpc-and-rest/#versioning-pagination-and-idempotency).
+In the lab [about chat messages](/labs/chat-delivery/) our server recognises a repeated message. In the lab [about orders and shipping](/labs/dual-write-outbox/) the receiver (the shipping service) recognises it. Here the provider sends the courier, so it must recognise the operation too. Read more about [idempotency keys](/reliability/resilience-patterns/#idempotency-keys) and [safe retries in RPC and REST](/communication/rpc-and-rest/#versioning-pagination-and-idempotency).
 
 </details>
 

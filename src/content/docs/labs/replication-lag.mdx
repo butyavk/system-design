@@ -40,7 +40,7 @@ This approach has a limit. If both replicas fall behind, all such reads go to th
 
 **The load in this experiment.** 12 people save a name one after another, every 0.15 s. The first reload comes 0.05 to 0.6 s after the save, at a different moment for each person. The next two come 0.5 s after the previous page has opened. For each person the server alternates between the copies. That makes 36 pages.
 
-**What we chose.** A copy applies a save after about 0.27 to 0.36 s, and the slow copy 2.7 s later than that. Every database takes 0.12 s to make a page. A copy makes up to four pages at once, the main database just one. This is our assumption: a real primary also handles all the writes of the site and has less capacity left for reads. If your primary has plenty of spare capacity, the queue will appear later, under a higher load. With the same four places, the main database would have no line in this experiment at all.
+**What we chose.** A copy applies a save after about 0.27 to 0.36 s, and the slow copy 2.7 s later than that. Every database takes 0.12 s to make a page. A copy makes up to four pages at once, the main database just one. This is our assumption: a real primary also handles all the writes of the site and has less capacity left for reads. If your primary has plenty of spare capacity, the queue will appear later, under a higher load. If the main database could also make four pages at once, there would be no queue in this experiment at all.
 
 **What we measured.** We ran each combination 40 more times. With any copy on a normal day, 3 or 4 people saw the old name, and with a slow copy all 12 did. One second on the main database still left 10 or 11 people with the old name when a copy was slow. The slowest page took 0.92 to 0.95 s with the main database only, and 0.12 to 0.16 s with a copy that has caught up.
 
@@ -154,7 +154,7 @@ The panel uses another load: the experiments from the table above. The run with 
 <details>
 <summary>Sources</summary>
 
-- Martin Kleppmann covers replication lag, reading your writes and monotonic reads in chapter 5 of the first edition. [*Designing Data-Intensive Applications*](https://dataintensive.net/)
+- Martin Kleppmann, [*Designing Data-Intensive Applications*](https://dataintensive.net/): chapter 5 of the first edition covers replication lag, reading your writes and monotonic reads
 - Terry et al. define the four session guarantees in their PDIS 1994 paper. [*Session Guarantees for Weakly Consistent Replicated Data*](https://csis.pace.edu/~marchese/CS865/Papers/SessionGuaranteesPDIS.pdf)
 - PostgreSQL documents what `synchronous_commit` waits for, including replay in `remote_apply` mode. [Write Ahead Log settings](https://www.postgresql.org/docs/current/runtime-config-wal.html#GUC-SYNCHRONOUS-COMMIT)
 - MySQL describes replica acknowledgement after receipt and relay-log flush, and the fallback to async on timeout. [Semisynchronous Replication](https://dev.mysql.com/doc/refman/8.4/en/replication-semisync.html)

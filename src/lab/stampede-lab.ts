@@ -211,7 +211,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     const cell = wide ? 15 : 10, sx = bx + (wide ? 82 : 68), row1 = y + (wide ? 84 : 70), row2 = row1 + cell + (wide ? 11 : 10);
     const slot = (i: number, x: number, y: number, on: boolean, idle: boolean, colour: string) => out.push(`<rect x="${x}" y="${y}" width="${cell - 2}" height="${cell - 2}" rx="2.5" stroke="var(--${on ? idle ? 'bad' : colour : 'sl-color-gray-4'})" fill="${on ? idle ? 'none' : `var(--${colour})` : 'none'}"/>`
       + (on && idle ? `<path d="M${x + 2} ${y + 2}l${cell - 6} ${cell - 6}m0 ${6 - cell}l${6 - cell} ${cell - 6}" stroke="var(--bad)" stroke-width="1.5"/>` : ''));
-    out.push(label(bx, row1 + cell - 3, this.t('running', 'в работе'), wide ? 13.5 : 12.5, gray), label(bx, row2 + cell - 3, this.t('in line', 'в очереди'), wide ? 13.5 : 12.5, gray));
+    out.push(label(bx, row1 + cell - 3, this.t('running', 'в работе'), wide ? 13.5 : 12.5, gray), label(bx, row2 + cell - 3, this.t('queue', 'в очереди'), wide ? 13.5 : 12.5, gray));
     for (let i = 0; i < WORKERS; i++) slot(i, sx + i * cell, row1, i < working.length, (working[i]?.left ?? Infinity) <= v, 'wait');
     for (let i = 0; i < QUEUE; i++) slot(i, sx + i % 6 * cell, row2 + Math.floor(i / 6) * cell, i < queued.length, (queued[i]?.left ?? Infinity) <= v, 'wait');
     const foot = [turned && this.t(`turned away: ${turned}`, `отказов: ${turned}`), useless && this.t(`useless: ${useless}`, `впустую: ${useless}`)].filter(Boolean) as string[];
@@ -245,7 +245,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     const key: [string, string, string, string?][] = [];
     if (many && who !== 'old') key.push(['3', 'wait', this.t('waiting', 'ждут'), 'line']);
     if (many && (who === 'each' || who === 'server')) key.push(['!', 'bad', this.t('errors', 'ошибки'), 'line']);
-    if (many && who === 'old') key.push(['↺', 'ask', wide ? this.t('the server shows the old page', 'сервер показывает старую') : this.t('shows the old page', 'показал старую'), 'line']);
+    if (many && who === 'old') key.push(['↺', 'ask', wide ? this.t('the server shows the old page', 'сервер показывает старую страницу') : this.t('shows the old page', 'показал старую страницу'), 'line']);
     if (many) key.push(['✓', 'good', wide ? this.t('the server has shown the page', 'сервер показал страницу') : this.t('has shown it', 'показал'), 'line']);
     key.push(['?', 'wait', wide ? this.t('build the page', 'собери страницу') : this.t('build', 'собери')]);
     key.push(['✓', 'good', wide ? this.t('the page is ready', 'страница готова') : this.t('ready', 'готово')]);

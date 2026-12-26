@@ -85,7 +85,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       return (run.when === 'later' ? this.t('The retries came a little later, but there were just as many of them.', 'Повторы пришли чуть позже, но их было столько же.')
         : this.t('The retries came a little sooner, but there were just as many of them.', 'Повторы пришли чуть раньше, но их было столько же.')) + early;
     }
-    if (run.who === 'budget') return this.t(`There are hardly any retries now. While the line was shrinking, requests came in at ${few}.`, `Повторов почти не осталось. Пока очередь таяла, запросов приходило ${few}.`);
+    if (run.who === 'budget') return this.t(`There are hardly any retries now. While the queue was shrinking, requests came in at ${few}.`, `Повторов почти не осталось. Пока очередь таяла, запросов приходило ${few}.`);
     if (run.who === 'both') return this.t(`Now both the app and the site retry, up to 4 × 4 = 16 requests per person. That is ${few}.`, `Теперь повторяют и приложение, и сайт: до 4 × 4 = 16 запросов на человека. Это ${few}.`) + early;
     return (prev.who === 'both' ? this.t(`Only the site retries: far fewer requests, but still too many, ${few}.`, `Повторяет только сайт. Запросов намного меньше, но всё ещё много: ${few}.`)
       : this.t(`Without the “1 retry per 10 requests” rule, everyone who gets no answer costs the server up to 4 requests. That is ${few}.`, `Без правила «1 повтор на 10 запросов» от каждого, кто не дождался, серверу приходит до 4 запросов. Это ${few}.`)) + early;
@@ -101,10 +101,10 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     return run.when === 'later' && this.tried({ who: run.who, when: 'now' }) && !(run.who === 'site' && this.tried({ who: 'both', when: 'later' }));
   }
   private lesson(run: Run) {
-    if (run.back !== null) return this.t('Requests now arrive more slowly than the server works, so it clears the line. The cost: when the first try fails, few people get a second one, and the others see an error after 0.5 s.',
+    if (run.back !== null) return this.t('Requests now arrive more slowly than the server works, so it clears the queue. The cost: when the first try fails, few people get a second one, and the others see an error after 0.5 s.',
       'Запросы приходят медленнее, чем сервер работает, и он разбирает очередь. Цена: если первая попытка не удалась, вторую получают немногие, а остальные через 0,5 с видят ошибку.');
-    if (this.pausesFailed(run)) return this.t('The line is 20 s long, and the pauses are under half a second. The retries still come, and there are just as many as without pauses.', 'Очередь длиной 20 с, а паузы короче полусекунды. Повторы всё равно приходят, и их столько же, сколько без пауз.');
-    if (run.who === 'both') return this.t('The server works, but only on old requests: the line is 20 s long, and the site waits 0.5 s. Everyone who gets no answer sends as many as 16 new ones.',
+    if (this.pausesFailed(run)) return this.t('The queue is 20 s long, and the pauses are under half a second. The retries still come, and there are just as many as without pauses.', 'Очередь длиной 20 с, а паузы короче полусекунды. Повторы всё равно приходят, и их столько же, сколько без пауз.');
+    if (run.who === 'both') return this.t('The server works, but only on old requests: the queue is 20 s long, and the site waits 0.5 s. Everyone who gets no answer sends as many as 16 new ones.',
       'Сервер работает, но только над старыми запросами: очередь на 20 с, а сайт ждёт 0,5 с. Каждый, кто не дождался, добавляет до 16 новых.');
     return this.t(`Only the site retries, but that is still about ${load(run)} requests a second, and the server handles ${SPEED}.`, `Повторяет только сайт, но всё равно приходит около ${load(run)} запросов в секунду, а сервер успевает ${SPEED}.`)
       + (run.when === 'later' ? this.t(' Pauses of under half a second do not change that.', ' Паузы короче полусекунды этого не меняют.') : '');
@@ -263,7 +263,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       label(bx, sy + (wide ? 45 : 38), this.t(`handles ${SPEED} requests a second`, `успевает ${SPEED} запросов в секунду`), small, gray));
     const row = sy + (wide ? 84 : flat ? 61 : 66), hot = line > 40;
     out.push(label(bx, row, String(line), wide ? 32 : 24, hot ? 'var(--bad)' : undefined, 700),
-      label(bx + String(line).length * (wide ? 19 : 14.5) + 8, row - (wide ? 2 : 1), this.t('in line', 'в очереди'), small));
+      label(bx + String(line).length * (wide ? 19 : 14.5) + 8, row - (wide ? 2 : 1), this.t('queue', 'в очереди'), small));
     const cell = (sw - 2 * pad) / 20, cells = Math.ceil(line / GRAIN), gone = Math.min(cells, Math.round(stale / GRAIN)), cy = row + (wide ? 11 : 8), ch = wide ? 10 : 9;
     for (let i = 0; i < PLACES / GRAIN; i++) {
       const x = bx + i % 20 * cell, y = cy + Math.floor(i / 20) * (ch + 3), on = i < cells, old = i < gone;
@@ -298,7 +298,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     // A step shows every request of one person; the dots of the whole recording stand for ten.
     const key = scene.flow ? [['wait', 'dot,cell', this.t(`${GRAIN} requests`, `${GRAIN} запросов`)], ['good', 'dot', this.t('answers', 'ответы')], ['bad', 'dot line', this.t(wide ? 'late answers' : 'late', wide ? 'ответы с опозданием' : 'опоздали')], old]
       : [...has('ask') ? [['wait', '', this.t('one request', 'один запрос'), '1']] : [], ...has('ok') ? [['good', '', this.t('answer', 'ответ'), '✓']] : [], ...has('full') ? [['bad', '', this.t('refused', 'отказ'), '✕']] : [], ...has('no') ? [['bad', '', this.t('error', 'ошибка'), '!']] : [],
-        ...has('lost') ? [['bad', 'line', this.t('late answer', 'ответ опоздал'), '✕']] : [], ['wait', 'cell', wide ? this.t(`${GRAIN} requests in line`, `${GRAIN} запросов в очереди`) : this.t(`${GRAIN} in line`, `${GRAIN} в очереди`)], old];
+        ...has('lost') ? [['bad', 'line', this.t('late answer', 'ответ опоздал'), '✕']] : [], ['wait', 'cell', wide ? this.t(`${GRAIN} requests queued`, `${GRAIN} запросов в очереди`) : this.t(`${GRAIN} queued`, `${GRAIN} в очереди`)], old];
     const html = key.map(([colour, shapes, name, sign]) => `<span>${shapes.split(',').map(shape => `<i class="${shape}" style="--c:var(--${colour})">${sign ?? ''}</i>`).join('')}${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
   }

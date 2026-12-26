@@ -93,9 +93,9 @@ export function path({ how, who }: Setup, ru: boolean, before: Setup = { how, wh
   const list = ({ how, who }: Setup): string[][] => {
     const save = [t('A new post: save it once', 'Новый пост: сохранить один раз'), 'INSERT post'];
     const ready = [t('A feed is opened: show the ready one', 'Открыли ленту: показать готовую'), 'get feed'];
-    if (how === 'copy') return [save, [t('Put a copy for every follower in line', 'Поставить в очередь копию каждому'), 'enqueue copies'], ready];
+    if (how === 'copy') return [save, [t('Put a copy for every follower in the queue', 'Поставить в очередь копию каждому'), 'enqueue copies'], ready];
     if (how === 'open') return [save, [t(`A feed is opened: read the posts of ${followed(who, false)}`, `Открыли ленту: прочитать посты ${followed(who, true)}`), `SELECT … × ${authors(who)}`]];
-    return [save, [t(`Fewer than ${LIMIT} followers: put the copies in line`, `Подписчиков меньше ${LIMIT}: поставить копии в очередь`), 'enqueue copies'], [t('A feed is opened: take the ready one', 'Открыли ленту: взять готовую'), 'get feed'],
+    return [save, [t(`Fewer than ${LIMIT} followers: put the copies in the queue`, `Подписчиков меньше ${LIMIT}: поставить копии в очередь`), 'enqueue copies'], [t('A feed is opened: take the ready one', 'Открыли ленту: взять готовую'), 'get feed'],
       [who === 'one' ? t('Add the posts of the celebrity you follow', 'Добавить посты знаменитости') : t('Add the posts of the 24 celebrities you follow', 'Добавить посты 24 знаменитостей'), `SELECT … × ${celebrities(who)}`]];
   };
   const known = list(before).map(x => x[0]);
@@ -180,7 +180,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       fly(s, 'star', 'queue', F, 'star', count(STAR));
       s.saved[0] = F;
       s.queued[0] = 2 * F;
-      step(stars, t(`The post is saved once. But every follower needs a copy, and that makes ${w.number(STAR)}. All of them get in line.`,
+      step(stars, t(`The post is saved once. But every follower needs a copy, and that makes ${w.number(STAR)}. All of them join the queue.`,
         `Пост сохранили один раз. Но копия нужна каждому подписчику, а это ${w.number(STAR)} штук. Все они встали в очередь.`), s, ['star', 'store', 'queue']);
       const f = moment(run, star - 1);
       f.saved[0] = f.queued[0] = -1;
@@ -188,7 +188,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       fly(f, 'friend', 'queue', F, 'friend', count(FRIEND));
       f.saved[1] = F;
       f.queued[1] = 2 * F;
-      step(friends, t(`Your friend’s post needs only ${FRIEND} copies. But there is a single line, so they stand behind the celebrity’s ${w.number(STAR)}.`,
+      step(friends, t(`Your friend’s post needs only ${FRIEND} copies. But there is a single queue, so they stand behind the celebrity’s ${w.number(STAR)}.`,
         `Посту друга нужно всего ${FRIEND} копий. Но очередь одна, и они встали за ${w.number(STAR)} копиями знаменитости.`), f, ['friend', 'store', 'queue']);
     }
     const { s, cell } = before(first), done = run.batches.filter(b => !b[1] && b[0] <= first[0]).reduce((n, b) => n + b[2], 0);
@@ -242,7 +242,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const s = moment(run, star - 1);
     fly(s, 'star', 'store', 0, 'star', post);
     s.saved[0] = F;
-    step(stars, t(`The celebrity has ${w.number(STAR)} followers, more than ${LIMIT}. So the post is only saved, and nobody gets a copy. The line stays empty.`,
+    step(stars, t(`The celebrity has ${w.number(STAR)} followers, more than ${LIMIT}. So the post is only saved, and nobody gets a copy. The queue stays empty.`,
       `У неё ${w.number(STAR)} подписчиков, больше ${LIMIT}. Поэтому пост только сохранили, а копий делать не стали. Очередь пуста.`), s, ['star', 'store', 'queue']);
   }
   const f = moment(run, friend - 1);
@@ -255,7 +255,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   for (const b of f.batches) Object.assign(b, { left: 2 * F, landed: 3 * F });
   f.arrived = 3 * F;
   f.waited = x => run.delay * Math.max(0, Math.min(1, (x - F) / (2 * F)));
-  step(friends, t(`${FRIEND} followers is fewer than ${LIMIT}, so everyone gets a copy. Nobody is ahead in the line, and ${w.delay(run.delay)} later the post is in the ready feeds.`,
+  step(friends, t(`${FRIEND} followers is fewer than ${LIMIT}, so everyone gets a copy. Nobody is ahead in the queue, and ${w.delay(run.delay)} later the post is in the ready feeds.`,
     `${FRIEND} подписчиков меньше ${LIMIT}, поэтому копию получит каждый. В очереди впереди никого, и через ${w.delay(run.delay)} пост уже в готовых лентах.`), f, ['friend', 'store', 'queue', 'ready']);
   const seen = mine(run).find(o => !o[3] && o[6])!, { s, cell } = before(seen), many = run.who === 'many';
   fly(s, 'you', 'ready', 0, 'ask', feed);

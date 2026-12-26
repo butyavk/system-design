@@ -142,7 +142,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     return { right: choice === 'stop', html: {
       couriers: this.t('<b>Not quite.</b> Couriers deliver what is ready, and there is still one oven. They will stand next to it and wait, like the extra workers here.', '<b>Не совсем.</b> Курьеры развозят готовое, а печь по-прежнему одна. Они будут стоять рядом с ней, как лишние работники в лабе.'),
       stop: this.t('<b>Yes.</b> Those who have ordered will get their pizza soon, and the rest will know right away and can go elsewhere. The cost is lost orders. If this happens every evening, it is time for a second oven.', '<b>Верно.</b> Кто успел заказать, скоро получит пиццу, а остальные сразу узнают и пойдут в другое место. Цена — потерянные заказы. Если так каждый вечер, пора ставить вторую печь.'),
-      all: this.t('<b>Not quite.</b> The oven will not bake faster, and the line will grow. Many people will wait for hours and learn only at the end how late their pizza is.', '<b>Не совсем.</b> Печь быстрее не станет, а очередь вырастет. Многие прождут несколько часов и только в конце узнают, как сильно опоздала пицца.'),
+      all: this.t('<b>Not quite.</b> The oven will not bake faster, and the queue will grow. Many people will wait for hours and learn only at the end how late their pizza is.', '<b>Не совсем.</b> Печь быстрее не станет, а очередь вырастет. Многие прождут несколько часов и только в конце узнают, как сильно опоздала пицца.'),
     }[choice]! + ' ' + this.t('The lesson is the same: an early no is better than a late yes.', 'Вывод тот же: лучше сразу «нет», чем слишком позднее «да».') };
   }
 

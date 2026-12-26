@@ -29,7 +29,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
 
   protected get start() { return this.w.start; }
   protected running() {
-    return this.t('Shown about 4× slower. Watch the lines at the servers and at the database.', 'Замедлено примерно в 4 раза. Следите за очередями у серверов и у базы.');
+    return this.t('Shown about 4× slower. Watch the queues at the servers and at the database.', 'Замедлено примерно в 4 раза. Следите за очередями у серверов и у базы.');
   }
   protected hurrying() {
     return { title: this.t('All copies are in place again', 'Все копии снова на местах'), text: this.t('Nobody needs the database any more, so we sped this up.', 'В базу больше никто не ходит. Показываем быстрее.') };
@@ -211,7 +211,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
         // The label says what is drawn: while the pages move, or when the step is about one page only, the old split.
         const own = (joined && scene.only === undefined && (scene.join < 0 || v >= scene.join + 1200) ? run.after : run.before).filter(x => x === s).length;
         if (wide) out.push(label(pad + 76, y + 18, this.pages(own), 13.5, gray));
-        const refused = errors ? this.t(`refused: ${errors}`, `отказов: ${errors}`) : '', wait = line ? this.t(`in line: ${line}`, `${wide ? 'в очереди' : 'ждут'}: ${line}`) : '';
+        const refused = errors ? this.t(`refused: ${errors}`, `отказов: ${errors}`) : '', wait = line ? this.t(`queue: ${line}`, `${wide ? 'в очереди' : 'ждут'}: ${line}`) : '';
         const end = left - pad;
         if (refused) out.push(label(end, y + (wide ? 18 : 14), wide || !line ? refused : `!${errors}`, small, 'var(--bad)', 650, 'end'));
         if (wait) out.push(label(end - (refused ? wide ? 104 : 30 : 0), y + (wide ? 18 : 14), wait, small, line > QUEUE / 2 ? 'var(--wait)' : gray, 600, 'end'));
@@ -263,7 +263,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     else out.push(label(bx, 77, per[0], 12.5), label(bx, 92, per[1], 12.5), label(bx, 109, first, 12.5, gray), label(bx, 123, bound, 12.5, gray));
     const box = wide ? 15 : 14.5, slot = (x: number, y: number, on: boolean) => out.push(`<rect x="${x}" y="${y}" width="${box - 2}" height="${box - 2}" rx="2.5" stroke="var(--${on ? 'wait' : 'sl-color-gray-4'})" fill="${on ? 'var(--wait)' : 'none'}"/>`);
     const y1 = wide ? 137 : 140, y2 = wide ? 184 : 174;
-    out.push(label(bx, y1, this.t('working on', 'в работе'), wide ? 13.5 : 12.5, gray), label(bx, y2, this.t('in line', 'в очереди'), wide ? 13.5 : 12.5, gray));
+    out.push(label(bx, y1, this.t('working on', 'в работе'), wide ? 13.5 : 12.5, gray), label(bx, y2, this.t('queue', 'в очереди'), wide ? 13.5 : 12.5, gray));
     for (let i = 0; i < WORKERS; i++) slot(bx + i * box, y1 + 6, i < working);
     for (let i = 0; i < QUEUE; i++) slot(bx + i % 6 * box, y2 + 6 + Math.floor(i / 6) * box, i < queued);
     if (turned) out.push(label(bx, H - (wide ? 14 : 8), this.t(`refused: ${turned}`, `отказов: ${turned}`), wide ? 14 : 12.5, 'var(--bad)', 650));
