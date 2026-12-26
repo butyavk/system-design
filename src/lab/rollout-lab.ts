@@ -49,7 +49,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
 
   protected outcome(run: Run) {
     if (run.start === 'now') return run.leave === 'kill'
-      ? this.t(`${this.people(run.cold)} came to new copies that had not warmed up. ${lost(run)} more were lost by old copies: these were switched off while still needed.`, `${this.people(run.cold)} ${plural(run.cold, 'пришёл', 'пришли', 'пришли')} к новым копиям, а те ещё не прогрелись. Ещё ${lost(run)} ${plural(lost(run), 'ошибку', 'ошибки', 'ошибок')} дали старые копии: их выключили, когда они ещё были нужны.`)
+      ? this.t(`${this.people(run.cold)} came to new copies that had not warmed up. Old copies caused ${lost(run)} more errors: they were switched off while still needed.`, `${this.people(run.cold)} ${plural(run.cold, 'пришёл', 'пришли', 'пришли')} к новым копиям, а те ещё не прогрелись. Ещё ${lost(run)} ${plural(lost(run), 'ошибку', 'ошибки', 'ошибок')} дали старые копии: их выключили, когда они ещё были нужны.`)
       : this.t('The old copies let nobody down. All the errors come from the new ones: people were sent to them before they had warmed up.', 'Старые копии никого не подвели. Все ошибки от новых: людей к ним слали, пока те ещё прогревались.');
     return run.leave === 'kill'
       ? this.t('The new copies had warmed up before anyone came to them. All the errors come from the old ones: they were switched off while still needed.', 'К приходу людей новые копии уже прогрелись. Все ошибки от старых: их выключили, когда они ещё были нужны.')
@@ -66,7 +66,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
   protected reason(prev: Run, run: Run) {
     const waits = run.start === 'ready', polite = run.leave === 'finish';
     if (prev.leave === run.leave) return waits && !polite
-      ? this.t(`Now people come to a new copy only after it has warmed up, but that takes longer. And the old copies are still switched off while serving people.`, `Теперь к новой копии идут, только когда она прогрелась, но это дольше. А старые по-прежнему выключают, пока они ещё отвечают людям.`) + this.drift(prev, run)
+      ? this.t(`Now people come to a new copy only after it has warmed up, but that takes longer. And the old copies are still switched off while serving people.`, `Теперь к новой копии идут, только когда она прогрелась, поэтому обновление длится дольше. А старые по-прежнему выключают, пока они ещё отвечают людям.`) + this.drift(prev, run)
       : waits
       ? this.t('Now people come to a new copy only after it has warmed up, so the update takes longer.', 'Теперь к новой копии идут, только когда она прогрелась, поэтому обновление длится дольше.') + this.drift(prev, run)
       : this.t('The update no longer waits for the new copies to warm up. It is faster, but people come to them too early.', 'Обновление больше не ждёт, пока новые копии прогреются. Это быстрее, но люди приходят к ним слишком рано.') + this.drift(prev, run);
@@ -82,8 +82,8 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
 
   /** A small difference the reader may wonder about. */
   private drift(prev: Run, run: Run) {
-    if (prev.leave === run.leave && lost(run) && lost(prev) > lost(run)) return this.t(' The old copies were serving fewer people this time, so they lost slightly fewer.', ' Старые копии на этот раз отвечали меньшему числу людей, и ошибок от них чуть меньше.');
-    if (prev.leave === run.leave && lost(prev) && lost(prev) < lost(run)) return this.t(' The old copies were serving more people this time, so they lost slightly more.', ' Старые копии на этот раз отвечали большему числу людей, и ошибок от них чуть больше.');
+    if (prev.leave === run.leave && lost(run) && lost(prev) > lost(run)) return this.t(' The old copies were serving fewer people this time, so they caused slightly fewer errors.', ' Старые копии на этот раз отвечали меньшему числу людей, и ошибок от них чуть меньше.');
+    if (prev.leave === run.leave && lost(prev) && lost(prev) < lost(run)) return this.t(' The old copies were serving more people this time, so they caused slightly more errors.', ' Старые копии на этот раз отвечали большему числу людей, и ошибок от них чуть больше.');
     if (prev.start === run.start && this.seconds(prev.took) !== this.seconds(run.took)) return this.t(' The small difference in time is due to chance.', ' Небольшая разница во времени случайна.');
     return '';
   }

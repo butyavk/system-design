@@ -52,7 +52,7 @@ export function words(ru: boolean) {
   return {
     start: { now: t('Right after it starts', 'Сразу после запуска'), ready: t('Once it says it is ready', 'Когда ответит, что готова') } as Record<Start, string>,
     leave: { kill: t('Switch it off at once', 'Выключаем сразу'), finish: t('Let it finish its work', 'Даём закончить начатое') } as Record<Leave, string>,
-    go: { title: t('Will visitors notice the update?', 'Заметят ли люди обновление?'), text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.'), button: t('Start the update', 'Начать обновление') },
+    go: { title: t('Will people notice the update?', 'Заметят ли люди обновление?'), text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.'), button: t('Start the update', 'Начать обновление') },
   };
 }
 
@@ -149,7 +149,7 @@ export function walk(run: Run, ru: boolean, seen: { start: boolean; leave: boole
     s.length = Math.max(s.length, a + F + 100);
     return a + F;
   };
-  const visitor = t('visitor', 'человек'), ok = t('done', 'ответ'), cold = t('not ready', 'не готова'), gone = t('error', 'ошибка');
+  const visitor = t('person', 'человек'), ok = t('done', 'ответ'), cold = t('not ready', 'не готова'), gone = t('error', 'ошибка');
   /** One person comes to a copy and gets the recorded answer. */
   const visit = (index: number, a = 200) => {
     const [came, , kind, copy] = people[index], s = moment(run, came - 1), p = s.people[index];

@@ -78,7 +78,7 @@ spec:
 - Следите за выкаткой через `kubectl rollout status`, настройте оповещение о `ProgressDeadlineExceeded` и перезапусках. Сам Kubernetes назад не откатывает: нужен `kubectl rollout undo` или инструмент деплоя.
 - Для обслуживания узлов добавьте PodDisruptionBudget. Долгим соединениям (WebSocket, потоки gRPC) таймера мало: сервер должен попросить клиентов переподключиться.
 
-О проверках перед любым парком серверов — [балансировщики нагрузки](/traffic/load-balancers/) и [паттерны доступности](/fundamentals/availability-patterns/). О списках адресов и порядке завершения — [обнаружение сервисов и service mesh](/architecture/service-discovery-and-mesh/). О повторах, которые прячут часть ошибок и добавляют нагрузку, — [паттерны устойчивости](/reliability/resilience-patterns/).
+О проверках здоровья для любой группы серверов — [балансировщики нагрузки](/traffic/load-balancers/) и [паттерны доступности](/fundamentals/availability-patterns/). О списках адресов и порядке завершения — [обнаружение сервисов и service mesh](/architecture/service-discovery-and-mesh/). О повторах, которые прячут часть ошибок и добавляют нагрузку, — [паттерны устойчивости](/reliability/resilience-patterns/).
 
 </details>
 

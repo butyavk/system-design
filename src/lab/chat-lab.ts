@@ -60,7 +60,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
       : this.t('Without a number the server did not recognise the repeated message and saved it again.', 'Без номера сервер не узнал повтор и сохранил сообщение ещё раз.'));
     if (run.ask !== prev.ask) parts.push(run.ask ? this.t('Your friend’s phone asked what it had missed and got both messages. That is one more request.', 'Телефон друга спросил, что пропустил, и получил оба сообщения. Это ещё один запрос.')
       : this.t('Your friend’s phone did not ask what it had missed: one request fewer, but two messages stayed on the server.', 'Телефон друга не спросил о пропущенном: одним запросом меньше, но два сообщения остались на сервере.'));
-    if (run.ask === prev.ask && !run.ask) parts.push(this.t('The two messages your friend missed while offline are still missing: the number has nothing to do with them.', 'Двух сообщений, пропущенных без сети, у друга по-прежнему нет: номер на это не влияет.'));
+    if (run.ask === prev.ask && !run.ask) parts.push(this.t('The two messages your friend missed while offline are still missing: the number has nothing to do with them.', 'Двух сообщений, которые друг пропустил без сети, у него по-прежнему нет: номер на это не влияет.'));
     if (run.number === prev.number && !run.number) parts.push(this.t('The extra copy is still there: it appeared because your phone sent the message twice.', 'Лишняя копия осталась: она появилась, потому что ваш телефон отправил сообщение дважды.'));
     return parts.join(' ');
   }
@@ -105,7 +105,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
       new: this.t('<b>Not quite.</b> Emails that came while you were away stay on the server, like the two missed messages here.', '<b>Не совсем.</b> Письма, пришедшие за время похода, останутся на сервере, как два пропущенных сообщения здесь.'),
       all: this.t('<b>Not quite.</b> Nothing gets lost, but every email you already had will appear twice.', '<b>Не совсем.</b> Ничего не пропадёт, но все письма, которые уже были на телефоне, появятся второй раз.'),
       after: this.t('<b>Yes.</b> Asking this way brings back what you missed, and the numbers show which emails you already have.', '<b>Верно.</b> Такой запрос вернёт пропущенное, а по номерам видно, какие письма уже есть.'),
-    }[choice]! + ' ' + this.t('Such problems always look the same: when a connection breaks, one thing may come twice and another may not come at all. These are two problems, and each needs its own fix.', 'У таких сбоев один признак: когда рвётся связь, одно может прийти дважды, а другое не прийти совсем. Это две разные беды, и лечить их надо по отдельности.') };
+    }[choice]! + ' ' + this.t('Such problems always look the same: when a connection breaks, one thing may come twice and another may not come at all. These are two problems, and each needs its own fix.', 'Такие сбои всегда устроены одинаково: когда рвётся связь, одно может прийти дважды, а другое не прийти совсем. Это две разные беды, и лечить их надо по отдельности.') };
   }
 
   protected sceneLabel(run?: Run) {

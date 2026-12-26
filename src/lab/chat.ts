@@ -213,8 +213,8 @@ export function walk(run: Run, ru: boolean, w: Words, known = false, seenNumber 
     } else {
       step(back, t(`Their phone waits for new messages and gets ${fresh}. Nobody tells it about the two it missed, although the server has them.`,
         `Его телефон ждёт новых сообщений и получает ${fresh}. О двух пропущенных ему никто не говорит, хотя они лежат на сервере.`), on, end, all);
-      if (known) steps.push({ title: t('What you see', 'Что видите вы'), text: t('You have check marks on all six messages. They mean that the server has saved them. You cannot see here that two of them never reached your friend.',
-        'На всех шести сообщениях галочки. Они значат, что сервер их сохранил. Что два из них до друга не дошли, отсюда не видно.'),
+      if (known) steps.push({ title: t('What you see', 'Что видите вы'), text: t('You have check marks on all six messages. They mean that the server has saved them. Your phone does not show that two of them never reached your friend.',
+        'На всех шести сообщениях галочки. Они значат, что сервер их сохранил. Что два из них до друга не дошли, ваш телефон не показывает.'),
         scene: { ...play(run, w, ru, end - 1, end, SLOW), flights: [], mine: true } });
     }
   }

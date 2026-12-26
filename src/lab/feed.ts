@@ -227,7 +227,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     fly(s, 'you', 'store', 0, 'ask', feed);
     fly(s, 'store', 'you', 2 * F, 'friend', t('it is here', 'пост здесь'), true);
     cell.at = 3 * F;
-    step(opens, t(`There is no ready feed. The store collects it from the posts of ${followed(run.who, false)}. It opened in ${w.within(good[1])}: ${w.open(job[2]! - job[1]!)} was reading, the rest was waiting. Your friend’s post is there.`,
+    step(opens, t(`There is no ready feed, so the store builds one from the posts of ${followed(run.who, false)}. It opened in ${w.within(good[1])}: ${w.open(job[2]! - job[1]!)} was reading, the rest was waiting. Your friend’s post is there.`,
       `Готовой ленты нет. Хранилище собирает её из постов ${followed(run.who, true)}. Лента открылась за ${w.within(good[1])}: ${w.open(job[2]! - job[1]!)} заняло чтение, остальное — ожидание. Пост друга на месте.`), s, ['store']);
     const refused = run.jobs.findIndex(j => j[1] === null && j[0] > good[0] + good[1]), full = moment(run, run.jobs[refused][0] - 1);
     fly(full, 'you', 'store', 0, 'ask', feed);

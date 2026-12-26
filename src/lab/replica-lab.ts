@@ -137,7 +137,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
       wait: this.t('<b>Not quite.</b> It helps while the copy is less than a second behind. When it falls further behind, the comment disappears again, and everyone waits an extra second.', '<b>Не совсем.</b> Поможет, пока копия отстаёт меньше чем на секунду. Отстанет сильнее, и комментарий снова пропадёт. А лишнюю секунду ждут все.'),
       check: this.t('<b>Yes.</b> The site remembers the number of the comment and does not read from a copy that does not have it yet.', '<b>Верно.</b> Сайт помнит номер комментария и не читает с копии, до которой он ещё не дошёл.'),
       more: this.t('<b>Not quite.</b> The new copy also learns about the comment late. There will be more places to read from, and each can be behind.', '<b>Не совсем.</b> Новая копия тоже узнаёт о комментарии с опозданием. Мест для чтения станет больше, и отстать может каждое.'),
-    }[choice]! + ' ' + this.t('Such problems always look the same: data was written in one place and read from another that did not have it yet.', 'У таких сбоев один признак: записали в одно место, а прочитали из другого, куда запись ещё не дошла.') };
+    }[choice]! + ' ' + this.t('Such problems always look the same: data was written in one place and read from another that did not have it yet.', 'Такие сбои всегда устроены одинаково: записали в одно место, а прочитали из другого, куда запись ещё не дошла.') };
   }
 
   protected note(run?: Run) {

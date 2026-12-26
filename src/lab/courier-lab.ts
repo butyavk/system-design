@@ -103,7 +103,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
       press: this.t('<b>Not quite.</b> The second press looks like a new purchase, just as a request with a new number looked like a new order. If only the reply was lost the first time, the customer is charged twice.', '<b>Не совсем.</b> Второе нажатие выглядит новой покупкой, как заявка с новым номером выглядела новым заказом. Если в первый раз потерялся только ответ, деньги спишут дважды.'),
       purchase: this.t('<b>Yes.</b> The bank finds the same number and returns the first result instead of charging again.', '<b>Верно.</b> Банк найдёт тот же номер и вернёт первый результат, а не спишет деньги ещё раз.'),
       minute: this.t('<b>Not quite.</b> A minute later, it is still unknown whether the first payment went through, so the second press is just as risky.', '<b>Не совсем.</b> Через минуту всё так же неизвестно, прошёл ли первый платёж, и второе нажатие так же опасно.'),
-    }[choice]! + ' ' + this.t('Such problems always look the same: there is no reply, and nobody knows whether the job was done. So the receiver must be able to recognise a repeated request.', 'У таких сбоев один признак: ответа нет, и неизвестно, сделано ли дело. Поэтому повтор нужно сделать узнаваемым.') };
+    }[choice]! + ' ' + this.t('Such problems always look the same: there is no reply, and nobody knows whether the job was done. So the receiver must be able to recognise a repeated request.', 'Такие сбои всегда устроены одинаково: ответа нет, и неизвестно, сделано ли дело. Поэтому повтор нужно сделать узнаваемым.') };
   }
 
   protected sceneLabel(run?: Run) {

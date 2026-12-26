@@ -135,7 +135,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
       first: this.t('<b>Not quite.</b> If the doctor is interrupted after the call, the patient will come, but the appointment is not in the book. The gap is still there; it just causes a different mistake.', '<b>Не совсем.</b> Если врача отвлекут после звонка, пациент придёт, а в журнале его нет. Промежуток остался, изменилась только ошибка.'),
       note: this.t('<b>Yes.</b> The note appears together with the entry, so the receptionist will find it even if the doctor has left. The worst case is a second call.', '<b>Верно.</b> Пометка появляется вместе с записью, и администратор найдёт её, даже если врач ушёл. В худшем случае пациенту позвонят дважды.'),
       patient: this.t('<b>Not quite.</b> That helps when there are two calls. Here there wasn’t even one.', '<b>Не совсем.</b> Это помогло бы, если бы позвонили дважды. А здесь не позвонили ни разу.'),
-    }[choice]! + ' ' + this.t('Such problems always look the same: two steps in a row, and something can interrupt you in between. The first step has to leave a written trace, so that someone can finish the second.', 'У таких сбоев один признак: два дела подряд, и между ними могут прервать. Первое должно оставить письменный след, чтобы второе было кому доделать.') };
+    }[choice]! + ' ' + this.t('Such problems always look the same: two steps in a row, and something can interrupt you in between. The first step has to leave a written trace, so that someone can finish the second.', 'Такие сбои всегда устроены одинаково: два дела подряд, и между ними могут прервать. Первое должно оставить письменный след, чтобы второе было кому доделать.') };
   }
 
   protected note(run?: Run) {

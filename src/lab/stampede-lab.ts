@@ -124,7 +124,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       longer: this.t('<b>Not quite.</b> The list will be updated less often, but it still expires on all the phones at the same moment, and they all come together.', '<b>Не совсем.</b> Список будет обновляться реже, но устареет он по-прежнему у всех разом, и придут все вместе.'),
       spread: this.t('<b>Yes.</b> Each phone has its own copy, so the requests can spread out over time, and the server builds the list once instead of a million times. The cost: some people see yesterday’s list a little longer.', '<b>Верно.</b> У каждого телефона своя копия, поэтому запросы можно растянуть по времени, а список сервер соберёт один раз, а не миллион. Цена: кто-то чуть дольше будет видеть вчерашний список.'),
       retry: this.t('<b>Not quite.</b> The server is already overloaded, and retries only add requests.', '<b>Не совсем.</b> Сервер и так перегружен, а повторы только добавят запросов.'),
-    }[choice]! + ' ' + this.t('Such problems always look the same: everyone needed the same work done at the same moment.', 'У таких сбоев один признак: одна и та же работа понадобилась всем в один момент.') };
+    }[choice]! + ' ' + this.t('Such problems always look the same: everyone needed the same work done at the same moment.', 'Такие сбои всегда устроены одинаково: одна и та же работа понадобилась всем в один момент.') };
   }
 
   protected sceneLabel(run?: Run) {
