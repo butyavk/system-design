@@ -36,7 +36,7 @@ const kinds = [
     { short: t('Waited', 'Ждали'), long: t(`People who waited, of ${PEOPLE}`, `Ждали, человек из ${PEOPLE}`) },
     { short: t('People with errors', 'Ошибки у людей'), long: t('People with an error', 'Людей с ошибкой') },
   ]}
-  note={t(`Requests let in: of ${BOT} from the bot and ${APP} from the app. The last two columns: how many of ${PEOPLE} people waited or got an error`, `Прошло запросов: от бота из ${BOT}, от приложения из ${APP}. Последние два столбца — сколько из ${PEOPLE} человек ждали и получили ошибку`)}
+  note={t(`Bot: requests let in, of ${BOT}. App: requests answered, of ${APP}. The last two columns: how many of ${PEOPLE} people waited or got an error`, `Бот — сколько его запросов впустили, из ${BOT}. Приложение — сколько запросов получили ответ, из ${APP}. Последние два столбца — сколько из ${PEOPLE} человек ждали и получили ошибку`)}
   quiz={{
     question: t('A gym member may bring up to three guests a week. The count starts over every Monday. Someone brought three guests on Sunday and three more on Monday. How do you close the loophole?',
       'В спортзал можно привести не больше трёх гостей в неделю. Счёт начинается заново каждый понедельник. Человек привёл троих в воскресенье и ещё троих в понедельник. Как закрыть лазейку?'),

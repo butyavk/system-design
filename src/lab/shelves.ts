@@ -75,7 +75,7 @@ export const plural = (n: number, one: string, few: string, many: string) =>
 export function words(ru: boolean) {
   const t = (en: string, russian: string) => ru ? russian : en;
   return {
-    how: { rest: t('By the remainder', 'По остатку от деления'), one: t('One big piece each', 'Один большой кусок'), many: t('Many small pieces each', 'Много маленьких кусков') } as Record<How, string>,
+    how: { rest: t('By the remainder', 'По остатку от деления'), one: t('One big piece each', 'По одному куску'), many: t('Many small pieces each', 'По многу кусков') } as Record<How, string>,
     what: { all: t('Different pages', 'Разные страницы'), same: t('40 in 100 open the same page', '40 из 100 открывают одну и ту же страницу') } as Record<What, string>,
     start: { title: t('Will a fifth server help?', 'Станет ли легче с пятым сервером?'), button: t('Add the fifth server', 'Подключить пятый сервер'),
       text: t('Run it, then change one setting at a time', 'Запустите и меняйте по одной настройке') },
@@ -88,7 +88,7 @@ export function path(how: How, ru: boolean, before: How = how) {
   const spot = [t('Find the page’s place on a scale. It never changes', 'Посчитать место страницы на шкале. Оно не меняется никогда'), 'hash(11)'];
   const load = [t('No copy? Get the page from the database (0.13\u00a0s) and save a copy', 'Копии нет? Взять страницу в базе (0,13\u00a0с) и сохранить копию'), 'SELECT …'];
   const steps: Record<How, string[][]> = {
-    rest: [[t('Divide the page number by the number of servers', 'Разделить номер страницы на число серверов'), '11 % 5 = 1'],
+    rest: [[t('Divide the page number by the number of servers', 'Разделить номер страницы на число серверов'), t('11 / 5: remainder 1', '11 : 5, остаток 1')],
       [t('The remainder is the server number; 0 means the last server', 'Остаток — это номер сервера. Остаток 0 — последний сервер')], load],
     one: [spot, [t('The scale is cut into pieces, one per server. Find whose piece the page is on', 'Шкала поделена на куски, по одному на сервер. Найти, в чей кусок попала страница')], load],
     many: [spot, [t('The scale is cut into small pieces, 128 per server. Find whose piece the page is on', 'Шкала поделена на мелкие куски, по 128 на сервер. Найти, в чей кусок попала страница')], load],

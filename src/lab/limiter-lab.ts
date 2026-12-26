@@ -173,8 +173,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     };
     source('person', this.t('People', 'Люди'));
     if (!wide) text(pad, 42, this.t('one by one', 'по одному'), 12.5, gray);
-    source('bot', this.t('Bot', 'Бот'), through, this.t('let in', 'прошло'), this.t(`of ${sent('bot')}`, `из ${sent('bot')}`), through > LIMIT ? one && how !== 'clock' ? 'var(--wait)' : 'var(--bad)' : undefined);
-    source('app', this.t('App', 'Приложение'), answers, this.t('succeeded', 'успешно'), this.t(`of ${sent('app')}`, `из ${sent('app')}`));
+    source('bot', this.t('Bot', 'Бот'), through, this.t('let in', 'впустили'), this.t(`of ${sent('bot')}`, `из ${sent('bot')}`), through > LIMIT ? one && how !== 'clock' ? 'var(--wait)' : 'var(--bad)' : undefined);
+    source('app', this.t('App', 'Приложение'), answers, this.t(answers === 1 ? 'answer' : 'answers', plural(answers, 'ответ', 'ответа', 'ответов')), this.t(`of ${sent('app')}`, `из ${sent('app')}`));
 
     const total = how === 'reserve' ? RESERVE : LIMIT;
     const meter = (who: Who, x: number, y: number, gate?: number, size = small) => {
@@ -266,7 +266,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     // Both signs are always there: a legend that depends on the settings would give the result away.
     const html = `<span><i class="cross">✕</i>${this.t('over the limit', 'сверх лимита')}</span><span><i class="cross">!</i>${this.t('no room at the server', 'на сервере нет места')}</span>`
       + (one && this.step >= 0 ? `<span><i class="ask">5?</i>${this.t('let 5 in?', 'пустить 5?')}</span><span><i class="yes">✓3</i>${this.t('yes, 3 of them', 'можно 3')}</span>` : '')
-      + `<span><i class="yet"></i>${this.wide ? this.t('a person still waiting', 'человек ещё ждёт') : this.t('still waiting', 'ещё ждёт')}</span>` + `<span><i class="sent"></i>${this.t('sent', 'прислали')}</span><span><i class="in"></i><i class="in app"></i>${this.t('let in', 'прошло')}</span><span><i class="at"></i>${this.t('now', 'сейчас')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
+      + `<span><i class="yet"></i>${this.wide ? this.t('a person still waiting', 'человек ещё ждёт') : this.t('still waiting', 'ещё ждёт')}</span>` + `<span><i class="sent"></i>${this.t('sent', 'прислали')}</span><span><i class="in"></i><i class="in app"></i>${this.t('let in', 'впустили')}</span><span><i class="at"></i>${this.t('now', 'сейчас')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
     this.drawPeople();
   }
