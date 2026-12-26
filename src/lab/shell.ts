@@ -538,8 +538,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     // One line of the price goes up even when it does not fit, and so does one line of what got better.
     let n = panel.children.length;
     const run = this.last, others = this.history.slice(0, -1).filter(r => run && !this.same(r, run));
-    // On a phone the name of the run it is compared with takes the place of the second line.
-    const least = Math.min(!this.wide && run && others.length && this.base(run, others) !== others.at(-1) ? 1 : 2, +!!panel.querySelector('.worse') + +!!panel.querySelector('.better'));
+    // On a phone the name of the run it is compared with takes the place of the second line, and the smallest phones have room for one anyway.
+    const least = Math.min(this.classList.contains('cramped') || !this.wide && run && others.length && this.base(run, others) !== others.at(-1) ? 1 : 2, +!!panel.querySelector('.worse') + +!!panel.querySelector('.better'));
     for (show(n); !this.generous && n > least && guide.offsetHeight > this.tallest + 1;) show(--n);
     // The lines that must stay may be one too many for the picture: smaller letters make up for it.
     if (!this.generous && guide.offsetHeight > this.tallest + 1) guide.classList.add('tight');
