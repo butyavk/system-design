@@ -187,6 +187,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       // Room for three digits, kept after the words so that the sign stays next to its number.
       box.style.setProperty('--spare', String(3 - String(value).length));
       box.classList.toggle('zero', !value);
+      this.agree(box, value);
     }
   }
 
@@ -257,7 +258,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
 
     const pad = wide ? 14 : 11, bx = sx + pad, state = frozen ? this.t('✕ frozen', '✕ завис') : this.t('✓ working', '✓ работает');
     out.push(`<rect x="${sx + 1}" y="${sy + 1}" width="${sw - 2}" height="${sh - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${frozen ? 'bad' : 'sl-color-gray-4'})" stroke-width="${frozen ? 2 : 1}"/>`,
-      label(bx, sy + (wide ? 24 : 20), this.t('Booking server', 'Сервер'), head, undefined, 650),
+      label(bx, sy + (wide ? 24 : 20), this.t('Server', 'Сервер'), head, undefined, 650),
       label(sx + sw - pad, sy + (wide ? 24 : 20), state, small, `var(--${frozen ? 'bad' : 'good'})`, 650, 'end'),
       label(bx, sy + (wide ? 45 : 38), this.t(`handles ${SPEED} requests a second`, `успевает ${SPEED} запросов в секунду`), small, gray));
     const row = sy + (wide ? 84 : flat ? 61 : 66), hot = line > 40;

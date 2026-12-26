@@ -59,7 +59,7 @@ With nine workers, the two “Up to 10” rows are close, and the gap between th
 - Put a limit on every queue. Derive it from how long people will wait: limit ≈ drain rate × acceptable wait. With a 1 s wait the formula gives 25 here; we took 10 to leave a margin and answer within half a second. For steady traffic, the Google SRE book [recommends](https://sre.google/sre-book/addressing-cascading-failures/) a queue that is short relative to the thread pool, for example half its size or less.
 - Check what your broker does at the limit. In RabbitMQ, `max-length` drops the oldest messages [by default](https://www.rabbitmq.com/docs/maxlength). To refuse new ones you need `overflow: reject-publish`, and the sender hears about it only with publisher confirms turned on. In Amazon SQS the number of messages in a queue is [unlimited](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/quotas-queues.html), so you have to decide when to refuse before you send.
 - Refuse clearly. A [503](https://www.rfc-editor.org/rfc/rfc9110.html#name-503-service-unavailable) means a temporary overload, and a [429](https://www.rfc-editor.org/rfc/rfc6585#section-4) means this client sends too much. Both can carry `Retry-After`. Cap client retries and spread them out, or they will add to the load. The [retry storm lab](/labs/retry-storm/) shows how.
-- Check a job's deadline before you start it. If nobody needs the result any more, do not spend a slot on it. Other options are to take the newest jobs first (LIFO) or to use CoDel. The same SRE chapter describes both.
+- Check a job's deadline before you start it. If nobody needs the result any more, do not spend a slot on it. Other options are to take the newest jobs first (LIFO) or to use CoDel. Both are described in the Google SRE book, in the chapter Addressing Cascading Failures.
 - Match the number of workers to the service they call, not to the length of the queue. To get more done, widen the bottleneck: more slots, more instances or cheaper work.
 - Watch the age of the oldest message, not just the queue length. A 202 only says the job was accepted.
 
@@ -105,7 +105,7 @@ Read about [message queues and back pressure](/async/queues-and-back-pressure/),
 
 This is another experiment, so its numbers differ from the ones at the top. Here the artist is called the renderer, and videos are called jobs. In five seconds 210 jobs arrive, 42 per second. The renderer is the same, up to 25 per second, and a person also waits for one second.
 
-Without a limit the queue accepted all 210 jobs. Up to 86 of them piled up, and the oldest had waited 3.5 s. The job this recording follows spent more than 2 seconds in the queue. With a limit of 10 the queue accepted 130 jobs and refused 80 at once. Almost all accepted jobs were done in less than half a second (p99 was 0.44 s). With a 250 ms deadline there were 65 refusals, 15 more jobs were thrown out of the queue, and 130 were still completed.
+Without a limit the queue accepted all 210 jobs. Up to 86 of them piled up, and the oldest had waited 3.5 s. The job this recording follows spent more than 2 seconds in the queue. With a limit of 10 the queue accepted 130 jobs and refused 80 at once. Almost all accepted jobs were done in less than half a second (p99 was 0.44 s). With the same limit of 10 plus a 250 ms deadline, there were 65 refusals, 15 more jobs were thrown out of the queue, and 130 were still completed.
 
 </div>
 

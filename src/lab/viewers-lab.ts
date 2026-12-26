@@ -227,7 +227,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
 
     const rest = now - OFF, time = !started ? '' : rest < 0 ? this.t(`${this.seconds(-rest)} to the shutdown`, `До выключения ${this.seconds(-rest)}`) : this.t(`${this.seconds(rest)} after the shutdown`, `После выключения ${this.seconds(rest)}`);
     // A phone screen is short, so the time goes into the box of the directory and leaves the space to the legend.
-    const brief = !started ? '' : rest < 0 ? this.t(`shutdown in ${this.seconds(-rest)}`, `сбой через ${this.seconds(-rest)}`) : this.t(`outage: ${this.seconds(rest)}`, `узел 1 лежит ${this.seconds(rest)}`);
+    const brief = !started ? '' : rest < 0 ? this.t(`shutdown in ${this.seconds(-rest)}`, `выключение через ${this.seconds(-rest)}`) : this.t(`down for ${this.seconds(rest)}`, `выключен ${this.seconds(rest)}`);
     out.push(wide ? label(2, H + 20, time, small, gray) : label(W - pad, 34, brief, small, gray, 500, 'end'));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + (wide ? 27 : 4)}`);

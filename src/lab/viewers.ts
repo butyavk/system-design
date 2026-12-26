@@ -58,7 +58,7 @@ export function words(ru: boolean) {
   return {
     memory: { long: t('9 seconds', '9 секунд'), short: t('1.2 seconds', '1,2 секунды') } as Record<Memory, string>,
     retry: { same: t('asks it again', 'спрашивает его снова'), spare: t('tries a spare server', 'пробует запасной узел') } as Record<Retry, string>,
-    start: { title: t('What if server 1 goes down?', 'Что будет, когда узел 1 выключится?'), button: t('Start the video', 'Включить видео'),
+    start: { title: t('What happens when server 1 goes down?', 'Что будет, когда узел 1 выключится?'), button: t('Start the video', 'Включить видео'),
       text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
   };
 }
@@ -231,7 +231,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
 
   const spare = p.gets.find(g => g[0] >= knock[1])!, gone = left(run) + OFF;
   if (run.memory === 'long') {
-    step(t('Two addresses at once', 'Сразу два адреса'), t(`Server 1 still works. The directory gives the player of the circled viewer two addresses: server ${ask[2]} and server ${ask[3]} as a spare. The player will remember both for 9 s.`,
+    step(t('Two addresses at once', 'Сразу два адреса'), t(`Server 1 still works. The directory gives the circled viewer’s player two addresses: server ${ask[2]} and server ${ask[3]} as a spare. The player will remember both for 9 s.`,
       `Узел 1 ещё работает. Справочная даёт плееру обведённого зрителя два адреса: узел ${ask[2]} и запасной узел ${ask[3]}. Плеер запомнит оба на 9 с.`), [[ask[0], 0], [ask[1], 2 * F]]);
     step(t('The server has just gone down', 'Узел только что выключился'), t(`Server 1 does not answer. The player goes straight to server ${spare[2]} and gets the same piece of video there. It still had ${sec(knock[4])} of video in reserve, so the viewer noticed nothing.`,
       `Узел 1 не отвечает. Плеер сразу идёт к узлу ${spare[2]} и получает тот же кусок видео там. В запасе было ещё ${sec(knock[4])} видео, и зритель ничего не заметил.`), [[knock[0], 0], [knock[1], 2 * F], [spare[1], 4 * F]]);

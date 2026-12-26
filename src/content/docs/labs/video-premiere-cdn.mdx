@@ -39,7 +39,7 @@ The ranges are in parentheses. The processes share a model clock, so a repeat gi
 
 **A spare address** does not wait for DNS. The player decides by itself when it gets no answer, and it asks the dead edge at most once. The price: DNS or the manifest has to provide two addresses in advance, and the player needs failover logic that somebody has to test.
 
-**The neighbours get more load** in every variant: 60 viewers share two edges instead of three, so each edge has one and a half times as many. With a spare or a short TTL this takes about 2 s. With a 9 s TTL and no spare it is spread over roughly 8–10 s (almost 8 s in the recording on the screen).
+**The neighbours get more load** in every variant: 60 viewers share two edges instead of three, so each edge has one and a half times as many. With a spare or a short TTL this takes about 2 s. With a 9 s TTL and no spare it is spread over roughly 8–10 s (about 8 s in the recording on the screen).
 
 **What we simplified**
 

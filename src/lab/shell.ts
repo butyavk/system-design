@@ -15,6 +15,9 @@ export interface Step<S extends Scene = Scene> extends Text { scene: S }
 
 interface Line { text: string; worse: boolean; better: boolean; main: boolean }
 
+/** [with 2 or more, with 1] */
+const VERBS = [['ждут', 'ждёт'], ['ждали', 'ждал'], ['открыли', 'открыл'], ['дождались', 'дождался'], ['увидели', 'увидел']];
+
 export abstract class LabShell<Setup extends object, Run extends Setup, S extends Scene> extends HTMLElement {
   protected ru = false;
   /** Every finished run in the order of the reader's clicks; the last one is the result on the screen. */
@@ -170,6 +173,16 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   disconnectedCallback() { cancelAnimationFrame(this.frame); }
 
   protected t(en: string, ru: string) { return glue(this.ru ? ru : en); }
+  /** In Russian the verb of a counter agrees with its number: “21 ждёт”, “22 ждут”. */
+  protected agree(counter: HTMLElement, n: number) {
+    if (!this.ru) return;
+    const from = n % 10 === 1 && n % 100 !== 11 ? 1 : 0;
+    const texts = document.createTreeWalker(counter, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) for (const pair of VERBS) {
+      const node = texts.currentNode as globalThis.Text, had = node.data, now = had.replace(new RegExp(`${pair[1 - from]}(?![а-яё])`), pair[from]);
+      if (now !== had) node.data = now;
+    }
+  }
   protected $(name: string) { return this.querySelector<HTMLElement>(`[data-${name}]`)!; }
   protected seconds(ms: number, digits = 1) {
     const s = fixed(ms, digits);

@@ -144,7 +144,7 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
       'Сервер завис. У сайта было в запасе 10 повторов, но их уже потратили на других. Этому человеку второй попытки не досталось: через 0,5 с он видит ошибку.'), lone);
     if (!seen.waste) waste();
     const line = Math.round(count(run, Count.line, run.heal));
-    step(t('The line gets shorter', 'Очередь тает'), t(`The server came back to ${line} requests in line. With retries, ${load(run)} new ones arrive every second on average, and it handles ${SPEED}. So it slowly catches up.`,
+    step(t('The line gets shorter', 'Очередь тает'), t(`When the server came back, ${line} requests were in line. With retries, ${load(run)} new ones arrive every second on average, and it handles ${SPEED}. So it slowly catches up.`,
       `Когда сервер ожил, в очереди было ${requests(line)}. Новых вместе с повторами приходит в среднем ${load(run)} в секунду, а успевает он ${SPEED}. Поэтому он понемногу догоняет.`), scene(run.heal, run.back!, 3600));
     const good = chain(back!), n = back!.requests.length;
     good.messages.push({ from: 'server', to: 'site', a: good.length, b: good.length + F, end: good.length + F, tone: 'ok', label: '✓' });

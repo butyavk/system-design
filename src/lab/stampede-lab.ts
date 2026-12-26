@@ -262,7 +262,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     for (const [name, n] of Object.entries(groups)) {
       this.querySelector<HTMLElement>(`[data-bar] .${name}`)!.style.width = `${100 * n / PEOPLE}%`;
       const number = this.querySelector<HTMLElement>(`[data-counts] .${name}`);
-      if (number) { number.querySelector('b')!.textContent = String(n); number.classList.toggle('zero', !n); }
+      if (number) { number.querySelector('b')!.textContent = String(n); number.classList.toggle('zero', !n); this.agree(number, n); }
     }
     this.$('came').textContent = this.t(`People so far: ${here.length} of ${PEOPLE}`, `Пришло людей: ${here.length} из ${PEOPLE}`);
   }

@@ -306,6 +306,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       const number = this.querySelector<HTMLElement>(`[data-counts] .${name}`)!;
       number.querySelector('b')!.textContent = String(n);
       number.classList.toggle('zero', !n);
+      this.agree(number, n);
     }
   }
 }
