@@ -24,7 +24,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 In short: a load balancer (the “dispatcher” in the lab) picks a server by what it can see. A slow server shows up in the number of unfinished requests. A broken one shows up only in its errors.
 
-**“Each server in turn”** is round robin. Server 3 gets exactly a third, 50 requests out of 150. It works on two requests at a time, 0.5 s each, so it finishes 4 per second while about 13 arrive. The line grows until the wait hits the 2 s timeout. After that almost all the work is wasted: the server picks up a request with less than 0.5 s left and finishes it after the timeout.
+**“Each server in turn”** is round robin. Server 3 gets exactly a third, 50 requests out of 150. It works on two requests at a time, 0.5 s each, so it finishes 4 per second while about 13 arrive. The queue grows until the wait hits the 2 s timeout. After that almost all the work is wasted: the server picks up a request with less than 0.5 s left and finishes it after the timeout.
 
 **“Where the fewest people are”** is least outstanding requests, also known as least connections. Nobody measures latency, but a slow server holds its requests longer, so its count is higher. It got 23 requests instead of 50. With instant errors the same rule backfires: a request is usually over in 1–2 ms, and the count is almost always 0. Server 3 got 91 requests out of 150. The Google SRE book calls this [sinkholing](https://sre.google/sre-book/load-balancing-datacenter/), and Amazon calls it a [“black hole”](https://builder.aws.com/content/3Ev53O39izHCtWLzp4XU6t8PC1O/implementing-health-checks).
 

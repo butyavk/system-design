@@ -25,22 +25,22 @@ In short: the cause was gone after five seconds, and from then on the retries al
 
 The server works on two requests at a time, 0.1 s each, so it handles 20 a second. People arrive at 14 a second on average. Without retries there is room to spare. Then a loop takes over:
 
-1. The server freezes, and requests pile up in its line.
+1. The server freezes, and requests pile up in its queue.
 2. The site waits 0.5 s and the app waits 1 s. With no answer, they ask again.
 3. The queue grows to its limit of 400 requests. That is 20 s of work, and the site waits half a second. When the queue is full it refuses right away, but a place in it is worth nothing: the server runs flat out, and almost every answer is late.
 4. No answer means everyone retries. Back to step 2.
 
 **“Both the app and the site”.** Three retries make four attempts. Across two layers they multiply: 4 × 4 = 16 requests for everyone who gets no answer. The average is 13.4 because people who came before the freeze needed only one.
 
-**“Only the site”.** Four requests instead of sixteen. But 14 people a second with four requests each is up to 56 a second, almost three times what the server handles. The line fills up later and never drains either. There is one more waste: the app gives up after 1 s, but the site does not know that and keeps asking for up to 2 s.
+**“Only the site”.** Four requests instead of sixteen. But 14 people a second with four requests each is up to 56 a second, almost three times what the server handles. The queue fills up later and never drains either. There is one more waste: the app gives up after 1 s, but the site does not know that and keeps asking for up to 2 s.
 
 **“With growing pauses”.** This is **exponential backoff**: 0.1, 0.2 and 0.4 s. It changes when retries arrive, not how many. People keep coming, so half a second later there are just as many. Pauses are there to ride out a short glitch and to keep clients from hitting the server all at once. Random pauses (jitter) did not bring this service back either: we tested them separately under the same load. Longer pauses of 1 to 10 s gave the same result.
 
-**“Only the site, 1 retry per 10 requests”.** This is a **retry budget**, here a token bucket: a request adds 0.1 token, a retry takes a whole one, and the bucket holds at most ten. While the line is shrinking, about 16 requests a second, retries included, reach a server that can handle 20. The difference is enough to drain the line little by little. Recovery is not instant, because the server first has to work through what has piled up.
+**“Only the site, 1 retry per 10 requests”.** This is a **retry budget**, here a token bucket: a request adds 0.1 token, a retry takes a whole one, and the bucket holds at most ten. While the queue is shrinking, about 16 requests a second, retries included, reach a server that can handle 20. The difference is enough to drain the queue little by little. Recovery is not instant, because the server first has to work through what has piled up.
 
 **The cost.** Most people caught in the outage got one attempt and an error after 0.5 s. It shows in small glitches too: once the budget is spent, a person sees an error where a second request would have worked. The app does not retry at all here, so a dropped connection between the phone and the site is left to the person. And with no retries at all, this service recovers even sooner: in our runs it usually took 8 to 9 s, and more than 700 people got an answer. The budget is there for small glitches, where a second request helps.
 
-**When it would be different.** This holds for a steady flow of people and little spare capacity. If the server could handle 60 requests a second, “Only the site” might recover on its own. With a line much shorter than the timeout, say 5 places instead of 400, the service would recover even with all the retries: answers would not be late. The price is a few refusals in ordinary bursts. If people stopped coming, the line would drain with any of these settings.
+**When it would be different.** This holds for a steady flow of people and little spare capacity. If the server could handle 60 requests a second, “Only the site” might recover on its own. With a queue much shorter than the timeout, say 5 places instead of 400, the service would recover even with all the retries: answers would not be late. The price is a few refusals in ordinary bursts. If people stopped coming, the queue would drain with any of these settings.
 
 **What we count.** “Requests per person” is the number of requests from the site to the server, including the refused ones, divided by the number of people. “Service works again” is the moment after which everyone who came got an answer.
 
@@ -105,7 +105,7 @@ The player calls the app “client”, the site “frontend” and the server �
 
 The figures come from separate runs in the panel. “Calls per new request” is the number of calls that reach the server in a second divided by the number of new people. It includes retries from earlier seconds, so it can exceed 16.
 
-| Experiment | When it came back | Line | Calls per new request |
+| Experiment | When it came back | Queue | Calls per new request |
 |---|---|---|---|
 | 1. Immediate retries, two layers | never | 400 | 15–22 |
 | 2. Exponential backoff | never | 400 | 15 |

@@ -98,7 +98,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   }
   /** The pauses are the news only when the same retries have been seen without them, and not twice in a row. */
   private pausesFailed(run: Run) {
-    return run.when === 'later' && this.tried({ who: run.who, when: 'now' }) && !(run.who === 'site' && this.tried({ who: 'both', when: 'later' }));
+    return run.when === 'later' && this.fromBase(run, 'when') && this.tried({ who: run.who, when: 'now' }) && !(run.who === 'site' && this.tried({ who: 'both', when: 'later' }));
   }
   private lesson(run: Run) {
     if (run.back !== null) return this.t('Requests now arrive more slowly than the server works, so it clears the queue. The cost: when the first try fails, few people get a second one, and the others see an error after 0.5 s.',
@@ -263,7 +263,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       label(bx, sy + (wide ? 45 : 38), this.t(`handles ${SPEED} requests a second`, `успевает ${SPEED} запросов в секунду`), small, gray));
     const row = sy + (wide ? 84 : flat ? 61 : 66), hot = line > 40;
     out.push(label(bx, row, String(line), wide ? 32 : 24, hot ? 'var(--bad)' : undefined, 700),
-      label(bx + String(line).length * (wide ? 19 : 14.5) + 8, row - (wide ? 2 : 1), this.t('queue', 'в очереди'), small));
+      label(bx + String(line).length * (wide ? 19 : 14.5) + 8, row - (wide ? 2 : 1), this.t('queued', 'в очереди'), small));
     const cell = (sw - 2 * pad) / 20, cells = Math.ceil(line / GRAIN), gone = Math.min(cells, Math.round(stale / GRAIN)), cy = row + (wide ? 11 : 8), ch = wide ? 10 : 9;
     for (let i = 0; i < PLACES / GRAIN; i++) {
       const x = bx + i % 20 * cell, y = cy + Math.floor(i / 20) * (ch + 3), on = i < cells, old = i < gone;
@@ -294,7 +294,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 26}`);
     svg.innerHTML = out.join('');
 
-    const old = ['bad', 'cell gone', wide ? this.t('no longer needed', 'уже никто не ждёт') : this.t('not needed', 'не ждут')], has = (tone: Message['tone']) => flying.some(m => m.tone === tone);
+    const old = ['bad', 'cell gone', wide ? this.t('no longer needed', 'уже никто не ждёт') : this.t('no longer needed', 'уже не ждут')], has = (tone: Message['tone']) => flying.some(m => m.tone === tone);
     // A step shows every request of one person; the dots of the whole recording stand for ten.
     const key = scene.flow ? [['wait', 'dot,cell', this.t(`${GRAIN} requests`, `${GRAIN} запросов`)], ['good', 'dot', this.t('answers', 'ответы')], ['bad', 'dot line', this.t(wide ? 'late answers' : 'late', wide ? 'ответы с опозданием' : 'опоздали')], old]
       : [...has('ask') ? [['wait', '', this.t('one request', 'один запрос'), '1']] : [], ...has('ok') ? [['good', '', this.t('answer', 'ответ'), '✓']] : [], ...has('full') ? [['bad', '', this.t('refused', 'отказ'), '✕']] : [], ...has('no') ? [['bad', '', this.t('error', 'ошибка'), '!']] : [],

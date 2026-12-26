@@ -207,7 +207,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   if (run.retry === 'same' && run.memory === 'long') {
     const stop = p.stops[0], again = p.asks.find(a => a[0] >= failed.at(-1)![1])!;
     step(t('The server has just gone down', 'Узел только что выключился'), t(`The directory already names only servers 2 and 3. But the circled viewer’s player will remember server 1 for another ${sec(ask[4] - knock[0])}. It asks for video and gets no answer.`,
-      `Справочная уже называет только узлы 2 и 3. Но плеер обведённого зрителя будет помнить узел 1 ещё ${sec(ask[4] - knock[0])}. Он просит у него видео, а ответа нет.`), [[knock[0], 0], [knock[1], 2 * F]]);
+      `Справочная уже называет только узлы 2 и 3. Но плеер обведённого зрителя будет помнить узел 1 ещё ${sec(ask[4] - knock[0])}. Плеер просит у этого узла видео, а ответа нет.`), [[knock[0], 0], [knock[1], 2 * F]]);
     step(t('Again and again', 'Снова и снова'), t(`The player asks the same server ${failed.length - 1} more times. It had some video in reserve, but ${sec(stop[0] - OFF)} after the shutdown the reserve ran out and the picture froze.`,
       `Плеер спрашивает тот же узел ещё ${failed.length - 1} ${plural(failed.length - 1, 'раз', 'раза', 'раз')}. Немного видео было в запасе, но через ${sec(stop[0] - OFF)} после выключения запас кончился, и картинка остановилась.`),
       [[knock[1], 0], [failed.at(-1)![1], (failed.length - 1) * 480]], false, true);

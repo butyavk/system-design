@@ -101,7 +101,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
   }
   private lesson(run: Run) {
     if (run.rule === 'all') return run.workers === PLACES
-      ? this.t('Videos come faster than the artist draws, and the queue hides it: it says yes to everyone, and people find out only after waiting.', 'Видео приходят быстрее, чем художник рисует, а очередь это прячет: всем говорит «да», а что художник не успевает, люди узнают, только прождав зря.')
+      ? this.t('Videos come faster than the artist draws, and the queue hides it: it says yes to everyone, and people find out only after waiting.', 'Видео приходят быстрее, чем художник рисует, а очередь это прячет. Она всем говорит «да», и люди узнают правду, только прождав зря.')
       : this.t('The bottleneck is the artist, not the workers. More workers ask more often, but the artist does not draw any faster.', 'Не успевает художник, а не работники. Девять работников чаще спрашивают, но художник быстрее рисовать не стал.');
     if (run.workers > PLACES) return run.rule === 'limit' ? this.t('The queue is short. But while the extra workers wait to hear “busy”, a place next to the artist often stays empty.', 'Очередь короткая. Но пока лишние работники ждут ответа «занято», место у художника часто пустует.')
       : this.t('Throwing videos out saves the artist’s time, but it does not fix the cause. While the extra workers wait to hear “busy”, a place next to the artist often stays empty.', 'Выбрасывать опоздавшие полезно: художник не тратит на них время. Но причина осталась: пока лишние работники ждут ответа «занято», место у художника часто пустует.');
