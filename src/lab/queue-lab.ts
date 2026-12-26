@@ -242,7 +242,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     texts.push([wide ? [354, 19] : [9, 126], this.t('Workers', 'Работники'), title, undefined, 650, wide ? 'middle' : 'start']);
     texts.push([wide ? [470, 25] : [9, 178], this.t('Artist', 'Художник'), title, undefined, 650], [wide ? [686, 40] : [331, 183], String(drawn(run, t)), big, undefined, 700, 'end'],
       [wide ? [686, 59] : [331, 199], this.t('drawn', 'нарисовано'), small, gray, 500, 'end']);
-    if (!bounded || vain) texts.push([wide ? [686, 110] : [331, 230], this.t(`for nobody: ${vain}`, `из них зря: ${vain}`), small, vain ? 'var(--bad)' : gray, 620, 'end']);
+    if (!bounded || vain) texts.push([wide ? [686, 110] : [331, 230], this.t(`for people who left: ${vain}`, `для ушедших: ${vain}`), small, vain ? 'var(--bad)' : gray, 620, 'end']);
     if (!few) texts.push([wide ? [686, 132] : [9, 230], this.t(`said “busy”: ${busy}`, `отвечал «занято»: ${busy}`), small, busy ? 'var(--wait)' : gray, 620, wide ? 'end' : 'start']);
     for (const [[x, y], text, size, fill, weight, anchor] of texts) out.push(label(x, y, text, size, fill, weight, anchor));
 

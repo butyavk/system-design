@@ -126,6 +126,9 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
   .settings-lab .duo .say [data-text] { order: 1; }
   .settings-lab .duo .buttons button { flex: 1 1 auto; padding: .4rem .35rem; font-size: .875rem; }
   .settings-lab .duo .stage { padding: .5rem; }
+  /* A table of many runs is taller than such a screen. */
+  .settings-lab .rows { overflow: visible; }
+  .settings-lab thead th { position: sticky; top: 0; background: var(--sl-color-bg); }
   /* Code is for a big screen: on a phone it only frightens those who came for the idea. The numbers in these two labs are examples, not code. */
   .settings-lab:not(chat-lab, courier-lab) .path code { display: none; }
 }
