@@ -75,7 +75,7 @@ export const plural = (n: number, one: string, few: string, many: string) =>
 export function words(ru: boolean) {
   const t = (en: string, russian: string) => ru ? russian : en;
   return {
-    how: { rest: t('By the remainder', 'По остатку от деления'), one: t('One big piece each', 'По одному куску'), many: t('Many small pieces each', 'По многу кусков') } as Record<How, string>,
+    how: { rest: t('By the remainder', 'По\u00a0остатку от\u00a0деления'), one: t('One big piece each', 'По\u00a0одному куску'), many: t('Many small pieces each', 'По\u00a0многу кусков') } as Record<How, string>,
     what: { all: t('Different pages', 'Разные страницы'), same: t('40 in 100 open the same page', '40 из 100 открывают одну и ту же страницу') } as Record<What, string>,
     start: { title: t('Will a fifth server help?', 'Станет ли легче с пятым сервером?'), button: t('Add the fifth server', 'Подключить пятый сервер'),
       text: t('Run it, then change one setting at a time', 'Запустите и меняйте по одной настройке') },
