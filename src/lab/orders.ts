@@ -201,8 +201,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const pair = { [run.events.indexOf(created)]: `№ ${N}`, [run.events.indexOf(other)]: `№ ${M}` };
   if (!ru) for (const i in pair) pair[i] = pair[i].replace('№ ', '#');
   step(t('What we gave up', 'Чем заплатили'),
-    t(`Back to the moment order ${N} came. Order ${M} from the same store came ${sec(other[3] - created[3], 2)} later but went to queue ${q(other)} and was handled first. In all, ${run.overtaken} of ${ORDERS} orders were overtaken like this.`,
-      `Вернёмся к моменту, когда пришёл заказ ${N}. Заказ ${M} того же магазина пришёл на ${sec(other[3] - created[3], 2)} позже, но попал в очередь ${q(other)}, и его обработали раньше. Всего так обогнали ${run.overtaken} ${plural(run.overtaken, 'заказ', 'заказа', 'заказов')} из ${ORDERS}.`),
+    t(`Back to the moment order ${N} came. Order ${M} from the same store came ${sec(other[3] - created[3], 2)} later but went to queue ${q(other)} and got its status first. In all, ${run.overtaken} of ${ORDERS} orders were overtaken like this.`,
+      `Вернёмся к моменту, когда пришёл заказ ${N}. Заказ ${M} того же магазина пришёл на ${sec(other[3] - created[3], 2)} позже, но попал в очередь ${q(other)} и получил статус раньше. Всего так обогнали ${run.overtaken} ${plural(run.overtaken, 'заказ', 'заказа', 'заказов')} из ${ORDERS}.`),
     piece(run, created[3] - 1, created[5], 260, F, pair), [HERO, R], [created[2], other[2]]);
   return steps;
 }

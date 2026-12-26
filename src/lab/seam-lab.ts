@@ -158,8 +158,9 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
 
     const own = at('old'), taken = at('service'), waits = here.filter(b => b.home === 'service' && b.end > v).length;
     const none = this.t('no purchases', 'покупок нет'), inside = (n: number) => this.t(`purchases: ${n}`, `покупок: ${n}`);
+    const passed = here.filter(b => b.home === 'service' && b.moved <= v).length;
     const dealt = (home: Home) => here.filter(b => b.home === home && b.gone <= v).length, done = (n: number) => this.t(`handled: ${n}`, `обработала: ${n}`), away = dealt('service');
-    box('old', this.t('Old program', 'Старая программа'), own.length ? inside(own.length) : waits ? this.t(`awaiting reply: ${waits}`, `ждёт службу: ${waits}`) : dealt('old') ? done(dealt('old')) : away ? this.t(`passed on: ${away}`, `передала: ${away}`) : none, waits && !own.length ? 'var(--wait)' : gray, own);
+    box('old', this.t('Old program', 'Старая программа'), own.length ? inside(own.length) : waits ? this.t(`awaiting reply: ${waits}`, `ждёт службу: ${waits}`) : dealt('old') ? done(dealt('old')) : passed ? this.t(`passed on: ${passed}`, `передала: ${passed}`) : none, waits && !own.length ? 'var(--wait)' : gray, own);
     const tardy = here.filter(b => b.kind === 'silent' && b.gone <= v).length;
     box('service', this.t('New service', 'Новая служба'), frozen ? taken.length ? this.t(`frozen, holds ${taken.length}`, wide ? `зависла, держит покупок: ${taken.length}` : `зависла, держит ${taken.length}`) : this.t('frozen', 'зависла')
       : taken.length ? inside(taken.length) : tardy ? wide ? this.t(`charged late: ${tardy} of ${away}`, `списала с опозданием: ${tardy} из ${away}`) : this.t(`late: ${tardy} of ${away}`, `поздно: ${tardy} из ${away}`) : away ? done(away) : none, frozen || tardy && !taken.length ? 'var(--bad)' : gray, taken);

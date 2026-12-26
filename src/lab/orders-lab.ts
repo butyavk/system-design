@@ -257,12 +257,12 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     const card = this.$('card');
     this.$('numbers').classList.toggle('off', !!scene.orders);
     card.hidden = !scene.orders;
-    // Of two orders the picture must say which one was handled first: in the end both have the same status. The older one is the first of the two.
+    // Of two orders the picture must say which one got its status first: in the end both have the same one. The older one is the first of the two.
     const first = scene.orders?.length === 2 ? scene.orders.map(o => Math.min(Infinity, ...orders[o].shown.map(x => x.rank))) : [];
     // On a phone each order has one line.
-    const done = this.wide ? 'обработан' : 'готов';
+    const got = this.wide ? 'статус получил' : 'статус';
     const html = scene.orders?.map((order, n) => {
-      const soon = first[n] < first[1 - n], place = first[n] < Infinity ? `${n ? this.t('came second', 'пришёл вторым') : this.t('came first', 'пришёл первым')}, <b class="${soon ? 'right' : 'past'}">${soon ? this.t('handled first', `${done} первым`) : this.t('handled second', `${done} вторым`)}</b>` : '';
+      const soon = first[n] < first[1 - n], place = first[n] < Infinity ? `${n ? this.t('came second', 'пришёл вторым') : this.t('came first', 'пришёл первым')}, <b class="${soon ? 'right' : 'past'}">${soon ? this.t('status first', `${got} первым`) : this.t('status second', `${got} вторым`)}</b>` : '';
       const { shown } = orders[order], top = Math.max(-1, ...shown.map(x => x.step));
       const chips = shown.map((item, i) => {
         const back = item.step < Math.max(-1, ...shown.slice(0, i).map(x => x.step));

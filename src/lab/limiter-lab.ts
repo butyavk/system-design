@@ -180,7 +180,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     const meter = (who: Who, x: number, y: number, gate?: number, size = small) => {
       const n = count(scene, setup, who, v, gate), full = how === 'reserve' ? !n : n >= LIMIT;
       out.push(shape(who, x + 5, y - 4.5, 4.5));
-      text(x + 14, y, wide && gate !== undefined ? `${n}/${total}` : this.t(`${n} of ${total}`, `${n} из ${total}`), size, full ? 'var(--wait)' : undefined, full ? 700 : 560);
+      // In the other two ways the same place shows what has been let in, so on a phone what is left is written in another way.
+      text(x + 14, y, wide && gate !== undefined ? `${n}/${total}` : gate !== undefined && how === 'reserve' ? this.t(`${n} left`, `ещё ${n}`) : this.t(`${n} of ${total}`, `${n} из ${total}`), size, full ? 'var(--wait)' : undefined, full ? 700 : 560);
       return n;
     };
     const fresh = how === 'clock' && v >= scene.second && v < scene.second + 1100 && scene.second > 0;
