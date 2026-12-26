@@ -350,7 +350,7 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
       add({ server: s, out: false, a: 3 * F, label: w.ticket, tone: 'ticket', end: stay });
       say(s, w.sold, 4 * F);
     });
-    steps.at(-1)!.title = t('It helped', 'Второй вопрос помог');
+    steps.at(-1)!.title = t('The second question helped', 'Второй вопрос помог');
   }
   return steps;
 }

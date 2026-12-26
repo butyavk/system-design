@@ -89,7 +89,7 @@ export function path(how: How, ru: boolean, before: How = how) {
   const load = [t('No copy: get the page from the database, 0.13\u00a0s, and keep it', 'Копии нет: взять страницу в базе, 0,13\u00a0с, и оставить себе'), 'SELECT …'];
   const steps: Record<How, string[][]> = {
     rest: [[t('Divide the page number by the number of servers', 'Разделить номер страницы на число серверов'), '11 % 5 = 1'],
-      [t('The remainder is the server, 0 means the last server', 'Остаток — это номер сервера. Остаток 0 — последний сервер')], load],
+      [t('The remainder is the server number; 0 means the last server', 'Остаток — это номер сервера. Остаток 0 — последний сервер')], load],
     one: [spot, [t('The scale is cut into pieces, one per server. Find whose piece the page is on', 'Шкала поделена на куски, по одному на сервер. Найти, в чей кусок попала страница')], load],
     many: [spot, [t('The scale is cut into small pieces, 128 per server. Find whose piece the page is on', 'Шкала поделена на мелкие куски, по 128 на сервер. Найти, в чей кусок попала страница')], load],
   };
@@ -187,7 +187,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     s.big = [page, ...s.big.filter(x => x !== page)];
     s.focus = [server];
     s.clock = () => came;
-    step(t(`${sec(came, 1)} s later`, `Прошло ${sec(came, 1)} с`), t(`${run.what === 'all' ? 'Another person' : 'Someone'} opens page ${page}. The database is already working on ${WORKERS} requests, ${QUEUE} more wait in line, and there is no more room. The person gets an error, and no copy is made.`,
+    step(t(`${sec(came, 1)} s after server 5 joined`, `Через ${sec(came, 1)} с после подключения`), t(`${run.what === 'all' ? 'Another person' : 'Someone'} opens page ${page}. The database is already working on ${WORKERS} requests, ${QUEUE} more wait in line, and there is no more room. The person gets an error, and no copy is made.`,
       `${run.what === 'all' ? 'Другой человек' : 'Кто-то'} открывает страницу ${page}. База уже выполняет ${WORKERS} запроса, ещё ${QUEUE} ждут, и мест больше нет. Человек получает ошибку, а копия не появится.`), s);
   };
   /** The first person a busy server turns away after the fifth one has joined. */
@@ -214,7 +214,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   }
   if (how === 'rest' && !brief) {
     const all = run.what === 'all';
-    step(all ? t('The same with the others', 'То же с остальными') : t('The fifth server joins', 'Подключили пятый сервер'), (all ? '' : t('The page number used to be divided by 4, now it is by 5. ', 'Номер страницы делили на 4, теперь на 5. ')) + t(`${moved} of ${PAGES} pages changed servers. The copies are still on the old servers, where nobody looks any more, and the new places are empty. The old copies are not drawn after this step.`,
+    step(all ? t('The same with the others', 'То же с остальными') : t('The fifth server joins', 'Подключили пятый сервер'), (all ? '' : t('The page number used to be divided by 4, now it is divided by 5. ', 'Номер страницы делили на 4, теперь на 5. ')) + t(`${moved} of ${PAGES} pages changed servers. The copies are still on the old servers, where nobody looks any more, and the new places are empty. The old copies are not drawn after this step.`,
       `Сервер сменился у ${moved} страниц из ${PAGES}. Копии остались на старых серверах, где их больше не ищут, а на новых местах пусто. Дальше старые копии не рисуем.`), joining(), 2100);
   }
   if (how === 'rest' && run.what === 'all') {
@@ -232,7 +232,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       if (run.what === 'all') {
         s.focus = [big];
         step(t('Four servers, four pieces', 'Четыре сервера, четыре куска'), t(`Every page has its own place on the scale. The scale is cut into pieces, one for each server. Where the cuts fall is a matter of chance, and server ${big} got ${n} of ${PAGES} pages.`,
-          `У каждой страницы своё место на шкале. Шкала разрезана на куски, по одному на сервер. Где пройдёт разрез, дело случая, и серверу ${big} досталось ${pages(n)} из ${PAGES}.`), s, 300);
+          `У каждой страницы своё место на шкале. Шкала разрезана на куски, по одному на сервер. Где пройдёт разрез — дело случая, и серверу ${big} досталось ${pages(n)} из ${PAGES}.`), s, 300);
       }
       const j = joining(), donor = before[after.findIndex((x, i) => x !== before[i])];
       j.scale = true;
@@ -259,7 +259,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       s.people[i].end = 2 * F;
       s.focus = [job.server];
       s.clock = () => last[3]!;
-      step(t(`${sec(last[3]!, 1)} s later`, `Прошло ${sec(last[3]!, 1)} с`), t(`The new server has collected all its copies. At the peak the database got ${sum.peak} requests a second, and it can handle ${DB_RATE}, so nobody was refused. The cost: ${sum.waited} people waited.`,
+      step(t(`${sec(last[3]!, 1)} s after server 5 joined`, `Через ${sec(last[3]!, 1)} с после подключения`), t(`The new server has collected all its copies. At the peak the database got ${sum.peak} requests a second, and it can handle ${DB_RATE}, so nobody was refused. The cost: ${sum.waited} people waited.`,
         `Новый сервер собрал все свои копии. На пике в базу приходило ${sum.peak} запросов в секунду, а успевает она ${DB_RATE}, поэтому отказов нет. Цена: ${sum.waited} ${plural(sum.waited, 'человек ждал', 'человека ждали', 'человек ждали')}.`), s);
     }
   } else {

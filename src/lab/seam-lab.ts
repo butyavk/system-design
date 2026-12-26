@@ -74,7 +74,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
 
   protected conclusion(run: Run) {
     const title = run.rule === 'read' ? this.t('Why it happened', 'Почему так вышло') : !run.share ? this.t('The balance is safe', 'Минуса нет')
-      : run.share === 100 ? this.t('The balance is safe, but everyone is at risk', 'Минуса нет, но рискуют все') : this.tried({ share: 100 }) ? this.t('The balance is safe, and the risk is smaller', 'Минуса нет, и риск меньше') : this.t('The balance is safe, but there is a new risk', 'Минуса нет, но появился риск');
+      : run.share === 100 ? this.t('The balance is safe, but everyone is at risk', 'Минуса нет, но рискуют все') : this.tried({ share: 100 }) ? this.t(`The balance is safe, and the freeze hit only ${run.silent} of ${COUNT}`, `Минуса нет, а зависание задело только ${run.silent} из ${COUNT}`) : this.t('The balance is safe, but there is a new risk', 'Минуса нет, но появился риск');
     return { title, text: this.lesson(run) + this.advice(run) };
   }
 
@@ -83,7 +83,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
       ? this.t(`The new service takes money from the same account in the same way, so the move did not fix the balance. It did add a risk: when the service froze, ${this.people(run.silent)} got no answer.`,
         `Новая служба списывает с того же счёта и так же, как старая программа, поэтому перенос минус не убрал. Но добавил риск: служба зависла, и ${this.people(run.silent)} ${plural(run.silent, 'остался', 'остались', 'остались')} без ответа.`)
       : this.t('Each purchase checks the balance first and takes the money later. In between, the others check it too.', 'Каждая покупка сначала проверяет остаток, а списывает позже. За это время его успевают проверить и остальные.');
-    if (!run.share) return this.t('The database checks the money at the very moment it takes it. But nothing goes through the new service here.', 'База проверяет деньги в тот же момент, когда их списывает. Но через новую службу здесь ничего не идёт.');
+    if (!run.share) return this.t('The database checks the money at the very moment it takes it. The freeze hurt nobody, because no one here pays through the new service.', 'База проверяет деньги в тот же момент, когда их списывает. Зависание никого не задело: через новую службу здесь никто не платит.');
     const all = this.tried({ share: 100 });
     return run.share === 100
       ? this.t(`Checking and charging in one step protects the balance wherever the code runs. But when everything runs through the new service, its freeze hits all ${COUNT} buyers. That is why a move starts with a small share.`,
@@ -113,7 +113,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     return { right: choice === 'one', html: {
       twice: this.t('<b>Not quite.</b> The gap gets shorter, but it is still there: the other payment can slip in after the second check.', '<b>Не совсем.</b> Промежуток станет короче, но останется: второй платёж может проскочить и после второй проверки.'),
       move: this.t('<b>Not quite.</b> The check moves to another machine, but the gap between the check and the charge stays.', '<b>Не совсем.</b> Проверка переедет на другую машину, а промежуток между проверкой и списанием останется.'),
-      one: this.t('<b>Yes.</b> The first payment goes through. By the time the second one arrives, the money is gone, and the database declines it.', '<b>Верно.</b> Первый платёж пройдёт, а на второй денег уже не будет, и база его отклонит.'),
+      one: this.t('<b>Yes.</b> The first payment goes through. By the time the second one arrives, the money is gone, and the bank declines it.', '<b>Верно.</b> Первый платёж пройдёт, а на второй денег уже не будет, и банк его отклонит.'),
     }[choice]! + ' ' + (choice === 'move' ? this.t('Moving code changes where a mistake happens, not whether it happens.', 'Перенос меняет место, где живёт ошибка, но саму ошибку не исправляет.')
       : this.t('Check and charge in one step, wherever the code runs.', 'Проверка и списание должны быть одним действием, где бы ни работал код.')) };
   }
@@ -177,7 +177,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     if (later) out.push(`<line x1="${x2 + 12}" x2="${W - 13}" y1="${H - (wide ? 86 : 72)}" y2="${H - (wide ? 86 : 72)}" stroke="var(--sl-color-gray-5)"/>`,
       label(c, H - (wide ? 64 : 54), this.t(wide ? 'Eight other accounts' : 'Other accounts', wide ? 'Восемь других счетов' : 'Другие счета'), small, gray, 500, 'middle'),
       label(c, H - (wide ? 45 : 38), this.t(`had ${this.money(OPENING)} each`, wide ? `на каждом было ${this.money(OPENING)}` : `было по ${this.money(OPENING)}`), small, gray, 500, 'middle'),
-      label(c, H - (wide ? 19 : 16), this.t(`charged: ${others}`, `списано: ${others}`), wide ? 17 : 15, undefined, 680, 'middle'));
+      label(c, H - (wide ? 19 : 16), this.t(`charged: ${others} of ${COUNT}`, wide ? `списано у ${others} из ${COUNT}` : `списано ${others} из ${COUNT}`), wide ? 17 : 13, undefined, 680, 'middle'));
 
     for (const m of scene.messages) {
       if (v < m.a || v > m.end) continue;

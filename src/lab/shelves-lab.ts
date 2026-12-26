@@ -29,7 +29,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
 
   protected get start() { return this.w.start; }
   protected running() {
-    return this.t('Shown about 4× slower. Watch the queues at the servers and at the database.', 'Замедлено примерно в 4 раза. Следите за очередями у серверов и у базы.');
+    return this.t('Shown about 4× slower. Watch the lines at the servers and at the database.', 'Замедлено примерно в 4 раза. Следите за очередями у серверов и у базы.');
   }
   protected hurrying() {
     return { title: this.t('All copies are in place again', 'Все копии снова на местах'), text: this.t('Nobody needs the database any more, so we sped this up.', 'В базу больше никто не ходит. Показываем быстрее.') };
@@ -314,7 +314,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     if (scene.only !== undefined || stay) key.splice(2, 2, ['', 'none', this.t('old copy', 'старая копия'), scene.only !== undefined ? 'cell old' : 'cell past']);
     else if (scene.join >= 0 && v < scene.length) key.splice(1, 0, ['', 'none', this.t('old copy, nobody looks for it now', 'старая копия, её больше не ищут'), 'cell past']);
     key.push(['', 'wait', this.t('people still waiting', 'люди ещё ждут'), 'still']);
-    if (setup.what === 'same') key.unshift([String(HOT), 'good', this.t('popular page', 'популярная'), 'cell large']);
+    if (setup.what === 'same') key.unshift([String(HOT), 'good', this.t('popular page', 'популярная страница'), 'cell large']);
     const html = key.map(([sign, colour, name, shape]) => `<span><i class="${shape ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
 

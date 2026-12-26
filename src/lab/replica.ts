@@ -246,7 +246,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
 
   if (rule === 'primary') {
     open(0, reload
-      + t(` The server reads from the main database, where the name was saved. It is new.`,
+      + t(` The server reads from the main database, where the name was saved. The name is new.`,
       ` Сервер читает с главной базы, куда имя и записали. Имя новое.`));
     const all = run.people.flat(), slow = all.reduce((a, b) => wait(b) > wait(a) ? b : a), who = run.people.findIndex(l => l.includes(slow)), load = run.people[who].indexOf(slow);
     const ahead = all.filter(l => l !== slow && l.arrived <= slow.arrived && l.left > slow.arrived).length;

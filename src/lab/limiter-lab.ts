@@ -24,7 +24,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   /** The bot gets no more than was promised. A reserve is another promise, not a mistake. */
   protected solved(run: Run) { return run.where === 'one' && run.how !== 'clock'; }
   private name(text: string) { return this.t(`“${text}”`, `«${text}»`); }
-  protected option(setting: 'how' | 'where', s: Setup) { return this.name(setting === 'how' ? this.w.how[s.how] : this.w.where[s.where]); }
+  protected option(setting: 'how' | 'where', s: Setup) { return setting === 'how' ? this.name(this.w.how[s.how]) : s.where === 'own' ? this.t('each gate has its own counter', 'у каждого входа свой счётчик') : this.t('one counter for all gates', 'один счётчик на все входы'); }
   protected runName(r: Setup) { return `${this.option('how', r)}, ${this.option('where', r)}`; }
   private people(n: number) { return `${n} ${this.t(n === 1 ? 'person' : 'people', plural(n, 'человек', 'человека', 'человек'))}`; }
   private get wait() { return this.seconds(SLOW, 2); }
@@ -75,9 +75,9 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
         : this.t(`One counter now covers all the gates and gives each client a reserve of ${RESERVE}. The bot also got ${run.bot - RESERVE} more that had refilled. The app needs exactly ${APP}.`, `Счётчик теперь один на все входы и даёт каждому клиенту запас в ${RESERVE} запросов. У бота ещё ${run.bot - RESERVE} успел накопиться. Приложению нужно как раз ${APP}.`),
     }[run.how];
     if (run.how === 'clock') return prev.how === 'last' ? this.t(`The counter starts from zero at each new second, and the bot gets ${LIMIT} more.`, `С новой секундой счётчик начинает с нуля, и бот получает ещё ${LIMIT}.`)
-      : this.t(`There is no reserve now, just ${LIMIT} in each second on the clock. The bot caught two seconds, the app only one.`, `Запаса больше нет, есть по ${LIMIT} в каждую секунду на часах. Бот попал в две секунды, а приложение в одну.`);
+      : this.t(`This way of counting has no reserve, just ${LIMIT} in each second on the clock. The bot caught two seconds, the app only one.`, `Теперь считаем без запаса: по ${LIMIT} в каждую секунду на часах. Бот попал в две секунды, а приложение в одну.`);
     if (run.how === 'last') return prev.how === 'clock' ? this.t('The new second on the clock no longer helps the bot: its first burst is still in the last second.', 'Новая секунда на часах боту больше не помогает: первая пачка всё ещё в последней секунде.')
-      : this.t(`There is no reserve now: ${LIMIT} requests in any one second, for the bot and the app alike.`, `Запаса больше нет: за любую секунду проходит не больше ${LIMIT} запросов, и от бота, и от приложения.`);
+      : this.t(`This way of counting has no reserve: ${LIMIT} requests in any one second, for the bot and the app alike.`, `Теперь считаем без запаса: за любую секунду проходит не больше ${LIMIT} запросов, и от бота, и от приложения.`);
     return this.t(`A client that has been quiet may send ${RESERVE} at once. That is what the app needed. The bot used its reserve too and got ${run.bot - RESERVE} more that had refilled. Bigger bursts mean more waiting.`, `Кто молчал, может прислать сразу ${RESERVE}. Приложению этого хватило. Бот тоже потратил запас, и ещё ${run.bot - RESERVE} успел накопиться. Пачки больше, поэтому люди ждут чаще.`);
   }
 
@@ -210,8 +210,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       });
     } else {
       frame(boxes.counter, line, 1, '4 5');
-      const lines = wide ? [this.t('No shared counter', 'Общего счётчика нет'), this.t('Each gate counts only', 'Каждый вход считает своё:'),
-        fresh ? this.t('new second: from zero', 'новая секунда: с нуля') : { clock: this.t('what it let in this second', 'прошло в эту секунду'), last: this.t('what it let in over the last second', 'прошло за последнюю секунду'), reserve: this.t('its own reserve', 'осталось в запасе') }[how]]
+      const lines = wide ? [this.t('No shared counter', 'Общего счётчика нет'), this.t('Each gate counts only', 'Каждый вход сам считает,'),
+        fresh ? this.t('new second: from zero', 'новая секунда: с нуля') : { clock: this.t('what it let in this second', 'что прошло в эту секунду'), last: this.t('what it let in over the last second', 'что прошло за последнюю секунду'), reserve: this.t('its own reserve', 'сколько осталось в запасе') }[how]]
         : fresh ? [this.t('No shared', 'Общего счётчика'), this.t('counter', 'нет'), this.t('gates: from zero', 'входы: с нуля')]
           : [this.t('No shared counter:', 'Общего счётчика'), this.t('each gate', 'нет: у каждого'), this.t('has its own', 'входа свой')];
       lines.forEach((s, i) => text(cx + cw / 2, cy + ch / 2 + (i - 1) * (wide ? 21 : 19) + 5, s, small, fresh && i === 2 ? 'var(--sl-color-accent-high)' : gray, i ? fresh && i === 2 ? 700 : 500 : 600, 'middle'));

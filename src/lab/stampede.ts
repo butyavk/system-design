@@ -316,7 +316,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     end.people[fresh].come = 2 * F;
     end.people[fresh].end = 3 * F;
     fly(end, n, 'cache', false, 2 * F, 'fresh', page, true);
-    finish(t(`The new page is in the cache, and the next person sees it. Meanwhile ${run.old} people saw the old one. Only one request went to the database.`,
+    finish(t(`The new page is in the cache, and the next person sees it. Until then, ${run.old} people saw the old one. Only one request went to the database.`,
       `Новая страница в кэше, и следующий человек видит уже её. А старую за это время ${plural(run.old, 'увидел', 'увидели', 'увидели')} ${run.old} ${plural(run.old, 'человек', 'человека', 'человек')}. В базу ушёл один запрос.`), end);
   } else {
     run.people.forEach((x, i) => { if (x[2] === 'waited') end.people[i].come = -1; });

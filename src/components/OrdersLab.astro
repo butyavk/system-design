@@ -24,7 +24,7 @@ const late = LATE * TICK / 1000;
   caption={t(`A recording of a real run made on ${date}: the queues and the workers are separate programs on one computer, and they share a model clock. Handling a message takes 0.1 s on that clock, but 20 of the 240 messages took 0.4 s. Replaying shows the same recording.`,
     `Запись настоящего прогона от ${date}: очереди и работники — отдельные программы на одном компьютере, а часы у них общие, модельные. По ним обработка сообщения занимает 0,1 с, а у 20 сообщений из 240 заняла 0,4 с. Если запустить снова, покажем ту же запись.`)}
   columns={[
-    { short: t('Wait', 'Ждали'), long: t('Longest wait', 'Самое долгое ожидание') },
+    { short: t('Longest wait', 'Дольше всех'), long: t('Longest wait', 'Самое долгое ожидание') },
     { short: t('Mixed up', 'Перепутано'), long: t('Mixed-up statuses', 'Перепутано статусов') },
     { short: t('Orders overtaken', 'Обогнаны'), long: t('Overtaken by a newer order', 'Обогнанных заказов') },
     { short: t('Almost idle', 'Почти без дела'), long: t('Almost idle workers', 'Работников почти без дела') },

@@ -80,7 +80,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected conclusion(run: Run) {
-    const title = run.errors ? this.t('Why it happened', 'Почему так вышло') : run.who === 'server' ? this.t('Enough for now', 'Пока хватает')
+    const title = run.errors ? this.t('Why it happened', 'Почему так вышло') : run.who === 'server' ? this.t('The database copes, for now', 'Пока база справляется')
       : run.old ? this.t('One request, and nobody waits', 'Один запрос, и никто не ждёт') : this.t('One request for everyone', 'Один запрос на всех');
     return { title, text: this.lesson(run) + this.advice(run) };
   }

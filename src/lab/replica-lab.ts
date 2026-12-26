@@ -39,7 +39,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     const longest = this.seconds(run.longest);
     if (run.rule === 'any' && run.lag === 'usual') return this.t('They reloaded before the new name reached the copy. The next reload was already fine.', 'Они обновили страницу раньше, чем новое имя дошло до копии. При следующем обновлении всё уже в порядке.');
     if (run.rule === 'any') return this.t(`For ${this.people(run.back)} the new name appeared first and then the old one came back.`, `У ${run.back} из них сначала появилось новое имя, а потом вернулось старое.`);
-    if (run.old) return this.t('Each of them saw the new name first, and then the old one came back.', 'Каждый из них сначала увидел новое имя, а потом вернулось старое.');
+    if (run.old) return this.t('Each of them saw the new name first, and then the old one came back.', 'Каждый из них сначала увидел новое имя, а потом снова старое.');
     if (run.rule === 'primary') return this.t(`One database serves all ${PAGES} pages. The slowest took ${longest}. Without the queue it would be ${this.seconds(find({ rule: 'any', lag: run.lag }).longest)}.`, `Все ${PAGES} страниц отдаёт одна база. Самая долгая открывалась ${longest}. Без очереди хватило бы ${this.seconds(find({ rule: 'any', lag: run.lag }).longest)}.`);
     return this.t(`The main database served ${run.primary} of ${PAGES} pages. The slowest took ${longest}.`, `Главная база отдала ${run.primary} из ${PAGES} страниц. Самая долгая открывалась ${longest}.`);
   }
@@ -68,7 +68,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     if (run.rule === 'window') {
       if (late) return same ? this.t('The main database covers only the first second, and copy 2 is 3 s behind.', 'Главная база прикрывает только первую секунду, а копия 2 отстаёт на 3 с.')
         : prev.rule === 'any' ? this.t('Right after the save the name is new. But there is now a queue at the main database, and 1 s later the server goes back to the copies, where copy 2 is 3 s behind.', 'Сразу после сохранения имя новое, но у главной базы появилась очередь. Через секунду сервер снова идёт к копиям, но копия 2 отстаёт на 3 с.')
-        : prev.rule === 'caught' ? this.t('For the first second only the main database answers, and a queue builds up there. After that the server goes to the copies again, and copy 2 is 3 s behind.', 'Первую секунду теперь отвечает только главная база, и у неё очередь. А потом сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.')
+        : prev.rule === 'caught' ? this.t('For the first second only the main database answers, and a queue builds up there. After that the server goes to the copies again, and copy 2 is 3 s behind.', 'Первую секунду теперь отвечает только главная база, и у неё очередь. Потом сервер снова идёт к копиям, но копия 2 отстаёт на 3 с.')
         : this.t('After 1 s the server goes to the copies again, and copy 2 is 3 s behind.', 'Через секунду сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.');
       return same ? this.t('The copies catch up in 0.3 s again, so one second is enough.', 'Копии снова догоняют за 0,3 с, и одной секунды хватает.')
         : prev.rule === 'any' ? this.t('For the first second the main database answers, and then the copies have caught up. But now there is a queue at the main one.', 'Первую секунду отвечает главная база, а потом копии уже догнали. Но у главной базы появилась очередь.')

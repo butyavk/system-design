@@ -166,7 +166,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const others = bystanders(run);
     step(t(`Order ${N} waited ${sec(created[5] - created[3])}`, `Заказ ${N} ждал ${sec(created[5] - created[3])}`),
       t(`Only now does worker ${Q} get to order ${N}, and the customer sees “created”. In all, ${run.late} orders waited more than ${LATE * TICK / 1000} s for a status. ${others} of them are from other stores: they share queue ${Q} with the sale.`,
-        `Только теперь работник ${Q} дошёл до заказа ${N}, и покупатель увидел «создан». Всего ${run.late} ${plural(run.late, 'заказ ждал', 'заказа ждали', 'заказов ждали')} новый статус дольше ${LATE * TICK / 1000} с. Из них ${others} из других магазинов: они попали в ту же очередь ${Q}.`),
+        `Только теперь работник ${Q} дошёл до заказа ${N}, и покупатель увидел «создан». Всего ${run.late} ${plural(run.late, 'заказ ждал', 'заказа ждали', 'заказов ждали')} новый статус дольше ${LATE * TICK / 1000} с. Из них ${others} — из других магазинов: они попали в ту же очередь ${Q}.`),
       stays(piece(run, created[4] - 1, created[5], 200, F, labels), run.events.indexOf(created)), [HERO], [created[2]]);
     return steps;
   }
