@@ -29,7 +29,7 @@ const late = LATE * TICK / 1000;
     { short: t('Orders overtaken', 'Обогнаны'), long: t('Overtaken by a newer order', 'Обогнанных заказов') },
     { short: t('Almost idle', 'Почти без дела'), long: t('Almost idle workers', 'Работников почти без дела') },
   ]}
-  note={t('Mixed up: orders with steps out of order. Overtaken: orders passed by a newer one. Almost idle: workers', 'Перепутано — заказы, где шаги пошли не по порядку. Обогнаны — заказы, которые обогнал более новый. Почти без дела — работники')}
+  note={t('Mixed up: orders with steps out of order. Overtaken: orders passed by a newer one. Almost idle: 3/4 means three workers out of four', 'Перепутано — заказы, где шаги пошли не по порядку. Обогнаны — заказы, которые обогнал более новый. Почти без дела: 3/4 — это трое работников из четырёх')}
   quiz={{
     question: t('One support agent answers all the chats of a big customer, and the customer has to wait. How do you speed this up without mixing up the conversations?',
       'В чате поддержки все разговоры одного большого клиента ведёт один оператор, и клиент ждёт. Как разгрузить оператора и не перепутать разговоры?'),

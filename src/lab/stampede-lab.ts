@@ -44,8 +44,8 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
 
   protected outcome(run: Run) {
-    if (run.who === 'each') return this.t(`${run.requests} requests hit the database for the same page. It can only handle ${WORKERS} at a time. It refused ${refused(run)} at once, and ${late(run)} more got no answer within ${this.wait(PATIENCE)}.`,
-      `За одной страницей в базу пришёл ${run.requests} запрос, а выполняет она только ${WORKERS} одновременно. ${refused(run)} отклонила сразу, ещё ${late(run)} не успела за ${this.wait(PATIENCE)}.`);
+    if (run.who === 'each') return this.t(`${run.requests} requests hit the database for the same page. It can only handle ${WORKERS} at a time. It refused ${refused(run)} at once, and ${late(run)} more ran out of time: a server waits ${this.wait(PATIENCE)} at most, and building the page takes ${this.wait(900)}.`,
+      `За одной страницей в базу пришёл ${run.requests} запрос, а выполняет она только ${WORKERS} одновременно. ${refused(run)} отклонила сразу, ещё ${late(run)} не успела: сервер ждёт не дольше ${this.wait(PATIENCE)}, а сборка занимает ${this.wait(900)}.`);
     if (run.who === 'server') return run.errors
       ? this.t(`${run.servers} servers sent ${run.requests} identical requests. The database handles ${WORKERS} at a time, and the other ${run.requests - WORKERS} got no answer within ${this.wait(PATIENCE)}.`, `${run.servers} серверов прислали ${run.requests} одинаковых запросов. База выполняет ${WORKERS} одновременно, остальные ${run.requests - WORKERS} не успела за ${this.wait(PATIENCE)}.`)
       : this.t(`${run.servers} servers sent ${run.requests} identical requests, and the database handled them all at the same time. The longest wait was ${this.wait(run.longest)}.`,

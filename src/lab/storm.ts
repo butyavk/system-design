@@ -174,8 +174,8 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
   if (!seen.waste) waste();
   if (both) {
     const refused = after.requests.filter(r => r[4]).length, m = after.requests.length, tries = Math.ceil(m / 4);
-    step(t('Next person', 'Новый человек'), t(`The server is back, but the queue is full: ${PLACES} requests, 20 s of work. This person’s app will send ${tries} requests, and the site will turn them into ${m}: ${refused === m ? 'all will be refused.' : `${m - refused} will join the queue, ${refused} will be refused.`} New requests take every free spot.`,
-      `Сервер ожил, но очередь полна: ${PLACES} запросов, 20 с работы. Приложение пришлёт ${tries} запроса, а сайт из них сделает ${m}: ${refused === m ? 'все получат отказ.' : `${m - refused} ${m - refused === 1 ? 'встанет' : 'встанут'} в очередь, ${refused} ${refused === 1 ? 'получит' : 'получат'} отказ.`} Свободное место сразу займёт новый запрос.`), failed(after));
+    step(t('Next person', 'Новый человек'), t(`The server is back, but the queue is full: ${PLACES} requests, 20 s of work. This person’s app will send ${tries} requests, and the site will turn them into ${m}: ${refused === m ? 'all will be refused.' : `${m - refused} will join the queue and ${refused} will be refused.`} New requests take every free spot.`,
+      `Сервер ожил, но очередь полна: ${PLACES} запросов, 20 с работы. Приложение пришлёт ${tries} запроса, а сайт из них сделает ${m}: ${refused === m ? 'все получат отказ.' : `${m - refused} ${m - refused === 1 ? 'встанет' : 'встанут'} в очередь, а ${refused} ${refused === 1 ? 'получит' : 'получат'} отказ.`} Свободное место сразу займёт новый запрос.`), failed(after));
   } else {
     const full = Math.min(END, data.step * run.series[Count.line].findIndex((x, i) => x > PLACES - 5 && i * data.step > run.heal) + 1000);
     step(t('Still too many', 'Всё равно слишком много'), t(`14 people a second, up to 4 requests each: about ${load(run)} a second on average. The server handles ${SPEED}. The queue grows to ${PLACES} and stays there.`,

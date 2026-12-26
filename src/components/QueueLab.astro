@@ -80,6 +80,13 @@ const kinds = [
     queue-lab .duo .counts b { font-size: .9375rem; }
     queue-lab .duo .counts .more { display: none; }
   }
+  /* With large letters three-digit counters must not wrap in the middle of a run. */
+  @media (max-height: 480px) and (min-width: 640px) and (max-width: 30rem) {
+    queue-lab .duo .counts { gap: 0 .15rem; font-size: .75rem; }
+    queue-lab .duo .counts i { width: 1rem; height: 1rem; }
+    queue-lab .duo .counts b { font-size: .875rem; }
+    queue-lab .duo .counts .tiny { display: none; }
+  }
   @container (max-width: 35rem) {
     queue-lab .crowd { margin-bottom: .45rem; font-size: .8125rem; }
     queue-lab .bar { height: .75rem; margin: .2rem 0 .25rem; }

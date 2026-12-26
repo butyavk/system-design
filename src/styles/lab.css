@@ -54,7 +54,8 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
 .settings-lab .main { background: var(--sl-color-accent); color: var(--sl-color-black); font-weight: 650; }
 .settings-lab .back { background: transparent; color: inherit; border-color: currentColor; padding: .35rem 1rem; }
 .settings-lab .after { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .3rem; padding-block: .5rem; background: var(--sl-color-bg); }
-.settings-lab .reading .after { position: sticky; bottom: 0; }
+/* The shadow covers the sliver that rounding leaves at the edge of the screen. */
+.settings-lab .reading .after { position: sticky; bottom: 0; box-shadow: 0 .25rem 0 var(--sl-color-bg); }
 .settings-lab .below { margin-inline-start: auto; align-self: center; font-size: .875rem; color: var(--sl-color-gray-2); }
 .settings-lab .log:not(.reading) .below { display: none; }
 .settings-lab button:focus-visible { outline: 3px solid var(--sl-color-white); outline-offset: 2px; }

@@ -291,8 +291,8 @@ export function walk(run: Run, ru: boolean, seen: { rule: boolean; freeze: boole
     for (const n of silent) end.buy(n).end = -1;
     Object.assign(end.scene, { second: -1, frozen: [-1, 0], clock: [[0, PATIENCE * 1000]] });
     const v = end.late(end.wake(900) + 400, 200);
-    step(t(`${FREEZE} s after the freeze began`, `Через ${FREEZE} с после зависания`), t(`The service comes back, finds the purchases it was given and takes the money. The old program has stopped waiting, so nobody hears about it. An error does not mean “not charged”.`,
-      'Служба очнулась, нашла переданные ей покупки и списала деньги. Старая программа её уже не ждёт, и об этом никто не узнал. Ошибка не значит, что деньги не списали.'), end.done(v + 300));
+    step(t(`${FREEZE} s later`, `Через ${FREEZE} с`), t(`The service comes back and takes the money for the purchases it was given. The old program has stopped waiting, so the buyers still see an error, though they have been charged.`,
+      'Служба очнулась и списала деньги за переданные ей покупки. Старая программа её уже не ждёт. Покупатели видят ошибку, хотя деньги списаны.'), end.done(v + 300));
   }
   return steps;
 }

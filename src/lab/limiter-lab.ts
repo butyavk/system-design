@@ -61,8 +61,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   private get gap() { return this.seconds(PACKS[1] - PACKS[0]); }
 
   protected figures(prev: Run, run: Run): Figure[] {
-    return [[this.t('Bot requests let in', 'Прошло от бота'), prev.bot, run.bot], [this.t('App requests served', 'Успешных запросов приложения'), prev.app, run.app, true],
-      [this.t('People who waited or got an error', 'Людей с ожиданием или ошибкой'), prev.slow + prev.errors, run.slow + run.errors]];
+    // The title already says how many the bot got.
+    return [[this.t('People who waited or got an error', 'Людей с ожиданием или ошибкой'), prev.slow + prev.errors, run.slow + run.errors], [this.t('Bot requests let in', 'Прошло от бота'), prev.bot, run.bot], [this.t('App requests served', 'Успешных запросов приложения'), prev.app, run.app, true]];
   }
 
   /** Why the numbers differ from the earlier run: it must be true for this very pair. */

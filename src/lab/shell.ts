@@ -264,7 +264,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   /** The buttons stick to the bottom of the screen while the table is read, and a table cut between two rows looks complete. */
   private below() {
     if (!this.$('log').classList.contains('reading')) return;
-    const edge = this.$('return').parentElement!.getBoundingClientRect().top, n = [...this.querySelectorAll('tbody tr')].filter(row => row.getBoundingClientRect().bottom > edge + 4).length;
+    // The empty strip under the last line of a row may be out of sight.
+    const edge = this.$('return').parentElement!.getBoundingClientRect().top, n = [...this.querySelectorAll('tbody tr')].filter(row => row.getBoundingClientRect().bottom - parseFloat(getComputedStyle(row.children[0]).paddingBottom) - 3 > edge).length;
     this.$('below').textContent = n ? this.t(`↓ ${n} more below`, `↓ ниже ещё ${n}`) : '';
   }
 

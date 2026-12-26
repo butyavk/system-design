@@ -247,11 +247,13 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       const refusals = road === 'server' ? flying.filter(m => m.from === 'server' && m.tone === 'full' && m.a <= v).length : 0, refusal = this.t(`refused: ${refusals}`, `отказов: ${refusals}`);
       const unit = scene.flow ? this.t('per second', 'в секунду') : this.t(n === 1 ? 'request' : 'requests', plural(n, 'запрос', 'запроса', 'запросов')), colour = hot ? 'var(--bad)' : undefined;
       const [x, y] = spot(road, .5, 0);
-      if (road === 'app' || wide) out.push(label(x, y - (wide ? 28 : flat ? 9 : 17), String(n), wide ? 24 : 18, colour, 700, 'middle'), label(x, y + (wide ? 44 : flat ? 29 : scene.flow ? 31 : 36), unit, small, gray, 500, 'middle'));
+      // Nothing has been counted yet, though the first requests are already on the road.
+      const shown = scene.flow && beat <= since ? '–' : String(n);
+      if (road === 'app' || wide) out.push(label(x, y - (wide ? 28 : flat ? 9 : 17), shown, wide ? 24 : 18, colour, 700, 'middle'), label(x, y + (wide ? 44 : flat ? 29 : scene.flow ? 31 : 36), unit, small, gray, 500, 'middle'));
       else {
         // Turned sideways, a phone has no room for a second line, so the refusals go after the number.
         const end = x - 34 - (flat && refusals ? 84 : 0), up = refusals && !flat ? 5 : 0;
-        out.push(label(end, y + 6 - up, `${n}`, 20, colour, 700, 'end'), label(end - String(n).length * 12 - 6, y + 5 - up, scene.flow ? this.t('per second:', 'в секунду:') : this.t('requests:', 'запросов:'), small, gray, 500, 'end'));
+        out.push(label(end, y + 6 - up, shown, 20, colour, 700, 'end'), label(end - shown.length * 12 - 6, y + 5 - up, scene.flow ? this.t('per second:', 'в секунду:') : this.t('requests:', 'запросов:'), small, gray, 500, 'end'));
       }
       if (refusals) out.push(wide ? label(x, y + 62, refusal, small, 'var(--bad)', 620, 'middle') : label(x - 34, y + (flat ? 5 : 16), refusal, small, 'var(--bad)', 620, 'end'));
     };

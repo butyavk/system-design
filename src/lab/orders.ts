@@ -178,8 +178,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
         `Магазин присылает три сообщения о заказе ${N}. По кругу раскладывают сообщения всех заказов. ${q(created) === q(paid) ? `«Создан» попал в очередь ${q(created)}. Потом пришли сообщения о других заказах, и «оплачен» тоже попал в очередь ${q(paid)}. «Отправлен» попал в очередь ${q(shipped)}` : `Поэтому «создан» попал в очередь ${q(created)}, «оплачен» в очередь ${q(paid)}, а «отправлен» в очередь ${q(shipped)}`}.`),
       piece(run, created[3] - 1, shipped[3], 230, F, labels), [HERO], [created[2], paid[2], shipped[2]]);
     step(t('Who finishes first', 'Кто закончит раньше'),
-      t(`Worker ${q(paid)} is busy with “paid” for ${sec(paid[5] - paid[4])}: some messages take longer. Worker ${q(shipped)} takes “shipped” and is done in ${sec(shipped[5] - shipped[4])}. So the status jumps from “created” to “shipped”.`,
-        `Работник ${q(paid)} занят сообщением «оплачен» ${sec(paid[5] - paid[4])}: некоторые требуют больше времени. Работник ${q(shipped)} берёт «отправлен» и заканчивает за ${sec(shipped[5] - shipped[4])}. Поэтому после «создан» сразу появится «отправлен».`),
+      t(`Worker ${q(paid)} is still busy with “paid”: it takes ${sec(paid[5] - paid[4])}, some messages are longer. Worker ${q(shipped)} finished “shipped” in ${sec(shipped[5] - shipped[4])} and moved on to other orders. So the status jumps from “created” to “shipped”.`,
+        `Работник ${q(paid)} ещё занят сообщением «оплачен»: на него нужно ${sec(paid[5] - paid[4])}, некоторые дольше других. Работник ${q(shipped)} закончил «отправлен» за ${sec(shipped[5] - shipped[4])} и перешёл к другим заказам. Поэтому после «создан» сразу появился «отправлен».`),
       piece(run, shipped[3], shipped[5], 420, F, labels), [HERO], [paid[2], shipped[2]]);
     const fixed = run.mixed - run.wrong;
     step(t('An old status on top of a new one', 'Старый статус поверх нового'),

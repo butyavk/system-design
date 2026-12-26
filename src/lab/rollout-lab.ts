@@ -60,7 +60,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
   protected figures(prev: Run, run: Run): Figure[] {
     const rows: Figure[] = [[this.t('Errors', 'Ошибки'), prev.errors, run.errors],
       [this.t('From new copies', 'От новых копий'), prev.cold, run.cold], [this.t('From old copies', 'От старых копий'), lost(prev), lost(run)],
-      [this.t('Report “done” after', 'Отчёт «готово» через'), this.seconds(prev.took), this.seconds(run.took)]];
+      [this.t('Time until “done” is reported', 'Время до отчёта «готово»'), this.seconds(prev.took), this.seconds(run.took)]];
     return rows.filter(([, a, b]) => a !== 0 || b !== 0);
   }
 
@@ -227,7 +227,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     // The report may come long before the update is really over.
     // Kubernetes reports success after a run with errors too, and there the picture must not praise it.
     const settled = done && !this.shown.errors && scene.copies.every((c, i) => i < OLD ? c.dead <= v : c.from <= v && c.warm <= v) ? '✓ ' : '';
-    out.push(label(2, H + 21, before ? this.t(`The update starts in ${this.seconds(-now)}`, `До обновления ${this.seconds(-now)}`) : done && this.step >= 0 ? this.t(`${this.seconds(now)} from the start. Reported “done” at ${this.seconds(this.took)}`, `Прошло ${this.seconds(now)}. Отчёт «готово» был на ${this.seconds(this.took)}`) : done ? this.t(`${settled}Reported “done” in ${this.seconds(this.took)}`, `${settled}Отчёт «готово» через ${this.seconds(this.took)}`)
+    out.push(label(2, H + 21, before ? this.t(`The update starts in ${this.seconds(-now)}`, `До обновления ${this.seconds(-now)}`) : done && this.step >= 0 ? this.t(`${this.seconds(now)} passed. Reported “done” at ${this.seconds(this.took)}`, `Прошло ${this.seconds(now)}. Отчёт «готово» был на ${this.seconds(this.took)}`) : done ? this.t(`${settled}Reported “done” in ${this.seconds(this.took)}`, `${settled}Отчёт «готово» через ${this.seconds(this.took)}`)
       : this.t(`Updating for ${this.seconds(Math.min(now, this.took))}`, `Обновляется ${this.seconds(Math.min(now, this.took))}`), small, settled ? 'var(--good)' : gray, done ? 620 : 500),
     label(W - 2, H + 21, this.step >= 0 && !wide ? this.t(`Copies on: ${total}`, `Копий: ${total}`) : this.t(`Copies switched on: ${total}`, `Копий включено: ${total}`), small, total > OLD ? 'var(--wait)' : gray, total > OLD ? 620 : 500, 'end'));
     const svg = this.$('scene');
