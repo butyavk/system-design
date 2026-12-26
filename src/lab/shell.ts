@@ -478,8 +478,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private compare(run: Run): [text: string, figures: Line[]] {
     const earlier = this.history.slice(0, -1).filter(r => !this.same(r, run)), prev = this.base(run, earlier);
     const parts = [];
-    // On a phone the line would push the picture down, and the same words stood here before the run.
-    if (prev !== earlier.at(-1)) { if (this.wide) parts.push(this.t(`Compared with your earlier run: ${this.runOf(prev)}.`, `Сравниваем с вашим запуском: ${this.runOf(prev)}.`)); }
+    // Without this line “as before” would be read as the latest run.
+    if (prev !== earlier.at(-1)) parts.push(this.wide ? this.t(`Compared with your earlier run: ${this.runOf(prev)}.`, `Сравниваем с вашим запуском: ${this.runOf(prev)}.`) : this.t(`Compared with ${this.runOf(prev)}.`, `Сравнение: ${this.runOf(prev)}.`));
     else if (this.differs(prev, run).length > 1) parts.push(this.t('You changed two settings at once.', 'Изменили сразу две настройки.'));
     parts.push(this.reason(prev, run));
     // The numbers stay on one line. Names are left to wrap: a glued line wider than a phone would break inside a word.
@@ -537,7 +537,9 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     };
     // One line of the price goes up even when it does not fit, and so does one line of what got better.
     let n = panel.children.length;
-    const least = +!!panel.querySelector('.worse') + +!!panel.querySelector('.better');
+    const run = this.last, others = this.history.slice(0, -1).filter(r => run && !this.same(r, run));
+    // On a phone the name of the run it is compared with takes the place of the second line.
+    const least = Math.min(!this.wide && run && others.length && this.base(run, others) !== others.at(-1) ? 1 : 2, +!!panel.querySelector('.worse') + +!!panel.querySelector('.better'));
     for (show(n); !this.generous && n > least && guide.offsetHeight > this.tallest + 1;) show(--n);
     // The lines that must stay may be one too many for the picture: smaller letters make up for it.
     if (!this.generous && guide.offsetHeight > this.tallest + 1) guide.classList.add('tight');

@@ -74,6 +74,10 @@
   margin-top: 2.6rem;
   padding-top: 0.2rem;
 }
+/* A long word must not break inside on a narrow phone with large letters. */
+@media (max-width: 24rem) {
+  .sl-markdown-content :not(.settings-lab) > h2 { font-size: min(var(--sl-text-h2), 9vw); }
+}
 .sl-markdown-content p,
 .sl-markdown-content li {
   text-wrap: pretty;

@@ -98,11 +98,11 @@ function question(slug: string) {
     gap: .22rem;
     width: max-content;
     margin: auto 0 0 auto;
-    padding: .22rem .45rem;
+    padding: min(.22rem, 4px) min(.45rem, 8px);
     border: 1px solid #ffffff42;
     border-radius: 2rem;
     background: #051325de;
-    font: 550 .75rem/1.25 var(--sl-font);
+    font: 550 min(.75rem, 14px)/1.25 var(--sl-font);
   }
   button[aria-pressed="false"] .stop, button[aria-pressed="true"] .play { display: none; }
   @media (hover: none), (pointer: coarse) {

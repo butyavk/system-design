@@ -97,7 +97,9 @@ const w = words(ru);
   }
   @container (max-width: 17rem) {
     replication-lab .names { font-size: .66rem; }
-    replication-lab .people i { font-size: .59rem; }
+    replication-lab .people i { font-size: .59rem; padding: 0; }
+    /* No room for a frame around the figures. */
+    replication-lab .people i.slow { border: 0; background: color-mix(in srgb, var(--wait) 16%, transparent); letter-spacing: -.03em; }
   }
 </style>
 

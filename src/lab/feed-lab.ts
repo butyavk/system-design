@@ -250,7 +250,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     if (how === 'open') key.push(['!', 'bad', wide ? this.t('did not open', 'не открылась') : this.t('refused', 'отказ')]);
     if (how === 'copy') key.push(['', 'ask', this.t(`${PACK} copies`, `${PACK} копий`), 'pack']);
     if (how !== 'open') key.push(['', 'good', wide ? this.t('copies of the friend’s post', 'копии поста друга') : this.t('friend’s copies', 'копии друга'), 'dot']);
-    key.push(['', 'none', wide ? this.t('somebody opens a feed', 'кто-то открывает ленту') : this.t('opens a feed', 'открывают'), 'dot line'], ['', 'none', wide ? this.t('and gets it', 'и получает её') : this.t('gets it', 'получили'), 'dot']);
+    key.push(['', 'none', wide ? this.t('somebody opens a feed', 'кто-то открывает ленту') : this.t('opens a feed', 'открывают'), 'dot line'], ['', 'none', wide ? this.t('the feed has come', 'лента пришла') : this.t('gets it', 'получили'), 'dot']);
     const html = key.map(([sign, colour, name, shape]) => `<span><i class="${shape ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
 
