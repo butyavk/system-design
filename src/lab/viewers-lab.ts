@@ -87,8 +87,8 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
         `Старый адрес забывается за 1,2 с, и всё же один зритель ждал. Цена: даже без поломок плееры спрашивают справочную вдвое чаще. До выключения вышло ${run.asked} вопроса. Если помнить адрес 9 с, было бы ${other.asked}.`);
     if (run.memory === 'long') return this.t('The player gets around the shutdown on its own. The price: the directory has to give out two addresses in advance, and the player is more complex. The other servers get about 50% more viewers with any setting, but with a spare it happens almost at once.',
       'Плеер сам обходит выключенный узел. Цена: справочная заранее даёт два адреса, а плеер сложнее. Зрителей у других узлов станет в полтора раза больше при любых настройках, но с запасным это случится почти сразу.');
-    return this.t(`With a spare there are no pauses even when players remember the address for 9 s. The short memory only cuts the requests to server 1, and the directory gets ${run.asked} questions before the shutdown. With a 9 s memory it would be ${other.asked}.`,
-      `С запасным узлом пауз нет, даже когда адрес помнят 9 с. Короткая память лишь убавляет запросы к узлу 1, а справочная до выключения получает ${run.asked} вопроса. Если помнить адрес 9 с, было бы ${other.asked}.`);
+    return this.t(`With a spare there are no pauses even when players remember the address for 9 s. The short memory only costs the directory more questions: ${run.asked} instead of ${other.asked}. The price of the spare: two addresses given out in advance, and room on the other servers. Here each went from 20 viewers to 30.`,
+      `С запасным узлом пауз нет, даже когда адрес помнят 9 с. От короткой памяти у справочной только больше вопросов: ${run.asked} вместо ${other.asked}. Цена запасного: два адреса надо дать заранее, а на других узлах держать место. Здесь на каждом стало 30 зрителей вместо 20.`);
   }
 
   /** One change at a time from the current setup, so that the reader can tell what made the difference. */
@@ -162,7 +162,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
         `<rect x="1" y="${y(n) + 1}" width="${left - 1}" height="${boxH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--sl-color-gray-4)"/>`,
         `<rect x="${x2}" y="${y(n) + 1}" width="${right - 1}" height="${boxH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="${tint}" stroke-width="${dead ? 2 : 1}"/>`,
         label(x2 + pad, y(n) + (wide ? 24 : 18), (dead && !wide ? '✕ ' : '') + this.t(`Server ${n}`, `Узел ${n}`), big, dead && !wide ? 'var(--bad)' : undefined, 650));
-      titles.push(label(pad, y(n) + (wide ? 20 : 15), spare ? wide ? this.t(`Players that ask server ${n} first: ${counts[n - 1]}`, `Плееры, которые сначала идут к узлу ${n}: ${counts[n - 1]}`) : this.t(`Ask server ${n} first: ${counts[n - 1]}`, `Сначала к узлу ${n}: ${counts[n - 1]}`)
+      titles.push(label(pad, y(n) + (wide ? 20 : 15), spare ? wide ? this.t(`Players that ask server ${n} first: ${counts[n - 1]}`, `Плееры, которые сначала идут к узлу ${n}: ${counts[n - 1]}`) : this.t(`First choice of ${counts[n - 1]} players`, `Основной у ${counts[n - 1]} ${counts[n - 1] % 10 === 1 && counts[n - 1] !== 11 ? 'плеера' : 'плееров'}`)
         : wide ? this.t(`Players that remember server ${n}: ${counts[n - 1]}`, `Плееры, которые помнят узел ${n}: ${counts[n - 1]}`) : this.t(`Remember server ${n}: ${counts[n - 1]}`, `Помнят узел ${n}: ${counts[n - 1]}`), small, gray));
       // On a phone the time stands in the box of server 1: in the box of the directory it would seem to be about the directory.
       const past = this.seconds(Math.abs(now - OFF)), status = dead ? wide ? this.t('✕ is down', '✕ выключен') : this.t(`down ${past}`, `выкл. ${past}`) : this.t('works', 'работает');
@@ -268,7 +268,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     }
     const frozen = count('stop');
     this.$('frozen').textContent = frozen ? this.t(`Video is frozen right now: ${frozen}`, `Видео стоит прямо сейчас: ${frozen}`)
-      : count('fine', 'late') === PEOPLE ? this.t(`All ${PEOPLE} have finished watching`, `Все ${PEOPLE} досмотрели`) : started ? count('fine', 'late') ? this.t(`Nobody is frozen, ${count('fine', 'late')} of ${PEOPLE} have finished`, `Остановок нет, досмотрели ${count('fine', 'late')} из ${PEOPLE}`) : this.t('Video is playing for everyone', 'Видео идёт у всех') : this.t('The video has not started yet', 'Видео ещё не включили');
+      : count('fine', 'late') === PEOPLE ? this.t(`All ${PEOPLE} have finished watching`, `Все ${PEOPLE} досмотрели`) : started ? count('fine', 'late') ? this.t(`No pauses right now. Finished: ${count('fine', 'late')} of ${PEOPLE}`, `Сейчас пауз нет. Досмотрели: ${count('fine', 'late')} из ${PEOPLE}`) : this.t('Video is playing for everyone', 'Видео идёт у всех') : this.t('The video has not started yet', 'Видео ещё не включили');
     this.$('frozen').classList.toggle('some', !!frozen);
   }
 }

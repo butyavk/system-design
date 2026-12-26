@@ -181,7 +181,7 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
     step(B, t('Here the request itself is lost. The service has not heard of this order, and nobody goes to the house.', 'Здесь потерялась сама заявка. Служба о заказе не слышала, и в этот дом никто не едет.'), b, end(B));
     const scene = play(run, w, end(B) - 1, end(B), SLOW);
     steps.push({ title: t('What the shop sees', 'Что видит магазин'),
-      text: t(`The shop has no reply for house ${A} or house ${B}. At ${A} a courier is coming, only the reply was lost. At ${B} the request was lost. The shop cannot tell the difference.`,
+      text: t(`The shop has no reply for house ${A} or house ${B}. A courier is on the way to house ${A}: only the reply was lost. For house ${B} the request itself was lost. The shop cannot tell the difference.`,
         `Ответа нет ни по дому ${A}, ни по дому ${B}. К дому ${A} курьер едет, потерялся только ответ. Для дома ${B} потерялась заявка. Магазин разницы не видит.`),
       scene: { ...scene, messages: [], focus: [A, B], shopView: [A, B].map(h => `${w.house(h)}: ${w.silent}`) } });
     return steps;

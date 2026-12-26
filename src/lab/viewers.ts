@@ -211,7 +211,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     step(t('Again and again', 'Снова и снова'), t(`The player asks the same server ${failed.length - 1} more times. It had some video in reserve, but ${sec(stop[0] - OFF)} after the shutdown the reserve ran out and the picture froze.`,
       `Плеер спрашивает тот же узел ещё ${failed.length - 1} ${plural(failed.length - 1, 'раз', 'раза', 'раз')}. Немного видео было в запасе, но через ${sec(stop[0] - OFF)} после выключения запас кончился, и картинка остановилась.`),
       [[knock[1], 0], [failed.at(-1)![1], (failed.length - 1) * 480]], false, true);
-    step(t('New address', 'Адрес устарел'), t(`Only now does the player ask again. The directory names server ${again[2]}, and the video goes on. This viewer waited ${sec(run.longest)}. The video froze for ${run.stopped} of ${PEOPLE}.`,
+    step(t('New address', 'Новый адрес'), t(`Only now does the player ask the directory again. It names server ${again[2]}, and the video goes on. This viewer waited ${sec(run.longest)}. The video froze for ${run.stopped} of ${PEOPLE}.`,
       `Только теперь плеер снова спрашивает справочную. Она называет узел ${again[2]}, и видео идёт дальше. Этот зритель ждал ${sec(run.longest)}. Всего видео вставало у ${run.stopped} из ${PEOPLE}.`),
       [[again[0], 0], [again[1], 2 * F], [stop[1], 4 * F]]);
     return steps;

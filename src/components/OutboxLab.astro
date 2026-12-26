@@ -79,9 +79,9 @@ const w = words(ru);
     outbox-lab .result p { gap: .1rem .8rem; }
     outbox-lab .row { aspect-ratio: 340 / 41; }
   }
-  /* With large letters the question is taller than its two buttons, so it goes above them. */
   /* The second line is there from the start, so the picture stays where it was when somebody loses a package. */
-  @container (max-width: 18.6rem) { outbox-lab [data-sum] { min-height: 2lh; } }
+  @container (max-width: 19rem) { outbox-lab [data-sum] { min-height: 2lh; } }
+  /* With large letters the question is taller than its two buttons, so it goes above them. */
   @container (max-width: 17rem) {
     outbox-lab.settings-lab [data-group='memory'] legend { position: static; translate: none; width: auto; margin-bottom: .15rem; }
     outbox-lab.settings-lab [data-group='memory'] .options { width: 100%; }
