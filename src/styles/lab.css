@@ -275,3 +275,8 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
 }
 /* The same phone with large letters: long words must stay inside their options. */
 @container (max-width: 17.6rem) { .settings-lab .setup label span { font-size: .775rem; } }
+
+/* With large letters on a phone the text of a step pushes the picture off the screen. The step tells the numbers itself, so the counters above the picture give way. */
+@media (max-width: 19em) {
+  .settings-lab.crowded.walking :is(.crowd, .hall, .feed) { display: none; }
+}

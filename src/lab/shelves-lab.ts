@@ -1,6 +1,6 @@
 /** The lab about a fifth cache server: its texts and picture. */
 import { DB_RATE, HOT, PAGES, PEOPLE, QUEUE, REPEATS, SCALES, SERVER_RATE, WORKERS, busiest, find, path, peak, plural, rush, totals, walk, words, type How, type Kind, type Run, type Scene, type Setup, type What } from './shelves';
-import { LabShell, label, type Figure } from './shell';
+import { LabShell, errorCount, label, type Figure } from './shell';
 
 const HOWS: How[] = ['rest', 'one', 'many'];
 
@@ -213,8 +213,8 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
         if (wide) out.push(label(pad + 76, y + 18, this.pages(own), 13.5, gray));
         const refused = errors ? this.t(`refused: ${errors}`, `отказов: ${errors}`) : '', wait = line ? this.t(`queue: ${line}`, `${wide ? 'в очереди' : 'ждут'}: ${line}`) : '';
         const end = left - pad;
-        if (refused) out.push(label(end, y + (wide ? 18 : 14), wide || !line ? refused : `!${errors}`, small, 'var(--bad)', 650, 'end'));
-        if (wait) out.push(label(end - (refused ? wide ? 104 : 30 : 0), y + (wide ? 18 : 14), wait, small, line > QUEUE / 2 ? 'var(--wait)' : gray, 600, 'end'));
+        if (refused) out.push(wide || !line ? label(end, y + (wide ? 18 : 14), refused, small, 'var(--bad)', 650, 'end') : errorCount(end, y + 14, errors, small, 'end'));
+        if (wait) out.push(label(end - (refused ? wide ? 104 : 23 + 8 * String(errors).length : 0), y + (wide ? 18 : 14), wait, small, line > QUEUE / 2 ? 'var(--wait)' : gray, 600, 'end'));
       } else out.push(label(pad, y + (wide ? 18 : 14), wide ? `${name}: ${this.t('not connected yet', 'ещё не подключён')}` : `${name}: ${this.t('not yet', 'пока нет')}`, wide ? 14 : 12.5, gray));
       out.push('</g>');
     }

@@ -245,7 +245,8 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = out.join('');
 
-    const key: [string, string, string, string?][] = [['✓', 'good', this.t(wide ? 'friend’s post is there' : 'has the post', wide ? 'пост друга есть' : 'пост есть')], ['–', 'wait', this.t(wide ? 'no friend’s post' : 'no', wide ? 'поста друга нет' : 'нет'), 'line']];
+    const key: [string, string, string, string?][] = [['✓', 'good', this.t(wide ? 'friend’s post is there' : 'has the post', wide ? 'пост друга есть' : 'пост есть')]];
+    if (how === 'copy') key.push(['–', 'wait', this.t(wide ? 'no friend’s post' : 'no', wide ? 'поста друга нет' : 'нет'), 'line']);
     if (how === 'open') key.push(['!', 'bad', wide ? this.t('did not open', 'не открылась') : this.t('refused', 'отказ')]);
     if (how === 'copy') key.push(['', 'ask', this.t(`${PACK} copies`, `${PACK} копий`), 'pack']);
     if (how !== 'open') key.push(['', 'good', wide ? this.t('copies of the friend’s post', 'копии поста друга') : this.t('friend’s copies', 'копии друга'), 'dot']);

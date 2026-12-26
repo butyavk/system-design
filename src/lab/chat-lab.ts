@@ -163,17 +163,17 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
     const theirs = (l: Line, i: number) => {
       if (!l.friend) return '';
       const [x0, width] = cols[2], x = x0 + (wide ? 8 : 4), body = text(l.message, this.ru);
-      const [sign, colour, word] = { shown: ['', '', ''], copy: ['×2', 'var(--bad)', this.t('copy', 'копия')], missed: ['✕', 'var(--bad)', this.t('missing', 'не дошло')],
+      const [sign, colour, word] = { shown: ['', '', ''], copy: ['×2', 'var(--bad)', this.t('copy', 'копия')], held: ['…', grey, this.t('waiting', 'ждёт')], missed: ['✕', 'var(--bad)', this.t('missing', 'не дошло')],
         late: ['↓', 'var(--ask)', this.t('later', 'позже')] }[l.friend];
-      const extra = sign ? chars(sign) + (wide ? 8 : 4) : 0, width2 = Math.min(width - (wide ? 16 : 8), chars(body) + pad * 2 + extra);
-      return box(x, y(i), width2, l.friend === 'missed' ? 'none' : 'var(--sl-color-gray-6)', colour || 'var(--sl-color-gray-5)', l.friend === 'missed')
-        + label(x + pad, base(i), body, size, l.friend === 'missed' ? 'var(--bad)' : 'var(--sl-color-white)') + (sign ? label(x + width2 - pad, base(i), sign, size, colour, 750, 'end') : '')
+      const away = l.friend === 'missed' || l.friend === 'held', extra = sign ? chars(sign) + (wide ? 8 : 4) : 0, width2 = Math.min(width - (wide ? 16 : 8), chars(body) + pad * 2 + extra);
+      return box(x, y(i), width2, away ? 'none' : 'var(--sl-color-gray-6)', colour || 'var(--sl-color-gray-5)', away)
+        + label(x + pad, base(i), body, size, away ? colour : 'var(--sl-color-white)') + (sign ? label(x + width2 - pad, base(i), sign, size, colour, 750, 'end') : '')
         + (sign && wide ? label(x + width2 + 8, base(i), word, size, colour, 600) : '');
     };
     const cut = (x: number, slot: number) => `<circle cx="${x}" cy="${y(slot)}" r="${wide ? 9 : 8}" fill="var(--sl-color-black)" stroke="var(--bad)" stroke-width="1.5"/>` + label(x, y(slot) + 4.5, '✕', 12.5, 'var(--bad)', 700, 'middle');
     s.lines.forEach((l, i) => {
       const o = faded(i);
-      out.push(`<g opacity="${o}">${mine(l, i)}</g><g opacity="${blind ? .2 : o}">${stored(l, i)}${theirs(l, i)}${l.lost ? cut(gap(0), i) : ''}${l.friend === 'missed' || l.friend === 'late' ? cut(gap(1) - (wide || this.setup.number ? 0 : 4), i) : ''}</g>`);
+      out.push(`<g opacity="${o}">${mine(l, i)}</g><g opacity="${blind ? .2 : o}">${stored(l, i)}${theirs(l, i)}${l.lost ? cut(gap(0), i) : ''}${l.friend === 'held' || l.friend === 'missed' || l.friend === 'late' ? cut(gap(1) - (wide || this.setup.number ? 0 : 4), i) : ''}</g>`);
     });
     out.push(`<g opacity="${blind ? .2 : 1}">${label(mid(1), H - 11, this.t(`requests: ${s.requests}`, `запросов: ${s.requests}`), size, grey, 500, 'middle')}</g>`);
 
@@ -192,14 +192,15 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = out.join('');
 
-    const has = s.lines.filter(l => l.friend === 'shown' || l.friend === 'late').length, copies = s.lines.filter(l => l.friend === 'copy').length, missing = s.lines.filter(l => l.friend === 'missed').length;
+    const has = s.lines.filter(l => l.friend === 'shown' || l.friend === 'late').length, copies = s.lines.filter(l => l.friend === 'copy').length, missing = s.lines.filter(l => l.friend === 'missed').length, held = s.lines.filter(l => l.friend === 'held').length;
     const count = (n: number, name: string, colour: string) => `<span class="${n ? colour : ''}"><b>${n}</b> ${name}</span>`;
     const tally = blind ? '' : `<span>${this.t(wide ? 'Your friend has' : 'Friend has', 'У друга')}</span><span class="${has ? 'good' : ''}"><b>${has}</b> ${this.t(`of ${TOTAL}`, `из ${TOTAL}`)}</span>`
-      + count(copies, copies === 1 ? this.t('extra copy', 'лишняя копия') : this.t('extra copies', 'лишних копий'), 'bad') + count(missing, this.t('missing', 'не дошло'), 'bad');
+      + count(copies, copies === 1 ? this.t('extra copy', 'лишняя копия') : this.t('extra copies', 'лишних копий'), 'bad') + (held ? count(held, this.t('waiting', 'ждут'), '') : count(missing, this.t('missing', 'не дошло'), 'bad'));
     if (this.$('tally').innerHTML !== tally) this.$('tally').innerHTML = tally;
 
-    const key: [string, string, string][] = [['✓', 'good', wide ? this.t('the server has it', 'сервер сохранил') : this.t('on server', 'на сервере')], ['×2', 'bad', wide ? this.t('extra copy', 'лишняя копия') : this.t('copy', 'копия')],
-      ['✕', 'bad', wide ? this.t('connection broke', 'связь прервалась') : this.t('cut off', 'обрыв')], ['↓', 'ask', wide ? this.t('arrived later', 'дошло позже') : this.t('later', 'позже')]];
+    const key: [string, string, string][] = [['✓', 'good', wide ? this.t('the server has it', 'сервер сохранил') : this.t('on server', 'на сервере')], ...(this.setup.number ? [] : [['×2', 'bad', wide ? this.t('extra copy', 'лишняя копия') : this.t('copy', 'копия')] as [string, string, string]]),
+      ['✕', 'bad', wide ? this.t('connection broke', 'связь прервалась') : this.t('cut off', 'обрыв')], ['…', 'sl-color-gray-3', wide ? this.t('waiting on the server', 'ждёт на сервере') : this.t('waiting', 'ждёт')],
+      ...(this.setup.ask ? [['↓', 'ask', wide ? this.t('arrived later', 'дошло позже') : this.t('later', 'позже')] as [string, string, string]] : [])];
     const html = key.map(([sign, colour, name]) => `<span><i class="line" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
   }

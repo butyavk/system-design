@@ -260,7 +260,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const seen = mine(run).find(o => !o[3] && o[6])!, { s, cell } = before(seen), many = run.who === 'many';
   fly(s, 'you', 'ready', 0, 'ask', feed);
   fly(s, 'ready', 'you', F, 'friend', t('your friend’s', 'пост друга'));
-  fly(s, 'you', 'store', 2 * F, 'ask', t(many ? 'the other 24?' : 'the celebrity’s?', many ? 'а эти 24?' : 'а её пост?'));
+  fly(s, 'you', 'store', 2 * F, 'ask', t(many ? 'the 24 celebrities?' : 'the celebrity’s?', many ? 'а эти 24?' : 'а её пост?'));
   fly(s, 'store', 'you', 3 * F, 'star', t(many ? '24 celebrities' : 'celebrity’s post', many ? '24 автора' : 'пост знаменитости'), true);
   cell.at = 4 * F;
   step(opens, many

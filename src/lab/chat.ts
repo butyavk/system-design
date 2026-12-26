@@ -9,7 +9,7 @@ export interface Run extends Setup { lang: string; copies: number; missing: numb
 export interface Flight { a: number; b: number; end: number; from: number; to: number; slot: number; kind: 'message' | 'reply' | 'ask'; text: string; lost?: boolean }
 /** Every sending has a line of its own that goes through all three columns, so a repeated message stands next to the first one. */
 export interface Line { message: number; again: boolean; mine: '' | 'wait' | 'silent' | 'ok'; server: '' | 'saved' | 'known';
-  friend: '' | 'shown' | 'copy' | 'missed' | 'late'; lost: boolean }
+  friend: '' | 'shown' | 'copy' | 'held' | 'missed' | 'late'; lost: boolean }
 export interface State { at: number; lines: Line[]; me: string; server: string; friend: string; online: boolean; requests: number }
 export interface Scene { length: number; tail?: number; flights: Flight[]; states: State[]; focus?: number[];
   /** Only what the sender can see. */
@@ -110,6 +110,8 @@ function play(run: Run, w: Words, ru: boolean, from: number, to: number, pace: P
       if (i) v += pace.gap;
       set(v, () => ({ online: true, friend: w.online, server: '' }));
       if (i) v += pace.gap;
+      // What the server kept is lost to the friend only when the phone is back and does not ask for it.
+      if (!run.ask) set(v, s => ({ lines: s.lines.map(l => l.friend === 'held' ? { ...l, friend: 'missed' as const } : l) }));
     } else if (kind === 'off') {
       v = Math.max(v, shown) + pace.gap;
       set(v, () => ({ online: false, friend: w.offline }));
@@ -130,7 +132,7 @@ function play(run: Run, w: Words, ru: boolean, from: number, to: number, pace: P
       set(v, s => ({ ...line(slot, { server: 'known' })(s), server: w.known }));
       v += pace.work;
     } else if (kind === 'nobody') {
-      set(v - pace.work / 2, s => ({ ...line(slot, { friend: 'missed' })(s), server: w.nobody }));
+      set(v - pace.work / 2, s => ({ ...line(slot, { friend: 'held' })(s), server: w.nobody }));
     } else if (kind === 'show' || kind === 'late') {
       const at = rows.get(value!)!, how = seen.has(message) ? 'copy' : kind === 'late' ? 'late' : 'shown';
       seen.add(message);

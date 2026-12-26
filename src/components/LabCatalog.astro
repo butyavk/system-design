@@ -105,8 +105,8 @@ function question(slug: string) {
     background: #051325de;
     font: 550 min(.75rem, 14px)/1.25 var(--sl-font);
   }
-  /* On a small card the button would cover the picture's lowest box. */
-  @container (max-width: 17rem) { button { padding: .2rem .4rem; } }
+  /* On a small card the button would touch the picture's lowest box. */
+  @container (max-width: 26rem) { button { padding: .2rem .4rem; } }
   button[aria-pressed="false"] .stop, button[aria-pressed="true"] .play { display: none; }
   @media (hover: none), (pointer: coarse) {
     button:not([hidden]) { display: flex; inset: 0; width: 100%; }

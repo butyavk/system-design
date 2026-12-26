@@ -1,6 +1,6 @@
 /** The expired page lab: its texts and picture. */
 import { PEOPLE, QUEUE, WORKERS, find, path, plural, rush, walk, words, type Run, type Scene, type Setup, type Tone, type Who } from './stampede';
-import { LabShell, label, type Figure } from './shell';
+import { LabShell, errorCount, label, type Figure } from './shell';
 
 const COLOUR: Record<Tone, string> = { fresh: 'good', old: 'ask', none: 'none', build: 'wait', page: 'good', no: 'bad', mark: 'wait', ask: 'none' };
 
@@ -54,8 +54,8 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected figures(prev: Run, run: Run): Figure[] {
-    const rows: Figure[] = [[this.t('Requests to the database', 'Запросы к базе'), prev.requests, run.requests],
-      [this.t('Errors', 'Ошибки'), prev.errors, run.errors], [this.t('Longest wait', 'Самое долгое ожидание'), this.wait(prev.longest), this.wait(run.longest)]];
+    const rows: Figure[] = [[this.t('Errors', 'Ошибки'), prev.errors, run.errors],
+      [this.t('Requests to the database', 'Запросы к базе'), prev.requests, run.requests], [this.t('Longest wait', 'Самое долгое ожидание'), this.wait(prev.longest), this.wait(run.longest)]];
     if (prev.old || run.old) rows.push([this.t('Saw the old page', 'Увидели старую страницу'), prev.old, run.old]);
     return rows;
   }
@@ -183,10 +183,10 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       const stroke = wait ? 'var(--wait)' : wrong ? 'var(--bad)' : 'var(--sl-color-gray-4)', fade = scene.focus && !scene.focus.includes(s) ? .35 : 1;
       const box = `<rect x="${x + 1}" y="${y + 1}" width="${boxW - 2}" height="${boxH - 2}" rx="${many ? 7 : 9}" fill="var(--sl-color-gray-7)" stroke="${stroke}" stroke-width="${who === 'one' && s === mark ? 3.5 : wait || wrong ? 1.75 : 1}"/>`;
       if (many) {
-        const latest = here.findLast(p => p.server === s), stale = latest?.kind === 'old', text = wait ? String(wait) : wrong ? `!${wrong}` : latest ? stale ? '↺' : '✓' : '', both = wait > 0 && wrong > 0;
+        const latest = here.findLast(p => p.server === s), stale = latest?.kind === 'old', text = wait ? String(wait) : wrong ? '' : latest ? stale ? '↺' : '✓' : '', both = wait > 0 && wrong > 0;
         out.push(`<g opacity="${fade}">${box}${wide ? label(x + 7, y + 16, String(s + 1), 12.5, gray) : label(x + boxW / 2, y + 14, String(s + 1), 11, gray, 500, 'middle')}
-          ${both ? wide ? label(x + boxW - 7, y + 16, `!${wrong}`, 13, 'var(--bad)', 680, 'end') : label(x + boxW / 2, y + 48, `!${wrong}`, 13, 'var(--bad)', 680, 'middle') : ''}
-          ${label(x + boxW / 2, y + (both && !wide ? 31 : boxH / 2 + (wide ? 12 : 13)), text, wide ? 19 : 14, wait ? 'var(--wait)' : wrong ? 'var(--bad)' : stale ? 'var(--ask)' : 'var(--good)', 680, 'middle')}</g>`);
+          ${both ? wide ? errorCount(x + boxW - 7, y + 16, wrong, 13, 'end') : errorCount(x + boxW / 2, y + 48, wrong, 13, 'middle') : wrong ? errorCount(x + boxW / 2, y + boxH / 2 + (wide ? 12 : 13), wrong, wide ? 18 : 14, 'middle') : ''}
+          ${label(x + boxW / 2, y + (both && !wide ? 31 : boxH / 2 + (wide ? 12 : 13)), text, wide ? 19 : 14, wait ? 'var(--wait)' : stale ? 'var(--ask)' : 'var(--good)', 680, 'middle')}</g>`);
       } else {
         const pad = wide ? 13 : 9, errors = this.t(`errors: ${wrong}`, `ошибок: ${wrong}`);
         out.push(`<g opacity="${fade}">${box}${label(x + pad, y + (wide ? 23 : 18), this.t(`Server ${s + 1}`, `Сервер ${s + 1}`), wide ? 15 : 13, undefined, 650)}
@@ -244,12 +244,12 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
 
     const key: [string, string, string, string?][] = [];
     if (many && who !== 'old') key.push(['3', 'wait', this.t('waiting', 'ждут'), 'line']);
-    if (many && (who === 'each' || who === 'server')) key.push(['!', 'bad', this.t('errors', 'ошибки'), 'line']);
+    if (many && (who === 'each' || who === 'server')) key.push(['!', 'bad', this.t('errors', 'ошибки')]);
     if (many && who === 'old') key.push(['↺', 'ask', wide ? this.t('the server shows the old page', 'сервер показывает старую страницу') : this.t('shows the old page', 'показал старую страницу'), 'line']);
     if (many) key.push(['✓', 'good', wide ? this.t('the server has shown the page', 'сервер показал страницу') : this.t('has shown it', 'показал'), 'line']);
     key.push(['?', 'wait', wide ? this.t('build the page', 'собери страницу') : this.t('build', 'собери')]);
     key.push(['✓', 'good', wide ? this.t('the page is ready', 'страница готова') : this.t('ready', 'готово')]);
-    if (who === 'each') key.push(['!', 'bad', this.t('error', 'ошибка')]);
+    if (who === 'each' && !many) key.push(['!', 'bad', this.t('error', 'ошибка')]);
     if (who === 'each' || who === 'server' && many) key.push(['✕', 'bad', wide ? this.t('useless work', 'сборка впустую') : this.t('useless', 'впустую'), 'line']);
     key.push(['', 'good', this.t('from the cache', 'из кэша'), 'dot']);
     key.push(who === 'old' ? ['', 'ask', this.t('old copy', 'старая копия'), 'dot line'] : ['', 'none', this.t('cache is empty', 'кэш пуст'), 'dot line'],

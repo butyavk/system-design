@@ -309,9 +309,10 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   }
 
   /** The height of the window under the header when the guide stands at the top. */
-  private get space() {
+  private get space() { return this.under(this.low ? undefined : this.querySelector('.guide')!); }
+  private under(el?: Element) {
     const px = (el: Element, name: 'scrollPaddingTop' | 'scrollMarginTop') => parseFloat(getComputedStyle(el)[name]) || 0;
-    return innerHeight - px(document.documentElement, 'scrollPaddingTop') - (this.low ? 0 : px(this.querySelector('.guide')!, 'scrollMarginTop'));
+    return innerHeight - px(document.documentElement, 'scrollPaddingTop') - (el ? px(el, 'scrollMarginTop') : 0);
   }
 
   private fit(measure: () => number[]) {
@@ -453,7 +454,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       // WebKit misses the edge of an SVG by up to 23 px in scrollIntoView.
       else scrollTo({ top: scrollY + this.$('scene').getBoundingClientRect().bottom - innerHeight, behavior: this.still ? 'auto' : 'smooth' });
     }
-    else if (hidden) this.reveal(legend - setup.getBoundingClientRect().top < space ? setup : this.querySelector(this.low ? '.duo' : '.guide')!);
+    else if (hidden) this.reveal(legend - setup.getBoundingClientRect().top <= this.under(setup) ? setup : this.querySelector(this.low ? '.duo' : '.guide')!);
     return hidden;
   }
 
@@ -630,5 +631,12 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
 }
 
 /** SVG text for the pictures. */
+/** A number of errors with the sign from the legend. A bare “!6” reads as 16. */
+export const errorCount = (x: number, y: number, n: number, size: number, anchor: 'start' | 'middle' | 'end') => {
+  const r = size * .46, width = r * 2 + size * (.16 + .6 * String(n).length), left = x - (anchor === 'end' ? width : anchor === 'middle' ? width / 2 : 0);
+  return `<circle cx="${left + r}" cy="${y - size * .35}" r="${r}" fill="var(--bad)"/>${label(left + r, y - size * .35 + size * .27, '!', size * .76, 'var(--sl-color-black)', 750, 'middle')}`
+    + label(left + width, y, String(n), size, 'var(--bad)', 680, 'end');
+};
+
 export const label = (x: number, y: number, s: string, size: number, fill = 'var(--sl-color-gray-1)', weight = 500, anchor = 'start') =>
   `<text x="${x}" y="${y}" font-size="${size}" fill="${fill}" font-weight="${weight}" text-anchor="${anchor}">${s.replace('<', '&lt;')}</text>`;

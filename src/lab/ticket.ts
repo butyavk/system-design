@@ -339,8 +339,8 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
     db = { counter: helped.value!, tickets: helped.tickets - 1 };
     state[s] = w.knows(first);
     lefts = Math.floor(helped.buyer / run.servers) + 1;
-    step(t(`Later: ${small(s)} first got ${first}, but just before writing it learned that the number was already ${helped.value}, and wrote ${helped.counter}. This ticket is counted, but the earlier mistakes remain: ${helped.tickets} tickets are out, and the counter says ${helped.counter}.`,
-      `Позже: ${small(s)} сначала получил ${first}, но перед самой записью узнал, что число уже ${helped.value}, и записал ${helped.counter}. Этот билет учтён, но прежние ошибки остались: билетов уже ${helped.tickets}, а в счётчике ${helped.counter}.`),
+    step(t(`Later: just before writing, ${small(s)} learned that the number was already ${helped.value}, and wrote ${helped.counter}. But the earlier mistakes remain: ${helped.tickets} tickets are out, and the counter says ${helped.counter}.`,
+      `Позже: перед записью ${small(s)} узнал, что число уже ${helped.value}, и записал ${helped.counter}. Но прежние ошибки остались: билетов уже ${helped.tickets}, а в счётчике ${helped.counter}.`),
     (add, say, set) => {
       add({ server: s, out: true, label: w.ask, tone: 'ask' });
       add({ server: s, out: false, a: F, label: String(helped.value), tone: 'answer', end: 2 * F });

@@ -31,8 +31,8 @@ const stories = {
     effect: 'burst',
   },
   'dual-write-outbox': {
-    icons: ['orders', 'database', 'box'],
-    nodes: ['Shop|Магазин', 'Database|База', 'Shipping|Доставка'],
+    icons: ['database', 'orders', 'box'],
+    nodes: ['Database|База', 'Shop|Магазин', 'Shipping|Доставка'],
     beats: ['The order is saved|Заказ записан', 'The shop crashes|Магазин упал'],
     effect: 'gap',
   },
@@ -96,7 +96,7 @@ const stories = {
   },
   'kubernetes-rollout': {
     icons: ['clients', 'gateway', 'worker'],
-    nodes: ['Clients|Клиенты', 'Service|Сервис', 'Copies|Копии'],
+    nodes: ['People|Люди', 'Dispatcher|Диспетчер', 'Copies|Копии'],
     beats: ['Three copies serve people|Работают три копии', 'Replace one copy|Заменяем одну копию'],
   },
   'load-balancing': {
@@ -172,7 +172,7 @@ async function draw({ paths, labels, beats, effect, down, fps, seconds }) {
   // Follow the request, then show a retry, a blocked send or a growing queue.
   const path = {
     retry: [0, 1, 0, 1],
-    gap: [0, 1, 0, 0],
+    gap: [1, 0, 1, 1],
     queue: [0, 1, 2, 1],
     burst: [0, 1, 0, 2],
   }[effect] ?? [0, 1, 2, 2];
@@ -221,7 +221,8 @@ async function draw({ paths, labels, beats, effect, down, fps, seconds }) {
         const p = (t * 0.85 + edge * 0.42 + 0.2 + k / count) % 1;
         const pos = congested ? Math.min((t - 3) * 1.1 - k * 0.35, 1 - k * 0.35) : p;
         if (pos < 0) continue;
-        box(x + 34 * pos - 1, 185, 10, 10, 5, edge ? gold : mint);
+        // The shop stands in the middle there, so the order goes to the left.
+        box(x + 34 * (effect === 'gap' ? 1 - pos : pos) - 1, 185, 10, 10, 5, edge ? gold : mint);
       }
     }
     // Leave room at the bottom right for the native HTML preview button.

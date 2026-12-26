@@ -198,8 +198,8 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     };
     program(boxes.shop, this.t('Shop', 'Магазин'), 'shop', noted ? this.t('order is saved', 'заказ записан') : setup.way === 'save' ? this.t('shipping not told', 'не успел сообщить') : this.t('order not saved', 'не успел записать'));
 
-    const amount = (x: number, y: number, n: number, word: string, extra = '') => {
-      text(x, y, String(n), big, extra ? 'var(--bad)' : undefined, 700);
+    const amount = (x: number, y: number, n: number, word: string, extra = '', bad = !!extra) => {
+      text(x, y, String(n), big, bad ? 'var(--bad)' : undefined, 700);
       if (low) {
         text(x, y + 17, word, small, gray);
         if (extra) text(x, y + 32, extra, small, 'var(--bad)', 650);
@@ -238,7 +238,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     frame(boxes.shipping, false, !!wrong);
     text(px + pad, py + pad + (wide ? 11 : 9), this.t('Shipping', 'Доставка'), head, undefined, 650);
     text(px + pad, py + pad + (wide ? 11 : 9) + gap, this.doing(s.shipping, 'shipping', low), small, s.shipping[0] === 'second' ? 'var(--bad)' : s.shipping[0] === 'known' ? 'var(--ask)' : undefined, s.shipping[0] === 'second' || s.shipping[0] === 'known' ? 650 : 500);
-    amount(tall ? 190 : px + pad, py + (wide ? 90 : low ? 70 : 38), sent, this.t(sent === 1 ? 'package' : 'packages', plural(sent, 'посылка', 'посылки', 'посылок')), wrong);
+    amount(tall ? 190 : px + pad, py + (wide ? 90 : low ? 70 : 38), sent, this.t(sent === 1 ? 'package' : 'packages', plural(sent, 'посылка', 'посылки', 'посылок')), wrong, !!(stray || extra));
     const memoryY = wide ? 128 : tall ? py + ph - 12 : 119;
     if (!setup.memory) text(px + pad, memoryY, low ? this.t('no memory', 'не помнит') : this.t('remembers nothing', 'ничего не помнит'), small, gray);
     else {
