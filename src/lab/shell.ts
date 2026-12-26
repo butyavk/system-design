@@ -54,6 +54,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private moved = -Infinity;
   /** The page stands so that the whole picture is visible, but the top of the panel is not. */
   private raised = false;
+  /** How much of the panel's reserved height a raised picture takes back, so that the button above it is not cut. */
+  private lent = 0;
   private pressed = [0, 0];
 
   /** Names of the radio groups, which are also the keys of a setup. */
@@ -324,6 +326,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       this.$('main').focus({ preventScroll: true });
     }
     this.playing = true;
+    this.lent = 0;
     this.hurry = false;
     this.switched = performance.now();
     this.repeat = this.settled;
@@ -418,7 +421,12 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     const { space } = this, scene = this.$('scene').getBoundingClientRect();
     // On the smallest phones and with the largest letters a run needs its picture more than the text above it.
     this.raised = this.playing && !this.low && bottom - this.querySelector('.guide')!.getBoundingClientRect().top > space && scene.height < space;
-    if (this.raised) this.reveal(this.$('scene'), 'end');
+    if (this.raised) {
+      const guide = this.querySelector<HTMLElement>('.guide')!;
+      this.lent = Math.ceil(bottom - guide.getBoundingClientRect().top - space);
+      guide.style.minHeight = `${this.tallest - this.lent}px`;
+      this.reveal(this.$('scene'), 'end');
+    }
     else if (hidden) this.reveal(legend - setup.getBoundingClientRect().top < space ? setup : this.querySelector(this.low ? '.duo' : '.guide')!);
     return hidden;
   }
@@ -539,7 +547,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     // The picture must not jump while it moves: the panel keeps its height when its text gets shorter.
     const kept = this.playing || walking || result && !this.explained;
     guide.classList.toggle('tight', kept && this.tight);
-    guide.style.minHeight = kept && this.tallest ? `${walking ? this.walkTallest : this.tallest}px` : '';
+    guide.style.minHeight = kept && this.tallest ? `${walking ? this.walkTallest : this.tallest - (this.playing ? this.lent : 0)}px` : '';
     const { button } = this.start, skip = this.t('Skip to the result', 'Сразу к итогу');
     if (this.playing) {
       // The settings are above the screen by now, so the title names what is running.

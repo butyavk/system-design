@@ -62,6 +62,8 @@ function question(slug: string) {
     padding: 0;
     list-style: none;
   }
+  /* Next to the sidebar the list is narrower than on a phone on its side, but two cards still fit. */
+  @media (min-width: 50rem) and (max-width: 64rem) { .catalog { grid-template-columns: 1fr 1fr; gap: 1rem; } }
   li {
     position: relative;
     border: 1px solid var(--sl-color-gray-5);

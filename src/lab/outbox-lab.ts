@@ -147,7 +147,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
   }
   protected cells(r: Run) {
     const wrong = r.missing ? this.t(`not told: ${r.missing}`, `не сообщили: ${r.missing}`) : r.stray ? this.t(`no order: ${r.stray}`, `без заказа: ${r.stray}`) : r.extra ? this.t(`extra: ${r.extra}`, `лишних: ${r.extra}`) : this.t('everything matches', 'всё сошлось');
-    return `<td>${this.short(r)}</td><td>${this.t(`${r.orders} and ${r.parcels}`, `${r.orders} и ${r.parcels}`).replaceAll(' ', '&nbsp;')}</td><td class="${this.bad(r) ? 'bad' : 'good'}">${wrong}</td><td class="${r.way === 'note' ? 'slow' : ''}">${this.sec(r.wait)}</td>`;
+    return `<td>${this.short(r)}</td><td>${this.t(`${r.orders} and ${r.parcels}`, `${r.orders} и ${r.parcels}`).replaceAll(' ', '&nbsp;')}</td><td class="${this.bad(r) ? 'bad' : 'good'}">${wrong}</td><td class="${r.way === 'note' ? 'slow' : ''}">${this.sec(r.wait)}${r.missing ? this.t(`, ${r.missing} never`, `, ${r.missing} — никогда`) : ''}</td>`;
   }
 
   /** A line under the name of a program or a store. `low` leaves room for a few words only. */

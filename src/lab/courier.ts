@@ -47,11 +47,11 @@ export function words(ru: boolean) {
     knows: t('got the reply', 'получил ответ'),
     fresh: (key?: string) => key ? t(`${key} is new`, `${key}: новый номер`) : '',
     found: (key: string) => t(`${key} is on the list`, `${key} уже в списке`),
-    left: (n: number) => t(`courier ${n} left`, `выехал курьер ${n}`),
-    extra: (n: number) => t(`courier ${n} left too`, `выехал ещё и ${n}-й`),
-    going: (n: number) => [t('sent', 'едет'), t(`courier ${n}`, `курьер ${n}`)],
-    reply: (n: number) => t(`courier ${n}`, `курьер ${n}`),
-    already: (n: number) => [t('already sent', 'уже едет'), t(`courier ${n}`, `курьер ${n}`)],
+    left: (house: number) => t(`left for house ${house}`, `выехал в дом ${house}`),
+    extra: (house: number) => t(`second to house ${house}`, `второй в дом ${house}`),
+    going: (house: number) => [t('sent', 'едет'), t(`to house ${house}`, `в дом ${house}`)],
+    reply: (house: number) => t(`to house ${house}`, `в дом ${house}`),
+    already: (house: number) => [t('already sent', 'уже едет'), t(`to house ${house}`, `в дом ${house}`)],
     done: t('finished', 'закончил'),
     idle: t('waiting for requests', 'ждёт заявок'),
   };
@@ -123,10 +123,10 @@ function play(run: Run, w: Words, from: number, to: number, pace: Pace): Scene {
     } else if (kind === 'dispatch' || kind === 'replay') {
       courier = value as number;
       v += pace.work;
-      if (kind === 'dispatch') set(v, { desk: (state.homes[order - 1] ? w.extra : w.left)(courier), couriers: state.couriers + 1, numbers: state.key ? [...state.numbers, state.key] : state.numbers,
+      if (kind === 'dispatch') set(v, { desk: (state.homes[order - 1] ? w.extra : w.left)(order), couriers: state.couriers + 1, numbers: state.key ? [...state.numbers, state.key] : state.numbers,
         homes: state.homes.map((n, h) => n + +(h === order - 1)) });
       set(v, { replies: state.replies + 1 });
-      send(false, w.reply(courier), kind === 'dispatch' ? w.going(courier) : w.already(courier));
+      send(false, w.reply(order), kind === 'dispatch' ? w.going(order) : w.already(order));
     } else if (kind === 'lost-reply') {
       lose();
       set(v, { lostReplies: state.lostReplies + 1 });
@@ -164,7 +164,6 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
   const start = (o: number) => events.findIndex(e => e[1] === o);
   const end = (o: number) => events.findLastIndex(e => e[1] === o) + 1;
   const [a, b] = [start(A), start(B)];
-  const courier = events[a + 1][3];
   const [n1, n2] = events.filter(e => e[1] === A && e[2] === 'send').map(e => e[3]);
   const steps: Step[] = [];
   const step = (house: number, text: string, from: number, to: number, pace = SLOW) => {
@@ -175,9 +174,9 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
 
   // Up to the timeout: the shop has heard nothing.
   if (!brief) step(A, key === 'none'
-    ? t(`The shop requests a courier for house ${A}. The request arrives and courier ${courier} leaves. But the reply is lost, so the shop does not know about it.`, `Магазин вызывает курьера в дом ${A}. Заявка дошла, и курьер ${courier} выехал. Но ответ потерялся, и магазин об этом не знает.`)
-    : t(`${key === 'order' ? 'The request for order' : 'Request'} ${n1} arrives. The service puts the number on its list and sends courier ${courier}. But the reply is lost, so the shop does not know about it.`,
-      `Дошла заявка ${key === 'order' ? 'на заказ ' : ''}${n1}. Служба записала номер и отправила курьера ${courier}. Но ответ потерялся, и магазин об этом не знает.`), a, a + 4);
+    ? t(`The shop requests a courier for house ${A}. The request arrives and a courier leaves. But the reply is lost, so the shop does not know about it.`, `Магазин вызывает курьера в дом ${A}. Заявка дошла, и курьер выехал. Но ответ потерялся, и магазин об этом не знает.`)
+    : t(`${key === 'order' ? 'The request for order' : 'Request'} ${n1} arrives. The service puts the number on its list and sends a courier. But the reply is lost, so the shop does not know about it.`,
+      `Дошла заявка ${key === 'order' ? 'на заказ ' : ''}${n1}. Служба записала номер и отправила курьера. Но ответ потерялся, и магазин об этом не знает.`), a, a + 4);
   if (!retry) {
     step(B, t('Here the request itself is lost. The service has not heard of this order, and nobody goes to the house.', 'Здесь потерялась сама заявка. Служба о заказе не слышала, и в этот дом никто не едет.'), b, end(B));
     const scene = play(run, w, end(B) - 1, end(B), SLOW);
@@ -187,19 +186,19 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
       scene: { ...scene, messages: [], focus: [A, B], shopView: [A, B].map(h => `${w.house(h)}: ${w.silent}`) } });
     return steps;
   }
-  const already = !brief ? '' : key === 'none' ? t(`Courier ${courier} has left, but the reply is lost. `, `Курьер ${courier} уже выехал, но ответ потерялся. `)
-    : t(`Courier ${courier} has left for ${key === 'order' ? 'order' : 'request'} ${n1}, but the reply is lost. `, `По ${key === 'order' ? 'заказу' : 'заявке'} ${n1} курьер ${courier} уже выехал, но ответ потерялся. `);
+  const already = !brief ? '' : key === 'none' ? t('A courier has left, but the reply is lost. ', 'Курьер уже выехал, но ответ потерялся. ')
+    : t(`A courier has left for ${key === 'order' ? 'order' : 'request'} ${n1}, but the reply is lost. `, `По ${key === 'order' ? 'заказу' : 'заявке'} ${n1} курьер уже выехал, но ответ потерялся. `);
   const again = a + 4, answer = again + 1;
-  if (key === 'none') step(A, already + t(`The shop sends the request again. It has only the address, so the service cannot tell it is a retry, and courier ${events[answer][3]} leaves too.`,
-    `Магазин шлёт заявку ещё раз. В ней только адрес, повтор по нему не узнать, и выезжает ещё и курьер ${events[answer][3]}.`), again, end(A));
+  if (key === 'none') step(A, already + t(`The shop sends the request again. It has only the address, so the service cannot tell it is a retry, and a second courier leaves.`,
+    `Магазин шлёт заявку ещё раз. В ней только адрес, повтор по нему не узнать, и выезжает второй курьер.`), again, end(A));
   else if (key === 'attempt') {
     step(A, already + t(`The shop sends the request again, now with number ${n2}. The service looks at its list: ${n1} is there, ${n2} is not.`,
       `Магазин шлёт заявку ещё раз, уже с номером ${n2}. Служба смотрит в список: ${n1} там есть, а ${n2} нет.`), again, answer);
-    step(A, t(`To the service, a new number means a new order, so courier ${events[answer][3]} leaves for the same house. The address does not help: one house may really be expecting two packages.`,
-      `Для службы новый номер — это новый заказ, и в тот же дом выезжает курьер ${events[answer][3]}. По адресу повтор не узнать: в один дом могут ехать и две разные посылки.`), answer, end(A));
+    step(A, t(`To the service, a new number means a new order, so a second courier leaves for the same house. The address does not help: one house may really be expecting two packages.`,
+      `Для службы новый номер — это новый заказ, и в тот же дом выезжает второй курьер. По адресу повтор не узнать: в один дом могут ехать и две разные посылки.`), answer, end(A));
   } else {
     step(A, already + t(`The shop sends the request again. The order number is still ${n1}, and the service finds it on its list.`, `Магазин шлёт заявку ещё раз. Номер заказа прежний, ${n1}, и служба находит его в своём списке.`), again, answer);
-    step(A, t(`The service does not send a second courier. It replies that courier ${courier} has already left, and now the shop knows it too.`, `Второго курьера служба не отправляет, а отвечает, что курьер ${courier} уже едет. Теперь об этом знает и магазин.`), answer, end(A));
+    step(A, t(`The service does not send a second courier. It replies that the courier has already left, and now the shop knows it too.`, `Второго курьера служба не отправляет, а отвечает, что курьер уже едет. Теперь об этом знает и магазин.`), answer, end(A));
   }
   if (key !== 'attempt') {
     const n = events[b][3];

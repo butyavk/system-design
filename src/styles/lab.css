@@ -109,6 +109,7 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
 @media (max-height: 480px) and (min-width: 640px), (max-width: 23rem) and (max-height: 37rem) {
   html:has(.settings-lab) { scroll-padding-top: 0; }
   html:has(.settings-lab) .page > .header, html:has(.settings-lab) .sl-menu-button { position: absolute; }
+  .settings-lab { --head: 0px; }
 }
 @media (max-width: 23rem) and (max-height: 37rem) {
   .settings-lab :is(fieldset, .guide) { scroll-margin-top: .4rem; }
@@ -244,7 +245,7 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
   .settings-lab table { font-size: min(.875rem, 4.3cqi); }
   /* After many runs the table is taller than a phone, and numbers without the names of the columns say nothing. */
   .settings-lab .rows { overflow: visible; }
-  .settings-lab thead th { position: sticky; top: var(--sl-nav-height); background: var(--sl-color-bg); }
+  .settings-lab thead th { position: sticky; top: var(--head, var(--sl-nav-height)); background: var(--sl-color-bg); }
   .settings-lab th { font-size: min(.8125rem, 4cqi); }
   /* Every column must fit on the narrowest phone: a cut number reads as another number. */
   .settings-lab :is(th, td):first-child { padding-inline-end: .3rem; }

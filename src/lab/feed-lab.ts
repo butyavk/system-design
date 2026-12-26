@@ -221,7 +221,8 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
       if (m.from === 'you' || m.to === 'you') {
         const place = m.from === 'you' ? m.to : m.from, down = m.from === 'you', x = m.label || m.spot === undefined ? centre(place)[0] : along(place, m.spot);
         const [top, bottom] = w ? [12, lane - (wide ? 4 : 2)] : [m.tone === 'no' ? 10.5 : 8, lane - 5];
-        return down ? [x, top, x, bottom] : [x, bottom, x, top];
+        // An answer with a caption stops on the edge of the box it came from: higher up it would read as a note to the number above it.
+        return down ? [x, top, x, bottom] : w ? [x, lane + 2, x, lane - (wide ? 12 : 10)] : [x, bottom, x, top];
       }
       const [x, y] = m.from === 'queue' && m.spot !== undefined ? [along('queue', m.spot), 0] : centre(m.from);
       if (m.from === 'queue') return [x, y2 - (w ? 0 : 6), x, lane + h1 + (w ? 8 : 6)];

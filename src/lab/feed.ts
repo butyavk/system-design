@@ -261,7 +261,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   fly(s, 'you', 'ready', 0, 'ask', feed);
   fly(s, 'ready', 'you', F, 'friend', t('your friend’s', 'пост друга'));
   fly(s, 'you', 'store', 2 * F, 'ask', t(many ? 'the other 24?' : 'the celebrity’s?', many ? 'а эти 24?' : 'а её пост?'));
-  fly(s, 'store', 'you', 3 * F, 'star', t(many ? '24 celebrities' : 'the celebrity’s', many ? '24 автора' : 'её пост'), true);
+  fly(s, 'store', 'you', 3 * F, 'star', t(many ? '24 celebrities' : 'celebrity’s post', many ? '24 автора' : 'пост знаменитости'), true);
   cell.at = 4 * F;
   step(opens, many
     ? t(`Your friend’s post is already in the ready feed. But the store also has to look up all 24 celebrities, one after another. The feed opened in ${w.within(seen[1])}.`,
