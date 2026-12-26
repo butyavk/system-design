@@ -104,7 +104,7 @@ METRICS = [
     metric("errors", "Timed-out requests so far", "Тайм-аутов к этому моменту", "lower", chart=True),
     metric("timeouts", "Timed-out requests", "Запросов с тайм-аутом", "lower"),
     metric("mean", "Mean latency, ms", "Средняя задержка, мс", "lower"),
-    metric("peak_waiting", "Longest line at one backend", "Самая длинная очередь у одного бэкенда", "lower"),
+    metric("peak_waiting", "Longest queue at one backend", "Самая длинная очередь у одного бэкенда", "lower"),
     metric("slow_share", "Share of requests sent to backend 2, %", "Доля запросов на бэкенд 2, %", "lower"),
     metric("peak_ready", "Most backends in the pool", "Больше всего бэкендов в пуле", "none"),
 ]

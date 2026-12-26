@@ -291,7 +291,7 @@ function render(state) {
     [tr('Mean latency', 'Средняя задержка'), ms(t.mean)],
     [tr('Timeouts', 'Тайм-ауты'), number(t.timeouts)],
     [tr('Refused or failed', 'Отказы и сбои'), number(t.failed)],
-    [tr('Longest line at one backend', 'Самая длинная очередь'), number(t.peak_waiting)],
+    [tr('Longest queue at one backend', 'Самая длинная очередь'), number(t.peak_waiting)],
     [tr('Share sent to backend 2', 'Доля на бэкенд 2'), t.slow_share == null ? '—' : number(t.slow_share) + ' %'],
     [tr('Most backends in the pool', 'Максимум бэкендов в пуле'), number(t.peak_ready)],
     [tr('Decision → first request on the new backend', 'От решения до первого запроса на новый бэкенд'),

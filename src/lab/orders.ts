@@ -174,8 +174,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const idle = t(' Workers 5–\u20608 have no queue.', ' Работникам 5–\u20608 очереди не досталось.');
   if (run.route === 'any') {
     step(t('Three messages, one order', 'Три сообщения о заказе'),
-      t(`The store sends three messages about order ${N}. Messages from all the stores take the queues in turn, so ${q(created) === q(paid) ? `“created” and “paid” went to queue ${q(paid)}` : `“created” went to queue ${q(created)}, “paid” to queue ${q(paid)}`}, and “shipped” to queue ${q(shipped)}.`,
-        `Магазин присылает три сообщения о заказе ${N}. Очереди берут сообщения всех магазинов по кругу. Поэтому ${q(created) === q(paid) ? `«создан» и «оплачен» попали в очередь ${q(paid)}` : `«создан» попал в очередь ${q(created)}, «оплачен» в очередь ${q(paid)}`}, а «отправлен» в очередь ${q(shipped)}.`),
+      t(`The store sends three messages about order ${N}. Messages from all the stores go to the queues in turn, so ${q(created) === q(paid) ? `“created” and “paid” went to queue ${q(paid)}` : `“created” went to queue ${q(created)}, “paid” to queue ${q(paid)}`}, and “shipped” to queue ${q(shipped)}.`,
+        `Магазин присылает три сообщения о заказе ${N}. Сообщения всех магазинов раскладывают по очередям по кругу. Поэтому ${q(created) === q(paid) ? `«создан» и «оплачен» попали в очередь ${q(paid)}` : `«создан» попал в очередь ${q(created)}, «оплачен» в очередь ${q(paid)}`}, а «отправлен» в очередь ${q(shipped)}.`),
       piece(run, created[3] - 1, shipped[3], 230, F, labels), [HERO], [created[2], paid[2], shipped[2]]);
     step(t('Who finishes first', 'Кто закончит раньше'),
       t(`Worker ${q(paid)} is busy with “paid” for ${sec(paid[5] - paid[4])}: some messages take longer. Worker ${q(shipped)} takes “shipped” and is done in ${sec(shipped[5] - shipped[4])}. The customer sees “shipped”.`,

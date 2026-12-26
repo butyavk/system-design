@@ -202,7 +202,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     }
     const status = ahead ? this.t(`${wide ? 'ahead of your friend’s' : 'ahead of friend'}: ${number(stars)}`, `${wide ? 'перед постом друга' : 'до поста друга'}: ${number(stars)}`)
       : stars ? this.t(`celebrity’s: ${number(stars)}`, `знаменитости: ${number(stars)}`) : friends ? this.t(`your friend’s: ${friends}`, `друга: ${friends}`) : how === 'open' ? this.t('no copies are made', 'копий не делаем') : this.t('empty', 'пусто');
-    group('queue', [frame('queue', ahead ? 'bad' : 'sl-color-gray-4', ahead, how === 'open'), label(pad, qy, this.t('Line of copies', 'Очередь копий'), head, how === 'open' ? gray : undefined, 650),
+    group('queue', [frame('queue', ahead ? 'bad' : 'sl-color-gray-4', ahead, how === 'open'), label(pad, qy, this.t('Queue of copies', 'Очередь копий'), head, how === 'open' ? gray : undefined, 650),
       wide ? label(half - pad, qy, how === 'open' ? '' : this.t(`${RATE} a second`, `${RATE} в секунду`), 13.5, gray, 500, 'end') : how === 'open' ? '' : label(pad, qy + 16, this.t(`${RATE} a second`, `${RATE} в секунду`), 12.5, gray),
       label(pad, qy + (wide ? 24 : how === 'open' ? 20 : 35), status, wide ? 15 : 13, ahead ? 'var(--bad)' : stars || friends ? undefined : gray, ahead ? 700 : 560), ...squares]);
 

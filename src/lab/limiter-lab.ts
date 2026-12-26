@@ -210,8 +210,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       });
     } else {
       frame(boxes.counter, line, 1, '4 5');
-      const lines = wide ? [this.t('No shared counter', 'Общего счётчика нет'), this.t('Each gate counts only', 'Каждый вход сам считает,'),
-        fresh ? this.t('new second: from zero', 'новая секунда: с нуля') : { clock: this.t('what it let in this second', 'что прошло в эту секунду'), last: this.t('what it let in over the last second', 'что прошло за последнюю секунду'), reserve: this.t('its own reserve', 'сколько осталось в запасе') }[how]]
+      const lines = wide ? [this.t('No shared counter', 'Общего счётчика нет'), fresh ? this.t('New second:', 'Новая секунда:') : this.t('Each gate counts only', 'Каждый вход сам считает,'),
+        fresh ? this.t('every gate starts from zero', 'каждый вход считает с нуля') : { clock: this.t('what it let in this second', 'что прошло в эту секунду'), last: this.t('what it let in over the last second', 'что прошло за последнюю секунду'), reserve: this.t('its own reserve', 'сколько осталось в запасе') }[how]]
         : fresh ? [this.t('No shared', 'Общего счётчика'), this.t('counter', 'нет'), this.t('gates: from zero', 'входы: с нуля')]
           : [this.t('No shared counter:', 'Общего счётчика'), this.t('each gate', 'нет: у каждого'), this.t('has its own', 'входа свой')];
       lines.forEach((s, i) => text(cx + cw / 2, cy + ch / 2 + (i - 1) * (wide ? 21 : 19) + 5, s, small, fresh && i === 2 ? 'var(--sl-color-accent-high)' : gray, i ? fresh && i === 2 ? 700 : 500 : 600, 'middle'));
@@ -225,7 +225,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     if (turned) text(sx + sw - pad, sy + (wide ? 23 : 37), this.t(`no room: ${turned}`, wide ? `не хватило мест: ${turned}` : `нет мест: ${turned}`), small, 'var(--bad)', 650, 'end');
     const cell = wide ? 21 : 18, slot = (x: number, y: number, who?: Who) => out.push(`<rect x="${x}" y="${y}" width="${cell - 3}" height="${cell - 3}" rx="3" fill="none" stroke="${line}"/>${who ? shape(who, x + (cell - 3) / 2, y + (cell - 3) / 2, wide ? 5.5 : 4.8) : ''}`);
     const wy = sy + (wide ? 36 : 5), qy = sy + (wide ? 88 : 44), right = wide ? sx + pad + 92 : sx + sw - 4 - SLOTS * cell;
-    text(wide ? sx + pad : right - 5, wy + cell - (wide ? 7 : 5), this.t(wide ? 'working on' : 'working', 'в работе'), small, gray, 500, wide ? 'start' : 'end');
+    text(wide ? sx + pad : right - 5, wy + cell - (wide ? 7 : 5), this.t('in progress', 'в работе'), small, gray, 500, wide ? 'start' : 'end');
     for (let i = 0; i < SLOTS; i++) slot(right + i * cell, wy, working[i]?.who);
     text(sx + pad, qy - 7, wide ? this.t(`queue: ${queue.length} of ${PLACES}`, `в очереди: ${queue.length} из ${PLACES}`) : this.t(`queue: ${queue.length}/${PLACES}`, `очередь: ${queue.length}/${PLACES}`), small, queue.length ? 'var(--wait)' : gray, queue.length ? 650 : 500);
     for (let i = 0; i < PLACES; i++) slot(sx + pad + i % 10 * cell, qy + Math.floor(i / 10) * cell, queue[i]?.who);

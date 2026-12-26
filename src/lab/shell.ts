@@ -272,6 +272,9 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     const { history, playing, explained, steps, step, scene, at } = this, guide = this.querySelector<HTMLElement>('.guide')!;
     if (!this.settled) this.history = [...history, this.find(this.setup)];
     const whole = this.whole(this.last!), walk = this.walk(this.last!), views = [{ playing: true, step: -1 }, { playing: false, step: -1 }, ...walk.map((_, i) => ({ playing: false, step: i }))];
+    // The counters above the picture take the most room at the end, and the room for the text depends on them.
+    Object.assign(this, { playing: false, step: -1, scene: whole, at: whole.length });
+    this.draw();
     this.fit(() => views.map(view => {
       // The texts may depend on the scene, and a turned phone measures them in the middle of a step.
       Object.assign(this, { explained: false, steps: walk, scene: walk[view.step]?.scene ?? whole, ...view });

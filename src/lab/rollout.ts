@@ -185,6 +185,7 @@ export function walk(run: Run, ru: boolean, seen: { start: boolean; leave: boole
     step(t('A new copy warms up', 'Новая копия прогревается'), t(`The dispatcher asks the new copy whether it is ready. It says “not yet”, so people still go to the old copies. All three keep working.`,
       `Диспетчер спрашивает новую копию, готова ли она. Та отвечает: «Ещё нет», и людей он пока шлёт только к старым. Все три работают.`), s, [0, 1, 2, OLD]);
   };
+  const those = (n: number) => `${n} ${plural(n, 'человек', 'человека', 'человек')}`;
   /** A person who comes to a leaving copy before the dispatcher has crossed it off. */
   const late = (copy = 0) => people.findIndex(p => p[3] === copy && p[0] > pods[copy].stop! + 5 && (run.leave === 'kill' ? p[2] === 'refused' : p[2] === 'ok' && p[1] < 500));
 
@@ -192,7 +193,7 @@ export function walk(run: Run, ru: boolean, seen: { start: boolean; leave: boole
     const { scene, count } = cut();
     if (!seen.leave) {
       step(t('The old copy is switched off', 'Старую копию выключают'), t(`The new copy has started, and that counts as ready. So old copy 1 is switched off right away, together with the ${count} people it was serving.`,
-        `Новая копия запустилась, и этого хватило, чтобы считать её готовой. Старую копию 1 тут же выключают вместе с ${count} людьми, которым она отвечала.`), scene, [0, OLD]);
+        `Новая копия запустилась, и этого хватило, чтобы считать её готовой. Старую копию 1 тут же выключают, и ${those(count)}, которым она отвечала, получают ошибку.`), scene, [0, OLD]);
       step(t('The dispatcher does not know yet', 'Диспетчер ещё не знает'), t(`The news reaches the dispatcher in ${news}. Until then it keeps sending people to a copy that no longer exists.`,
         `Новость доходит до диспетчера за ${news}. Всё это время он шлёт людей к копии, которой уже нет.`), visit(late()), [0]);
     }
@@ -217,7 +218,7 @@ export function walk(run: Run, ru: boolean, seen: { start: boolean; leave: boole
   if (run.leave === 'kill') {
     const { scene, count } = cut(true);
     step(t('The new copy is ready', 'Новая копия готова'), t(`It has warmed up and said so. Old copy 1 is switched off right away, together with the ${count} people it was serving.`,
-      `Она прогрелась и сообщила об этом. Старую копию 1 тут же выключают вместе с ${count} людьми, которым она отвечала.`), scene, [0, OLD]);
+      `Она прогрелась и сообщила об этом. Старую копию 1 тут же выключают, и ${those(count)}, которым она отвечала, получают ошибку.`), scene, [0, OLD]);
     step(t('The dispatcher does not know yet', 'Диспетчер ещё не знает'), t(`For another ${news} it keeps sending people to the copy that is off. The same happens to old copies 2 and 3. That makes ${run.errors} errors.`,
       `Ещё ${news} он шлёт людей к выключенной копии. С копиями 2 и 3 выходит то же самое. Итого ${run.errors} ${plural(run.errors, 'ошибка', 'ошибки', 'ошибок')}.`), visit(late()), [0]);
     return steps;

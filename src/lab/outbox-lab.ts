@@ -232,7 +232,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     text(cx, cy, this.t(`messages: ${s.messages}`, `сообщений: ${s.messages}`), small, gray, 500, anchor);
 
     const { missing, stray, extra } = this.tally(s), sent = s.parcels.reduce((a, b) => a + b);
-    const wrong = missing ? this.t(`not told: ${missing}`, `не знает: ${missing}`) : stray ? this.t(`no order: ${stray}`, `без заказа: ${stray}`) : extra ? this.t(`extra: ${extra}`, `лишних: ${extra}`) : '';
+    const wrong = missing ? this.t(`not told: ${missing}`, `не сообщили: ${missing}`) : stray ? this.t(`no order: ${stray}`, `без заказа: ${stray}`) : extra ? this.t(`extra: ${extra}`, `лишних: ${extra}`) : '';
     frame(boxes.shipping, false, !!wrong);
     text(px + pad, py + pad + (wide ? 11 : 9), this.t('Shipping', 'Доставка'), head, undefined, 650);
     text(px + pad, py + pad + (wide ? 11 : 9) + gap, this.doing(s.shipping, 'shipping', low), small, s.shipping[0] === 'second' ? 'var(--bad)' : s.shipping[0] === 'known' ? 'var(--ask)' : undefined, s.shipping[0] === 'second' || s.shipping[0] === 'known' ? 650 : 500);
@@ -287,7 +287,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     const { wide, scene } = this, { good, missing, stray, extra } = this.tally(s);
     const part = (cls: string, sign: string, words: string) => `<span class="${cls}"><i aria-hidden="true">${sign}</i>${words}</span>`;
     const html = part(good ? 'good' : 'good zero', '✓', this.t('one package: ', 'одна посылка: ') + (wide ? this.t(`${good} of ${ORDERS}`, `${good} из ${ORDERS}`) : good))
-      + (missing ? part('bad line', '–', (wide ? this.t('shipping was not told: ', 'доставке не сообщили: ') : this.t('not told: ', this.low ? 'не знает: ' : 'не сообщили: ')) + missing) : '')
+      + (missing ? part('bad line', '–', (wide ? this.t('shipping was not told: ', 'доставке не сообщили: ') : this.t('not told: ', 'не сообщили: ')) + missing) : '')
       + (stray ? part('bad', '!', this.t('no order: ', 'без заказа: ') + stray) : '')
       + (extra ? part('bad', '×2', this.t('shipped twice: ', 'уехали дважды: ') + extra) : '');
     const look = [wide, html, s.parcels, s.saved.length, s.shop, s.over, scene.focus].join('|');

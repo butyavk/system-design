@@ -208,7 +208,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
       const cell = wide ? 16 : 14, step = wide ? 11.5 : 7.8, r = wide ? 4.6 : 3.3;
       const sx = wide ? x + pad + 74 : x + pad, sy = y + (wide ? 33 : 26), lx = wide ? sx + 4 : sx + 2 * cell + 10, ly = wide ? y + 60 : y + 30;
       const late = (p: { came: number }) => now - p.came > LONG;
-      if (wide) out.push(label(x + pad, sy + 12, this.t('working', 'в работе'), 13.5, gray), label(x + pad, y + 70, this.t('queue', 'в очереди'), 13.5, gray));
+      if (wide) out.push(label(x + pad, sy + 12, this.t('in progress', 'в работе'), 13.5, gray), label(x + pad, y + 70, this.t('queue', 'в очереди'), 13.5, gray));
       for (let i = 0; i < SLOTS; i++) {
         const p = busy[i], useless = p && p.leave <= v, colour = p ? useless ? 'var(--bad)' : late(p) ? 'var(--wait)' : 'var(--ask)' : 'var(--sl-color-gray-4)';
         const cx = sx + i * cell;

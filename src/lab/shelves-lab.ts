@@ -85,7 +85,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
         : this.t('All pages are equally popular now, and the pieces are small, so no server is overloaded.', 'Теперь все страницы открывают одинаково часто, а куски мелкие, и ни один сервер не перегружен.');
     }
     if (how === 'rest') return what === 'all'
-      ? this.t('The number of servers changed, and so did the remainders. Almost every page moved to another server, and the database cannot keep up.', 'Остаток зависит от числа серверов. Оно изменилось, сервер сменился почти у всех страниц, и база не справляется.')
+      ? this.t('The number of servers changed, and so did the remainders. Almost every page now belongs to another server, which has no copy of it yet, and the database cannot keep up.', 'Остаток зависит от числа серверов. Оно изменилось, сервер сменился почти у всех страниц, и база не справляется.')
       : prev.how === 'one' && prev.what === 'same' ? this.t(`The popular page is no longer on the server with the biggest piece, so there are fewer errors. But now two things are overloaded: server ${server} with that page, and the database, because almost every page changed servers.`,
         `Популярная страница ушла с самого большого куска, и ошибок меньше. Но перегружены и сервер ${server} с этой страницей, и база: сервер сменился почти у всех страниц.`)
       : this.t(`Now two things are overloaded: the database, because almost every page changed servers, and server ${server} with the popular page.`, `Теперь перегружены и база, потому что сервер сменился почти у всех страниц, и сервер ${server} с популярной страницей.`);
@@ -263,7 +263,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     else out.push(label(bx, 77, per[0], 12.5), label(bx, 92, per[1], 12.5), label(bx, 109, first, 12.5, gray), label(bx, 123, bound, 12.5, gray));
     const box = wide ? 15 : 14.5, slot = (x: number, y: number, on: boolean) => out.push(`<rect x="${x}" y="${y}" width="${box - 2}" height="${box - 2}" rx="2.5" stroke="var(--${on ? 'wait' : 'sl-color-gray-4'})" fill="${on ? 'var(--wait)' : 'none'}"/>`);
     const y1 = wide ? 137 : 140, y2 = wide ? 184 : 174;
-    out.push(label(bx, y1, this.t('working on', 'в работе'), wide ? 13.5 : 12.5, gray), label(bx, y2, this.t('queue', 'в очереди'), wide ? 13.5 : 12.5, gray));
+    out.push(label(bx, y1, this.t('in progress', 'в работе'), wide ? 13.5 : 12.5, gray), label(bx, y2, this.t('queue', 'в очереди'), wide ? 13.5 : 12.5, gray));
     for (let i = 0; i < WORKERS; i++) slot(bx + i * box, y1 + 6, i < working);
     for (let i = 0; i < QUEUE; i++) slot(bx + i % 6 * box, y2 + 6 + Math.floor(i / 6) * box, i < queued);
     if (turned) out.push(label(bx, H - (wide ? 14 : 8), this.t(`refused: ${turned}`, `отказов: ${turned}`), wide ? 14 : 12.5, 'var(--bad)', 650));

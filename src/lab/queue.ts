@@ -117,8 +117,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const gone = b.came + PATIENCE + 30, ahead = videos.filter((x, i) => i < p && waiting(x, gone)).length;
     step(t('The person’s second is over', 'Секунда человека прошла'), t(`${ahead} videos are still ahead of this one. The person leaves, but the video stays in the queue.`,
       `Перед его видео ещё ${ahead}. Человек уходит, а видео остаётся в очереди.`), p, b.came + 12, gone, 3000);
-    step(t('A thumbnail for nobody', 'Обложка ни для кого'), t(`It is ready after ${sec(b.end - b.came)}, and nobody is waiting for it. That happened with ${run.late} videos out of ${PEOPLE}.`,
-      `Обложка готова через ${sec(b.end - b.came)}, но её уже никто не ждёт. Так вышло с ${run.late} видео из ${PEOPLE}.`), p, b.trips[0].leave - 5, b.end + 12);
+    step(t('A thumbnail for nobody', 'Обложка ни для кого'), t(`It is ready after ${sec(b.end - b.came)}, and nobody is waiting for it. By the end of the run that happened with ${run.late} videos out of ${PEOPLE}.`,
+      `Обложка готова через ${sec(b.end - b.came)}, но её уже никто не ждёт. К концу показа так вышло с ${run.late} видео из ${PEOPLE}.`), p, b.trips[0].leave - 5, b.end + 12);
     return steps;
   }
 
@@ -135,8 +135,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
 
   if (run.rule === 'all') {
     const i = pick(x => x.came > 300 && !x.trips[0].done && x.trips.length === 2 && steady(x.trips[0].leave)), x = videos[i].trips[0], few = find({ rule: 'all', workers: PLACES }), end = videos.at(-1)!.came;
-    refuse(i, t(`The worker learned that only after ${sec(x.back - x.at)} and brought the video back. There were ${run.busy} such trips for nothing.`,
-      `Работник узнал об этом только через ${sec(x.back - x.at)} и вернул видео. Таких пустых походов было ${run.busy}.`),
+    refuse(i, t(`The worker learned that only after ${sec(x.back - x.at)} and brought the video back. By the end of the run there were ${run.busy} such trips for nothing.`,
+      `Работник узнал об этом только через ${sec(x.back - x.at)} и вернул видео. К концу показа таких пустых походов набралось ${run.busy}.`),
       t('The artist draws only three videos at a time. The other workers hear “busy”.', 'Художник рисует только три видео сразу. Остальным работникам он отвечает «занято».'));
     step(t('No more thumbnails than with three', 'Обложек не больше, чем с тремя'), t(`In the first 3 seconds the artist drew ${drawn(run, end)} thumbnails. With three workers it is ${drawn(run, end) === drawn(few, end) ? 'exactly the same' : drawn(few, end)}.`,
       `За первые 3 секунды художник нарисовал ${drawn(run, end)} ${plural(drawn(run, end), 'обложку', 'обложки', 'обложек')}. С тремя работниками выходит ${drawn(run, end) === drawn(few, end) ? 'ровно столько же' : drawn(few, end)}.`), undefined, end - 900, end);
@@ -153,13 +153,13 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     if (run.rule === 'limit') {
       step(t('Unlucky again and again', 'Снова и снова не везёт'), t(`This video came back to the queue ${times(misses)}. All that time it held one of the ${LIMIT} spots, and new people were refused.`,
         `Это видео возвращалось в очередь ${times(misses)}. Всё это время оно занимало одно из ${LIMIT} мест, а новым отказывали.`), i, there, last.leave - 5, 4200);
-      step(t('Too late', 'Слишком поздно'), t(`The thumbnail is ready after ${sec(x.end - x.came)}, and the person has already left. That is how ${run.late} people ended up waiting for nothing.`,
-        `Обложка готова через ${sec(x.end - x.came)}, а человек уже ушёл. Так зря ${plural(run.late, 'ждал', 'ждали', 'ждали')} ${run.late} ${plural(run.late, 'человек', 'человека', 'человек')}.`), i, last.leave - 5, last.back + 12);
+      step(t('Too late', 'Слишком поздно'), t(`The thumbnail is ready after ${sec(x.end - x.came)}, and the person has already left. By the end of the run ${run.late} people had waited for nothing like this.`,
+        `Обложка готова через ${sec(x.end - x.came)}, а человек уже ушёл. К концу показа так зря ${plural(run.late, 'прождал', 'прождали', 'прождали')} ${run.late} ${plural(run.late, 'человек', 'человека', 'человек')}.`), i, last.leave - 5, last.back + 12);
     } else {
       step(t('Unlucky again and again', 'Снова и снова не везёт'), t(`This video came back to the queue ${times(misses)}. ${x.end - 15 - x.came > PATIENCE ? 'The person’s one second is over, and they have left.' : 'The person waited all that time.'}`,
         `Это видео возвращалось в очередь ${times(misses)}. ${x.end - 15 - x.came > PATIENCE ? 'Секунда прошла, и человек ушёл.' : 'Всё это время человек ждал.'}`), i, there, x.end - 15, 4200);
-      step(t('Out of the queue', 'Выброшено из очереди'), t(`The video has waited for ${sec(x.end - x.came)}: too late to draw. The queue throws the video out, and the artist does not waste time on it. But the person still got nothing, and there are ${run.dropped} like that.`,
-        `Видео ждёт уже ${sec(x.end - x.came)}, рисовать поздно. Очередь выбрасывает видео, и художник не тратит на него время. Но человек остался без обложки. Таких ${run.dropped}.`), i, x.end - 15, x.end + 60, 1500);
+      step(t('Out of the queue', 'Выброшено из очереди'), t(`The video has waited for ${sec(x.end - x.came)}: too late to draw. The queue throws the video out, and the artist does not waste time on it. But the person still got nothing. By the end of the run there are ${run.dropped} like that.`,
+        `Видео ждёт уже ${sec(x.end - x.came)}, рисовать поздно. Очередь выбрасывает видео, и художник не тратит на него время. Но человек остался без обложки. К концу показа таких будет ${run.dropped}.`), i, x.end - 15, x.end + 60, 1500);
     }
     return steps;
   }

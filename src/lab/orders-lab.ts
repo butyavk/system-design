@@ -118,10 +118,10 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected note(run?: Run) {
-    return run?.route === 'any' ? this.t(' With other sets of orders, 3 to 23 of the 80 had a mixed-up status.', ' С другими заказами статусы путались у 3–23 заказов из 80.') : '';
+    return run?.route === 'any' ? this.t(' With other sets of orders, 3 to 23 of the 80 had a mixed-up status.', ' С другими наборами заказов статусы путались у 3–23 из 80.') : '';
   }
   protected sceneLabel(run?: Run) {
-    return run ? this.t(`Stores, queues and workers. Longest wait: ${this.wait(run.wait)}, mixed-up statuses: ${run.mixed}, idle workers: ${this.idlers(run)}`, `Магазины, очереди и работники. Дольше всех ждали ${this.wait(run.wait)}, перепутано статусов: ${run.mixed}, работников без дела: ${this.idlers(run)}`)
+    return run ? this.t(`Stores, queues and workers. Longest wait: ${this.wait(run.wait)}, mixed-up statuses: ${run.mixed}, almost idle workers: ${this.idlers(run)}`, `Магазины, очереди и работники. Дольше всех ждали ${this.wait(run.wait)}, перепутано статусов: ${run.mixed}, работников почти без дела: ${this.idlers(run)}`)
       : this.t('Stores, queues and workers', 'Магазины, очереди и работники');
   }
   protected cells(r: Run) {

@@ -34,7 +34,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
   protected get start() { return this.w.go; }
   protected running(run: Run) {
     return this.t('Shown about 2.5× slower. ', 'Замедлено примерно в 2,5 раза. ') + (run.start === 'now' ? this.t('Watch where the dispatcher sends people while the new copies warm up.', 'Следите, куда диспетчер шлёт людей, пока новые копии прогреваются.')
-      : run.leave === 'kill' ? this.t('Watch the people inside an old copy when it is switched off.', 'Следите, что станет с людьми, когда выключат старую копию.')
+      : run.leave === 'kill' ? this.t('Watch the people an old copy is serving when it is switched off.', 'Следите, что станет с людьми, когда выключат старую копию.')
         : this.t('Watch when an old copy leaves.', 'Следите, когда уходит старая копия.'));
   }
   protected hurrying(run: Run) {
@@ -66,24 +66,24 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
   protected reason(prev: Run, run: Run) {
     const waits = run.start === 'ready', polite = run.leave === 'finish';
     if (prev.leave === run.leave) return waits && !polite
-      ? this.t(`Now people come to a new copy only after it has warmed up, but that takes longer. And the old copies are still switched off with people inside.`, `Теперь к новой копии идут, только когда она прогрелась, но это дольше. А старые по-прежнему выключают вместе с людьми.`) + this.drift(prev, run)
+      ? this.t(`Now people come to a new copy only after it has warmed up, but that takes longer. And the old copies are still switched off while serving people.`, `Теперь к новой копии идут, только когда она прогрелась, но это дольше. А старые по-прежнему выключают, пока они ещё отвечают людям.`) + this.drift(prev, run)
       : waits
       ? this.t('Now people come to a new copy only after it has warmed up, so the update takes longer.', 'Теперь к новой копии идут, только когда она прогрелась, поэтому обновление длится дольше.') + this.drift(prev, run)
       : this.t('The update no longer waits for the new copies to warm up. It is faster, but people come to them too early.', 'Обновление больше не ждёт, пока новые копии прогреются. Это быстрее, но люди приходят к ним слишком рано.') + this.drift(prev, run);
     if (prev.start === run.start) return (polite
       ? this.t('An old copy now stays on until it has answered everyone who came to it.', 'Теперь старая копия выключается, только когда ответит всем, кто к ней пришёл.')
         + (run.start === 'now' ? this.t(` The price: up to ${run.pods.length} copies are on for over a second, because Kubernetes says “done” without waiting for the old ones to leave.`, ` Цена: больше секунды включено до ${run.pods.length} копий, потому что Kubernetes сообщает «готово», не дожидаясь ухода старых.`) : '')
-      : this.t('Now the old copies are switched off together with the people they are serving, and the dispatcher keeps sending people to them for another 0.3 s.', 'Теперь старые копии выключают вместе с людьми, которым они отвечают, а диспетчер ещё 0,3 с шлёт к ним новых.')) + this.drift(prev, run);
+      : this.t('Now the old copies are switched off together with the people they are serving, and the dispatcher keeps sending people to them for another 0.3 s.', 'Теперь старые копии выключают, пока они ещё отвечают людям, а диспетчер ещё 0,3 с шлёт к ним новых.')) + this.drift(prev, run);
     if (waits) return polite ? this.t('Both causes are gone: the new copies warm up first, and the old ones finish their work.', 'Ушли обе причины: новые копии сначала прогреваются, а старые доделывают начатое.')
-      : this.t('The new copies now warm up first, but the old ones are switched off while still serving people. One cause has replaced the other.', 'Новые копии теперь сначала прогреваются, но старые выключают вместе с людьми. Одна причина сменила другую.');
+      : this.t('The new copies now warm up first, but the old ones are switched off while still serving people. One cause has replaced the other.', 'Новые копии теперь сначала прогреваются, но старые выключают, пока они ещё отвечают людям. Одна причина сменила другую.');
     return polite ? this.t('The old copies now finish their work, but people come to the new ones too early. One cause has replaced the other.', 'Старые копии теперь доделывают начатое, но люди приходят к новым слишком рано. Одна причина сменила другую.')
       : this.t('Now both causes are at work: people come to cold copies, and the old ones are switched off while still needed.', 'Теперь действуют обе причины: люди приходят к непрогретым копиям, а старые выключают, когда они ещё нужны.');
   }
 
   /** A small difference the reader may wonder about. */
   private drift(prev: Run, run: Run) {
-    if (prev.leave === run.leave && lost(run) && lost(prev) > lost(run)) return this.t(' There were fewer people in the old copies this time, so they lost slightly fewer.', ' В старых копиях на этот раз было меньше людей, и ошибок от них чуть меньше.');
-    if (prev.leave === run.leave && lost(prev) && lost(prev) < lost(run)) return this.t(' There were more people in the old copies this time, so they lost slightly more.', ' В старых копиях на этот раз было больше людей, и ошибок от них чуть больше.');
+    if (prev.leave === run.leave && lost(run) && lost(prev) > lost(run)) return this.t(' The old copies were serving fewer people this time, so they lost slightly fewer.', ' Старые копии на этот раз отвечали меньшему числу людей, и ошибок от них чуть меньше.');
+    if (prev.leave === run.leave && lost(prev) && lost(prev) < lost(run)) return this.t(' The old copies were serving more people this time, so they lost slightly more.', ' Старые копии на этот раз отвечали большему числу людей, и ошибок от них чуть больше.');
     if (prev.start === run.start && this.seconds(prev.took) !== this.seconds(run.took)) return this.t(' The small difference in time is due to chance.', ' Небольшая разница во времени случайна.');
     return '';
   }
@@ -97,7 +97,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     if (run.start === 'now' && run.leave === 'kill') return this.t('Both versions work fine. The errors come from the swap itself: people are sent to a new copy too early, and an old one is switched off too early.',
       'Обе версии исправны. Ошибки даёт сама замена: к новой копии людей пускают слишком рано, а старую слишком рано выключают.');
     if (run.start === 'now') return this.t('The old copies leave properly. But a program that has started is not yet a program that can answer.', 'Старые копии уходят аккуратно. Но «запустилась» ещё не значит «может отвечать».');
-    if (run.leave === 'kill') return this.t('The new copies start work on time. But an old one still has people inside, and more are on the way.', 'Новые копии вступают в работу вовремя. Но у старой копии остаются люди, и к ней идут ещё.');
+    if (run.leave === 'kill') return this.t('The new copies start work on time. But an old one is still serving people, and more are on the way.', 'Новые копии вступают в работу вовремя. Но старая копия ещё отвечает людям, и к ней идут новые.');
     const fast = find({ start: 'now', leave: run.leave }).took;
     return this.t(`The price is time: ${this.seconds(run.took)} instead of ${this.seconds(fast)}. The three new copies warm up one after another, ${this.seconds(WARMUP)} each, and there has to be room for extra copies.`,
       `Цена — время: ${this.seconds(run.took)} вместо ${this.seconds(fast)}. Три новые копии прогреваются по очереди, каждая ${this.seconds(WARMUP)}, и всё это время нужно место для лишних копий.`);
