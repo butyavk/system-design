@@ -93,7 +93,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
 
   protected conclusion(run: Run) {
     const title = run.back !== null ? this.t('It recovers on its own', 'Сервис заработал сам')
-      : this.pausesFailed(run) ? this.t('Pauses did not help', 'Паузы не помогли') : run.who === 'both' ? this.t('Why it stays down', 'Почему сервис лежит') : this.t('Retrying in one place is not enough', 'Повторять только в одном месте — мало');
+      : this.pausesFailed(run) ? this.t('Pauses did not help', 'Паузы не помогли') : run.who === 'both' ? this.t('Why it stays down', 'Почему сервис лежит') : this.t('Even the site alone retries too much', 'Даже один сайт повторяет слишком много');
     return { title, text: this.lesson(run) + this.advice(run) };
   }
   /** The pauses are the news only when the same retries have been seen without them, and not twice in a row. */

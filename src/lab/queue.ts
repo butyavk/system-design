@@ -65,7 +65,7 @@ export function words(ru: boolean) {
   const t = (en: string, russian: string) => ru ? russian : en;
   return {
     rule: { all: t('Takes everything', 'Берёт всё'), limit: t(`Holds up to ${LIMIT}, refuses the rest`, `Держит до ${LIMIT}, остальным отказ`),
-      drop: t('Same, and throws out late ones', 'То же, но опоздавшие выбрасывает') } as Record<Rule, string>,
+      drop: t(`Up to ${LIMIT}, throws out late ones`, `До ${LIMIT}, опоздавшие выбрасывает`) } as Record<Rule, string>,
     start: { title: t('Who will get a thumbnail in time?', 'Кто получит обложку вовремя?'), button: t('Start the uploads', 'Начать загрузку'),
       text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
   };
@@ -166,7 +166,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
 
   // The queue stays full for the whole step about the refusal.
   const taker = pick((x, i) => x.came > 800 && x.kind === 'ok' && taken(run, x.came - 1) === LIMIT - 1 && videos[i + 1]?.kind === 'refused' && taken(run, videos[i + 1].came + 60) === LIMIT), a = videos[taker], b = videos[taker + 1];
-  if (!brief) step(t('The last spot', 'Последнее место'), t(`${LIMIT - 1} spots out of ${LIMIT} are taken: by those who wait and those at the artist. This video gets the last one.`,
+  if (!brief) step(t('The last spot', 'Последнее место'), t(`${LIMIT - 1} of the ${LIMIT} spots are taken: some videos are waiting, others are already with the artist. This video gets the last one.`,
     `Занято ${LIMIT - 1} мест из ${LIMIT}: кто-то ждёт, кто-то уже у художника. Это видео занимает последнее.`), taker, a.came - 5, Math.min(a.came + 60, b.came - 4), 1500);
   step(t('No room', 'Мест нет'), brief ? t(`All ${LIMIT} spots are taken, so this video is refused at once. The person does not wait and can try again later.`,
     `Все ${LIMIT} мест заняты, и это видео сразу получает отказ. Человек не ждёт и может попробовать позже.`) : t(`The next one comes ${sec(b.came - a.came)} later and is refused at once. The person does not wait and can try again later.`,

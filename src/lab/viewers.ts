@@ -69,7 +69,7 @@ export function path(s: Setup, ru: boolean, before: Setup = s) {
   const steps = ({ memory, retry }: Setup) => {
     const age = memory === 'long' ? t('9 s', '9 с') : t('1.2 s', '1,2 с');
     return [
-      [retry === 'spare' ? t(`Address older than ${age}: get two from the directory`, `Адрес старше ${age}: взять у справочной два адреса`)
+      [retry === 'spare' ? t(`Address older than ${age}: get two addresses from the directory`, `Адрес старше ${age}: взять у справочной два адреса`)
         : t(`Address older than ${age}: ask the directory`, `Адрес старше ${age}: спросить справочную`), `DNS, TTL = ${memory === 'long' ? 9 : 1.2} s`],
       [t('Ask that server for the next 2 s of video', 'Попросить у узла следующие 2 с видео'), 'GET segment'],
       retry === 'spare' ? [t('No answer: ask the spare server right away', 'Нет ответа: сразу спросить запасной узел'), 'server = spare']
@@ -199,7 +199,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const often = () => {
     const [sent, got, node, extra] = p.asks.findLast(a => a[1] < ask[0])!, get = p.gets.find(g => g[0] >= got)!;
     step(t('While everything still works', 'Пока всё исправно'),
-      t(`Video comes in pieces of 2 s. The player of the circled viewer asks the directory, hears “server ${node}${extra ? `, spare ${extra}` : ''}” and gets a piece. By the next piece the ${extra ? 'addresses' : 'address'} will be too old, and the player will have to ask again.`,
+      t(`Video comes in 2 s pieces. The circled viewer’s player asks the directory, hears “server ${node}${extra ? `, spare ${extra}` : ''}” and gets a piece. By the next piece the ${extra ? 'addresses' : 'address'} will be too old, and the player will have to ask again.`,
         `Видео приходит кусками по 2 с. Плеер обведённого зрителя спрашивает справочную, слышит «узел ${node}${extra ? `, запасной ${extra}` : ''}» и получает кусок. К следующему куску ${extra ? 'адреса устареют' : 'адрес устареет'}, и придётся спрашивать снова.`),
       [[sent, 0], [got, 2 * F], [get[1], 4 * F]]);
   };
