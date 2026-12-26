@@ -66,7 +66,7 @@ export function words(ru: boolean) {
       budget: t('Only the site, 1 retry per 10 requests', 'Только сайт, 1 повтор на 10 запросов') } as Record<Who, string>,
     when: { now: t('Right away', 'Сразу'), later: t('With growing pauses', 'С растущими паузами') } as Record<When, string>,
     start: { title: t('Will the service come back on its own?', 'Оживёт ли сервис сам?'), button: t('Freeze the server', 'Подвесить сервер'),
-      text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
+      text: t('Run it, then change one setting at a time', 'Запустите и меняйте по одной настройке') },
   };
 }
 
@@ -174,8 +174,8 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
   if (!seen.waste) waste();
   if (both) {
     const refused = after.requests.filter(r => r[4]).length, m = after.requests.length;
-    step(t('The next person', 'Следующий человек'), t(`The server is back, but the queue is full: ${PLACES} requests, 20 s of work. ${refused === m ? `All ${m} of this person’s requests are refused.` : `This person sends ${m} more: ${m - refused} ${m - refused === 1 ? 'joins' : 'join'} the queue, ${refused} are refused.`} It is the same for everyone, so it stays full.`,
-      `Сервер ожил, но очередь полна: ${PLACES} запросов, 20 с работы. ${refused === m ? `Все ${m} запросов этого человека получают отказ.` : `Человек шлёт ещё ${m}: ${m - refused} ${m - refused === 1 ? 'встаёт' : 'встают'} в очередь, ${refused} ${refused === 1 ? 'получает' : 'получают'} отказ.`} Так у всех, и она не убывает.`), failed(after));
+    step(t('The next person', 'Следующий человек'), t(`The server is back, but the queue is full: ${PLACES} requests, 20 s of work. ${refused === m ? `All ${m} of this person’s requests are refused.` : `This person sends ${m} more: ${m - refused} ${m - refused === 1 ? 'joins' : 'join'} the queue, ${refused} are refused.`} As soon as a spot opens up, a new request takes it, so the queue stays full.`,
+      `Сервер ожил, но очередь полна: ${PLACES} запросов, 20 с работы. ${refused === m ? `Все ${m} запросов этого человека получают отказ.` : `Человек шлёт ещё ${m}: ${m - refused} ${m - refused === 1 ? 'встаёт' : 'встают'} в очередь, ${refused} ${refused === 1 ? 'получает' : 'получают'} отказ.`} Освободится место — его сразу займёт новый запрос, и очередь не убывает.`), failed(after));
   } else {
     const full = Math.min(END, data.step * run.series[Count.line].findIndex((x, i) => x > PLACES - 5 && i * data.step > run.heal) + 1000);
     step(t('Still too many', 'Всё равно слишком много'), t(`14 people a second, up to 4 requests each: about ${load(run)} a second on average. The server handles ${SPEED}. The queue grows to ${PLACES} and stays there.`,

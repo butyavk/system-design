@@ -1,5 +1,5 @@
 ---
-import { PEOPLE, RECORDED, path, tie, words } from '../lab/viewers';
+import { RECORDED, path, tie, words } from '../lab/viewers';
 import SettingsLab from './SettingsLab.astro';
 
 interface Props { lang: 'en' | 'ru' }
@@ -9,9 +9,8 @@ const t = (en: string, russian: string) => ru ? russian : en;
 const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
 const w = words(ru);
 const kinds = [
-  ['now', '✓', t('no pause', 'без пауз')],
+  ['now', '▸', t('no pause', 'без пауз')],
   ['paused', '–', t('had a pause', 'с паузой')],
-  ['wait', '▸', t('no pause yet', 'пока без пауз')],
 ];
 ---
 <SettingsLab tag="viewers-lab" lang={lang}
@@ -44,7 +43,7 @@ const kinds = [
   <div class="crowd">
     <span data-frozen>{t('The video has not started yet', 'Видео ещё не включили')}</span>
     <div class="bar" data-bar aria-hidden="true">{['now', 'paused', 'wait'].map(name => <i class={name}></i>)}</div>
-    <div class="counts" data-counts>{kinds.map(([name, sign, text]) => <span class={`${name}${name === 'wait' ? '' : ' zero'}`}><i aria-hidden="true">{sign}</i><b>{name === 'wait' ? PEOPLE : 0}</b> {text}</span>)}</div>
+    <div class="counts" data-counts>{kinds.map(([name, sign, text]) => <span class={`${name} zero`}><i aria-hidden="true">{sign}</i><b>0</b> {text}</span>)}</div>
   </div>
 </SettingsLab>
 
@@ -55,10 +54,10 @@ const kinds = [
   viewers-lab .bar { display: flex; height: .9rem; margin: .35rem 0 .45rem; border-radius: .3rem; overflow: hidden; box-shadow: inset 0 0 0 1px var(--sl-color-gray-4); }
   viewers-lab .bar i { flex: none; background: var(--c); }
   viewers-lab .paused { --c: var(--wait); }
-  viewers-lab .wait { --c: var(--ask); }
+  viewers-lab .wait, viewers-lab .counts .playing { --c: var(--ask); }
   viewers-lab .bar .paused { background: repeating-linear-gradient(135deg, var(--c) 0 4px, color-mix(in srgb, var(--c) 55%, var(--sl-color-bg)) 4px 6px); }
   viewers-lab .bar .wait { background: none; }
-  viewers-lab .counts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1rem; font-variant-numeric: tabular-nums; }
+  viewers-lab .counts { display: flex; flex-wrap: wrap; gap: .1rem 1.5rem; font-variant-numeric: tabular-nums; }
   viewers-lab .counts i { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; margin-inline-end: .35rem; border-radius: 1rem; font: 700 .75rem/1 var(--sl-font); background: var(--c); color: var(--sl-color-black); }
   viewers-lab .counts b { font-size: 1.125rem; }
   viewers-lab .counts .paused:not(.zero) { color: var(--wait); }
@@ -80,7 +79,7 @@ const kinds = [
     viewers-lab .crowd { margin-bottom: .45rem; font-size: .8125rem; }
     /* The numbers under it say the same, and the legend needs the space more. */
     viewers-lab .bar { display: none; }
-    viewers-lab .counts { gap: 0 .4rem; }
+    viewers-lab .counts { gap: 0 1.2rem; }
     viewers-lab .counts > span { white-space: nowrap; }
     viewers-lab .counts i { margin-inline-end: .2rem; }
     viewers-lab .counts { font-size: .78125rem; }

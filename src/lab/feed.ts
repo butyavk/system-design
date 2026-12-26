@@ -73,7 +73,7 @@ export function words(ru: boolean) {
       mix: t('Copy all except celebrity posts', 'Копируем всё, кроме постов знаменитостей') } as Record<How, string>,
     who: { one: t('1\u00a0celebrity', '1\u00a0знаменитость'), many: t('24 celebrities', '24 знаменитости') } as Record<Who, string>,
     start: { title: t('When will you see your friend’s post?', 'Когда вы увидите пост друга?'), button: t('Publish both posts', 'Опубликовать посты'),
-      text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
+      text: t('Run it, then change one setting at a time', 'Запустите и меняйте по одной настройке') },
     /** How long the friend's post took. */
     delay: (ms: number) => ms < 50 ? `0 ${t('s', 'с')}` : seconds(ms, 1),
     /** The upper limit of something that took this long: rounded up, or “up to” would not be true. */

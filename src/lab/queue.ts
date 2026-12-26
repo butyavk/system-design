@@ -67,7 +67,7 @@ export function words(ru: boolean) {
     rule: { all: t('Takes everything', 'Берёт всё'), limit: t(`Holds up to ${LIMIT}, refuses the rest`, `Держит до ${LIMIT}, остальным отказ`),
       drop: t(`Up to ${LIMIT}, throws out late ones`, `До ${LIMIT}, опоздавшие выбрасывает`) } as Record<Rule, string>,
     start: { title: t('Who will get a thumbnail in time?', 'Кто получит обложку вовремя?'), button: t('Start the uploads', 'Начать загрузку'),
-      text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
+      text: t('Run it, then change one setting at a time', 'Запустите и меняйте по одной настройке') },
   };
 }
 

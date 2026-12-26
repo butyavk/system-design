@@ -43,7 +43,7 @@ The ranges are in parentheses. The processes share a model clock, so a repeat gi
 
 **What we simplified**
 
-- Times are compressed: 9 s of memory, 16 s of show. What matters is the ratio: the longer the address lives compared with the video in reserve, the more viewers get a pause. The failed request, DNS and the download use up the reserve too, so one viewer had a pause even with a TTL of 1.2 s.
+- Times are compressed: 9 s of memory, 16 s of show. What matters without a spare is the ratio: the longer the address lives compared with the video in reserve, the more viewers get a pause. The failed request, DNS and the download use up the reserve too, so one viewer had a pause even with a TTL of 1.2 s.
 - The dead edge in the model refuses quickly, and the player finds out in 0.3 s. If an edge just goes silent, the player has to wait for a timeout. The player asks for the next segment with about 2 s left in reserve. If the timeout is longer than that, there will be a pause even with a spare address.
 - DNS learns about the shutdown instantly. In real life a health check has to fail first.
 - Every player has its own DNS cache. In real life the operating system and the provider’s resolver cache answers too, so far fewer queries reach the site’s DNS servers.

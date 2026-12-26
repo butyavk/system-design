@@ -56,7 +56,7 @@ export function words(ru: boolean) {
     ways, memory,
     yes: (yes: boolean) => yes ? t('Yes', 'Да') : t('No', 'Нет'),
     start: { title: t('Will every order ship exactly once?', 'Уедет ли по каждому заказу ровно одна посылка?'), button: t('Take the orders', 'Принять заказы'),
-      text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
+      text: t('Run it, then change one setting at a time', 'Запустите и меняйте по одной настройке') },
   };
 }
 

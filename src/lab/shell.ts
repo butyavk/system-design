@@ -568,7 +568,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     for (const set of this.querySelectorAll<HTMLElement>('fieldset')) set.classList.toggle('invite', invited.includes(set.dataset.group!));
     const back = this.$('back');
     back.hidden = walking ? this.step === 0 : !settled || this.playing;
-    back.textContent = walking ? this.t('Back', 'Назад') : result && this.explained ? this.still ? this.t('Show the result', 'Показать итог') : this.t('Replay the run', 'Повторить показ') : this.finale ? this.t('Compare', 'Сравнить') : this.t('Back to settings', 'К настройкам');
+    back.textContent = walking ? this.t('Back', 'Назад') : result && this.explained ? this.still ? this.t('Show the result', 'Показать итог') : this.t('Replay the same run', 'Повторить тот же показ') : this.finale ? this.t('Compare', 'Сравнить') : this.t('Back to settings', 'К настройкам');
     const { complete } = this;
     // New steps are marked against the same run the text compares with.
     this.classList.toggle('walking', walking);

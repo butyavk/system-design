@@ -58,7 +58,7 @@ export function words(ru: boolean) {
     workers: (n: number) => glue(t(`${n} workers`, n === 4 ? '4 работника' : `${n} работников`)),
     steps: [t('created', 'создан'), t('paid', 'оплачен'), t('shipped', 'отправлен')],
     start: { title: t('Will the workers keep up?', 'Успеют ли работники?'), button: t('Start the sale', 'Начать распродажу'),
-      text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
+      text: t('Run it, then change one setting at a time', 'Запустите и меняйте по одной настройке') },
   };
 }
 

@@ -28,7 +28,7 @@ In short: a queue smooths out a short burst, but it does not add capacity. When 
 
 **“Takes everything”** is an unbounded queue. It grows by about 25 videos every second. The wait is the number of videos ahead of you divided by the rate at which they leave, so 25 videos already mean a full second. Little's law says the same about averages in a steady system. That is why almost everyone served in time came during the first second. After that the artist draws nearly everything for nobody. In the recording, 108 thumbnails out of 150 were ready too late.
 
-**“Holds up to 10”** is a bounded queue with load shedding. The limit counts videos that are waiting and videos already in progress. Ten unfinished videos at 25 per second mean a wait of no more than 0.4–0.5 s. The artist draws at the same speed, but now for people who are still there: 79 thumbnails in time instead of 42. A fast refusal tells the sender to slow down, which is back pressure. In the lab the sender ignores it, so that every run gets the same load.
+**“Holds up to 10”** is a bounded queue with load shedding. The limit counts videos that are waiting and videos already in progress. With three workers, ten unfinished videos at 25 per second mean a wait of no more than 0.4–0.5 s. The artist draws at the same speed, but now for people who are still there: 79 thumbnails in time instead of 42. A fast refusal tells the sender to slow down, which is back pressure. In the lab the sender ignores it, so that every run gets the same load.
 
 **“Up to 10, throws out late ones”** adds a deadline, or TTL, to each job. The queue checks the age of a video when it hands it to a worker. After 0.88 s there is no way to finish in the remaining 0.12 s, so the video is thrown out. With a limit of 10 and three workers this check never fired: the limit already keeps the wait short. It earns its place when the limit is large or jobs get stuck. With nine workers it threw out 6 videos. The artist did not draw them for nothing, but the people who uploaded them still got no thumbnail.
 
@@ -46,8 +46,8 @@ In short: a queue smooths out a short burst, but it does not add capacity. When 
 | Takes everything | 9 | 40–46 | 104–110 | 0 | 3.7–4.0 s |
 | Up to 10 | 3 | 76–80 | 0 | 70–74 | 0.4–0.5 s |
 | Up to 10 | 9 | 66–72 | 3–8 | 74–77 | 1.3–2.9 s |
-| Up to 10, throws out late | 3 | 77–80 | 0 | 70–73 | 0.4–0.5 s |
-| Up to 10, throws out late | 9 | 71–75 | 4–10 | 66–73 | up to 1.0 s |
+| Up to 10, throws out late ones | 3 | 77–80 | 0 | 70–73 | 0.4–0.5 s |
+| Up to 10, throws out late ones | 9 | 71–75 | 4–10 | 66–73 | up to 1.0 s |
 
 With nine workers, the two “Up to 10” rows are close, and the gap between them changes from run to run. We also repeated the experiment with two other random arrival schedules, three runs per combination. The conclusions hold, and the numbers differ by a few people.
 

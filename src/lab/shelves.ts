@@ -78,7 +78,7 @@ export function words(ru: boolean) {
     how: { rest: t('By the remainder', 'По остатку от деления'), one: t('One big piece each', 'Один большой кусок'), many: t('Many small pieces each', 'Много маленьких кусков') } as Record<How, string>,
     what: { all: t('Different pages', 'Разные страницы'), same: t('40 in 100 open the same page', '40 из 100 открывают одну и ту же страницу') } as Record<What, string>,
     start: { title: t('Will a fifth server help?', 'Станет ли легче с пятым сервером?'), button: t('Add the fifth server', 'Подключить пятый сервер'),
-      text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
+      text: t('Run it, then change one setting at a time', 'Запустите и меняйте по одной настройке') },
   };
 }
 

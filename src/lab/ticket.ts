@@ -32,7 +32,7 @@ export function words(ru: boolean) {
     rules: { read: t('Ask, then write', 'Спросить, потом записать'), recheck: t('Ask twice, then write', 'Спросить дважды, потом записать'), atomic: t('One command', 'Одной командой') } as Record<Rule, string>,
     servers: (n: number) => n === 1 ? t('1 server', '1 сервер') : t('4 servers', '4 сервера'),
     start: { title: t('How many tickets will be sold?', 'Сколько билетов продадут?'), button: t('Start the sale', 'Запустить продажу'),
-      text: t('Start the sale, then change the settings one by one and compare.', 'Запустите продажу, потом меняйте настройки по одной и сравнивайте.') },
+      text: t('Start the sale, then change the settings one by one and compare', 'Запустите продажу, потом меняйте настройки по одной и сравнивайте') },
     ask: t('how many?', 'сколько?'),
     set: (n: number) => t(`set ${n}`, `запиши ${n}`),
     add: t('+1 if < 20', '+1, если < 20'),

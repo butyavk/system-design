@@ -54,7 +54,7 @@ export function words(ru: boolean) {
       one: t('One for all servers', 'Один на все серверы'), old: t('One for all, old copy meanwhile', 'Один на все, людям пока старая копия') } as Record<Who, string>,
     servers: (n: number) => glue(t(`${n} servers`, `${n} ${plural(n, 'сервер', 'сервера', 'серверов')}`)),
     start: { title: t('What will happen to the database?', 'Что будет с базой?'), button: t('Let people in', 'Пустить людей'),
-      text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
+      text: t('Run it, then change one setting at a time', 'Запустите и меняйте по одной настройке') },
   };
 }
 

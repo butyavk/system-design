@@ -37,7 +37,7 @@ export function words(ru: boolean) {
     short: (s: Setup) => `${s.retry ? t('with a retry', 'с повтором') : t('no retry', 'без повтора')}, ${{ none: t('address only', 'только адрес'),
       attempt: t('request number', 'номер заявки'), order: t('order number', 'номер заказа') }[s.key]}`,
     start: { title: t('How many couriers will leave?', 'Сколько курьеров выедет?'), button: t('Send the orders', 'Отправить заказы'),
-      text: t('Send the orders, then change the settings one by one and compare.', 'Отправьте заказы, потом меняйте настройки по одной и сравнивайте.') },
+      text: t('Send the orders, then change the settings one by one and compare', 'Отправьте заказы, потом меняйте настройки по одной и сравнивайте') },
     house: (n: number) => t(`house ${n}`, `дом ${n}`),
     number: (key: string) => t(`#${key}`, `№ ${key}`),
     sends: t('sends a request', 'шлёт заявку'),

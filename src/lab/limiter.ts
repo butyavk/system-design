@@ -54,7 +54,7 @@ export function words(ru: boolean) {
       reserve: t('From a reserve that refills', 'Из запаса, который пополняется') } as Record<How, string>,
     where: { own: t('Each gate has its own', 'У каждого входа свой'), one: t('One for all gates', 'Один на все входы') } as Record<Where, string>,
     start: { title: t('Will the limit stop the bot?', 'Остановит ли лимит бота?'), button: t('Start the bot', 'Запустить бота'),
-      text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
+      text: t('Run it, then change one setting at a time', 'Запустите и меняйте по одной настройке') },
   };
 }
 

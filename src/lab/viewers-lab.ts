@@ -117,7 +117,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
   protected reply(choice: string) {
     return { right: choice === 'spare', html: {
       fix: this.t('<b>Not quite.</b> The information desk already gives the right address. Those who remember the old one do not call it.', '<b>Не совсем.</b> В справочной уже верный адрес. Туда не звонят те, кто помнит старый.'),
-      call: this.t('<b>Not quite.</b> Almost nobody would come to a closed door. But the desk would have to answer everybody every day, even when nothing has changed.', '<b>Не совсем.</b> К закрытой двери почти никто не придёт. Но справочной придётся отвечать всем каждый день, даже когда ничего не изменилось.'),
+      call: this.t('<b>Not quite.</b> Almost nobody would come to a closed door. But everybody would have to call before every visit, even when nothing has changed.', '<b>Не совсем.</b> К закрытой двери почти никто не придёт. Но всем придётся звонить перед каждым визитом, даже когда ничего не изменилось.'),
       spare: this.t('<b>Yes.</b> At the closed door people already know where to go. The price: the second clinic needs room for extra patients.', '<b>Верно.</b> У закрытой двери человек уже знает, куда идти. Цена: второй поликлинике нужно место для чужих пациентов.'),
     }[choice]! + ' ' + this.t('The lesson is the same: a remembered address can be out of date, so have a second one ready.', 'Вывод тот же: адрес в памяти может устареть, и второй лучше иметь заранее.') };
   }
@@ -251,11 +251,13 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
 
     const states = scene.viewers.map(state), count = (...kinds: State[]) => states.filter(s => kinds.includes(s)).length;
     const groups = { now: count('fine'), paused: count('stop', 'again', 'late'), wait: started ? count('play') : 0 };
-    for (const [name, n] of Object.entries(groups)) {
-      this.querySelector<HTMLElement>(`[data-bar] .${name}`)!.style.width = `${100 * n / PEOPLE}%`;
+    for (const [name, n] of Object.entries(groups)) this.querySelector<HTMLElement>(`[data-bar] .${name}`)!.style.width = `${100 * n / PEOPLE}%`;
+    // People count the viewers without a pause; whether they are still watching is said by the line above.
+    for (const [name, n] of [['now', groups.now + groups.wait], ['paused', groups.paused]] as const) {
       const number = this.querySelector<HTMLElement>(`[data-counts] .${name}`)!;
       number.querySelector('b')!.textContent = String(n);
       number.classList.toggle('zero', !n);
+      if (name === 'now') number.classList.toggle('playing', groups.wait > 0), number.querySelector('i')!.textContent = groups.wait ? '▸' : '✓';
     }
     const frozen = count('stop');
     this.$('frozen').textContent = frozen ? this.t(`Video is frozen right now: ${frozen}`, `Видео стоит прямо сейчас: ${frozen}`)

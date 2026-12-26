@@ -59,7 +59,7 @@ export function words(ru: boolean) {
     memory: { long: t('9 seconds', '9 секунд'), short: t('1.2 seconds', '1,2 секунды') } as Record<Memory, string>,
     retry: { same: t('asks it again', 'спрашивает его снова'), spare: t('tries a spare server', 'пробует запасной узел') } as Record<Retry, string>,
     start: { title: t('What happens when server 1 goes down?', 'Что будет, когда узел 1 выключится?'), button: t('Start the video', 'Включить видео'),
-      text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.') },
+      text: t('Run it, then change one setting at a time', 'Запустите и меняйте по одной настройке') },
   };
 }
 

@@ -50,7 +50,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
         `Очередь никому не отказала, но за секунду обложку ${plural(run.ok, 'получил', 'получили', 'получили')} только ${run.ok} из ${PEOPLE}. Самая долгая была готова через ${longest}.`);
       return run.workers === PLACES ? all : `${all} ${busy}`;
     }
-    if (run.workers === PLACES) return this.t(`Nobody waited for nothing: the slowest thumbnail took ${longest}.`, `Зря не ждал никто: самая долгая обложка была готова через ${longest}.`)
+    if (run.workers === PLACES) return this.t(`Every accepted video got a thumbnail in time: the slowest took ${longest}.`, `Все принятые видео получили обложку вовремя: самая долгая была готова через ${longest}.`)
       + (run.rule === 'drop' ? this.t(' There was nothing to throw out.', ' Выбрасывать оказалось нечего.') : '');
     return `${this.unlucky(run)} ${this.t(`${run.refused} were refused at once.`, `Ещё ${this.people(run.refused)} сразу ${plural(run.refused, 'получил', 'получили', 'получили')} отказ.`)} ${busy}`;
   }
@@ -86,7 +86,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     if (open) return '';
     if (!many) return run.rule === 'drop' ? this.t('It changed nothing. With a short queue every video it takes is ready within a second, so there is nothing to throw out.', 'Это ничего не изменило. Очередь короткая, всё, что она берёт, готово за секунду, и выбрасывать нечего.')
       : this.t('The queue no longer throws videos out, and nothing changed: it is short, so no video was ever too late.', 'Очередь больше не выбрасывает опоздавшие, и ничего не изменилось: она короткая, и опоздавших не было.');
-    return run.rule === 'drop' ? this.t('The queue now throws out late videos, and the artist does not draw them for nothing. But this does not help the people who uploaded them: they still get no thumbnail.', 'Опоздавшие видео очередь теперь выбрасывает, и художник не рисует их зря. Но тем, кто их загрузил, это не помогает: обложку они не получили.') + this.luck
+    return run.rule === 'drop' ? this.t('The queue now throws out late videos before the artist spends any time on them. But this does not help the people who uploaded them: they still get no thumbnail.', 'Опоздавшие видео очередь теперь выбрасывает, и художник не рисует их зря. Но тем, кто их загрузил, это не помогает: обложку они не получили.') + this.luck
       : this.t('Late videos stay in the queue again. They take up spots, and the artist draws them for people who have left.', 'Опоздавшие видео снова остаются в очереди. Они занимают места, и художник рисует их для тех, кто уже ушёл.') + this.luck;
   }
   private get luck() { return this.t(' The number of unlucky videos changes a little from run to run.', ' Число таких видео немного меняется от прогона к прогону.'); }

@@ -37,7 +37,7 @@ export function words(ru: boolean) {
     quote: (message: number) => t(`“${text(message, ru)}”`, `«${text(message, ru)}»`),
     hash: (message: number) => t(`#${number(message)}`, `№ ${number(message)}`),
     start: { title: t('What will your friend see?', 'Что увидит друг?'), button: t('Send the messages', 'Отправить сообщения'),
-      text: t('Send all six, then change the settings one by one and compare.', 'Отправьте все шесть, потом меняйте настройки по одной и сравнивайте.') },
+      text: t('Send all six, then change the settings one by one and compare', 'Отправьте все шесть, потом меняйте настройки по одной и сравнивайте') },
     ready: t('6 messages', '6 сообщений'),
     waits: t('waiting…', 'ждёт ответа'),
     silent: t('no reply', 'ответа нет'),

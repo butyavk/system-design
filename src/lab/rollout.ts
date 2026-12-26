@@ -52,7 +52,7 @@ export function words(ru: boolean) {
   return {
     start: { now: t('Right after it starts', 'Сразу после запуска'), ready: t('Once it says it is ready', 'Когда ответит, что готова') } as Record<Start, string>,
     leave: { kill: t('Switch it off at once', 'Выключаем сразу'), finish: t('Let it finish its work', 'Даём закончить начатое') } as Record<Leave, string>,
-    go: { title: t('Will people notice the update?', 'Заметят ли люди обновление?'), text: t('Run it, then change one setting at a time.', 'Запустите и меняйте по одной настройке.'), button: t('Start the update', 'Начать обновление') },
+    go: { title: t('Will people notice the update?', 'Заметят ли люди обновление?'), text: t('Run it, then change one setting at a time', 'Запустите и меняйте по одной настройке'), button: t('Start the update', 'Начать обновление') },
   };
 }
 
