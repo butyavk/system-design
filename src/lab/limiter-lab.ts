@@ -77,7 +77,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     if (run.how === 'clock') return prev.how === 'last' ? this.t(`The counter starts from zero at each new second, and the bot gets ${LIMIT} more.`, `С новой секундой счётчик начинает с нуля, и бот получает ещё ${LIMIT}.`)
       : this.t(`This way of counting has no reserve, just ${LIMIT} in each second on the clock. The bot’s requests fell into two different seconds, the app’s into one.`, `Теперь считаем без запаса: по ${LIMIT} в каждую секунду на часах. Запросы бота попали в две разные секунды, а запросы приложения — в одну.`);
     if (run.how === 'last') return prev.how === 'clock' ? this.t('The new second on the clock no longer helps the bot: its first burst is still in the last second.', 'Новая секунда на часах боту больше не помогает: первая пачка всё ещё в последней секунде.')
-      : this.t(`This way of counting has no reserve: ${LIMIT} requests in any one second, for the bot and the app alike.`, `Теперь считаем без запаса: за любую секунду проходит не больше ${LIMIT} запросов, и от бота, и от приложения.`);
+      : this.t(`This way of counting has no reserve: ${LIMIT} requests in any one second, for the bot and the app alike.`, `Теперь считаем без запаса: за любую секунду проходит не больше ${LIMIT} запросов бота и не больше ${LIMIT} запросов приложения.`);
     return this.t(`A client that has been quiet may send ${RESERVE} at once. That is what the app needed. The bot used its reserve too and got ${run.bot - RESERVE} more that had refilled. Bigger bursts mean more waiting.`, `Кто молчал, может прислать сразу ${RESERVE}. Приложению этого хватило. Бот тоже потратил запас, и накопился ещё ${run.bot - RESERVE} запрос. Пачки больше, и люди ждут чаще.`);
   }
 
@@ -173,7 +173,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     };
     source('person', this.t('People', 'Люди'));
     if (!wide) text(pad, 42, this.t('one by one', 'по одному'), 12.5, gray);
-    source('bot', this.t('Bot', 'Бот'), through, this.t('got in', 'прошло'), this.t(`of ${sent('bot')}`, `из ${sent('bot')}`), through > LIMIT ? one && how !== 'clock' ? 'var(--wait)' : 'var(--bad)' : undefined);
+    source('bot', this.t('Bot', 'Бот'), through, this.t('let in', 'прошло'), this.t(`of ${sent('bot')}`, `из ${sent('bot')}`), through > LIMIT ? one && how !== 'clock' ? 'var(--wait)' : 'var(--bad)' : undefined);
     source('app', this.t('App', 'Приложение'), answers, this.t('answers', 'ответов'), this.t(`of ${sent('app')}`, `из ${sent('app')}`));
 
     const total = how === 'reserve' ? RESERVE : LIMIT;
@@ -264,7 +264,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     const full = this.find(setup).rows.some(r => r[4] === 'full'), over = this.find(setup).rows.some(r => r[4] === 'limit');
     const html = (over ? `<span><i class="cross">✕</i>${this.t('over the limit', 'сверх лимита')}</span>` : '') + (full ? `<span><i class="cross">!</i>${this.t('no room at the server', 'на сервере нет места')}</span>` : '')
       + (one && this.step >= 0 ? `<span><i class="ask">5?</i>${this.t('let 5 in?', 'пустить 5?')}</span><span><i class="yes">✓3</i>${this.t('yes, 3 of them', 'можно 3')}</span>` : '')
-      + (this.wide ? `<span><i class="yet"></i>${this.t('a person still waiting', 'человек ещё ждёт')}</span>` : '') + `<span><i class="sent"></i>${this.t('sent', 'прислали')}</span><span><i class="in"></i><i class="in app"></i>${this.t('got in', 'прошло')}</span><span><i class="at"></i>${this.t('now', 'сейчас')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
+      + (this.wide ? `<span><i class="yet"></i>${this.t('a person still waiting', 'человек ещё ждёт')}</span>` : '') + `<span><i class="sent"></i>${this.t('sent', 'прислали')}</span><span><i class="in"></i><i class="in app"></i>${this.t('let in', 'прошло')}</span><span><i class="at"></i>${this.t('now', 'сейчас')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
     this.drawPeople();
   }

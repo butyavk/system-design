@@ -212,7 +212,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     svg.setAttribute('viewBox', `0 0 ${W} ${bottom + 28}`);
     svg.innerHTML = out.join('');
     const [one, two] = scene.orders ?? [], own = one === undefined ? '' : `<span><i class="own" style="background:var(--${onSale(one) ? 'mark' : 'ask'})"></i>${two === undefined ? this.t(`outlined: order ${one + 1}`, `в рамке: заказ ${one + 1}`) : this.t(`outlined: orders ${one + 1} and ${two + 1}`, `в рамке: заказы ${one + 1} и ${two + 1}`)}</span>`;
-    const html = [['mark', this.t('message from the sale', 'сообщение распродажи')], ['ask', this.t('from other stores', 'других магазинов')]].map(([colour, text]) => `<span><i style="--c:var(--${colour})"></i>${text}</span>`).join('') + own;
+    const html = [['mark', this.t('message from the sale', 'сообщение распродажи')], ['ask', this.t('from other stores', 'из других магазинов')]].map(([colour, text]) => `<span><i style="--c:var(--${colour})"></i>${text}</span>`).join('') + own;
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
     this.crowd(now, busy);
   }

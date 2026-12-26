@@ -163,7 +163,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     box('old', this.t('Old program', 'Старая программа'), own.length ? inside(own.length) : waits ? this.t(`awaiting reply: ${waits}`, `ждёт службу: ${waits}`) : dealt('old') ? done(dealt('old')) : passed ? this.t(`passed on: ${passed}`, `передала: ${passed}`) : none, waits && !own.length ? 'var(--wait)' : gray, own);
     const tardy = here.filter(b => b.kind === 'silent' && b.gone <= v).length;
     box('service', this.t('New service', 'Новая служба'), frozen ? taken.length ? this.t(`frozen, holds ${taken.length}`, wide ? `зависла, держит покупок: ${taken.length}` : `зависла, держит ${taken.length}`) : this.t('frozen', 'зависла')
-      : taken.length ? inside(taken.length) : tardy ? wide ? this.t(`charged late: ${tardy} of ${away}`, `списала с опозданием: ${tardy} из ${away}`) : this.t(`late: ${tardy} of ${away}`, `поздно: ${tardy} из ${away}`) : away ? done(away) : none, frozen || tardy && !taken.length ? 'var(--bad)' : gray, taken);
+      : taken.length ? inside(taken.length) : tardy ? wide ? this.t(`charged late: ${tardy}`, `списала с опозданием: ${tardy}`) : this.t(`charged late: ${tardy}`, `с опозданием: ${tardy}`) : away ? done(away) : none, frozen || tardy && !taken.length ? 'var(--bad)' : gray, taken);
 
     const ax = wide ? 34 : 22, busy = setup.share > 0, ink = busy ? 'var(--sl-color-gray-3)' : 'var(--sl-color-gray-4)';
     out.push(`<path d="M${ax} ${boxH + 2}v${gap - 5}m-5 -6l5 6l5 -6" fill="none" stroke="${ink}" stroke-width="1.75"${busy ? '' : ' stroke-dasharray="3 4"'}/>`,
@@ -228,7 +228,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     if (read) key.push(['!', 'bad', this.t('went over the balance', 'прошла сверх остатка')]);
     else key.push(['–', 'none', this.t('declined', 'отказ')]);
     if (setup.share) key.push(['?', 'wait', this.t('no answer', 'без ответа')]);
-    if (read) key.push(['3', 'ask', this.t(`saw ${this.money(OPENING)}`, `видела ${this.money(OPENING)}`)], ['$?', 'ask', this.t('balance?', 'остаток?'), 'line'], ['−7', 'wait', this.t('take $7', 'спиши 7 $')]);
+    if (read) key.push(['3', 'ask', this.t(`purchase saw ${this.money(OPENING)}`, `покупка видела ${this.money(OPENING)}`)], ['$?', 'ask', this.t('balance?', 'остаток?'), 'line'], ['−7', 'wait', this.t('take $7', 'спиши 7 $')]);
     else key.push(['−7', 'wait', this.t('take $7 if it is there', 'спиши 7 $, если они есть')]);
     const html = key.map(([text, colour, name, line]) => `<span><i class="${line ?? ''}" style="--c:var(--${colour})">${text}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
