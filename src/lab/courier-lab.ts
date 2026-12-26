@@ -55,7 +55,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
       : this.t('A number helps to recognise a repeated request, and nothing is repeated here.', 'Номер нужен, чтобы узнать повторную заявку, а здесь ничего не повторяют.');
     if (run.key === 'order') return prev.retry ? this.t('The service recognises the repeated request by the order number and does not send a second courier.', 'Служба узнаёт повторную заявку по номеру заказа и второго курьера не отправляет.')
       : this.t('The lost requests got through on the second try, and the service recognised the other repeats by the order number.', 'Потерянные заявки дошли со второго раза, а остальные повторы служба узнала по номеру заказа.');
-    if (!prev.retry) return this.t(`The lost requests got through on the second try. But a second courier left for the ${this.homes(run.two)} where only the reply was lost.`, `Потерянные заявки дошли со второго раза. Но в ${this.homes(run.two)}, где терялся только ответ, выехал второй курьер.`);
+    if (!prev.retry) return this.t(`The lost requests got through on the second try. But for the ${this.homes(run.two)} where only the reply was lost, a second courier left for each.`, `Потерянные заявки дошли со второго раза. Но в ${this.homes(run.two)}, где терялся только ответ, выехало по второму курьеру.`);
     if (run.key === 'attempt') return prev.key === 'order' ? this.t('Every request has a new number, so the service does not recognise the repeated one.', 'У каждой заявки новый номер, и повторную служба не узнаёт.')
       : this.t('There is a number now, but the repeated request has a different one, so the service treats it as a new order.', 'Номер появился, но у повторной заявки он другой, и служба считает её новым заказом.');
     return prev.key === 'order' ? this.t('Without a number the service cannot recognise the repeated request.', 'Без номера служба не узнаёт повторную заявку.')
@@ -101,9 +101,9 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
   protected reply(choice: string) {
     return { right: choice === 'purchase', html: {
       press: this.t('<b>Not quite.</b> The second press looks like a new purchase, just as a request with a new number looked like a new order. If only the reply was lost the first time, the customer is charged twice.', '<b>Не совсем.</b> Второе нажатие выглядит новой покупкой, как заявка с новым номером выглядела новым заказом. Если в первый раз потерялся только ответ, деньги спишут дважды.'),
-      purchase: this.t('<b>Yes.</b> The bank finds the same number and returns the first result instead of charging again.', '<b>Верно.</b> Банк найдёт тот же номер и вернёт первый результат, а не спишет деньги ещё раз.'),
+      purchase: this.t('<b>Yes.</b> If the first payment went through, the bank finds it by the number and does not charge again. If the request never arrived, the bank processes it now.', '<b>Верно.</b> Если первый платёж прошёл, банк найдёт его по номеру и второй раз не спишет. Если запрос не дошёл, банк проведёт его сейчас.'),
       minute: this.t('<b>Not quite.</b> A minute later, it is still unknown whether the first payment went through, so the second press is just as risky.', '<b>Не совсем.</b> Через минуту всё так же неизвестно, прошёл ли первый платёж, и второе нажатие так же опасно.'),
-    }[choice]! + ' ' + this.t('Such problems always look the same: there is no reply, and nobody knows whether the job was done. So the receiver must be able to recognise a repeated request.', 'Такие сбои всегда устроены одинаково: ответа нет, и неизвестно, сделано ли дело. Поэтому повтор нужно сделать узнаваемым.') };
+    }[choice]! + ' ' + this.t('Such problems always look the same: there is no reply, and the sender cannot tell whether the job was done. So the receiver must be able to recognise a repeated request.', 'Такие сбои всегда устроены одинаково: ответа нет, и отправитель не знает, сделано ли дело. Поэтому повтор нужно сделать узнаваемым.') };
   }
 
   protected sceneLabel(run?: Run) {

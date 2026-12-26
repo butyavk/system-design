@@ -39,7 +39,7 @@ WHERE sold < 20;
 
 Add a ticket only if the update changed the row. The database driver returns the number of changed rows (`rowcount`), and 0 means there are no seats left. Commit both changes in one transaction, as this experiment does.
 
-**What we count.** Calls to the database are reads and writes of the counter, without `BEGIN`, `COMMIT` and the insert of the ticket itself. So 60 instead of 120 does not mean half the load. Fewer calls are not why the extra tickets disappeared either: the second question makes more calls, 145 against 120, and still causes fewer mistakes.
+**What we count.** “Counter reads and writes” (“Calls” on a phone) are calls to the database without `BEGIN`, `COMMIT` and the insert of the ticket itself. So 60 instead of 120 does not mean half the load. Fewer calls are not why the extra tickets disappeared either: the second question makes more calls, 145 against 120, and still causes fewer mistakes.
 
 **What we simplified.** The servers here are threads of one program, one for each server, with their own database connections. Preparing an order is a pause of 0.1 s for every buyer, even when no seats are left, so that the times can be compared. There is one more pause of 6 ms inside the write transaction, after the row has changed. It stands in for the disk: meanwhile others can read but not write. We measure the gap up to the end of the transaction, so this pause is part of it. There is no payment in the experiment.
 

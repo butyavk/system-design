@@ -44,7 +44,7 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected figures(prev: Run, run: Run): Figure[] {
-    return [[this.t('Tickets', 'Билеты'), prev.sold, run.sold], [this.t('Calls', 'Запросы'), calls(prev), calls(run)], [this.t('Time', 'Время'), this.seconds(prev.ms), this.seconds(run.ms)]];
+    return [[this.t('Tickets', 'Билеты'), prev.sold, run.sold], [this.t('Counter reads and writes', 'Обращений к счётчику'), calls(prev), calls(run)], [this.t('Time', 'Время'), this.seconds(prev.ms), this.seconds(run.ms)]];
   }
 
   /** Why the numbers differ from the earlier run: it must be true for this very pair. */
@@ -179,7 +179,7 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
     }
     const sent = scene.messages.filter(m => m.out && m.b <= v).length;
     if (scene.clock) out.push(label(2, H + 22, this.t('Sale clock: ', 'Прошло: ') + this.seconds(scene.clock(v)), wide ? 14 : 12.5, 'var(--sl-color-gray-3)'),
-      label(W - 2, H + 22, this.t(`Calls to the database: ${sent}`, `Запросов к базе: ${sent}`), wide ? 14 : 12.5, 'var(--sl-color-gray-3)', 500, 'end'));
+      label(W - 2, H + 22, this.t(`Counter reads and writes: ${sent}`, `Обращений к счётчику: ${sent}`), wide ? 14 : 12.5, 'var(--sl-color-gray-3)', 500, 'end'));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 30}`);
     svg.innerHTML = out.join('');

@@ -46,7 +46,7 @@ We repeated each of the eight combinations 12 times. The counts were the same ev
 <summary>How to fix it in production</summary>
 
 - Coalesce identical requests inside a process and add a shared lease in the cache. The first removes extra calls to the cache; the second removes duplicates between servers.
-- Give the lease a lifetime longer than a usual build and a unique token. Only the token’s owner may write the page and release the lease. Otherwise a late server overwrites a fresher copy. If waiting people should survive the holder’s crash, let them wait longer than the lease plus one build.
+- Give the lease a lifetime longer than a usual build and a unique token. Only the token’s owner may write the page and release the lease. Otherwise a late server overwrites a fresher copy. If requests should succeed even when the lease holder crashes, set their timeout longer than the lease plus one build.
 - Decide what waiting people get if the build fails: the old copy, a simpler page or an error. Limit the wait. Before returning an error, look in the cache once more: another server may have put the page there.
 - Show the old copy where that is acceptable, and set a maximum age. Check the price and the stock in the database at the moment of purchase, even if the page shows them from the cache.
 - A popular page can be refreshed ahead of time. XFetch starts a refresh when `now − δ·β·ln(rand()) ≥ expiry`: the closer the deadline, the higher the chance. Here δ is the duration of the last build, and β sets the margin.

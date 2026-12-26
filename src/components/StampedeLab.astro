@@ -10,14 +10,14 @@ const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-GB', { day
 const w = words(ru);
 const kinds = [
   ['now', '✓', t('got it at once', 'открыли сразу')],
-  ['waited', '…', t('waited', 'дождались')],
+  ['waited', '…', t('after a wait', 'дождались')],
   ['old', '↺', t('saw the old page', 'увидели старую')],
   ['wrong', '!', t('got an error', 'с ошибкой')],
 ];
 ---
 <SettingsLab tag="stampede-lab" lang={lang}
-  story={t('A store keeps a ready copy of a product page in a cache. After 30 seconds the copy expires, and the database builds a new one in 0.9 s. Meanwhile 100 people a second keep coming.',
-    'Магазин держит в кэше готовую копию страницы товара. Через 30 секунд копия устаревает, и база 0,9 с собирает новую. А люди всё идут, по 100 в секунду.')}
+  story={t('A store keeps a ready copy of a product page in a cache. After 30 seconds the copy expires, and the database builds a new one in 0.9 s. Meanwhile 100 people a second keep coming. We start 0.4 s before it expires.',
+    'Магазин держит в кэше готовую копию страницы товара. Через 30 секунд она устаревает, и база 0,9 с собирает новую. А люди всё идут, по 100 в секунду. Начнём за 0,4 с до срока.')}
   about={t('How the store works', 'Как устроен магазин')}
   settings={[
     { name: 'who', legend: t('Who goes to the database for a new page', 'Кто идёт в базу за новой страницей'), options: (['each', 'server', 'one', 'old'] as const).map(x => [x, w.who[x]]) },
