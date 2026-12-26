@@ -76,7 +76,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
         : prev.rule === 'caught' ? this.t('For the first second only the main database answers, and a queue builds up there. After that the server goes to the copies again, and copy 2 is 3 s behind.', 'Первую секунду теперь отвечает только главная база, и у неё очередь. Потом сервер снова идёт к копиям, но копия 2 отстаёт на 3 с.')
         : this.t('After 1 s the server goes to the copies again, and copy 2 is 3 s behind.', 'Через секунду сервер снова идёт к копиям, а копия 2 отстаёт на 3 с.');
       return same ? this.t('The copies catch up in 0.3 s again, so one second is enough.', 'Копии снова догоняют за 0,3 с, и одной секунды хватает.')
-        : prev.rule === 'any' ? this.t('For the first second the main database answers, and by then the copies have caught up. But now there is a queue at the main one.', 'Первую секунду отвечает главная база, а за это время копии догоняют. Но у главной базы появилась очередь.')
+        : prev.rule === 'any' ? this.t('For the first second the main database answers, and by then the copies have caught up. But now there is a queue at the main database.', 'Первую секунду отвечает главная база, а за это время копии догоняют. Но у главной базы появилась очередь.')
         : prev.rule === 'primary' ? this.t('Only the reads of the first second go to the main database, so the queue is shorter.', 'К главной базе идут только чтения первой секунды, поэтому очередь короче.')
         : this.t('Now the main database answers for a whole second, even when a copy already has the save. So a queue builds up there.', 'Теперь главная база отвечает целую секунду, даже если запись уже есть на копии. Поэтому у неё появилась очередь.');
     }
@@ -148,7 +148,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     return this.t('The site, the main database and its two copies', 'Сайт, главная база и две её копии') + (run ? this.t(`. Saw the old name: ${run.old} of ${PEOPLE}, pages from the main database: ${run.primary} of ${PAGES}`, `. Увидели старое имя: ${run.old} из ${PEOPLE}, страниц с главной базы: ${run.primary} из ${PAGES}`) : '');
   }
   protected cells(r: Run) {
-    return `<td>${this.w.rules[r.rule]}, ${r.lag === 'usual' ? this.day(r) : this.t('one is 3 s behind', '<span class="more">одна </span>копия отстала<span class="more"> на 3 с</span>')}</td><td class="${r.old ? 'bad' : 'good'}">${r.old}</td><td>${r.primary}</td><td>${this.checks(r)}</td><td class="${r.longest >= SLOW ? 'slow' : ''}">${this.seconds(r.longest)}</td>`;
+    return `<td>${this.w.rules[r.rule]}, ${r.lag === 'usual' ? this.day(r) : this.t('one copy is 3 s behind', 'одна копия отстала<span class="more"> на 3 с</span>')}</td><td class="${r.old ? 'bad' : 'good'}">${r.old}</td><td>${r.primary}</td><td>${this.checks(r)}</td><td class="${r.longest >= SLOW ? 'slow' : ''}">${this.seconds(r.longest)}</td>`;
   }
 
   protected draw() {

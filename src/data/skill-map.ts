@@ -52,7 +52,7 @@ export const tracks: Track[] = [
   { id: 'architecture', title: { en: 'Application architecture', ru: 'Архитектура приложений' } },
   { id: 'reliability', title: { en: 'Reliability & security', ru: 'Надёжность и безопасность' } },
   { id: 'practice', title: { en: 'Practice: system design', ru: 'Практика: системный дизайн' } },
-  { id: 'labs', title: { en: 'Labs', ru: 'Лабораторные' } },
+  { id: 'labs', title: { en: 'Labs', ru: 'Лабораторные работы' } },
   { id: 'ood', title: { en: 'Practice: object-oriented design', ru: 'Практика: ООП-дизайн' } },
   { id: 'real-world', title: { en: 'Real-world systems', ru: 'Реальные системы' } },
 ];

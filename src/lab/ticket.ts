@@ -38,7 +38,7 @@ export function words(ru: boolean) {
     add: t('+1 if < 20', '+1, если < 20'),
     ticket: t('ticket', 'билет'),
     full: t('sold out', 'мест нет'),
-    free: t('waits for the start', 'ждёт начала'),
+    free: t('waiting to start', 'ждёт начала'),
     took: t('took a buyer', 'взял покупателя'),
     asked: t('asked', 'спросил базу'),
     knows: (n: number) => t(`read ${n}`, `помнит ${n}`),

@@ -9,9 +9,9 @@ const t = (en: string, russian: string) => ru ? russian : en;
 const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).replace(' г.', ' года');
 const w = words(ru);
 const kinds = [
-  ['now', '✓', t('no wait', 'открыли сразу')],
-  ['waited', '…', t('after a wait', 'дождались')],
-  ['old', '↺', t('saw the old one', 'увидели старую')],
+  ['now', '✓', t('got it at once', 'открыли сразу')],
+  ['waited', '…', t('waited', 'дождались')],
+  ['old', '↺', t('saw the old page', 'увидели старую')],
   ['wrong', '!', t('got an error', 'с ошибкой')],
 ];
 ---

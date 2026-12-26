@@ -213,7 +213,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     asks(p, t(`The cache has deleted the expired copy. A person comes to ${server(A)}, and there is nothing to show. The server asks the database to build the page. That takes 0.9 s.`,
       `Кэш удалил устаревшую копию. Человек приходит на ${server(A)}, а показать нечего. Сервер просит базу собрать страницу. На это нужно 0,9 с.`), seen);
     asks(q, t(`A moment later the same thing happens on ${server(B)}. The page is not ready yet, so this server asks the database to build the same page.`,
-      `Через мгновение то же самое на сервере ${B + 1}. Страница ещё не готова, и он просит базу собрать её же.`), t('The next person', 'Следующий человек'));
+      `Через мгновение то же самое на сервере ${B + 1}. Страница ещё не готова, и этот сервер тоже просит базу её собрать.`), t('The next person', 'Следующий человек'));
     const n = run.jobs.findIndex(j => j[2] === null), who = run.jobs[n][0], C = byServer(run, who);
     const s = moment(run, before(who));
     s.people[who].come = 0;
@@ -274,8 +274,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       // Whoever comes after the page is ready gets it from the cache while the clock runs to the last error.
       run.people.forEach(([came, , kind], i) => { if (kind === 'now' && came > run.filled && came <= end) { const x = gone + 600 * (came - run.filled) / (end - run.filled); Object.assign(all.people[i], { come: x, end: x }); } });
       all.clock = between([[0, done - 1], [F, run.filled], [2 * F, run.filled], [gone + 600, end], [1e7, end]]);
-      step(t('How it ended', 'Чем кончилось'), t(`A server waits for the database for up to about ${fixed(PATIENCE, 1)} s. The first ${served.length} pages were ready after 0.9 s. The other ${silent.size} servers ran out of time and never looked in the cache again: ${run.errors} people got an error.`,
-        `Сервер ждёт базу примерно до ${sec(fixed(PATIENCE, 1))} с. Первые ${served.length} страницы были готовы через 0,9 с, а ${silent.size} серверов своих не дождались и в кэш больше не заглянули. ${run.errors} человек увидели ошибку.`), all);
+      step(t('How it ended', 'Чем кончилось'), t(`A server waits for the database for at most ${fixed(PATIENCE, 2)} s. The first ${served.length} pages were ready after 0.9 s. The other ${silent.size} servers ran out of time and never looked in the cache again: ${run.errors} people got an error.`,
+        `Сервер ждёт базу не дольше ${sec(fixed(PATIENCE, 2))} с. Первые ${served.length} страницы были готовы через 0,9 с, а ${silent.size} серверов своих не дождались и в кэш больше не заглянули. ${run.errors} человек увидели ошибку.`), all);
       all.length = gone + 900;
     } else finish(t(`All ${run.requests} pages are ready, and everyone who waited got one. But the database built the same page ${run.requests} times and could do nothing else meanwhile.`,
       `Все ${run.requests} страницы готовы, люди дождались. Но база ${run.requests} раза собрала одно и то же и всё это время была занята целиком.`), all);
