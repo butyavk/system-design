@@ -199,6 +199,10 @@
 
 .sl-markdown-content table:not(:where(.not-content *)) {
   font-size: var(--sl-text-sm);
+  /* A shadow at the right edge while there are more columns there: the first layer moves with the table and covers it at the end. */
+  background:
+    linear-gradient(to left, var(--sl-color-bg) 50%, transparent) right / 3rem 100% no-repeat local,
+    linear-gradient(to left, color-mix(in srgb, var(--sl-color-gray-3) 60%, transparent), transparent) right / 1.1rem 100% no-repeat scroll;
 }
 .sl-markdown-content th:not(:where(.not-content *)) {
   font-weight: 620;

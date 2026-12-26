@@ -269,7 +269,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     };
     const there = scene.arrived <= v, written = scene.saved[1] <= v, waited = scene.waited(v);
     figure('friend', there ? this.t(wide ? 'Friend’s post took' : 'Post took', wide ? 'Пост друга шёл' : 'Пост шёл') : this.t(wide ? 'Friend’s post on its way' : 'Post on its way', wide ? 'Пост друга в пути' : 'Пост в пути'), there ? this.w.delay(run.delay) : written ? this.w.delay(waited) : '—', there ? run.delay > 1000 ? 'bad' : 'good' : waited > 1000 ? 'bad' : '');
-    figure('opened', over ? this.t('Slowest open', wide ? 'Самое долгое открытие' : 'Открывалась до') : last?.look === 'lost' ? this.t('Your feed', 'Ваша лента') : this.t('Feed opened in', wide ? 'Лента открылась за' : 'Открылась за'), over ? this.w.open(this.w.top(run.slowest)) : !last ? '—' : last.look === 'lost' ? this.t('failed', 'отказ') : this.w.open(last.took), !over && last?.look === 'lost' ? 'bad' : (over ? run.slowest : last?.took ?? 0) > 100 ? 'slow' : '');
+    figure('opened', over ? this.t('Slowest open', wide ? 'Самое долгое открытие' : 'Дольше всего') : last?.look === 'lost' ? this.t('Your feed', 'Ваша лента') : this.t('Feed opened in', wide ? 'Лента открылась за' : 'Открылась за'), over ? this.w.open(this.w.top(run.slowest)) : !last ? '—' : last.look === 'lost' ? this.t('failed', 'отказ') : this.w.open(last.took), !over && last?.look === 'lost' ? 'bad' : (over ? run.slowest : last?.took ?? 0) > 100 ? 'slow' : '');
     figure('made', this.t('Copies made', 'Сделано копий'), number(made));
   }
 }
