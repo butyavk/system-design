@@ -67,10 +67,10 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected figures(prev: Run, run: Run): Figure[] {
-    const all: [string, number, number][] = [[this.t('Orders shipping was not told about', 'Доставке не сообщили'), prev.missing, run.missing], [this.t('Packages with no order', 'Посылок без заказа'), prev.stray, run.stray], [this.t('Extra packages', 'Лишних посылок'), prev.extra, run.extra]];
+    const all: [string, number, number][] = [[this.t('Shipping not told', 'Доставке не сообщили'), prev.missing, run.missing], [this.t('Packages with no order', 'Посылок без заказа'), prev.stray, run.stray], [this.t('Extra packages', 'Лишних посылок'), prev.extra, run.extra]];
     const seen: Figure[] = all.filter(([, before, now]) => before || now);
     // The price of the note: an order waits for the helper.
-    if ((prev.way === 'note') !== (run.way === 'note')) seen.push([this.t('Longest wait to ship', 'Дольше всех ждали отправки'), this.sec(prev.wait), this.sec(run.wait)]);
+    if ((prev.way === 'note') !== (run.way === 'note')) seen.push([this.t('Longest wait, shipped orders', 'Отправленные заказы ждали до'), this.sec(prev.wait), this.sec(run.wait)]);
     return seen;
   }
 
@@ -83,7 +83,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
       return (prev.way === 'save' ? this.t('The note was saved together with the order, so after the shop crashed, the helper still told shipping.', 'Заметка записана вместе с заказом, и после сбоя магазина по ней сообщил помощник.')
         : this.t('The note is saved together with the order, so shipping hears only about saved orders.', 'Доставка узнаёт только о записанных заказах: заметка попадает в базу вместе с заказом.'))
         + (run.memory ? this.t(' The helper crashed too and repeated itself three times, but shipping recognised the numbers.', ' Помощник тоже падал и трижды повторил сообщение, но доставка опознала повторы по номерам.')
-          : this.t(' But the helper also crashed three times before crossing out the note, so three orders were shipped twice.', ' Но помощник тоже трижды упал, не успев вычеркнуть заметку, и три заказа уехали дважды.'));
+          : this.t(' But the helper crashes too: three times it did not get to cross out a note, so three orders were shipped twice.', ' Но падает и помощник: три раза он не успел вычеркнуть заметку, и три заказа уехали дважды.'));
     }
     if (same) return !run.memory ? this.t('Shipping no longer remembers past messages, but its memory did not help before either: nothing was sent twice.', 'Памяти больше нет, но она и раньше не помогала: повторов здесь не было.')
       : run.way === 'save' ? this.t(`Memory only helps spot a repeat, and there wasn’t one. Nobody told shipping about orders ${lost} at all.`, `По памяти можно узнать повтор, а его не было. О заказах ${lost} доставке не сообщили ни разу.`)
@@ -102,7 +102,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     if (run.way === 'save') return this.t('There is a gap between the two steps. The shop saved the order and crashed, and nothing in the database says that shipping still has to be told.', 'Между двумя делами есть промежуток. Магазин записал заказ и упал, а о том, что надо ещё сообщить доставке, нигде не записано.')
       + (run.memory ? this.t(' Shipping’s memory cannot help: there was nothing to remember.', ' Память доставки не поможет: ей нечего вспоминать.') : '');
     if (run.way === 'tell') return (this.tried({ way: 'save' })
-      ? this.t('The gap is still there, it just causes a different mistake: the package is on its way, and the shop has no such order.', 'Промежуток никуда не делся, изменилась только ошибка: посылка едет, а заказа у магазина нет.')
+      ? this.t('The gap is still there; it just causes a different mistake: the package is on its way, and the shop has no such order.', 'Промежуток никуда не делся, изменилась только ошибка: посылка едет, а заказа у магазина нет.')
       : this.t('There is a gap between the two steps. The shop told shipping and crashed: the package is on its way, and the shop has no such order.', 'Между двумя делами есть промежуток. Магазин сообщил доставке и упал: посылка едет, а заказа у магазина нет.'))
       + (run.memory ? this.t(' Shipping’s memory cannot help: it was told only once.', ' Память доставки не поможет: сообщили ей один раз.') : '');
     if (!run.memory) return this.t('A shop crash is no longer a problem: the note stays in the database. But the helper has two steps as well: tell shipping, then cross out the note. If it crashes in between, it tells shipping again.', 'Сбой магазина больше не страшен: заметка лежит в базе. Но у помощника тоже два дела: сообщить и вычеркнуть заметку. Упал между ними — сообщит ещё раз.');
@@ -130,7 +130,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
 
   protected reply(choice: string) {
     return { right: choice === 'note', html: {
-      first: this.t('<b>Not quite.</b> If the doctor is interrupted after the call, the patient will come, but the appointment is not in the book. The gap is still there, it just causes a different mistake.', '<b>Не совсем.</b> Если врача отвлекут после звонка, пациент придёт, а в журнале его нет. Промежуток остался, изменилась только ошибка.'),
+      first: this.t('<b>Not quite.</b> If the doctor is interrupted after the call, the patient will come, but the appointment is not in the book. The gap is still there; it just causes a different mistake.', '<b>Не совсем.</b> Если врача отвлекут после звонка, пациент придёт, а в журнале его нет. Промежуток остался, изменилась только ошибка.'),
       note: this.t('<b>Yes.</b> The note appears together with the entry, so the receptionist will find it even if the doctor has left. The worst case is a second call.', '<b>Верно.</b> Пометка появляется вместе с записью, и администратор найдёт её, даже если врач ушёл. В худшем случае пациенту позвонят дважды.'),
       patient: this.t('<b>Not quite.</b> That helps when there are two calls. Here there wasn’t even one.', '<b>Не совсем.</b> Это помогло бы, если бы позвонили дважды. А здесь не позвонили ни разу.'),
     }[choice]! + ' ' + this.t('Such problems always look the same: two steps in a row, and something can interrupt you in between. The first step has to leave a written trace, so that someone can finish the second.', 'У таких сбоев один признак: два дела подряд, и между ними могут прервать. Первое должно оставить письменный след, чтобы второе было кому доделать.') };

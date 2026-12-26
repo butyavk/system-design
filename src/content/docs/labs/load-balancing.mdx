@@ -122,14 +122,14 @@ A smarter choice does not add capacity. The third run in the detailed recordings
 
 - **4.0 s.** The spike starts. The servers fall behind, and the queue grows.
 - **5.0 s.** The queue has stayed above the threshold for 500 ms, and the autoscaler starts server 4, then server 5 at 6.0 s.
-- **9.3 s.** After a 4 s warm-up and a health check, server 4 gets its first request. By now 91 requests have timed out. Another 126 time out later, because they stay in the old lines.
+- **9.3 s.** After a 4 s warm-up and a health check, server 4 gets its first request. By now 91 requests have timed out. Another 126 time out later, because they stay in the old queues.
 - **12.0 s.** The spike ends. In all, 217 of 2,357 requests timed out.
 - **17.3 s.** After a cooldown the autoscaler removes server 5: first the balancer stops sending it requests, then the server finishes the ones it has (draining).
 
 | Signal | Reacts to | Pitfall |
 |---|---|---|
 | CPU utilisation | Compute-bound work | Misses database waits, locks and a full connection pool |
-| Line or unfinished requests per server | Work that has arrived but is not done | A long queue is already a symptom |
+| Queue or unfinished requests per server | Work that has arrived but is not done | A long queue is already a symptom |
 | Latency (p95, p99) | What people feel | Also rises when new servers will not help, for example because of a slow database |
 | Request rate per server | Expected load | Assumes every request costs the same |
 

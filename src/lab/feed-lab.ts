@@ -84,7 +84,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     const { how, who } = run, n = authors(who), star = this.w.number(STAR);
     if (prev.how === how) {
       if (how === 'copy') return this.t('There is one queue for everybody, whoever you follow: your friend’s post waits for the same copies.', 'Очередь одна на всех, на кого бы вы ни подписались: пост друга ждёт те же копии.')
-        + (this.w.delay(prev.delay) === this.w.delay(run.delay) ? '' : this.t(' The small difference is chance.', ' Небольшая разница случайна.'));
+        + (this.w.delay(prev.delay) === this.w.delay(run.delay) ? '' : this.t(' The small difference is due to chance.', ' Небольшая разница случайна.'));
       // Whose feeds were refused is chance: in the recording with 24 celebrities all of yours opened.
       const mine = run.opens.filter(o => o[4] && o[3]).length;
       if (how === 'open') return who === 'many' ? this.t(`Now the store reads the posts of ${n} authors for your feed instead of ${authors(prev.who)}. That takes longer, so there is less room for the others.${mine ? '' : ' Your feed opened every time: other people were refused.'}`, `Теперь для вашей ленты хранилище читает посты ${n} авторов вместо ${authors(prev.who)}. Это дольше, и остальным чаще не хватает места.${mine ? '' : ' Ваша лента открылась каждый раз, отказали другим.'}`)
@@ -178,7 +178,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     const line = (x: number, y: number, sign: string, colour: string, text: string, weight = 560) => label(x, y, sign, size, `var(--${colour})`, 700) + label(x + (wide ? 21 : 17), y, text, size, undefined, weight);
     const [rx, ry] = [pad, lane + (wide ? 25 : 20)];
     group('ready', [frame('ready', 'sl-color-gray-4', false, how === 'open'), label(rx, ry, this.t('Ready feeds', 'Готовые ленты'), head, how === 'open' ? gray : undefined, 650),
-      ...how === 'open' ? [label(rx, ry + (wide ? 24 : 20), this.t('we do not keep any', 'в этом способе их нет'), size, gray)]
+      ...how === 'open' ? [label(rx, ry + (wide ? 24 : 20), this.t('this option has none', 'в этом способе их нет'), size, gray)]
       : [line(rx, ry + (wide ? 25 : 22), HEART, 'good', this.t(`friend’s: ${sum(true, 'landed')} of ${FRIEND}`, `друга: ${sum(true, 'landed')} из ${FRIEND}`)),
         line(rx, ry + (wide ? 48 : 41), STARS, 'ask', how === 'copy' ? this.t(`${wide ? 'celebrity’s: ' : ''}${number(sum(false, 'landed'))} of ${number(STAR)}`, `${wide ? 'знаменитости: ' : ''}${number(sum(false, 'landed'))} из ${number(STAR)}`) : this.t('not copied', 'не копируем'))]]);
 
