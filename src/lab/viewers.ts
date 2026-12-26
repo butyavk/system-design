@@ -212,7 +212,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       `Плеер спрашивает тот же узел ещё ${failed.length - 1} ${plural(failed.length - 1, 'раз', 'раза', 'раз')}. Немного видео было в запасе, но через ${sec(stop[0] - OFF)} после выключения запас кончился, и картинка остановилась.`),
       [[knock[1], 0], [failed.at(-1)![1], (failed.length - 1) * 480]], false, true);
     step(t('The address is finally too old', 'Адрес наконец устарел'), t(`Only now does the player ask the directory again. It names server ${again[2]}, and the video goes on. This viewer waited ${sec(run.longest)}. In all, the video froze for ${run.stopped} people out of ${PEOPLE}.`,
-      `Только теперь плеер снова спрашивает справочную. Она называет узел ${again[2]}, и видео идёт дальше. Этот зритель ждал ${sec(run.longest)}. Всего видео останавливалось у ${run.stopped} человек из ${PEOPLE}.`),
+      `Только теперь плеер снова спрашивает справочную. Она называет узел ${again[2]}, и видео идёт дальше. Этот зритель ждал ${sec(run.longest)}. Всего видео вставало у ${run.stopped} из ${PEOPLE}.`),
       [[again[0], 0], [again[1], 2 * F], [stop[1], 4 * F]]);
     return steps;
   }

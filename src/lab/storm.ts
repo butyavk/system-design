@@ -174,8 +174,8 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
   if (!seen.waste) waste();
   if (both) {
     const refused = after.requests.filter(r => r[4]).length, m = after.requests.length;
-    step(t('The next person', 'Следующий человек'), t(`The server is back, but the queue is full: ${PLACES} requests, 20 s of work. ${refused === m ? `All ${m} of this person’s requests are refused.` : `This person sends ${m} more requests: ${m - refused} ${m - refused === 1 ? 'joins' : 'join'} the queue, ${refused} are refused.`} The same goes for the others, so the queue stays full.`,
-      `Сервер уже ожил, но очередь полна: ${PLACES} запросов, 20 с работы. ${refused === m ? `Все ${m} запросов этого человека получают отказ.` : `От этого человека приходит ещё ${requests(m)}: ${m - refused} ${m - refused === 1 ? 'встаёт' : 'встают'} в очередь, ${refused} ${refused === 1 ? 'получает' : 'получают'} отказ.`} Так и с остальными, и очередь не убывает.`), failed(after));
+    step(t('The next person', 'Следующий человек'), t(`The server is back, but the queue is full: ${PLACES} requests, 20 s of work. ${refused === m ? `All ${m} of this person’s requests are refused.` : `This person sends ${m} more: ${m - refused} ${m - refused === 1 ? 'joins' : 'join'} the queue, ${refused} are refused.`} It is the same for everyone, so it stays full.`,
+      `Сервер ожил, но очередь полна: ${PLACES} запросов, 20 с работы. ${refused === m ? `Все ${m} запросов этого человека получают отказ.` : `Человек шлёт ещё ${m}: ${m - refused} ${m - refused === 1 ? 'встаёт' : 'встают'} в очередь, ${refused} ${refused === 1 ? 'получает' : 'получают'} отказ.`} Так у всех, и она не убывает.`), failed(after));
   } else {
     const full = Math.min(END, data.step * run.series[Count.line].findIndex((x, i) => x > PLACES - 5 && i * data.step > run.heal) + 1000);
     step(t('Still too many', 'Всё равно слишком много'), t(`14 people a second, up to 4 requests each: about ${load(run)} a second on average. The server handles ${SPEED}. The queue grows to ${PLACES} and stays there.`,

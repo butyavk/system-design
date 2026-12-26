@@ -73,6 +73,7 @@ function question(slug: string) {
   li:is(:hover, :focus-within) { border-color: var(--sl-color-accent); }
   .preview {
     position: relative;
+    container-type: inline-size;
     aspect-ratio: 16 / 9;
     overflow: hidden;
     border-radius: calc(.8rem - 1px) calc(.8rem - 1px) 0 0;
@@ -104,6 +105,8 @@ function question(slug: string) {
     background: #051325de;
     font: 550 min(.75rem, 14px)/1.25 var(--sl-font);
   }
+  /* On a small card the button would cover the picture's lowest box. */
+  @container (max-width: 17rem) { button { padding: .2rem .4rem; } }
   button[aria-pressed="false"] .stop, button[aria-pressed="true"] .play { display: none; }
   @media (hover: none), (pointer: coarse) {
     button:not([hidden]) { display: flex; inset: 0; width: 100%; }

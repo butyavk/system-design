@@ -159,7 +159,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       step(t('Unlucky again and again', 'Снова и снова не везёт'), t(`This video came back to the queue ${times(misses)}. ${x.end - 15 - x.came > PATIENCE ? 'The person’s one second is over, and they have left.' : 'The person waited all that time.'}`,
         `Это видео возвращалось в очередь ${times(misses)}. ${x.end - 15 - x.came > PATIENCE ? 'Секунда прошла, и человек ушёл.' : 'Всё это время человек ждал.'}`), i, there, x.end - 15, 4200);
       step(t('Out of the queue', 'Выброшено из очереди'), t(`The video has waited for ${sec(x.end - x.came)}: too late to draw. The queue throws the video out, and the artist does not waste time on it. But the person still got nothing. By the end of the run there are ${run.dropped} like that.`,
-        `Видео ждёт уже ${sec(x.end - x.came)}, рисовать поздно. Очередь выбрасывает видео, и художник не тратит на него время. Но человек остался без обложки. К концу показа таких будет ${run.dropped}.`), i, x.end - 15, x.end + 60, 1500);
+        `Видео ждёт уже ${sec(x.end - x.came)}, рисовать поздно. Очередь выбрасывает его и бережёт время художника. Но человек остался без обложки. К концу показа таких будет ${run.dropped}.`), i, x.end - 15, x.end + 60, 1500);
     }
     return steps;
   }

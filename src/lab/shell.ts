@@ -113,6 +113,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     });
     this.$('quiz').addEventListener('change', e => this.answer((e.target as HTMLInputElement).value));
     this.$('main').addEventListener('click', () => this.next());
+    // The panel may grow under the pointer between the two halves of a double click, and the second one would select a word.
+    this.addEventListener('mousedown', e => { if (e.detail > 1 && this.fresh) e.preventDefault(); });
     this.$('return').addEventListener('click', () => this.toSetup());
     // The page moves by itself after some buttons: the second half of a double tap must not hit what has come under the finger.
     this.addEventListener('click', e => {
