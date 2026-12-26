@@ -50,7 +50,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
   private why(run: Run, it = this.t('Server 3', 'Сервер 3')) {
     if (run.rule === 'turn') return run.ill === 'slow'
       ? this.t(`${it} gets every third person but answers five times slower than usual and cannot keep up.`, `${it} получает каждого третьего, но отвечает в пять раз медленнее обычного и не успевает.`)
-      : this.t(`${it} gets every third person. The first ${run.sick - lost(run)} got the page before it broke, and all the others got an error.`, `${it} получает каждого третьего. Первые ${run.sick - lost(run)} успели до поломки, остальные получили ошибку.`);
+      : this.t(`${it} gets every third person. The first ${run.sick - lost(run)} got the page before it broke, and everyone sent to it after that got an error.`, `${it} получает каждого третьего. Первые ${run.sick - lost(run)} успели до поломки, а все, кого он получил потом, увидели ошибку.`);
     if (run.ill === 'slow') return run.rule === 'fewest'
       ? this.t('People pile up at the slow server, so the dispatcher sends new ones there less often.', 'У медленного сервера люди скапливаются, и диспетчер реже отправляет туда новых.')
       : this.t('People pile up at the slow server, so the dispatcher sends new ones there less often. But it does not skip server 3: a slow answer is not an error.', 'У медленного сервера люди скапливаются, и диспетчер реже отправляет туда новых. Но не исключает его: медленный ответ — не ошибка.');
@@ -102,7 +102,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
   private lesson(run: Run) {
     if (run.rule === 'turn') return run.ill === 'slow'
       ? this.t(`Taking turns is fair, but the dispatcher does not see that server 3 has fallen behind. And a typical page still took ${this.seconds(run.median)}, so the usual numbers show no trouble.`,
-        `По очереди — это честно, но диспетчер не видит, что сервер 3 отстал. А обычная страница по-прежнему открывалась за ${this.seconds(run.median)}, и по ней беду не заметишь.`)
+        `По очереди — это честно, но диспетчер не видит, что сервер 3 отстал. А большинство страниц по-прежнему открывались за ${this.seconds(run.median)}, и по ним беду не заметишь.`)
       : this.t('Taking turns is fair, but the dispatcher does not look at what people get. So every third person goes to the broken server.', 'По очереди — это честно, но диспетчер не смотрит, что люди получают. Поэтому каждый третий идёт на сломанный сервер.');
     if (run.ill === 'slow') return run.rule === 'fewest'
       ? this.t(`A slow server gives itself away: people pile up there. But it did not get any faster, and some people waited for up to ${this.seconds(run.longest)}.`, `Медленный сервер выдаёт себя сам: у него скапливаются люди. Но быстрее он не стал, и кто-то ждал до ${this.seconds(run.longest)}.`)

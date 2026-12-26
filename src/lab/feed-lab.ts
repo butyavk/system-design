@@ -101,7 +101,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     const add = who === 'many' ? this.t(' The posts of 24 celebrities are added when you open the feed, and that takes time.', ' Посты 24 знаменитостей добавляются, когда вы открываете ленту, и на это уходит время.') : this.t(' The celebrity’s post is added when you open the feed, and that is quick.', ' Пост знаменитости добавляют, когда вы открываете ленту, и это быстро.');
     return prev.how === 'copy' ? this.t('The celebrity’s post is no longer copied, so nothing is ahead of your friend’s post in line.', 'Пост знаменитости больше не встаёт в очередь, и перед постом друга никого нет.') + add
       : this.t('Friends’ posts are ready in advance, and copying them took a moment. The store looks up only celebrity posts and keeps up.', 'Посты друзей готовы заранее, копии заняли мгновение. Хранилище ищет только посты знаменитостей и успевает.')
-      + (who === 'many' ? this.t(' But there are 24 of them, and that still takes time.', ' Но их 24, и на это всё равно уходит время.') : '');
+      + (who === 'many' ? this.t(' But there are 24 celebrities, and that still takes time.', ' Но знаменитостей 24, и на это всё равно уходит время.') : '');
   }
 
   protected conclusion(run: Run) {

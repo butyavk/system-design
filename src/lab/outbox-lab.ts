@@ -83,7 +83,7 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
       return (prev.way === 'save' ? this.t('The note was saved together with the order, so after the shop crashed, the helper still told shipping.', 'Заметка записана вместе с заказом, и после сбоя магазина по ней сообщил помощник.')
         : this.t('Shipping hears only about orders that are already saved, because the note is saved together with the order.', 'Доставка узнаёт только о записанных заказах: заметка попадает в базу вместе с заказом.'))
         + (run.memory ? this.t(' The helper crashed too and repeated itself three times, but shipping recognised the numbers.', ' Помощник тоже падал и трижды повторил сообщение, но доставка опознала повторы по номерам.')
-          : this.t(' But the helper crashed too, before crossing out the note, and three times it told shipping again.', ' Но помощник тоже падал, не вычеркнув заметку, и три раза сообщил повторно.'));
+          : this.t(' But the helper crashed three times too, each time before crossing out the note, so it told shipping about three orders twice.', ' Но помощник тоже трижды упал, не успев вычеркнуть заметку, и о трёх заказах сообщил дважды.'));
     }
     if (same) return !run.memory ? this.t('Shipping no longer remembers past messages, but its memory did not help before either: nothing was sent twice.', 'Памяти больше нет, но она и раньше не помогала: повторов здесь не было.')
       : run.way === 'save' ? this.t(`Memory only helps spot a repeat, and there wasn’t one. Nobody told shipping about orders ${lost} at all.`, `По памяти можно узнать повтор, а его не было. О заказах ${lost} доставке не сообщили ни разу.`)

@@ -25,7 +25,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     return this.t(`“${name}”`, `«${name}»`);
   }
   private short(s: Setup) {
-    return `${s.start === 'now' ? this.t('new right after start', 'новая после запуска') : this.t('new when ready', 'новая после прогрева')}, ${s.leave === 'kill' ? this.t('old off at once', 'старая уходит сразу') : this.t('old finishes', 'старая доделывает')}`;
+    return `${s.start === 'now' ? this.t('new right after start', 'новая сразу после запуска') : this.t('new when ready', 'новая, когда готова')}, ${s.leave === 'kill' ? this.t('old off at once', 'старая уходит сразу') : this.t('old finishes', 'старая доделывает')}`;
   }
   protected runName(r: Setup) { return this.t(`“${this.short(r)}”`, `«${this.short(r)}»`); }
   protected heading(r: Setup) { return this.short(r); }
@@ -68,7 +68,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     if (prev.leave === run.leave) return waits && !polite
       ? this.t(`Now people come to a new copy only after it has warmed up, but that takes longer. And the old copies are still switched off with people inside.`, `Теперь к новой копии идут, только когда она прогрелась, но это дольше. А старые по-прежнему выключают вместе с людьми.`) + this.drift(prev, run)
       : waits
-      ? this.t('Now people come to a new copy only after it has warmed up, and that takes longer.', 'Теперь к новой копии идут, только когда она прогрелась, и это дольше.') + this.drift(prev, run)
+      ? this.t('Now people come to a new copy only after it has warmed up, so the update takes longer.', 'Теперь к новой копии идут, только когда она прогрелась, поэтому обновление длится дольше.') + this.drift(prev, run)
       : this.t('The update no longer waits for the new copies to warm up. It is faster, but people come to them too early.', 'Обновление больше не ждёт, пока новые копии прогреются. Это быстрее, но люди приходят к ним слишком рано.') + this.drift(prev, run);
     if (prev.start === run.start) return (polite
       ? this.t('An old copy now stays on until it has answered everyone who came to it.', 'Теперь старая копия выключается, только когда ответит всем, кто к ней пришёл.')

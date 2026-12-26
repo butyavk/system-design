@@ -12,8 +12,8 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
 :root:not([data-theme='light']) .settings-lab { --good: #4ccf94; --bad: #ff7a6b; --wait: #f2b84b; --ask: #7fb2e5; --mark: #c3a1f7; }
 .settings-lab [hidden] { display: none !important; }
 .settings-lab .story { margin: 0 0 .9rem; }
-/* The first column is never narrower than its words: with a plain 1fr the second group would lie on top of the first. */
-.settings-lab .setup { display: grid; grid-template-columns: minmax(min-content, 1fr) auto; gap: .7rem 1.4rem; margin: 0; }
+/* No column is narrower than its words: with a plain 1fr the second group would lie on top of the first. */
+.settings-lab .setup { display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(min-content, auto); gap: .7rem 1.4rem; margin: 0; }
 .settings-lab fieldset { border: 0; padding: 0; margin: 0; min-width: 0; scroll-margin-top: 0; }
 .settings-lab legend { font-size: .875rem; color: var(--sl-color-gray-3); padding: 0; margin-bottom: .35rem; }
 .settings-lab .options { display: flex; border: 1px solid var(--sl-color-gray-4); border-radius: .6rem; overflow: hidden; width: fit-content; }
@@ -27,7 +27,8 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
 .settings-lab input:disabled:not(:checked) + span { opacity: .55; }
 .settings-lab .invite .options { box-shadow: 0 0 0 3px color-mix(in srgb, var(--sl-color-accent) 45%, transparent); border-color: var(--sl-color-accent); }
 .settings-lab .invite legend { color: var(--sl-color-accent-high); font-weight: 650; }
-.settings-lab .path { grid-column: 1 / -1; font-size: .875rem; color: var(--sl-color-gray-3); }
+/* The steps under the settings change with them, so they must not stretch the columns. */
+.settings-lab .path { grid-column: 1 / -1; contain: inline-size; font-size: .875rem; color: var(--sl-color-gray-3); }
 .settings-lab .path ol { list-style: none; display: flex; gap: 1.5rem; margin: .35rem 0 0; padding: 0; }
 .settings-lab .path li { position: relative; margin: 0; padding: .45rem .65rem; border: 1px solid var(--sl-color-gray-5); border-radius: .5rem; color: var(--sl-color-gray-1); line-height: 1.3; }
 .settings-lab .path li + li::before { content: '→'; position: absolute; inset-inline-start: -1.25rem; top: .45rem; color: var(--sl-color-gray-3); }

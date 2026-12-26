@@ -33,7 +33,7 @@ In short: an update has two moments when a request goes to the wrong place. A ne
 
 **“Let it finish its work”** is two measures together. A 1 s `preStop` pause holds SIGTERM back so the news can spread. Then, on SIGTERM, the program stops accepting new requests, finishes the ones it has and exits. The pause alone is not enough: every eleventh request here takes 1.5 s and would not finish in time. Finishing alone is not enough either: people keep coming for 0.3 s after SIGTERM, and the copy no longer accepts them. We tried each half together with the readiness probe: the pause alone left 3–6 errors, finishing alone left 16–19.
 
-**Why the update was reported done so fast without a probe.** A Deployment counts ready copies. A new one counts as ready immediately, so an old one is removed immediately, and the whole update takes 0.2 s. For more than a second after that report, nobody could answer visitors.
+**Why the update was reported done so fast without a probe.** A Deployment counts ready copies. A new one counts as ready immediately, so an old one is removed immediately, and the whole update takes 0.2 s. For more than a second after that report, nobody could take new visitors.
 
 **What the “dispatcher” is.** The picture shows one, but in Kubernetes the job is split. The kubelet checks readiness, the Deployment decides what to replace next, and a Service routes requests through kube-proxy or another proxy.
 
