@@ -209,7 +209,8 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
 
     const done = scene.report <= v, before = now < 0;
     // The report may come long before the update is really over.
-    const settled = done && scene.copies.every((c, i) => i < OLD ? c.dead <= v : c.from <= v && c.warm <= v) ? '✓ ' : '';
+    // Kubernetes reports success after a run with errors too, and there the picture must not praise it.
+    const settled = done && !lost(this.shown) && scene.copies.every((c, i) => i < OLD ? c.dead <= v : c.from <= v && c.warm <= v) ? '✓ ' : '';
     out.push(label(2, H + 21, before ? this.t(`The update starts in ${this.seconds(-now)}`, `До обновления ${this.seconds(-now)}`) : done ? this.t(`${settled}Reported done in ${this.seconds(this.took)}`, `${settled}Kubernetes: готово за ${this.seconds(this.took)}`)
       : this.t(`Updating for ${this.seconds(Math.min(now, this.took))}`, `Обновляется ${this.seconds(Math.min(now, this.took))}`), small, settled ? 'var(--good)' : gray, done ? 620 : 500),
     label(W - 2, H + 21, this.t(`Copies switched on: ${total}`, `Копий включено: ${total}`), small, total > OLD ? 'var(--wait)' : gray, total > OLD ? 620 : 500, 'end'));
