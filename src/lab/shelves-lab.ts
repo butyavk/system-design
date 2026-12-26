@@ -85,7 +85,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
         : this.t('All pages are equally popular now, and the pieces are small, so no server is overloaded.', 'Теперь все страницы открывают одинаково часто, а куски мелкие, и ни один сервер не перегружен.');
     }
     if (how === 'rest') return what === 'all'
-      ? this.t('The remainder depends on the number of servers. It changed, almost every page changed servers, and the database cannot keep up.', 'Остаток зависит от числа серверов. Оно изменилось, сервер сменился почти у всех страниц, и база не справляется.')
+      ? this.t('The number of servers changed, and so did the remainders. Almost every page moved to another server, and the database cannot keep up.', 'Остаток зависит от числа серверов. Оно изменилось, сервер сменился почти у всех страниц, и база не справляется.')
       : prev.how === 'one' && prev.what === 'same' ? this.t(`The popular page is no longer on the server with the biggest piece, so there are fewer errors. But now two things are overloaded: server ${server} with that page, and the database, because almost every page changed servers.`,
         `Популярная страница ушла с самого большого куска, и ошибок меньше. Но перегружены и сервер ${server} с этой страницей, и база: сервер сменился почти у всех страниц.`)
       : this.t(`Now two things are overloaded: the database, because almost every page changed servers, and server ${server} with the popular page.`, `Теперь перегружены и база, потому что сервер сменился почти у всех страниц, и сервер ${server} с популярной страницей.`);
@@ -144,7 +144,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       six: this.t('<b>Not quite.</b> The remainder will change for 80 of the 100 possible endings, so almost all the parcels will have to change hands.', '<b>Не совсем.</b> Остаток сменится у 80 из 100 возможных окончаний, и почти все посылки придётся перекладывать.'),
       share: this.t('<b>Yes.</b> Only the parcels that go to the new courier change hands, about one in six. The cost: somebody has to keep the list and make sure that everyone uses the same version.', '<b>Верно.</b> Переложить придётся только то, что достанется новичку, примерно каждую шестую посылку. Цена: список надо хранить и следить, чтобы у всех он был один и тот же.'),
       night: this.t('<b>Not quite.</b> There will be less of a rush, but almost all the parcels will still have to change hands.', '<b>Не совсем.</b> Спешки будет меньше, но перекладывать всё равно придётся почти всё.'),
-    }[choice]! + ' ' + this.t('The warning sign is always the same: the rule contains the total number, and when it changes, almost everything has to move.', 'Примета этой ошибки везде одна: в правило входит общее число, и когда оно меняется, переезжает почти всё.') };
+    }[choice]! + ' ' + this.t('The warning sign is always the same: the rule contains the number of servers or couriers, and when it changes, almost everything has to move.', 'Примета этой ошибки везде одна: в правило входит число серверов или курьеров, и когда оно меняется, переезжает почти всё.') };
   }
 
   protected sceneLabel(run?: Run) {

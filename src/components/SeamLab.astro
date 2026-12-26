@@ -21,10 +21,10 @@ const chips = (from: number) => Array.from({ length: COUNT }, (_, i) => from + i
   path={{ title: t('What happens to each purchase', 'Что происходит с каждой покупкой'), html: path({ rule: 'read', share: 0 }, ru) }}
   start={w.start}
   scene={t('The old program, the new service and their database', 'Старая программа, новая служба и их общая база данных')}
-  caption={t(`A recording of a real run made on ${date}: the old program and the new service are separate processes on one computer, the database is a small one, SQLite. We froze the service on purpose and added the 0.5 s pause between the check and the charge. When they are one step, there is no pause. Replaying shows the same recording.`,
-    `Запись настоящего прогона от ${date}: старая программа и новая служба — отдельные процессы на одном компьютере, база данных небольшая, SQLite. Зависание и паузу 0,5 с между проверкой и списанием мы устроили нарочно. Если это одно действие, паузы нет. Если запустить снова, покажем ту же запись.`)}
+  caption={t(`A recording of a real run made on ${date}: the old program and the new service are separate processes on one computer, and the database is a small one, SQLite. We froze the service on purpose and added the 0.5 s pause between the check and the charge. When they are one step, there is no pause. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: старая программа и новая служба — отдельные процессы на одном компьютере, база данных небольшая, SQLite. Зависание и паузу 0,5 с между проверкой и списанием мы устроили нарочно. Когда проверка и списание — одно действие, паузы нет. Если запустить снова, покажем ту же запись.`)}
   columns={[
-    { short: t('Paid', 'Прошло'), long: t('Went through', 'Прошло покупок') },
+    { short: t('Went through', 'Прошло'), long: t('Went through', 'Прошло покупок') },
     { short: t('Balance', 'Остаток') },
     { short: t('No answer', 'Без ответа') },
   ]}

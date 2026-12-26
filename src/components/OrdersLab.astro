@@ -24,7 +24,7 @@ const late = LATE * TICK / 1000;
   caption={t(`A recording of a real run made on ${date}: the queues and the workers are separate programs on one computer, and they share a model clock. Handling a message takes 0.1 s on that clock, but 20 of the 240 messages took 0.4 s. Replaying shows the same recording.`,
     `Запись настоящего прогона от ${date}: очереди и работники — отдельные программы на одном компьютере, а часы у них общие, модельные. По ним обработка сообщения занимает 0,1 с, а у 20 сообщений из 240 заняла 0,4 с. Если запустить снова, покажем ту же запись.`)}
   columns={[
-    { short: t('Longest wait', 'Дольше всех'), long: t('Longest wait', 'Самое долгое ожидание') },
+    { short: t('Longest wait', 'Макс. ожидание'), long: t('Longest wait', 'Самое долгое ожидание') },
     { short: t('Mixed up', 'Перепутано'), long: t('Mixed-up statuses', 'Перепутано статусов') },
     { short: t('Orders overtaken', 'Обогнаны'), long: t('Overtaken by a newer order', 'Обогнанных заказов') },
     { short: t('Almost idle', 'Почти без дела'), long: t('Almost idle workers', 'Работников почти без дела') },
@@ -44,7 +44,7 @@ const late = LATE * TICK / 1000;
       <div><span>{t(`Others: ${ORDERS - SALE}`, `Другие: ${ORDERS - SALE}`)}</span><div class="cells">{Array.from({ length: ORDERS - SALE }, () => <i></i>)}</div></div>
     </div>
     <p class="legend" data-legend aria-hidden="true">
-      <span><i class="new"></i>{t('waits for a status', 'ждёт статуса')}</span>
+      <span><i class="new"></i>{t('waiting for a status', 'ждёт статуса')}</span>
       <span><i class="ok"></i>{t('on time', 'вовремя')}</span>
       <span><i class="mixed"></i>{t('mixed up', 'перепутан')}</span>
       <span><i class="waits"></i>{t(`waiting over ${late} s`, `ждёт дольше ${late} с`)}</span>
@@ -52,7 +52,7 @@ const late = LATE * TICK / 1000;
     </p>
     <div class="facts">
       <div class="numbers" data-numbers>
-        <span><b data-wait>{t('0.0 s', '0,0 с')}</b> <span class="more">{t('longest wait', 'самое долгое ожидание')}</span><span class="less">{t('longest wait', 'дольше всех')}</span></span>
+        <span><b data-wait>{t('0.0 s', '0,0 с')}</b> <span class="more">{t('longest wait', 'самое долгое ожидание')}</span><span class="less">{t('longest wait', 'макс. ожидание')}</span></span>
         <span><b data-mixed>0</b> <span class="more" data-word>{t('mixed-up statuses', 'статусов перепутано')}</span><span class="less">{t('mixed up', 'перепутано')}</span></span>
         <span><b data-idle>–</b> <span class="more">{t('workers almost idle', 'работников почти без дела')}</span><span class="less">{t('almost idle', 'почти без дела')}</span></span>
       </div>

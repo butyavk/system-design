@@ -79,7 +79,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   /** The variant on its own, as a heading; `runName` stands inside a sentence. */
   protected heading(run: Setup) { return this.runName(run); }
   /** Russian: a name in quotes needs a noun before it. */
-  private runOf(run: Setup) { return this.runName(run).replace(/^(?=«)/, 'запуском '); }
+  /** The variant after a colon: some labs put “the run” into the name itself. */
+  private runOf(run: Setup) { return this.runName(run).replace(/^(the run|запуском) /, ''); }
   protected abstract readonly start: Text & { button: string };
   protected abstract running(run: Run): string;
   protected abstract hurrying(run: Run): Text;
@@ -446,7 +447,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     const earlier = this.history.slice(0, -1).filter(r => !this.same(r, run)), prev = this.base(run, earlier);
     const parts = [];
     // On a phone the line would push the picture down, and the same words stood here before the run.
-    if (prev !== earlier.at(-1)) { if (this.wide) parts.push(this.t(`Compared with ${this.runName(prev)}.`, `Сравниваем с ${this.runOf(prev)}.`)); }
+    if (prev !== earlier.at(-1)) { if (this.wide) parts.push(this.t(`Compared with your earlier run: ${this.runOf(prev)}.`, `Сравниваем с вашим запуском: ${this.runOf(prev)}.`)); }
     else if (this.differs(prev, run).length > 1) parts.push(this.t('You changed two settings at once.', 'Изменили сразу две настройки.'));
     parts.push(this.reason(prev, run));
     // The numbers stay on one line. Names are left to wrap: a glued line wider than a phone would break inside a word.
@@ -563,7 +564,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       const you = this.t('You changed: ', 'Вы изменили: ') + parts.join('; ');
       if (parts.length > 1) this.say({ title: you, text: this.t('Two settings at once. It will be harder to tell which one made the difference.', 'Сразу две настройки. Так труднее понять, какая из них повлияла.') }, button);
       else if (base === run) this.say({ title: you, text: this.t('Everything else stays the same. ', 'Всё остальное как было. ') + this.question() }, button);
-      else this.say({ title: this.t(`We will compare with ${this.runName(base)}`, `Сравним с ${this.runOf(base)}`), text: this.t(`One difference: ${parts}. `, `Отличие одно: ${parts}. `) + this.question() }, button);
+      else this.say({ title: this.t(`We will compare with the run: ${this.runOf(base)}`, `Сравним с запуском: ${this.runOf(base)}`), text: this.t(`One difference: ${parts}. `, `Отличие одно: ${parts}. `) + this.question() }, button);
     } else if (!this.explained) {
       const first = !this.history.some(r => !this.same(r, run));
       const [text, figures] = this.repeat ? [`${this.again()} ${this.outcome(run)}`] : first ? [this.outcome(run)] : this.compare(run);

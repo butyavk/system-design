@@ -213,7 +213,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
       el.querySelector('b')!.textContent = b.end <= v ? sign[b.kind] : '';
     });
     const ended = here.filter(b => b.end <= v), through = ended.filter(b => b.kind === 'paid' && b.n <= COUNT || b.kind === 'extra').length, silent = ended.filter(b => b.kind === 'silent').length;
-    this.$('through').innerHTML = this.t(`${wide ? 'Eight purchases, one account. Went through' : this.either('One account, paid', 'Paid')}: <b>${through}</b>`, `${wide ? 'Восемь покупок с одного счёта. Прошло' : this.either('С одного счёта прошло', 'Прошло')}: <b>${through}</b>`);
+    this.$('through').innerHTML = this.t(`${wide ? 'Eight purchases, one account. Went through' : this.either('One account, went through', 'Went through')}: <b>${through}</b>`, `${wide ? 'Восемь покупок с одного счёта. Прошло' : this.either('С одного счёта прошло', 'Прошло')}: <b>${through}</b>`);
     this.$('left').innerHTML = this.t(`Balance: <b>${this.money(left)}</b>`, `Остаток: <b>${this.money(left)}</b>`);
     this.$('left').classList.toggle('bad', left < 0);
     this.$('later').innerHTML = wide ? this.t('Later the service freezes while eight other people pay', 'Позже служба зависает, а платят восемь других людей')
