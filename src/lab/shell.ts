@@ -634,6 +634,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private log() {
     this.$('log').hidden = !this.history.length;
     this.$('return').hidden = this.runs.length < 2;
+    // The table opens at its end, so the heading that stays in sight says how many runs there are.
+    if (this.runs.length > 1) this.querySelector('thead th')!.textContent = this.t(`What you ran, ${this.runs.length}\u00a0in\u00a0all`, `Что запускали, всего\u00a0${this.runs.length}`);
     this.querySelector('tbody')!.innerHTML = this.runs.map(r => `<tr class="${r === this.last ? 'last' : ''}">${this.cells(r)}</tr>`).join('');
     // With large letters on a phone every number stands under the name of the run, next to the name of its column.
     const names = [...this.querySelectorAll('thead th')].map(th => (th.querySelector('.less') ? th.querySelector('.more')! : th).textContent!.trim());

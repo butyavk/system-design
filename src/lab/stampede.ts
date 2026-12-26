@@ -228,8 +228,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       t(`The database has received ${n + 1} requests. It works on ${WORKERS}, and ${QUEUE} wait in the queue. There is no room for number ${n + 1}, so that person gets an error right away.`,
         `В базу пришло ${n + 1} запросов: ${WORKERS} она выполняет, ещё ${QUEUE} ждут в очереди. Для ${n + 1}-го места нет, и человек сразу получает ошибку.`), s, [C]);
     const end = arrives(), waiting = end.people.filter(x => x.come < 0 && x.end === never).length;
-    finish(t(`The first person has the page, and new people get it from the cache. But ${refused(run)} were turned away, and ${waiting} still wait for the database: ${waiting - late(run)} will get the page, ${late(run)} will give up. That makes ${run.errors} errors.`,
-      `Первый человек страницу получил, новые берут её из кэша. Но ${refused(run)} уже получили отказ, а ${waiting} ждут базу: ${waiting - late(run)} дождутся, ${late(run)} сдадутся. Итого ${run.errors} ошибок.`), end);
+    finish(t(`The first person has the page, and new people get it from the cache. But the ${waiting} old requests still wait for the database and never look in the cache again: ${waiting - late(run)} will get the page, ${late(run)} will not within ${fixed(PATIENCE, 2)} s. With the ${refused(run)} refused, that makes ${run.errors} errors.`,
+      `Первый человек страницу получил, новые берут её из кэша. А ${waiting} прежних запросов ждут базу и в кэш больше не заглянут: ${waiting - late(run)} дождутся, ${late(run)} не успеют за ${sec(fixed(PATIENCE, 2))} с. Вместе с ${refused(run)} отказами это ${run.errors} ошибок.`), end);
     return steps;
   }
 

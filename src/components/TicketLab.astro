@@ -24,7 +24,7 @@ const w = words(ru);
     `Запись настоящего прогона от ${date}: вместо серверов потоки одной программы, база данных небольшая, SQLite. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Tickets', 'Билетов'), rest: t(' for 20 seats', ' на 20 мест') },
-    { short: t('Calls', 'Запросов'), long: t('Counter reads and writes', 'Обращений к счётчику') },
+    { short: t('Counter calls', 'Запросов к счётчику'), long: t('Counter reads and writes', 'Обращений к счётчику') },
     { short: t('Time', 'Время'), long: t('Sale took', 'Продажа длилась') },
   ]}
   quiz={{

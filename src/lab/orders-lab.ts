@@ -174,11 +174,13 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
 
       const item = holds[i], little = share(i) < IDLE, lazy = little && v >= scene.length, other = walking && item && scene.orders && !scene.orders.includes(item.order), on = walking ? !!item && !other : v >= scene.length && now > 0 && !little;
       const percent = Math.round(share(i) * 100);
-      const state = walking || !(now > 0) ? other ? this.t(`order ${item!.order + 1}`, `заказ ${item!.order + 1}`) : item ? this.t(`“${this.w.steps[item.step]}”`, `«${this.w.steps[item.step]}»`) : this.t('free', 'свободен')
+      // A message being handled is not a status yet: green comes when the customer sees it.
+      const doing = walking && on && item!.show > v, tint = !on ? '' : doing ? 'sl-color-gray-2' : 'good';
+      const state = walking || !(now > 0) ? other ? this.t(`order ${item!.order + 1}`, `заказ ${item!.order + 1}`) : item ? (doing && wide && !extra ? this.t('handling ', 'обрабатывает ') : '') + this.t(`“${this.w.steps[item.step]}”`, `«${this.w.steps[item.step]}»`) : this.t('free', 'свободен')
         : wide && !extra ? lazy ? this.t(`almost idle: busy ${percent}%`, `почти без дела: занят ${percent}%`) : this.t(`busy ${percent}% of the time`, `занят ${percent}% времени`) : this.t(`busy ${percent}%`, `занят ${percent}%`);
-      out.push(`<g opacity="${fade(i)}"><rect x="${workX}" y="${y + 1}" width="${workW}" height="${rowH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${on ? 'good' : 'sl-color-gray-4'})" stroke-width="${on ? 1.75 : 1}"/>
+      out.push(`<g opacity="${fade(i)}"><rect x="${workX}" y="${y + 1}" width="${workW}" height="${rowH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${tint || 'sl-color-gray-4'})" stroke-width="${on ? 1.75 : 1}"/>
         ${label(workX + pad, y + (wide ? 21 : 19), this.t(`Worker ${i + 1}`, `Работник ${i + 1}`), wide && !extra ? name : 12.5, undefined, 650)}
-        ${label(workX + pad, y + (wide ? 40 : 37), state, wide && !extra ? small : 12.5, on ? 'var(--good)' : gray, on ? 620 : 500)}</g>`);
+        ${label(workX + pad, y + (wide ? 40 : 37), state, wide && !extra ? small : 12.5, on ? `var(--${doing ? 'sl-color-gray-1' : 'good'})` : gray, on ? 620 : 500)}</g>`);
     }
     let bottom = H;
     if (extra && wide) for (let i = QUEUES; i < workers; i++) {
@@ -199,9 +201,9 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
       const named = m.label ? m.toWorker ? (queueX + queueW + workX) / 2 : (storeW + queueX) / 2 : 0, drift = m.label ? wide ? 6 : 3 : 0;
       const [x1, y1, x2] = m.toWorker ? [named ? named - drift : queueX + queueW, mid(m.queue), named ? named + drift : workX + 4] : [named ? named - drift : storeW, (m.sale ? 0 : half + gap) + half / 2, named ? named + drift : queueX + 4];
       const seen = m.label && m.end === m.b ? Math.min(1, p / .15, (1 - p) / .2) : 1;
-      // On a phone it would cover the name of the worker: it stops at the edge and leaves the number of the queue in sight.
-      const near = named && m.toWorker && !wide;
-      const x = near ? workX - 2 - w / 2 - drift + 2 * drift * k : x1 + (x2 - x1) * k, y = near ? mid(m.queue) + 10 : y1 + (mid(m.queue) - y1) * k;
+      // On a phone it would cover the names of the boxes: it keeps to the lower half of the queue it goes to or comes from.
+      const near = named && !wide;
+      const x = near ? (m.toWorker ? workX - 2 - w / 2 : storeW + 2 + drift + w / 2) - drift + 2 * drift * k : x1 + (x2 - x1) * k, y = near ? mid(m.queue) + 10 : y1 + (mid(m.queue) - y1) * k;
       if (m.label) out.push(`<g opacity="${seen}"><rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${colour}"/>${label(x, y + size * .35, m.label, size, 'var(--sl-color-black)', 620, 'middle')}</g>`);
       else out.push(`<circle cx="${x}" cy="${y}" r="${wide ? 6 : 5}" fill="${colour}" opacity="${walking ? .45 : 1}"/>`);
     }

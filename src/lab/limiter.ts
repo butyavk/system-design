@@ -99,9 +99,14 @@ export function attack(run: Run): Scene {
   const time = between([...points, [1e6, 2000]]);
   const messages: Message[] = [], delay = (one ? 4 : 2) * leg + spread;
   const send = (who: Who, from: Place, to: Place, a: number, no?: boolean, full?: boolean) => { messages.push({ who, from, to, a, b: a + leg, end: a + leg, no, full }); return a + leg; };
-  const order = { bot: 0, app: 0 };
-  const asks = run.rows.map(([who, gate, came, took, status, at, start]): Ask => {
-    const place = who === 'person' ? 1 : (order[who]++ % (who === 'bot' ? BOT / 2 : APP)) / (who === 'bot' ? BOT / 2 : APP);
+  // Requests of one burst reach the counter one after another, so the ones it let in go before the ones it turned away.
+  const turn = new Map<Run['rows'][number], number>();
+  for (const [who, early] of [['bot', true], ['bot', false], ['app', false]] as const) {
+    const burst = run.rows.filter(r => r[0] === who && r[2] < 0 === early);
+    [...burst.filter(r => r[4] !== 'limit'), ...burst.filter(r => r[4] === 'limit')].forEach((r, i) => turn.set(r, i / burst.length));
+  }
+  const asks = run.rows.map((row): Ask => {
+    const [who, gate, came, took, status, at, start] = row, place = turn.get(row) ?? 1;
     const sent = v(came) + place * spread, reached = send(who, who, gate, sent), decided = one ? send(who, gate, 'counter', reached) : reached;
     const ask = { who, gate, came, passed: status !== 'limit', refused: status === 'full', slow: false, sent, decided, at: never, start: never, done: never, end: never };
     if (one) send(who, 'counter', gate, decided, status === 'limit');
@@ -191,6 +196,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
 
   if (!one) {
     const each = pack / GATES;
+    const opening = wave('bot', true), full = opening.asks.filter(a => a.refused && a.at <= opening.length).length;
     if (!brief) step(early, {
       clock: t(`The bot sends ${pack} requests, ${each} to each gate. Every gate sees only its own ${each}, and the limit is ${LIMIT}. They let all of them in.`,
         `Бот шлёт ${pack} запроса, по ${each} на каждый вход. Вход видит только свои ${each} при лимите ${LIMIT} и пропускает их все.`),
@@ -198,7 +204,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
         `Бот шлёт ${pack} запроса, по ${each} на каждый вход. Вход считает только свои ${each} при лимите ${LIMIT}. Проходят все ${pack}.`),
       reserve: t(`Every gate keeps its own reserve of ${RESERVE} requests for the bot. The bot sends ${pack}, ${each} to each gate, and there is plenty for all of them.`,
         `У каждого входа свой запас для бота, ${RESERVE} запросов. Бот шлёт ${pack}, по ${each} на вход, и запаса хватает на все.`),
-    }[how] + t(' The server is already short of room.', ' Серверу уже не хватает мест.'), wave('bot', true));
+    }[how] + t(` The server could not fit them all: ${full} refused so far.`, ` Сервер вместил не всех, отказов пока ${full}.`), opening);
     step(how === 'clock' ? t('The new second has begun', 'Началась новая секунда') : later, {
       clock: t(`Every gate starts from zero, and together they let in ${pack} more requests. The server has no room for so many and turns away even more.`, `Входы начинают счёт с нуля и вместе пропускают ещё ${pack} запроса. Столько мест у сервера нет, и отказов становится больше.`),
       last: t(`The bot sends ${pack} more. Over the last second every gate has seen ${each} + ${each} = ${2 * each}. That is exactly the limit, so all of them get through. No gate knows that there are ${BOT} in total.`,

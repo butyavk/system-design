@@ -37,8 +37,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   protected hurrying(run: Run) { return { title: this.runName(run), text: this.running(run) }; }
   protected question() { return this.t('How many of the bot’s requests will get through, and will the app get all 20 answers?', 'Сколько запросов бота пройдёт и получит ли приложение все 20 ответов?'); }
   protected resultTitle(run: Run) {
-    if (run.where === 'own') return run.how === 'reserve' ? this.t(`A reserve of ${RESERVE} at every gate, and all ${run.bot} got through`, `Запас ${RESERVE} на каждом входе, и прошли все ${run.bot}`)
-      : this.t(`The limit is ${LIMIT}, but all ${run.bot} got through`, `Лимит ${LIMIT}, а прошли все ${run.bot}`);
+    if (run.where === 'own') return run.how === 'reserve' ? this.t(`A reserve of ${RESERVE} at every gate, and all ${run.bot} were let in`, `Запас ${RESERVE} на каждом входе, и впустили все ${run.bot}`)
+      : this.t(`The limit is ${LIMIT}, but all ${run.bot} were let in`, `Лимит ${LIMIT}, а впустили все ${run.bot}`);
     return { clock: this.t(`${run.bot} bot requests got through, twice the limit`, `От бота прошло ${run.bot}, вдвое больше лимита`), last: this.t(`Exactly ${run.bot} bot requests got through`, `От бота прошло ровно ${run.bot}`),
       reserve: this.t('The app got everything, but the bot got plenty too', 'Приложение получило всё, но и бот успел много') }[run.how];
   }
@@ -47,7 +47,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   protected outcome(run: Run) {
     const waited = this.t(`${this.people(run.slow)} waited longer than ${this.wait}`, `${this.people(run.slow)} ${plural(run.slow, 'ждал', 'ждали', 'ждали')} дольше ${this.wait}`);
     if (run.where === 'own') {
-      const turned = run.rows.filter(r => r[0] === 'bot' && r[4] === 'full').length;
+      const turned = this.turned(run);
       return this.t(`The limit did not stop a single request from the bot. But the server ran out of room: ${turned} of those requests and ${this.people(run.errors)} got an error. Another ${waited}.`,
         `Лимит не остановил ни одного запроса бота. Но серверу не хватило мест: ошибку получили ${turned} ${plural(turned, 'запрос', 'запроса', 'запросов')} бота и ${this.people(run.errors)}. Ещё ${waited}.`);
     }
@@ -55,6 +55,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     if (run.how === 'last') return this.t(`Nobody waited longer than ${this.wait}. But only ${run.app} of the app’s ${APP} requests got through. The rest were refused.`, `Никто не ждал дольше ${this.wait}. Но от приложения прошли только ${run.app} запросов из ${APP}, остальные получили отказ.`);
     return this.t(`The app got all ${run.app} answers. The bot got ${run.bot} requests through, and ${waited}.`, `Приложение получило все ${run.app} ответов. От бота прошёл ${run.bot} запрос, и ${waited}.`);
   }
+  /** Bot requests that a gate let in and the server had no room for. */
+  private turned(run: Run) { return run.rows.filter(r => r[0] === 'bot' && r[4] === 'full').length; }
   /** Time between the bot's two packs. */
   private get gap() { return this.seconds(PACKS[1] - PACKS[0]); }
 
@@ -65,7 +67,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
 
   /** Why the numbers differ from the earlier run: it must be true for this very pair. */
   protected reason(prev: Run, run: Run) {
-    if (run.where === 'own') return prev.where === 'own' ? this.t('We count differently now, but every gate still sees only a quarter of the bot’s requests.', 'Считаем иначе, но каждый вход по-прежнему видит только четверть запросов бота.')
+    if (run.where === 'own') return prev.where === 'own' ? this.t(`We count differently now, but every gate still sees only a quarter of the bot’s requests. The server had no room for ${this.turned(run)} of them and for ${this.people(run.errors)}.`, `Считаем иначе, но каждый вход по-прежнему видит только четверть запросов бота. Серверу не хватило мест для ${this.turned(run)} из них и для ${run.errors} ${plural(run.errors, 'человека', 'человек', 'человек')}.`)
       : this.t(`Now every gate counts only its own requests. The bot sent ${BOT / GATES} to each, and no gate noticed anything wrong.`, `Теперь каждый вход считает только свои запросы. Бот прислал на каждый по ${BOT / GATES}, и ни один не заметил лишнего.`);
     if (prev.where === 'own') return {
       clock: this.t(`One counter now sees everything the bot sends. But it starts from zero with the new second, so two bursts of ${LIMIT} got through. The app needed ${APP} within one second and got ${LIMIT}.`,

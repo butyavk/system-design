@@ -266,7 +266,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     const key: [string, string, string, string][] = [['', 'ask', this.t('person is waiting', 'человек ждёт'), 'dot'], ['', 'bad', this.t('person has left', 'ушёл'), 'ring']];
     if (bounded) key.push(['✕', 'wait', this.t('refused', 'отказ'), '']);
     if (!few) key.push([`<svg viewBox="0 0 16 16" width="100%" height="100%"><path ${BACK}</path></svg>`, 'wait', this.t('“busy”, back to the queue', '«занято», обратно в очередь'), 'turn']);
-    key.push(['', 'ask', this.t('not finished yet', 'ещё в работе'), 'dash']);
+    key.push(['', 'ask', this.t('still waiting', 'ещё ждут'), 'dash']);
     const html = key.map(([sign, colour, name, form]) => `<span><i class="${form}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
 

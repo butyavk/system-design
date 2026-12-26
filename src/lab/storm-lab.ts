@@ -303,7 +303,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
 
     const old = ['bad', 'cell gone', this.t('no longer needed', 'уже не ждут')], has = (tone: Message['tone']) => flying.some(m => m.tone === tone);
     // A step shows every request of one person; the dots of the whole recording stand for ten.
-    const key = scene.flow ? [['wait', 'dot,cell', this.t(`${GRAIN} requests`, `${GRAIN} запросов`)], ['good', 'dot', this.t('answers', 'ответы')], ['bad', 'dot line', this.t(wide ? 'late answers' : 'late', wide ? 'ответы с опозданием' : 'опоздали')], old]
+    const key = scene.flow ? [['wait', 'dot', wide ? this.t('requests on the way', 'запросы в пути') : this.t('on the way', 'в пути')], ['wait', 'cell', this.t(`${GRAIN} queued`, `${GRAIN} в очереди`)], ['good', 'dot', this.t('answers', 'ответы')], ['bad', 'dot line', this.t(wide ? 'late answers' : 'late', wide ? 'ответы с опозданием' : 'опоздали')], old]
       : [...has('ask') ? [['wait', '', this.t('one request', 'один запрос'), '1']] : [], ...has('ok') ? [['good', '', this.t('answer', 'ответ'), '✓']] : [], ...has('full') ? [['bad', '', this.t('refused', 'отказ'), '✕']] : [], ...has('no') ? [['bad', '', this.t('error', 'ошибка'), '!']] : [],
         ...has('lost') ? [['bad', 'line', this.t('late answer', 'ответ опоздал'), '✕']] : [], ['wait', 'cell', wide ? this.t(`${GRAIN} requests queued`, `${GRAIN} запросов в очереди`) : this.t(`${GRAIN} queued`, `${GRAIN} в очереди`)], old];
     const html = key.map(([colour, shapes, name, sign]) => `<span>${shapes.split(',').map(shape => `<i class="${shape}" style="--c:var(--${colour})">${sign ?? ''}</i>`).join('')}${name}</span>`).join('');

@@ -11,8 +11,8 @@ const w = words(ru);
 const chips = (from: number) => Array.from({ length: COUNT }, (_, i) => from + i);
 ---
 <SettingsLab tag="seam-lab" lang={lang}
-  story={t('An account holds $10, and eight $7 purchases hit it at the same moment. The store is moving charges from its old program to a new service, which later freezes for 3 seconds.',
-    'На счёте 10 $, и с него разом оплачивают восемь покупок по 7 $. Списания переносят из старой программы в новую службу, а та потом зависнет на 3 секунды.')}
+  story={t('An account holds $10, and eight $7 purchases hit it at once. Then eight more people pay, each from their own account, while the new charging service freezes for 3 seconds.',
+    'На счёте 10 $, и с него разом оплачивают восемь покупок по 7 $. Потом платят ещё восемь человек, каждый со своего счёта, а новая служба списаний зависает на 3 с.')}
   about={t('How the store takes money', 'Как магазин списывает деньги')}
   settings={[
     { name: 'rule', legend: t('How the money is taken', 'Как списываем'), options: [['read', w.rules.read], ['atomic', w.rules.atomic]] },

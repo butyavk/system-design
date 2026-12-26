@@ -287,7 +287,8 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       const number = this.querySelector<HTMLElement>(`[data-counts] .${name}`);
       if (number) { number.querySelector('b')!.textContent = String(n); number.classList.toggle('zero', !n); this.agree(number, n); }
     }
-    this.$('came').textContent = this.t(`People so far: ${here.length} of ${PEOPLE}`, `Пришло людей: ${here.length} из ${PEOPLE}`);
+    const still = waiting.length ? this.t(`, waiting: ${waiting.length}`, `, ждут: ${waiting.length}`) : '';
+    this.$('came').textContent = this.t(`People so far: ${here.length} of ${PEOPLE}`, `Пришло людей: ${here.length} из ${PEOPLE}`) + still;
   }
 }
 customElements.define('stampede-lab', StampedeLab);

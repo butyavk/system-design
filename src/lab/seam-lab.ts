@@ -1,5 +1,5 @@
 /** The payment move lab: its texts and picture. */
-import { COUNT, FREEZE, OPENING, SHARES, find, idle, money, path, plural, walk, whole, words, type Buy, type Home, type Rule, type Run, type Scene, type Setup, type Tone } from './seam';
+import { COUNT, FREEZE, OPENING, PRICE, SHARES, find, idle, money, path, plural, walk, whole, words, type Buy, type Home, type Rule, type Run, type Scene, type Setup, type Tone } from './seam';
 import { LabShell, label, type Figure } from './shell';
 
 const COLOUR: Record<Tone, string> = { ask: 'ask', answer: 'ask', write: 'wait', ok: 'good', no: 'none', over: 'bad', hop: 'none' };
@@ -54,7 +54,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
 
   protected figures(prev: Run, run: Run): Figure[] {
     return [[this.t('Went through', 'Прошло покупок'), prev.paid, run.paid], [this.t('Balance', 'Остаток'), this.money(prev.balance), this.money(run.balance), true],
-      [this.t('Errors', 'Ошибок'), prev.silent, run.silent]];
+      [this.t(`Errors for buyers ${COUNT + 1}–${2 * COUNT}`, `Ошибок у покупателей ${COUNT + 1}–${2 * COUNT}`), prev.silent, run.silent]];
   }
 
   protected reason(prev: Run, run: Run) {
@@ -181,7 +181,14 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
       label(c, H - (wide ? 45 : 38), this.t(`had ${this.money(OPENING)} each`, wide ? `на каждом было ${this.money(OPENING)}` : `было по ${this.money(OPENING)}`), small, gray, 500, 'middle'),
       label(c, H - (wide ? 19 : 16), this.t(`charged: ${others} of ${COUNT}`, wide ? `списано у ${others} из ${COUNT}` : `списано ${others} из ${COUNT}`), wide ? 17 : 13, undefined, 680, 'middle'));
 
-    for (const m of scene.messages) {
+    const shown = new Map<string, number>();
+    for (const m of [...scene.messages].sort((one, two) => one.a - two.a)) {
+      if (!scene.slow && m.tone !== 'hop') {
+        // Messages of one kind on one road would cover each other where they slow down: the ones too close behind are left out.
+        const road = `${m.home} ${m.out}`, width = Math.max(wide ? 24 : 21, m.sign.length * 7.4 + 8), way = x2 - boxW - width - 6;
+        if (m.a - (shown.get(road) ?? -Infinity) < (m.b - m.a) * Math.min(1, Math.sqrt((width + 1) / (2 * way)))) continue;
+        shown.set(road, m.a);
+      }
       if (v < m.a || v > m.end) continue;
       const p = Math.min(1, (v - m.a) / (m.b - m.a)), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2, k = m.out ? ease : 1 - ease;
       const colour = `var(--${COLOUR[m.tone]})`, quiet = m.tone === 'ask' || m.tone === 'answer' || m.tone === 'hop', r = wide ? 12 : 10.5;
@@ -214,7 +221,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
       el.className = state;
       el.querySelector('b')!.textContent = b.end <= v ? sign[b.kind] : '';
     });
-    const ended = here.filter(b => b.end <= v), through = ended.filter(b => b.kind === 'paid' && b.n <= COUNT || b.kind === 'extra').length, silent = ended.filter(b => b.kind === 'silent').length;
+    const ended = here.filter(b => b.end <= v), through = (OPENING - left) / PRICE, silent = ended.filter(b => b.kind === 'silent').length;
     this.$('through').innerHTML = this.t(`${wide ? 'Eight purchases, one account. Went through' : this.either('One account, went through', 'Went through')}: <b>${through}</b>`, `${wide ? 'Восемь покупок с одного счёта. Прошло' : this.either('С одного счёта прошло', 'Прошло')}: <b>${through}</b>`);
     this.$('left').innerHTML = this.t(`Balance: <b>${this.money(left)}</b>`, `Остаток: <b>${this.money(left)}</b>`);
     this.$('left').classList.toggle('bad', left < 0);

@@ -28,6 +28,7 @@ const w = words(ru);
     { short: t('Checks', 'Проверок'), long: t('Copy checks', 'Проверок копий') },
     { short: t('Slowest', 'Ждали до'), long: t('Slowest page', 'Самая долгая страница') },
   ]}
+  note={t(`Old name: how many people of ${PEOPLE} saw it. Main DB reads: pages read from the main database. Checks: how many times the copies were asked`, `Старое имя — сколько человек из ${PEOPLE} его увидели. С главной — сколько страниц прочли с главной базы. Проверок — сколько раз спросили копии`)}
   quiz={{
     question: t('You post a comment and reload the page, but the comment is not there. Comments are read from a copy of the database. How do you show the author their own comment?',
       'Вы отправили комментарий, обновили страницу, а его нет. Комментарии читают с копии базы. Как показать автору его комментарий?'),
