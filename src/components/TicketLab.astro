@@ -57,6 +57,8 @@ const w = words(ru);
   }
   @media (max-height: 480px) and (min-width: 640px) {
     ticket-lab .duo .hall { margin-bottom: .4rem; }
+    /* The whole picture stays on the screen, whatever stands above it. */
+    ticket-lab .duo .stage > svg { max-height: max(12rem, 100svh - 5.6rem); }
   }
   @container (max-width: 35rem) {
     ticket-lab .hall { margin-bottom: .5rem; font-size: .875rem; }
