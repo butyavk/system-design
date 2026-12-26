@@ -143,6 +143,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     matchMedia('(orientation: portrait)').addEventListener('change', () => document.querySelector<HTMLElement>('#starlight__sidebar:popover-open')?.hidePopover());
     addEventListener('resize', () => {
       if (innerWidth === this.span) return;
+      this.$('scene').style.maxHeight = '';
       const busy = this.playing || this.step >= 0 || this.settled && !this.explained;
       if (busy) this.reserve();
       else Object.assign(this, { tallest: 0, walkTallest: 0, tight: false });
@@ -278,14 +279,24 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       return guide.offsetHeight;
     }));
     let longest = 0, room = Infinity;
-    walk.forEach(({ scene }, step) => {
-      Object.assign(this, { playing: false, scene, step, at: 0 });
-      this.update();
-      this.draw();
-      const box = guide.getBoundingClientRect();
-      longest = Math.max(longest, box.height);
-      room = Math.min(room, this.space - (this.$('scene').getBoundingClientRect().bottom - box.bottom));
-    });
+    const measure = () => {
+      longest = 0, room = Infinity;
+      walk.forEach(({ scene }, step) => {
+        Object.assign(this, { playing: false, scene, step, at: 0 });
+        this.update();
+        this.draw();
+        const box = guide.getBoundingClientRect();
+        longest = Math.max(longest, box.height);
+        room = Math.min(room, this.space - (this.$('scene').getBoundingClientRect().bottom - box.bottom));
+      });
+    };
+    this.classList.remove('crowded');
+    measure();
+    // A lab may hide what its steps do not need above the picture (`crowded` in its styles).
+    if (longest - room > 32) {
+      this.classList.add('crowded');
+      measure();
+    }
     // The longest step hides the last lines of the picture anyway. If they are two at most, every step does the same: a picture that jumps is harder to compare.
     this.walkTallest = Math.max(this.tallest, Math.floor(longest - room > 32 ? room : longest));
     Object.assign(this, { history, playing, explained, steps, step, scene, at });
@@ -333,14 +344,19 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.explained = false;
     this.scene = this.whole(this.find(this.setup));
     this.step = -1;
+    this.$('scene').style.maxHeight = '';
     this.reserve();
     this.update();
+    // The picture of the run may be taller than the one it replaces.
+    if (!this.still) this.at = 0;
+    this.draw();
     this.play(() => this.finish(), this.toStage() ? 600 : 0);
   }
 
   private finish() {
     cancelAnimationFrame(this.frame);
     this.playing = false;
+    this.$('scene').style.maxHeight = '';
     this.switched = performance.now();
     this.at = this.scene.length;
     if (!this.settled) this.history.push(this.find(this.setup));
@@ -425,7 +441,12 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       const guide = this.querySelector<HTMLElement>('.guide')!;
       this.lent = Math.ceil(bottom - guide.getBoundingClientRect().top - space);
       guide.style.minHeight = `${this.tallest - this.lent}px`;
-      this.reveal(this.$('scene'), 'end');
+      // When that is not enough, the picture gets a little smaller, and then loses a strip at the bottom: a cut button is worse.
+      const over = () => this.$('scene').getBoundingClientRect().bottom - guide.getBoundingClientRect().top - space;
+      if (over() > 0) this.$('scene').style.maxHeight = `${Math.floor(Math.max(scene.height * .85, scene.height - over()))}px`;
+      if (over() > 1 && over() < 60) this.reveal(guide);
+      // WebKit misses the edge of an SVG by up to 23 px in scrollIntoView.
+      else scrollTo({ top: scrollY + this.$('scene').getBoundingClientRect().bottom - innerHeight, behavior: this.still ? 'auto' : 'smooth' });
     }
     else if (hidden) this.reveal(legend - setup.getBoundingClientRect().top < space ? setup : this.querySelector(this.low ? '.duo' : '.guide')!);
     return hidden;
@@ -538,6 +559,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     back.textContent = walking ? this.t('Back', 'Назад') : result && this.explained ? this.still ? this.t('Show the result', 'Показать итог') : this.t('Replay the run', 'Повторить показ') : this.finale ? this.t('Compare', 'Сравнить') : this.t('Back to settings', 'К настройкам');
     const { complete } = this;
     // New steps are marked against the same run the text compares with.
+    this.classList.toggle('walking', walking);
     this.$('path').innerHTML = this.path(setup, run && !settled ? this.base(setup) : run);
     this.$('quiz').hidden = !complete;
     this.$('scene').setAttribute('aria-label', this.sceneLabel(result ? run : undefined));

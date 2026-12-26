@@ -52,6 +52,7 @@ const kinds = [
 <style is:global>
   shelves-lab { --ratio: 700 / 354; --ratio-narrow: 340 / 292; }
   shelves-lab .crowd { margin-bottom: .7rem; font-size: .9375rem; --c: var(--good); }
+  shelves-lab.crowded.walking .crowd { display: none; }
   shelves-lab .bar { display: flex; height: .9rem; margin: .35rem 0 .45rem; border-radius: .3rem; overflow: hidden; box-shadow: inset 0 0 0 1px var(--sl-color-gray-4); }
   shelves-lab .bar i { flex: none; background: var(--c); }
   shelves-lab .waited { --c: var(--wait); }

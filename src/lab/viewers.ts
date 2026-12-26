@@ -149,7 +149,7 @@ function between(points: [number, number][]) {
 
 /** The whole show from the moment everybody is watching, at the speed of the recording; the calm end goes faster. */
 export function whole(run: Run): Scene {
-  const lead = 300, calm = Math.max(run.last, ...run.people.flatMap(p => p.stops.map(s => s[1] - OFF))) + OFF + 700;
+  const lead = 300, calm = Math.max(run.last, left(run), ...run.people.flatMap(p => p.stops.map(s => s[1] - OFF))) + OFF + 700;
   const end = Math.max(...run.people.map(p => p.end));
   const points: [number, number][] = [[START, lead], [calm, lead + calm - START], [end, lead + calm - START + (end - calm) / 1.6]];
   const show = between(points), v: Clock = t => t < START ? -1 : show(t);
@@ -238,7 +238,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const [, two, three] = load(run, gone);
     step(t(`The same for ${run.knocks} of the ${PEOPLE / 3} players`, `Так у ${run.knocks} плееров из ${PEOPLE / 3}`), t(`${run.knocks} players went to server 1 once each and moved to the spare. The other ${PEOPLE / 3 - run.knocks} got a new address from the directory. In ${sec(gone - OFF)} servers 2 and 3 went from 20 viewers each to ${two} and ${three}. They need that much room in advance.`,
       `${run.knocks} ${plural(run.knocks, 'плеер', 'плеера', 'плееров')} по одному разу обратились к узлу 1 и ушли к запасному. Ещё ${PEOPLE / 3 - run.knocks} получили новый адрес у справочной. За ${sec(gone - OFF)} у узлов 2 и 3 стало ${two} и ${three} зрителей вместо 20. Место для них нужно держать заранее.`),
-      [[spare[1], 0], [gone + 100, (gone + 100 - spare[1]) * 1.6]], true);
+      [[spare[1], 0], [gone + 10, (gone + 10 - spare[1]) * 1.6]], true);
     return steps;
   }
   if (!brief) often();
@@ -247,6 +247,6 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     [[ask[0], 0], [ask[1], 2 * F], [knock[1], 3.6 * F], [spare[1], 5.2 * F]]);
   step(t('The others', 'Остальные'), t(`Only ${run.knocks} players had to use the spare. The other viewers of server 1 needed the next piece of video later. By then the old address was forgotten, and the directory gave a working one.`,
     `Запасной понадобился только ${run.knocks} плеерам. Остальным зрителям узла 1 следующий кусок видео был нужен позже. К тому времени старый адрес забылся, и справочная дала рабочий.`),
-    [[spare[1], 0], [gone + 100, (gone + 100 - spare[1]) * 1.6]], true);
+    [[spare[1], 0], [gone + 10, (gone + 10 - spare[1]) * 1.6]], true);
   return steps;
 }
