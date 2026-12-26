@@ -37,13 +37,13 @@ The ranges are in parentheses. The processes share a model clock, so a repeat gi
 
 **A short TTL** shrinks the window when old addresses are still in use. It cannot close it: a player may have asked DNS a moment before the shutdown. You also pay when nothing is broken. A player needs a segment every 2 s and an address lives for 1.2 s, so almost every segment needs a new DNS query.
 
-**A spare address** does not wait for DNS. The player decides by itself when it gets no answer, and it asks the dead edge at most once. The price: DNS or the manifest has to provide two addresses in advance, and the player needs failover logic that somebody has to test.
+**A spare address** lets the player decide by itself when it gets no answer. It does not wait for the old address to expire and asks the dead edge at most once. If both addresses have just expired, it asks DNS for new ones first. The price: DNS or the manifest has to provide two addresses in advance, and the player needs failover logic that somebody has to test.
 
-**The neighbours get more load** in every variant: 60 viewers share two edges instead of three, so each edge has one and a half times as many. With a spare or a short TTL this takes about 2 s. With a 9 s TTL and no spare it is spread over roughly 8–10 s (about 8 s in the recording on the screen).
+**The neighbours get more load** in every variant: 60 viewers share two edges instead of three, so on average each edge has one and a half times as many. In the recording with a 9 s TTL the split is 32 and 28. With a spare or a short TTL this takes about 2 s. With a 9 s TTL and no spare it is spread over roughly 8–10 s (about 8 s in the recording on the screen).
 
 **What we simplified**
 
-- Times are compressed: 9 s of memory, 16 s of show. What matters is the ratio: a pause appears when the address outlives the video in reserve.
+- Times are compressed: 9 s of memory, 16 s of show. What matters is the ratio: the longer the address lives compared with the video in reserve, the more viewers get a pause. The failed request, DNS and the download use up the reserve too, so one viewer had a pause even with a TTL of 1.2 s.
 - The dead edge in the model refuses quickly, and the player finds out in 0.3 s. If an edge just goes silent, the player has to wait for a timeout. The player asks for the next segment with about 2 s left in reserve. If the timeout is longer than that, there will be a pause even with a spare address.
 - DNS learns about the shutdown instantly. In real life a health check has to fail first.
 - Every player has its own DNS cache. In real life the operating system and the provider’s resolver cache answers too, so far fewer queries reach the site’s DNS servers.

@@ -40,8 +40,8 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
   private knocks(n: number) { return this.t(`${n} ${n === 1 ? 'request' : 'requests'}`, `${n} ${plural(n, 'запрос', 'запроса', 'запросов')}`); }
 
   protected outcome(run: Run) {
-    const sent = this.t(`Players sent ${this.knocks(run.knocks)} to server 1 after it went down.`, `К выключенному узлу 1 ушло ${this.knocks(run.knocks)}.`);
-    if (!run.stopped) return `${sent} ${this.t('It did not answer, and each of those players went straight to the spare server.', 'Ответа не было, и плееры сразу шли к запасному узлу.')}`;
+    const sent = this.t(`${this.knocks(run.knocks)} reached server 1 after it went down.`, `К выключенному узлу 1 пришло ${this.knocks(run.knocks)}.`);
+    if (!run.stopped) return `${sent} ${this.t('It did not answer, and those players went straight to the spare server.', 'Ответа не было, и плееры сразу шли к запасному узлу.')}`;
     return `${sent} ${this.t(`The longest pause was ${this.seconds(run.longest)}.`, `Самая долгая пауза — ${this.seconds(run.longest)}.`)}`;
   }
 
@@ -61,7 +61,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
       }
       return prev.retry === 'same' ? `${this.t('The old address is soon forgotten, and the directory gives a new one.', 'Старый адрес быстро забывается, и справочная даёт новый.')} ${more}`
         : prev.memory === 'long' ? `${this.t('The old address is soon forgotten, so fewer players go to server 1. But one viewer still had to wait.', 'Старый адрес быстро забывается, и к узлу 1 идёт меньше плееров. Но один зритель всё же ждал.')} ${more}`
-          : this.t('Without a spare address a player has to wait until the old one is forgotten. One viewer ran out of video before that.', 'Без запасного адреса плееру приходится ждать, пока забудется старый. Одному зрителю не хватило запаса видео.');
+          : this.t('Without a spare address a player has to wait until the old one is forgotten. One viewer did not have enough video in reserve.', 'Без запасного адреса плееру приходится ждать, пока забудется старый. Одному зрителю не хватило запаса видео.');
     }
     const spare = this.t('One request without an answer is enough: the player goes straight to the spare server.', 'Хватает одного запроса без ответа: плеер сразу идёт к запасному узлу.');
     if (prev.memory === run.memory) return `${spare} ${this.t('It remembers addresses for as long as before, so the directory gets the same number of questions.', 'Адрес он помнит столько же, поэтому и вопросов справочной столько же.')}`;

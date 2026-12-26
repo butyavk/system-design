@@ -134,7 +134,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const steady = (leave: number) => drawing.filter(y => y.leave <= leave && y.back > leave + 42).length === PLACES;
 
   if (run.rule === 'all') {
-    const i = pick(x => x.came > 300 && !x.trips[0].done && x.trips.length === 2 && steady(x.trips[0].leave)), x = videos[i].trips[0], few = find({ rule: 'all', workers: PLACES }), end = videos.at(-1)!.came;
+    const i = pick(x => x.came > 300 && !x.trips[0].done && x.trips.length === 2 && steady(x.trips[0].leave)), x = videos[i].trips[0], few = find({ rule: 'all', workers: PLACES }), end = 3000;
     refuse(i, t(`The worker learned that only after ${sec(x.back - x.at)} and brought the video back. By the end of the run there were ${run.busy} such trips for nothing.`,
       `Работник узнал об этом только через ${sec(x.back - x.at)} и вернул видео. К концу показа таких пустых походов набралось ${run.busy}.`),
       t('The artist draws only three thumbnails at a time. The other workers hear “busy”.', 'Художник рисует только три обложки сразу. Остальным работникам он отвечает «занято».'));
