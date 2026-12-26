@@ -296,7 +296,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     const clock = t < run.freeze ? this.t(`Freezes in ${this.seconds(run.freeze - t, 0)}`, `Зависнет через ${this.seconds(run.freeze - t, 0)}`) : frozen ? t - run.freeze < 100 ? this.t('Has just frozen', 'Только что завис') : this.t(`Frozen for ${this.seconds(t - run.freeze)}`, `Завис ${this.seconds(t - run.freeze)} назад`)
       : t - run.heal < 1000 ? this.t('Has just come back', 'Только что ожил') : this.t(`Came back ${this.seconds(t - run.heal, 0)} ago`, `Ожил ${this.seconds(t - run.heal, 0)} назад`);
     const came = CAME.filter(x => x <= t).length, ratio = t < run.freeze ? Math.min(came, 1) : count(run, Count.sent, t) / came;
-    out.push(label(2, H + 20, clock, small, gray), label(W - 2, H + 20, alone ? this.t(`Average per person: ${this.ratio(ratio)}`, `В среднем на человека: ${this.ratio(ratio)}`) : this.t(`Requests per person: ${this.ratio(ended ? perPerson(run) : ratio)}`, `Запросов на человека: ${this.ratio(ended ? perPerson(run) : ratio)}`), small, gray, 500, 'end'));
+    out.push(label(2, H + 20, clock, small, gray), label(W - 2, H + 20, alone ? this.t(`Average: ${this.ratio(ratio)} requests a person`, `В среднем ${this.ratio(ratio)} запроса на человека`) : this.t(`Requests per person: ${this.ratio(ended ? perPerson(run) : ratio)}`, `Запросов на человека: ${this.ratio(ended ? perPerson(run) : ratio)}`), small, gray, 500, 'end'));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 26}`);
     svg.innerHTML = out.join('');

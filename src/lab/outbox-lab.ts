@@ -120,10 +120,12 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     if (run.way === 'save' && !tried({ way: 'tell' }) && !tried({ way: 'note' })) return [this.t(' Now try swapping the two steps.', ' Теперь попробуйте поменять эти два шага местами.'), ['way']];
     if (!tried({ way: 'note' })) return [this.t(` Now try “${this.w.ways.note}”.`, ` Теперь попробуйте ${this.quote(this.w.ways.note)}.`), ['way']];
     if (!tried({ way: 'note', memory: true })) return run.way === 'note' ? [this.t(' Now let shipping remember past messages.', ' Теперь пусть доставка помнит прошлые сообщения.'), ['memory']]
-      : run.memory ? [this.t(' Now bring the note back.', ' Теперь верните заметку.'), ['way']] : [this.t(' Now bring the note back and let shipping remember.', ' Теперь верните заметку, и пусть доставка помнит сообщения.'), ['way', 'memory']];
+      : run.memory ? [this.t(' Now bring the note back.', ' Теперь верните заметку.'), ['way']] : [this.t(' Now let shipping remember past messages.', ' Теперь пусть доставка помнит прошлые сообщения.'), ['memory']];
     if (!tried({ way: 'note', memory: false })) return run.way === 'note' ? [this.t(' Now check whether the memory is really needed: turn it off.', ' Проверьте, нужна ли тут память: выключите её.'), ['memory']]
-      : [this.t(` Now try “${this.w.ways.note}” when shipping doesn’t remember.`, ` Теперь попробуйте ${this.quote(this.w.ways.note)}, когда доставка не помнит.`), run.memory ? ['way', 'memory'] : ['way']];
-    if (!this.runs.some(r => r.way !== 'note' && r.memory)) return [this.t(' Would memory alone be enough, without the note? Try it.', ' А хватит ли одной памяти, без заметки? Проверьте.'), run.memory ? ['way'] : run.way === 'note' ? ['way', 'memory'] : ['memory']];
+      : run.memory ? [this.t(' Now bring the note back, then turn the memory off. How many packages will go out?', ' Теперь верните заметку, а потом выключите память доставки. Сколько посылок уедет?'), ['way']]
+        : [this.t(` Now try “${this.w.ways.note}” when shipping doesn’t remember.`, ` Теперь попробуйте ${this.quote(this.w.ways.note)}, когда доставка не помнит.`), ['way']];
+    if (!this.runs.some(r => r.way !== 'note' && r.memory)) return run.way === 'note' && !run.memory ? [this.t(' Would memory alone be enough, without the note? Turn it on, then change what the shop does.', ' А хватит ли одной памяти, без заметки? Включите её, а потом измените то, что делает магазин.'), ['memory']]
+      : [this.t(' Would memory alone be enough, without the note? Try it.', ' А хватит ли одной памяти, без заметки? Проверьте.'), run.memory ? ['way'] : ['memory']];
     if (!tried({ way: 'tell' })) return [this.t(` To compare, try “${this.w.ways.tell}”.`, ` Для сравнения попробуйте ${this.quote(this.w.ways.tell)}.`), ['way']];
     if (!tried({ way: 'save' })) return [this.t(` To compare, try “${this.w.ways.save}”.`, ` Для сравнения попробуйте ${this.quote(this.w.ways.save)}.`), ['way']];
     return ['', []];

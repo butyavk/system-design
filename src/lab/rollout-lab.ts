@@ -6,6 +6,7 @@ const COLOUR: Record<Tone, string> = { ask: 'none', check: 'ask', ok: 'good', co
 const SIGN: Record<Tone, string> = { ask: '', check: '?', ok: '✓', cold: '…', early: '!', lost: '✕' };
 
 class RolloutLab extends LabShell<Setup, Run, Scene> {
+  private spaced?: { scene: Scene; messages: Scene['messages'] };
   protected readonly settings: ('start' | 'leave')[] = ['start', 'leave'];
   protected parse(v: Record<string, string>) { return { start: v.start as Start, leave: v.leave as Leave }; }
   protected find(setup: Setup) { return find(setup); }
@@ -149,6 +150,21 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
 
   private readonly sideways = matchMedia('(max-height: 480px) and (min-width: 672px)');
 
+  /** The end is shown faster, and there people would merge into a column. The ones who would cover the previous one on the same road are left out. */
+  private thinned(scene: Scene) {
+    if (this.spaced?.scene === scene) return this.spaced.messages;
+    const last = new Map<string, number>();
+    const messages = [...scene.messages].sort((a, b) => a.a - b.a).filter(m => {
+      const road = `${m.copy} ${m.out}`;
+      if (m.label || m.tone === 'check') return true;
+      if (m.a - (last.get(road) ?? -Infinity) < (m.b - m.a) * (m.out ? .36 : .56)) return false;
+      last.set(road, m.a);
+      return true;
+    });
+    this.spaced = { scene, messages };
+    return messages;
+  }
+
   protected draw() {
     const { scene, at: v, wide } = this, out: string[] = [];
     const gray = 'var(--sl-color-gray-3)', line = 'var(--sl-color-gray-4)', small = wide ? 14 : 12.5;
@@ -189,7 +205,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
       label(pad, deskY + deskH / 2 + 5, this.t('Dispatcher', 'Диспетчер'), wide ? 15 : 13, undefined, 650),
       label(W - pad, deskY + deskH / 2 + 5, this.t(`sends people to ${listed} ${listed === 1 ? 'copy' : 'copies'}`, `шлёт людей к ${listed} ${plural(listed, 'копии', 'копиям', 'копиям')}`), small, gray, 500, 'end'));
 
-    for (const m of scene.messages) {
+    for (const m of this.thinned(scene)) {
       if (v < m.a || v > m.end) continue;
       const p = Math.min(1, (v - m.a) / (m.b - m.a)), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2, k = m.out ? ease : 1 - ease;
       const old = m.copy < OLD, colour = `var(--${COLOUR[m.tone]})`, size = wide ? 14 : 12.5, h = wide ? 24 : 21;
@@ -219,7 +235,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
     svg.innerHTML = out.join('');
 
     // The replies have the same signs as the counters above the picture.
-    const key: [string, string, string, string?][] = [['', 'none', this.t('a person on the way', 'человек в пути'), 'dot'], ['', 'bad', this.t('sent in vain', 'отправлен зря'), 'dash']];
+    const key: [string, string, string, string?][] = [['', 'none', this.t('people on the way', 'люди в пути'), 'dot'], ['', 'bad', this.t('sent in vain', 'отправлен зря'), 'dash']];
     const html = key.map(([sign, colour, name, kind]) => `<span><i class="${kind ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
 

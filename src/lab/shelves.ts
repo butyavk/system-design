@@ -241,8 +241,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     } else {
       const j = joining();
       j.scale = true;
-      step(t('The fifth server joins', 'Подключили пятый сервер'), t(`The scale is cut into hundreds of small pieces, 128 for each server. The new server took a little from each of the four: ${moved} of ${PAGES} pages in all. The other copies are where they were.`,
-        `Шкала разрезана на сотни мелких кусков, по 128 на сервер. Новый взял понемногу у каждого из четырёх, всего ${pages(moved)} из ${PAGES}. Остальные копии на своих местах.`), j, 2100);
+      step(t('The fifth server joins', 'Подключили пятый сервер'), t(`The scale is cut into small pieces, 128 for each server. There are only ${PAGES} pages, so many pieces are empty. The new server took a little from each of the four and got ${pages(moved)}. The other copies are where they were.`,
+        `Шкала разрезана на мелкие куски, по 128 на сервер. Страниц всего ${PAGES}, поэтому многие куски пустые. Новый взял понемногу у каждого из четырёх, и ему досталось ${pages(moved)}. Остальные копии на месте.`), j, 2100);
     }
   }
   if (run.what === 'all') {

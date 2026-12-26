@@ -55,6 +55,11 @@ const w = words(ru);
     chat-lab .tally b { font-size: 1.25rem; }
     chat-lab.settings-lab .key { gap: .15rem .55rem; }
   }
+  /* One line on every step, so the picture stays where it was. */
+  @container (max-width: 18.6rem) {
+    chat-lab .tally { gap: 0 .45rem; font-size: .75rem; }
+    chat-lab .tally b { font-size: 1.0625rem; }
+  }
 </style>
 
 <script>import '../lab/chat-lab';</script>

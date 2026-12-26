@@ -232,11 +232,13 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
       if (m.to === 'store') return [x + half * .3, y2 + (m.from === 'friend' ? author + 20 : 8), x + half * .3, lane + h1 + 4];
       return [x2 + (w ? w / 2 - (wide ? 20 : 30) : 4), y, half - (w ? w / 2 - 14 : 6), y];
     };
+    // In real time your request is still on its way when the answer starts back: one caption is enough for both.
+    const latest = Math.max(...scene.messages.filter(m => m.mine && !m.label && v >= m.a && v <= m.end).map(m => m.a));
     // What has a caption goes on top of the crowd.
     for (const m of [...scene.messages].sort((a, b) => Number(!!(a.label || a.mine)) - Number(!!(b.label || b.mine)))) {
       if (v < m.a || v > m.end) continue;
       const p = Math.min(1, (v - m.a) / (m.b - m.a)), k = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
-      const s = wide ? 14 : 12.5, h = wide ? 26 : 22, text = m.label ?? (m.mine ? this.t('you', 'вы') : ''), w = text ? text.length * s * .58 + 16 : 0;
+      const s = wide ? 14 : 12.5, h = wide ? 26 : 22, text = m.label ?? (m.mine && m.a === latest ? this.t('you', 'вы') : ''), w = text ? text.length * s * .58 + 16 : 0;
       const [x1, y1, x2, y3] = ways(m, w), x = x1 + (x2 - x1) * k, y = y1 + (y3 - y1) * k, colour = `var(--${m.mine && m.tone !== 'no' ? 'sl-color-accent' : COLOUR[m.tone]})`, hollow = m.tone === 'ask' && !m.mine;
       if (text) out.push(`<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${hollow ? 'var(--sl-color-bg)' : colour}" stroke="${hollow ? colour : 'var(--sl-color-bg)'}" stroke-width="1.5"/>`, label(x, y + s * .35, text, s, hollow ? 'var(--sl-color-gray-1)' : 'var(--sl-color-black)', 620, 'middle'));
       else if (m.tone === 'no') out.push(`<circle cx="${x}" cy="${y}" r="${wide ? 9 : 7.5}" fill="${colour}"/>`, label(x, y + 4.5, '!', 12.5, 'var(--sl-color-black)', 700, 'middle'));

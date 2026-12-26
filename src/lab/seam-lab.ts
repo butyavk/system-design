@@ -68,7 +68,8 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
           : this.t('More purchases go through the new service, so its freeze hurts more people.', 'Через новую службу идёт больше покупок, и её зависание задело больше людей.')
         : `${run.rule === 'atomic' ? prev.rule !== run.rule ? this.t('But', 'Но') : this.t('But now', 'Но теперь') : prev.rule !== run.rule ? this.t('And', 'А') : this.t('Now', 'Теперь')} ${run.share === 100 ? this.t('all purchases go', 'все покупки идут') : this.t('some purchases go', 'часть покупок идёт')} ${this.t('through the new service, so its freeze hurts people.', 'через новую службу, и её зависание задело людей.')}`
       : this.t('Fewer purchases go through the new service, so its freeze hurts fewer people.', 'Через новую службу идёт меньше покупок, и её зависание задело меньше людей.'));
-    else if (run.silent && run.rule === 'atomic') parts.push(this.t('It does not help against a freeze: the other buyers were charged but saw an error.', 'От зависания это не спасает: деньги у других покупателей списали, а показали им ошибку.'));
+    else if (run.silent && run.rule === 'atomic') parts.push(run.silent === COUNT ? this.t('But the service still froze: the next eight buyers were all charged, and all saw an error.', 'Но служба всё равно зависла: у следующих восьми покупателей деньги списали, а показали всем ошибку.')
+      : this.t(`But the service still froze: the next eight buyers were all charged, yet ${run.silent} of them saw an error.`, `Но служба всё равно зависла: деньги списали у всех следующих восьми покупателей, но ${run.silent} из них увидели ошибку.`));
     return parts.join(' ');
   }
 

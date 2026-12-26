@@ -139,7 +139,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       + (run ? this.t(`. Bot requests let in: ${run.bot} of ${BOT}, app requests served: ${run.app} of ${APP}, longest queue: ${run.queue}`, `. Прошло от бота: ${run.bot} из ${BOT}, успешных запросов приложения: ${run.app} из ${APP}, самая длинная очередь: ${run.queue}`) : '');
   }
   protected cells(r: Run) {
-    return `<td>${this.w.how[r.how]}, ${r.where === 'one' ? this.t('one counter for all gates', 'счётчик один на все входы') : this.t('each gate has its own counter', 'у каждого входа свой счётчик')}</td><td class="${this.solved(r) ? r.bot > LIMIT ? 'slow' : 'good' : 'bad'}">${r.bot}</td>
+    const how = this.w.how[r.how].replace(/,? (который пополняется|that refills)/, '<span class="more">$&</span>');
+    return `<td>${how}, ${r.where === 'one' ? this.t('one counter for all gates', 'счётчик один на все входы') : this.t('each gate has its own counter', 'у каждого входа свой счётчик')}</td><td class="${this.solved(r) ? r.bot > LIMIT ? 'slow' : 'good' : 'bad'}">${r.bot}</td>
       <td class="${r.app < APP ? 'slow' : 'good'}">${r.app}</td><td class="${r.slow ? 'slow' : ''}">${r.slow}</td><td class="${r.errors ? 'bad' : 'good'}">${r.errors}</td>`;
   }
 
