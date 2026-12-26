@@ -50,7 +50,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     return this.t(`Shown about ${PACE}× faster. Watch what people get after the server comes back.`, `Ускорено примерно в ${PACE} раз. Следите, что получат люди, когда сервер оживёт.`);
   }
   protected hurrying() {
-    return { title: this.t('The server is back, the answers are not', 'Сервер ожил, а ответов всё нет'), text: this.t('Nothing changes from here on, so we sped this up.', 'Дальше всё то же самое, поэтому показываем быстрее.') };
+    return { title: this.t('The server is back, the answers are not', 'Сервер ожил, а ответов всё нет'), text: this.t('It goes on like this, so we sped it up.', 'Дальше всё то же самое, поэтому показываем быстрее.') };
   }
   protected question() { return this.t('Will the service come back on its own?', 'Оживёт ли сервис сам?'); }
   protected resultTitle(run: Run) {
@@ -176,7 +176,8 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       }
     });
     out.push(`<path d="M0 ${top + high + .5}H${W}" stroke="var(--sl-color-gray-4)"/>`,
-      label(0, H - 5, this.t('Each bar: people who came in one second', 'Столбик — кто пришёл за одну секунду'), size, gray), label(W, H - 5, this.t(`${END / 1000} s`, `${END / 1000} с`), size, gray, 500, 'end'));
+      label(0, H - 5, wide ? this.t('Each bar: who came in one second. Hatched: got an error, empty: still waiting', 'Столбик — кто пришёл за одну секунду. Штриховка — с ошибкой, пустой — ещё ждут')
+        : this.t('People per second. Hatched: error, empty: waiting', 'Люди за 1 с. Штриховка — ошибка, пусто — ждут'), size, gray), label(W, H - 5, this.t(`${END / 1000} s`, `${END / 1000} с`), size, gray, 500, 'end'));
     const svg = this.$('crowd');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.innerHTML = out.join('');
@@ -243,7 +244,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       const refusals = road === 'server' ? flying.filter(m => m.from === 'server' && m.tone === 'full' && m.a <= v).length : 0, refusal = this.t(`refused: ${refusals}`, `отказов: ${refusals}`);
       const unit = scene.flow ? this.t('per second', 'в секунду') : this.t(n === 1 ? 'request' : 'requests', plural(n, 'запрос', 'запроса', 'запросов')), colour = hot ? 'var(--bad)' : undefined;
       const [x, y] = spot(road, .5, 0);
-      if (road === 'app' || wide) out.push(label(x, y - (wide ? 28 : flat ? 9 : 17), String(n), wide ? 24 : 18, colour, 700, 'middle'), label(x, y + (wide ? 44 : flat ? 29 : 31), unit, small, gray, 500, 'middle'));
+      if (road === 'app' || wide) out.push(label(x, y - (wide ? 28 : flat ? 9 : 17), String(n), wide ? 24 : 18, colour, 700, 'middle'), label(x, y + (wide ? 44 : flat ? 29 : scene.flow ? 31 : 36), unit, small, gray, 500, 'middle'));
       else {
         // Turned sideways, a phone has no room for a second line, so the refusals go after the number.
         const end = x - 34 - (flat && refusals ? 84 : 0), up = refusals && !flat ? 5 : 0;

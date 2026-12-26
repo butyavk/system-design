@@ -42,7 +42,7 @@ const kinds = [
     ],
   }}>
   <div class="crowd">
-    <span data-frozen>{t('Video is playing for everyone', 'Видео идёт у всех')}</span>
+    <span data-frozen>{t('The video has not started yet', 'Видео ещё не включили')}</span>
     <div class="bar" data-bar aria-hidden="true">{['now', 'paused', 'wait'].map(name => <i class={name}></i>)}</div>
     <div class="counts" data-counts>{kinds.map(([name, sign, text]) => <span class={`${name}${name === 'wait' ? '' : ' zero'}`}><i aria-hidden="true">{sign}</i><b>{name === 'wait' ? PEOPLE : 0}</b> {text}</span>)}</div>
   </div>

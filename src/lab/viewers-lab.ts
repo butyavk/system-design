@@ -188,7 +188,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
         const [x0, y0] = spot(p.stays[k - 1][1], p.stays[k - 1][2]);
         x = x0 + (x - x0) * part; yy = y0 + (yy - y0) * part;
       }
-      const s = state(p), c = `var(--${ICON[s]})`, solid = s === 'stop' || s === 'fine' || s === 'late', cx = x + iw / 2, cy = yy + ih / 2, mark = solid ? 'var(--sl-color-black)' : c, u = ih / 14;
+      const s = state(p), c = started ? `var(--${ICON[s]})` : 'var(--sl-color-gray-4)', solid = s === 'stop' || s === 'fine' || s === 'late', cx = x + iw / 2, cy = yy + ih / 2, mark = solid ? 'var(--sl-color-black)' : c, u = ih / 14;
       if (scene.focus === i) out.push(`<rect x="${x - 3}" y="${yy - 3}" width="${iw + 6}" height="${ih + 6}" rx="5" fill="none" stroke="var(--sl-color-white)" stroke-width="2"/>`);
       out.push(`<rect x="${x + .5}" y="${yy + .5}" width="${iw - 1}" height="${ih - 1}" rx="2.5" fill="${solid ? c : 'var(--sl-color-bg)'}" stroke="${c}" stroke-width="${s === 'again' ? 2 : 1.2}"/>`,
         s === 'stop' ? `<path d="M${cx - 2.5 * u} ${cy - 4 * u}v${8 * u}M${cx + 2.5 * u} ${cy - 4 * u}v${8 * u}" stroke="${mark}" stroke-width="${2.4 * u}"/>`
@@ -246,7 +246,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
 
     const states = scene.viewers.map(state), count = (...kinds: State[]) => states.filter(s => kinds.includes(s)).length;
-    const groups = { now: count('fine'), paused: count('stop', 'again', 'late'), wait: count('play') };
+    const groups = { now: count('fine'), paused: count('stop', 'again', 'late'), wait: started ? count('play') : 0 };
     for (const [name, n] of Object.entries(groups)) {
       this.querySelector<HTMLElement>(`[data-bar] .${name}`)!.style.width = `${100 * n / PEOPLE}%`;
       const number = this.querySelector<HTMLElement>(`[data-counts] .${name}`)!;
@@ -255,7 +255,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     }
     const frozen = count('stop');
     this.$('frozen').textContent = frozen ? this.t(`Video is frozen right now: ${frozen}`, `Видео стоит прямо сейчас: ${frozen}`)
-      : count('fine', 'late') === PEOPLE ? this.t(`All ${PEOPLE} have finished watching`, `Все ${PEOPLE} досмотрели`) : this.t('Video is playing for everyone', 'Видео идёт у всех');
+      : count('fine', 'late') === PEOPLE ? this.t(`All ${PEOPLE} have finished watching`, `Все ${PEOPLE} досмотрели`) : started ? this.t('Video is playing for everyone', 'Видео идёт у всех') : this.t('The video has not started yet', 'Видео ещё не включили');
     this.$('frozen').classList.toggle('some', !!frozen);
   }
 }
