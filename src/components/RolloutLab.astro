@@ -19,7 +19,7 @@ const kinds = [
     'Сайт работает на трёх копиях программы, а диспетчер решает, к какой из них пойдёт человек. Ставим новую версию. Новая копия прогревается 1,5 с, а люди продолжают заходить.')}
   about={t('How the site is updated', 'Как обновляется сайт')}
   settings={[
-    { name: 'start', legend: t('When a new copy gets visitors', 'Когда новая копия начинает принимать людей'), options: (['now', 'ready'] as const).map(x => [x, w.start[x]]) },
+    { name: 'start', legend: t('When a new copy gets visitors', 'Когда новая копия принимает людей'), options: (['now', 'ready'] as const).map(x => [x, w.start[x]]) },
     { name: 'leave', legend: t('How an old copy leaves', 'Как уходит старая'), options: (['kill', 'finish'] as const).map(x => [x, w.leave[x]]) },
   ]}
   path={{ title: t('How each copy is replaced', 'Как заменяют каждую копию'), html: path({ start: 'now', leave: 'kill' }, ru) }}

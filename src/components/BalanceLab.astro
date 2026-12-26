@@ -16,7 +16,7 @@ const kinds = [
 ---
 <SettingsLab tag="balance-lab" lang={lang}
   story={t('Three servers show the same page, each in 0.1 s and two at a time. A dispatcher decides where the next person goes. Then server 3 gets sick, and nobody tells the dispatcher.',
-    'Три сервера показывают одну и ту же страницу, каждый за 0,1 с и по две сразу. Диспетчер решает, куда пойдёт следующий человек. Сервер 3 заболеет, а диспетчеру никто не скажет.')}
+    'Три сервера показывают одну страницу, каждый за 0,1 с и по две сразу. Диспетчер решает, куда пойдёт следующий. Сервер 3 заболеет, а диспетчеру никто не скажет.')}
   about={t('How the dispatcher works and what happens to server 3', 'Как работает диспетчер и что случится с сервером 3')}
   settings={[
     { name: 'rule', legend: t('Where to send the next person', 'Куда отправить следующего'), options: (['turn', 'fewest', 'skip'] as const).map(x => [x, w.rule[x]]) },
