@@ -167,8 +167,8 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
   const pauses = run.when === 'later' ? t(' Pauses only stretch this out.', ' Паузы это только растянули.') : '';
   const late = first.requests.filter(r => r[0] >= end(first) - 5).length;
   step(both ? t('Retries multiply', 'Повторы множатся') : t(`${n} requests instead of one`, `${requests(n)} вместо одного`), both
-    ? t(`The site asks 4 times: the first try and 3 more. The app gives up on it and tries again, also 4 attempts in all. After ${sec(end(first) - CAME[first.index])} s the person sees an error, and ${n} of their requests have reached the server.`,
-      `Сайт спрашивает 4 раза: первый раз и 3 повтора. Приложение не дожидается и тоже делает 4 попытки. Через ${sec(end(first) - CAME[first.index])} с человек видит ошибку, а у сервера ${requests(n)}.`) + pauses
+    ? t(`The site asks 4 times: the first try and 3 more. The app gives up waiting for the site and tries again, also 4 times in all. After ${sec(end(first) - CAME[first.index])} s the person sees an error, and ${n} of their requests have reached the server.`,
+      `Сайт спрашивает 4 раза: первый раз и 3 повтора. Приложение не дожидается и тоже делает 4 попытки. Через ${sec(end(first) - CAME[first.index])} с человек видит ошибку, а до сервера дошло ${requests(n)}.`) + pauses
     : t('After 1 s the app shows an error. The site does not know that and keeps asking the server, up to 4 times in all.', 'Через 1 с приложение показывает ошибку. Сайт об этом не знает и спрашивает сервер дальше, всего до 4 раз.')
       + (late ? t(` Here the last ${late === 1 ? 'request was' : `${late} requests were`} for nobody.`, ` Здесь ответа на ${late === 1 ? 'последний запрос' : `последние ${late} запроса`} уже никто не ждал.`) : ''), failed(first));
   if (!seen.waste) waste();

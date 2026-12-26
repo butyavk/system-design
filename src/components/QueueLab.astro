@@ -25,8 +25,8 @@ const kinds = [
   path={{ title: t('What happens to each video', 'Что происходит с каждым видео'), html: path({ rule: 'all', workers: 3 }, ru) }}
   start={w.start}
   scene={t('The queue, the workers and the artist', 'Очередь, работники и художник')}
-  caption={t(`A recording of a real run made on ${date}: the queue, the artist and every worker are separate programs on one computer. Instead of drawing, the artist pauses for 0.12 s, and saying “busy” takes 0.22 s. Replaying shows the same recording.`,
-    `Запись настоящего прогона от ${date}: очередь, художник и каждый работник — отдельные программы на одном компьютере. Вместо рисования художник делает паузу 0,12 с, а ответ «занято» идёт 0,22 с. Если запустить снова, покажем ту же запись.`)}
+  caption={t(`A recording of a real run made on ${date}: the queue, the artist and every worker are separate programs on one computer. Instead of drawing, the artist pauses for 0.12 s, and telling a worker “busy” takes 0.22 s. Replaying shows the same recording.`,
+    `Запись настоящего прогона от ${date}: очередь, художник и каждый работник — отдельные программы на одном компьютере. Вместо рисования художник делает паузу 0,12 с, а ответ работнику «занято» идёт 0,22 с. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('In time', 'Вовремя'), long: t('Got it in time', 'Получили вовремя') },
     { short: t('For nothing', 'Зря'), long: t('Waited for nothing', 'Ждали зря') },

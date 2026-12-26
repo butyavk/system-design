@@ -31,10 +31,10 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
   protected get start() { return this.w.start; }
   protected running() { return this.t('Server 1 goes down partway through. Watch the players that remember its address.', 'По ходу показа узел 1 выключается. Следите за плеерами, которые помнят его адрес.'); }
   protected hurrying() { return { title: this.t('Nothing more happens', 'Дальше всё спокойно'), text: this.t('People are just watching to the end. We sped this up.', 'Люди досматривают видео. Показываем быстрее.') }; }
-  protected question() { return this.t('Whose video will freeze, and how often will players ask the directory?', 'У кого встанет видео и как часто будут спрашивать справочную?'); }
+  protected question() { return this.t('Whose video will freeze, and how often will players ask the directory?', 'У кого остановится видео и как часто будут спрашивать справочную?'); }
   protected resultTitle(run: Run) {
     return run.stopped ? this.t(`The video froze for ${run.stopped === 1 ? 'one person' : `${run.stopped} people`} out of ${PEOPLE}`, `Видео останавливалось у ${run.stopped === 1 ? 'одного человека' : `${run.stopped} ${plural(run.stopped, 'человека', 'человек', 'человек')}`} из ${PEOPLE}`)
-      : this.t('The video did not freeze for anyone', 'Видео ни у кого не встало');
+      : this.t('The video did not freeze for anyone', 'Видео ни у кого не остановилось');
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
   private knocks(n: number) { return this.t(`${n} ${n === 1 ? 'request' : 'requests'}`, `${n} ${plural(n, 'запрос', 'запроса', 'запросов')}`); }
@@ -73,7 +73,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected conclusion(run: Run) {
-    const title = run.memory === 'long' && run.retry === 'same' ? this.t('Why it happened', 'Почему так вышло') : run.retry === 'same' ? this.t('A short memory helps, but it is not free', 'Короткая память помогает, но не даром')
+    const title = run.memory === 'long' && run.retry === 'same' ? this.t('Why it happened', 'Почему так вышло') : run.retry === 'same' ? this.t('A short memory helps, but it is not free', 'Короткая память помогает, но не бесплатно')
       : run.memory === 'long' ? this.t('No pauses, but a spare has a price', 'Пауз нет, но у запасного есть цена') : this.t('It was the spare that helped', 'Помог именно запасной');
     return { title, text: this.lesson(run) + this.advice(run) };
   }
@@ -110,7 +110,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     if (!run) return '';
     const [min, max] = run.spread.stopped;
     return ' ' + (max ? this.t(`Who gets a pause depends on when each player last asked for the address. We tried ${SETS} sets of such moments: ${min} to ${max} viewers had a pause.`,
-      `У кого встанет видео, зависит от того, когда плеер последний раз спросил адрес. Мы проверили ${SETS} набор таких моментов: с паузой выходило от ${min} до ${max} зрителей.`)
+      `У кого остановится видео, зависит от того, когда плеер последний раз спросил адрес. Мы проверили ${SETS} набор таких моментов: с паузой выходило от ${min} до ${max} зрителей.`)
       : this.t(`We tried ${SETS} sets of moments when players last asked for the address, and nobody had a pause in any of them.`, `Мы проверили ${SETS} набор моментов, когда плееры последний раз спросили адрес: пауз не было ни в одном.`));
   }
 

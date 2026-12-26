@@ -209,10 +209,10 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     step(t('The server has just gone down', 'Узел только что выключился'), t(`The directory already names only servers 2 and 3. But the circled viewer’s player will remember server 1 for another ${sec(ask[4] - knock[0])}. It asks for video and gets no answer.`,
       `Справочная уже называет только узлы 2 и 3. Но плеер обведённого зрителя будет помнить узел 1 ещё ${sec(ask[4] - knock[0])}. Он просит у него видео, а ответа нет.`), [[knock[0], 0], [knock[1], 2 * F]]);
     step(t('Again and again', 'Снова и снова'), t(`The player asks the same server ${failed.length - 1} more times. It had some video in reserve, but ${sec(stop[0] - OFF)} after the shutdown the reserve ran out and the picture froze.`,
-      `Плеер спрашивает тот же узел ещё ${failed.length - 1} ${plural(failed.length - 1, 'раз', 'раза', 'раз')}. Немного видео было в запасе, но через ${sec(stop[0] - OFF)} после выключения запас кончился, и картинка встала.`),
+      `Плеер спрашивает тот же узел ещё ${failed.length - 1} ${plural(failed.length - 1, 'раз', 'раза', 'раз')}. Немного видео было в запасе, но через ${sec(stop[0] - OFF)} после выключения запас кончился, и картинка остановилась.`),
       [[knock[1], 0], [failed.at(-1)![1], (failed.length - 1) * 480]], false, true);
     step(t('The address is finally too old', 'Адрес наконец устарел'), t(`Only now does the player ask the directory again. It names server ${again[2]}, and the video goes on. This viewer waited ${sec(run.longest)}. In all, the video froze for ${run.stopped} people out of ${PEOPLE}.`,
-      `Только теперь плеер снова спрашивает справочную. Она называет узел ${again[2]}, и видео идёт дальше. Этот зритель ждал ${sec(run.longest)}. Всего видео вставало у ${run.stopped} человек из ${PEOPLE}.`),
+      `Только теперь плеер снова спрашивает справочную. Она называет узел ${again[2]}, и видео идёт дальше. Этот зритель ждал ${sec(run.longest)}. Всего видео останавливалось у ${run.stopped} человек из ${PEOPLE}.`),
       [[again[0], 0], [again[1], 2 * F], [stop[1], 4 * F]]);
     return steps;
   }
@@ -243,7 +243,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   }
   if (!brief) often();
   step(t('Bad timing, but there is a spare', 'Не повезло, но есть запасной'), t(`The player asked ${sec(OFF - ask[0])} before the shutdown and got two addresses: server ${ask[2]} and server ${ask[3]} as a spare. Server 1 does not answer, so the player goes straight to the spare. The video does not stop.`,
-    `Плеер спросил за ${sec(OFF - ask[0])} до выключения и получил два адреса: узел ${ask[2]} и запасной узел ${ask[3]}. Узел 1 не ответил, и плеер сразу пошёл к запасному. Видео не встало.`),
+    `Плеер спросил за ${sec(OFF - ask[0])} до выключения и получил два адреса: узел ${ask[2]} и запасной узел ${ask[3]}. Узел 1 не ответил, и плеер сразу пошёл к запасному. Видео не остановилось.`),
     [[ask[0], 0], [ask[1], 2 * F], [knock[1], 3.6 * F], [spare[1], 5.2 * F]]);
   step(t('The others', 'Остальные'), t(`Only ${run.knocks} players had to use the spare. The other viewers of server 1 needed the next piece of video later. By then the old address was forgotten, and the directory gave a working one.`,
     `Запасной понадобился только ${run.knocks} плеерам. Остальным зрителям узла 1 следующий кусок видео был нужен позже. К тому времени старый адрес забылся, и справочная дала рабочий.`),

@@ -91,7 +91,7 @@ export const intros: Record<keyof typeof recordings, Intro> = {
     takeaway: ['Separate checks can all see the original balance. Checking and deducting in one operation prevents overspending.', 'При раздельной проверке несколько запросов видят один и тот же остаток. Проверка и списание за одну операцию защищают от перерасхода.'],
   },
   'video-premiere-cdn': {
-    question: ['Whose video freezes when one of three servers goes down?', 'У кого встанет видео, если выключится один узел из трёх?'],
+    question: ['Whose video freezes when one of three servers goes down?', 'У кого остановится видео, если выключится один узел из трёх?'],
     film: ['What happens at a premiere when the edge caches are empty?', 'Что будет на премьере, если кэши узлов пустые?'],
     before: ['Cold cache', 'Холодный кэш'], after: ['Coalesced', 'Объединение'], metrics: [0, 2, 3],
     takeaway: ['Sharing one in-flight fetch per segment on each edge node keeps simultaneous viewers from flooding the origin.', 'На каждом узле зрители делят одну загрузку сегмента. На исходный сервер приходит меньше одновременных запросов.'],

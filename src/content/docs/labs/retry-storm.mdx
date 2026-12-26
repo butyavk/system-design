@@ -1,6 +1,6 @@
 ---
 title: 'The server is back, the service is still down'
-description: 'A server froze for five seconds and came back, yet 50 seconds later still nobody was getting an answer: retries kept it busy. See what pauses, retrying in one place and a limit change. All numbers come from real runs.'
+description: 'A server froze for five seconds and came back, yet 50 seconds later still nobody was getting an answer: retries kept it busy. See how much pauses, retrying in one place and a retry limit help. All numbers come from real runs.'
 tableOfContents: false
 sidebar:
   order: 2
@@ -119,7 +119,7 @@ The figures come from separate runs in the panel. “Calls per new request” is
 - **The circuit breaker** counts calls over the last second. When there are at least ten calls and half or more fail, it stops calling the server for 2 s and fails right away, then lets one trial call through. The client still retries, but the retries never reach the server.
 - **Deadlines and load shedding.** The server skips a request it cannot finish in time and refuses right away when ten are already waiting. Answers are not late in a short line, so the server survives aggressive retries.
 - **Fast failure.** For five seconds the server answers everything with a 503. There are just as many retries, but no line builds up, and the service recovers by itself. A slow failure is more dangerous: work piles up where nobody sees it.
-- In this run the budget brought the service back more slowly than at the top. In four more runs everyone got an answer after 15 to 30 s. The time depends on the length of the line and on how many people arrive meanwhile.
+- In experiment 4 the budget brought the service back more slowly than at the top. In four more runs everyone got an answer after 15 to 30 s. The time depends on the length of the line and on how many people arrive meanwhile.
 
 </details>
 

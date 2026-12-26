@@ -16,7 +16,7 @@ const kinds = [
 ---
 <SettingsLab tag="storm-lab" lang={lang}
   story={t('A booking app asks the site, and the site asks the server. The server froze for five seconds and came back, but while it was silent, everyone kept asking again.',
-    'Приложение для брони спрашивает сайт, а сайт — сервер. Сервер завис на пять секунд и ожил, но пока он молчал, все спрашивали снова и снова.')}
+    'Приложение для брони отправляет запрос сайту, а сайт — серверу. Сервер завис на пять секунд и ожил, но пока он молчал, запросы повторяли снова и снова.')}
   about={t('How requests are retried', 'Как повторяют запросы')}
   settings={[
     { name: 'who', legend: t('Who asks again when there is no answer', 'Кто спрашивает ещё раз, если ответа нет'), options: (['both', 'site', 'budget'] as const).map(x => [x, w.who[x]]) },
@@ -33,7 +33,7 @@ const kinds = [
     { short: t('Answers', 'Ответов'), long: t(`Got an answer, of ${PEOPLE}`, `Получили ответ из ${PEOPLE}`) },
   ]}
   quiz={{
-    question: t('A support team was offline for a day. People got no reply and got in touch again: by email, chat and phone. The team is back, but the pile will take several days to clear, and new messages have to wait. What gets things back to normal faster?',
+    question: t('A support team was offline for a day. People got no reply and got in touch again: by email, chat and phone. The team is back, but the pile will take several days to clear, and new messages have to wait. What gets things back to normal fastest?',
       'Служба поддержки день не работала. Люди не дождались ответа и обращались снова: по почте, в чате, по телефону. Сотрудники вернулись, но обращений накопилось на несколько дней, и до новых руки не доходят. Что быстрее вернёт всё в норму?'),
     options: [
       ['later', t('Ask people to write again an hour later, not right away', 'Просить писать повторно не сразу, а через час')],
