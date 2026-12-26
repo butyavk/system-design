@@ -88,6 +88,9 @@ const kinds = [
     limiter-lab .duo .people i { height: .7rem; }
     limiter-lab .duo .counts { grid-column: 1 / -1; }
     limiter-lab .duo .counts b { font-size: .9375rem; }
+    /* With two-digit numbers the long words would take a second line and push the picture down. */
+    limiter-lab .duo .counts .more { display: none; }
+    limiter-lab .duo .counts .less { display: inline; }
     limiter-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
   }
   @container (max-width: 35rem) {

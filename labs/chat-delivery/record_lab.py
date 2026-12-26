@@ -14,7 +14,7 @@ from panel.delivery import write
 
 LAB = Path(__file__).resolve().parent
 TEXTS = {
-    "en": ["On my way", "There by 7", "Got a cake", "I’m here", "Door code?", "You home?"],
+    "en": ["On my way", "There by 7", "Got a cake", "I’m here", "Code?", "You home?"],
     "ru": ["Я в пути", "Буду в 7", "Торт везу", "Я внизу", "Дай код", "Ты дома?"],
 }
 # Chosen before the runs and the same in all of them: whose reply is lost and which messages find the friend offline.

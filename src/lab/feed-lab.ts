@@ -220,7 +220,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     const ways = (m: Scene['messages'][number], w: number): [number, number, number, number] => {
       if (m.from === 'you' || m.to === 'you') {
         const place = m.from === 'you' ? m.to : m.from, down = m.from === 'you', x = m.label || m.spot === undefined ? centre(place)[0] : along(place, m.spot);
-        const [top, bottom] = w ? [12, lane - (wide ? 4 : 2)] : [8, lane - 5];
+        const [top, bottom] = w ? [12, lane - (wide ? 4 : 2)] : [m.tone === 'no' ? 10.5 : 8, lane - 5];
         return down ? [x, top, x, bottom] : [x, bottom, x, top];
       }
       const [x, y] = m.from === 'queue' && m.spot !== undefined ? [along('queue', m.spot), 0] : centre(m.from);
@@ -236,6 +236,8 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
       const [x1, y1, x2, y3] = ways(m, w), x = x1 + (x2 - x1) * k, y = y1 + (y3 - y1) * k, colour = `var(--${m.mine && m.tone !== 'no' ? 'sl-color-accent' : COLOUR[m.tone]})`, hollow = m.tone === 'ask' && !m.mine;
       if (text) out.push(`<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${hollow ? 'var(--sl-color-bg)' : colour}" stroke="${hollow ? colour : 'var(--sl-color-bg)'}" stroke-width="1.5"/>`, label(x, y + s * .35, text, s, hollow ? 'var(--sl-color-gray-1)' : 'var(--sl-color-black)', 620, 'middle'));
       else if (m.tone === 'no') out.push(`<circle cx="${x}" cy="${y}" r="${wide ? 9 : 7.5}" fill="${colour}"/>`, label(x, y + 4.5, '!', 12.5, 'var(--sl-color-black)', 700, 'middle'));
+      // On its way from the author it is a post, not copies.
+      else if (m.from === 'star' || m.from === 'friend') out.push(label(x, y + 5.5, m.from === 'star' ? STARS : HEART, wide ? 17 : 15, colour, 700, 'middle'));
       else if (m.tone === 'star' || m.tone === 'friend') out.push(m.tone === 'star' ? `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" rx="2" fill="${colour}"/>` : `<circle cx="${x}" cy="${y}" r="5.5" fill="${colour}"/>`);
       else out.push(`<circle cx="${x}" cy="${y}" r="${wide ? 4 : 3.5}" fill="${hollow ? 'var(--sl-color-bg)' : colour}" stroke="${colour}" stroke-width="1.75"/>`);
     }

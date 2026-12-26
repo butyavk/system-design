@@ -432,7 +432,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private compare(run: Run): [text: string, figures: Line[]] {
     const earlier = this.history.slice(0, -1).filter(r => !this.same(r, run)), prev = this.base(run, earlier);
     const parts = [];
-    if (prev !== earlier.at(-1)) parts.push(this.t(`Compared with ${this.runName(prev)}.`, `Сравниваем с ${this.runOf(prev)}.`));
+    // On a phone the line would push the picture down, and the same words stood here before the run.
+    if (prev !== earlier.at(-1)) { if (this.wide) parts.push(this.t(`Compared with ${this.runName(prev)}.`, `Сравниваем с ${this.runOf(prev)}.`)); }
     else if (this.differs(prev, run).length > 1) parts.push(this.t('You changed two settings at once.', 'Изменили сразу две настройки.'));
     parts.push(this.reason(prev, run));
     // The numbers stay on one line. Names are left to wrap: a glued line wider than a phone would break inside a word.

@@ -308,7 +308,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     svg.setAttribute('viewBox', `0 ${-foot} ${W} ${H + foot}`);
     svg.innerHTML = out.join('');
 
-    const key: [string, string, string, string?][] = [['', 'good', this.t('copy', 'копия'), 'cell'], ['', 'wait', this.t('no copy yet', 'копии ещё нет'), 'cell empty'],
+    const key: [string, string, string, string?][] = [['', 'good', this.t('copy', 'копия'), 'cell'], ['', 'wait', this.t('no copy yet', 'копии ещё нет'), `cell empty ${wide ? '' : 'small'}`],
       ['?', 'wait', this.t('ask the database', 'запрос в базу')], ['✓', 'good', this.t('page', 'страница')], ['!', 'bad', this.t('refused', 'отказ')]];
     key.splice(2, 0, ['', 'wait', this.t('being fetched', 'страницу берут из базы'), 'cell asked'], ['', 'good', this.t('being opened', 'страницу открывают'), 'cell lit']);
     if (scene.only !== undefined || stay) key.splice(2, 2, ['', 'none', this.t('old copy', 'старая копия'), scene.only !== undefined ? 'cell old' : 'cell past']);

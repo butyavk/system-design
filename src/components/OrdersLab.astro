@@ -44,7 +44,7 @@ const late = LATE * TICK / 1000;
       <div><span>{t(`Others: ${ORDERS - SALE}`, `Другие: ${ORDERS - SALE}`)}</span><div class="cells">{Array.from({ length: ORDERS - SALE }, () => <i></i>)}</div></div>
     </div>
     <p class="legend" data-legend aria-hidden="true">
-      <span><i class="new"></i>{t('waiting', 'ждёт')}</span>
+      <span><i class="new"></i>{t('waits for a status', 'ждёт статуса')}</span>
       <span><i class="ok"></i>{t('on time', 'вовремя')}</span>
       <span><i class="mixed"></i>{t('mixed up', 'перепутан')}</span>
       <span><i class="waits"></i>{t(`waiting over ${late} s`, `ждёт дольше ${late} с`)}</span>
