@@ -195,7 +195,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     const here = scene.people.filter(p => p.come <= v), joined = v >= scene.join;
     const jobs = scene.jobs.filter(j => j.at <= v), working = jobs.filter(j => j.start <= v && j.done > v).length, queued = jobs.filter(j => !j.refused && j.start > v).length;
     const turned = jobs.filter(j => j.refused).length, most = peak(jobs.map(j => j.came));
-    const dim = (s: number) => scene.focus && !scene.focus.includes(s) ? .35 : 1;
+    const dim = (s: number) => scene.focus && !scene.focus.includes(s) ? .6 : 1;
 
     // A dashed line shows who waits for the database.
     for (let s = 1; s <= 5; s++) if (scene.jobs.some(j => j.server === s && j.at <= v && !j.refused && j.done > v))

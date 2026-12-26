@@ -44,8 +44,8 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
 
   protected outcome(run: Run) {
-    if (run.who === 'each') return this.t(`${run.requests} requests hit the database for the same page. It can only handle ${WORKERS} at a time. It refused ${refused(run)} at once, and ${late(run)} more ran out of time: a server waits ${this.wait(PATIENCE)} at most, and building the page takes ${this.wait(900)}.`,
-      `За одной страницей в базу пришёл ${run.requests} запрос, а выполняет она только ${WORKERS} одновременно. ${refused(run)} отклонила сразу, ещё ${late(run)} не успела: сервер ждёт не дольше ${this.wait(PATIENCE)}, а сборка занимает ${this.wait(900)}.`);
+    if (run.who === 'each') return this.t(`${run.requests} requests hit the database for the same page. It can only handle ${WORKERS} at a time. It refused ${refused(run)} at once, and ${late(run)} more ran out of time: first the queue, then ${this.wait(900)} to build the page, and a server waits ${this.wait(PATIENCE)} at most.`,
+      `За одной страницей в базу пришёл ${run.requests} запрос, а выполняет она только ${WORKERS} одновременно. ${refused(run)} отклонила сразу, ещё ${late(run)} не успела: сначала очередь, потом ${this.wait(900)} на сборку, а сервер ждёт не дольше ${this.wait(PATIENCE)}.`);
     if (run.who === 'server') return run.errors
       ? this.t(`${run.servers} servers sent ${run.requests} identical requests. The database handles ${WORKERS} at a time, and the other ${run.requests - WORKERS} got no answer within ${this.wait(PATIENCE)}.`, `${run.servers} серверов прислали ${run.requests} одинаковых запросов. База выполняет ${WORKERS} одновременно, остальные ${run.requests - WORKERS} не успела за ${this.wait(PATIENCE)}.`)
       : this.t(`${run.servers} servers sent ${run.requests} identical requests, and the database handled them all at the same time. The longest wait was ${this.wait(run.longest)}.`,
@@ -181,10 +181,10 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     for (let s = 0; s < servers; s++) {
       const [x, y] = corner(s), wait = waiting.filter(p => p.server === s).length;
       const wrong = here.filter(p => p.server === s && p.end <= v && (p.kind === 'late' || p.kind === 'refused')).length;
-      const stroke = wait ? 'var(--wait)' : wrong ? 'var(--bad)' : 'var(--sl-color-gray-4)', fade = scene.focus && !scene.focus.includes(s) ? .35 : 1;
+      const stroke = wait ? 'var(--wait)' : wrong ? 'var(--bad)' : 'var(--sl-color-gray-4)', fade = scene.focus && !scene.focus.includes(s) ? .6 : 1;
       const box = `<rect x="${x + 1}" y="${y + 1}" width="${boxW - 2}" height="${boxH - 2}" rx="${many ? 7 : 9}" fill="var(--sl-color-gray-7)" stroke="${stroke}" stroke-width="${who === 'one' && s === mark ? 3.5 : wait || wrong ? 1.75 : 1}"/>`;
       if (many) {
-        const latest = here.findLast(p => p.server === s), stale = latest?.kind === 'old', text = wait ? String(wait) : wrong ? '' : latest ? stale ? '↺' : '✓' : '', both = wait > 0 && wrong > 0;
+        const latest = here.findLast(p => p.server === s && p.end <= v), stale = latest?.kind === 'old', text = wait ? String(wait) : wrong ? '' : latest ? stale ? '↺' : '✓' : '', both = wait > 0 && wrong > 0;
         out.push(`<g opacity="${fade}">${box}${wide ? label(x + 7, y + 16, String(s + 1), 12.5, gray) : label(x + boxW / 2, y + 14, String(s + 1), 11, gray, 500, 'middle')}
           ${both ? wide ? errorCount(x + boxW - 7, y + 16, wrong, 13, 'end') : errorCount(x + boxW / 2, y + 48, wrong, 13, 'middle') : wrong ? errorCount(x + boxW / 2, y + boxH / 2 + (wide ? 12 : 13), wrong, wide ? 18 : 14, 'middle') : ''}
           ${label(x + boxW / 2, y + (both && !wide ? 31 : boxH / 2 + (wide ? 12 : 13)), text, wide ? 19 : 14, wait ? 'var(--wait)' : stale ? 'var(--ask)' : 'var(--good)', 680, 'middle')}</g>`);

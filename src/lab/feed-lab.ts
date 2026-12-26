@@ -81,10 +81,10 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     const failed: Figure = [this.t('Failed attempts, all readers', 'Неудачных открытий у всех'), prev.failed, run.failed];
     // The reader watches their own feed, and it may have got worse while everybody's got better.
     const [was, now] = [prev, run].map(r => r.opens.filter(o => o[4] && o[3]).length), yours: Figure[] = was !== now && (was < now) !== (prev.failed < run.failed) ? [[this.t('Failed attempts, yours', 'Неудачных открытий у вас'), was, now]] : [];
-    // Failed attempts are the worst that can happen here, so once the number moves, it leads.
-    const lead = prev.failed !== run.failed;
+    // Failed attempts are the worst that can happen here, so once the number moves, it leads. When feeds are only just collected on opening, the title has already said it, and a phone shows two lines: the wait must be one of them.
+    const said = run.how === 'open' && prev.how !== 'open', lead = !said && prev.failed !== run.failed;
     return [...yours, ...(lead ? [failed] : []), [this.t('Friend’s post available', 'Пост друга доступен'), this.ready(prev), this.ready(run)], [this.t('Slowest open', 'Самое долгое открытие'), open(top(prev.slowest)), open(top(run.slowest))],
-      ...(lead ? [] : [failed]), [this.t('Copies', 'Копий'), number(prev.copies), number(run.copies)]];
+      ...(lead || said ? [] : [failed]), [this.t('Copies', 'Копий'), number(prev.copies), number(run.copies)]];
   }
 
   protected reason(prev: Run, run: Run) {
@@ -171,7 +171,9 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     const author = (h2 - (wide ? 10 : 8)) / 2;
     const box: Record<Place, [x: number, y: number, w: number, h: number]> = { you: [0, 0, W, 0], ready: [0, lane, half, h1], store: [x2, lane, half, h1], queue: [0, y2, half, h2],
       star: [x2, y2, half, author], friend: [x2, y2 + h2 - author, half, author] };
-    const out: string[] = [], dim = (...p: Place[]) => scene.focus && !p.some(x => scene.focus!.includes(x)) ? .35 : 1;
+    // A part that this option does not use says so in words, and they must stay readable.
+    const out: string[] = [], unused: Place[] = how === 'open' ? ['ready', 'queue'] : how === 'copy' ? ['store'] : [];
+    const dim = (...p: Place[]) => scene.focus && !p.some(x => scene.focus!.includes(x) || unused.includes(x)) ? .55 : 1;
     const frame = (place: Place, stroke: string, bold = false, off = false) => {
       const [x, y, w, h] = box[place];
       return `<rect x="${x + 1}" y="${y + 1}" width="${w - 2}" height="${h - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${stroke})" stroke-width="${bold ? 2 : 1}" ${off ? 'stroke-dasharray="5 5"' : ''}/>`;

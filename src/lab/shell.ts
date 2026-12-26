@@ -141,8 +141,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.$('back').addEventListener('click', () => {
       if (this.fresh) return;
       if (this.step > 0) this.show(this.step - 1);
-      else if (this.explained) this.run();
-      else if (this.finale) this.toRuns();
+      else if (this.explained && !this.above) this.run();
+      else if (this.finale && !this.explained) this.toRuns();
       else {
         this.toSetup();
         for (const set of this.querySelectorAll('fieldset')) set.classList.add('invite');
@@ -226,6 +226,9 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private get complete() { return this.runs.length > 1 && this.runs.some(r => this.solved(r)); }
   /** A phone on its side: the settings and the conclusion do not fit together. */
   protected get low() { return innerHeight <= 480 && innerWidth >= 640; }
+
+  /** The conclusion asks for a new setting, the settings are above the screen, and the main button already leads to the table. */
+  private get above() { return this.low && this.complete; }
 
   private reset() {
     this.scene = this.idle(this.find(this.setup));
@@ -595,7 +598,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     for (const set of this.querySelectorAll<HTMLElement>('fieldset')) set.classList.toggle('invite', invited.includes(set.dataset.group!));
     const back = this.$('back');
     back.hidden = walking ? this.step === 0 : !settled || this.playing;
-    back.textContent = walking ? this.t('Back', 'Назад') : result && this.explained ? this.still ? this.t('Show the result', 'Показать итог') : this.t('Replay the same run', 'Повторить тот же показ') : this.finale ? this.t('Compare', 'Сравнить') : this.t('Back to settings', 'К настройкам');
+    back.textContent = walking ? this.t('Back', 'Назад') : result && this.explained && !this.above ? this.still ? this.t('Show the result', 'Показать итог') : this.t('Replay the same run', 'Повторить тот же показ') : this.finale && !this.explained ? this.t('Compare', 'Сравнить') : this.t('Back to settings', 'К настройкам');
     const { complete } = this;
     // New steps are marked against the same run the text compares with.
     this.classList.toggle('walking', walking);

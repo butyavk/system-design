@@ -161,8 +161,8 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
     const s = scene(CAME[first.index], first.requests[0][1], 0, false), line = Math.round(count(run, Count.line, first.requests[0][1]));
     fly(s, 'app', 'site', 0, 'ask', '1', false, 800);
     fly(s, 'site', 'server', 800, 'ask', '1', true, 800);
-    step(t('One of those waiting', 'Один из тех, кто ждёт'), t(`The server has just frozen. Let’s follow one person: only their requests move between the boxes. The first one joins the queue, which now holds ${line}, counting everyone’s. No answer comes.`,
-      `Сервер только что завис. Проследим за одним человеком: на линиях только его запросы. Первый встаёт в очередь, теперь в ней ${line}, считая чужие. Ответа нет.`), s);
+    step(t('One of those waiting', 'Один из тех, кто ждёт'), t(`The server has just frozen. Let’s follow one person: between the boxes are only their requests, in the queue are everyone’s. The first one joins the queue, which now holds ${line}. No answer comes.`,
+      `Сервер только что завис. Проследим за одним человеком: между блоками только его запросы, в очереди — запросы всех. Первый встаёт в очередь, теперь в ней ${line}. Ответа нет.`), s);
   }
   const pauses = run.when === 'later' ? t(' Pauses only stretch this out.', ' Паузы это только растянули.') : '';
   const late = first.requests.filter(r => r[0] >= end(first) - 5).length;

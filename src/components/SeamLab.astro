@@ -53,6 +53,8 @@ const chips = (from: number) => Array.from({ length: COUNT }, (_, i) => from + i
   seam-lab .buyers p :last-child { white-space: nowrap; }
   seam-lab .slim { display: none; }
   @container (max-width: 21.5rem) { seam-lab .slim { display: inline; } seam-lab .long { display: none; } }
+  /* A phone on its side: the picture gets half of the screen. */
+  @media (max-width: 45rem) and (orientation: landscape) { seam-lab .slim { display: inline; } seam-lab .long { display: none; } }
   seam-lab .buyers .bad { color: var(--bad); font-weight: 650; }
   seam-lab .buyers .slow { color: var(--wait); font-weight: 650; }
   seam-lab .buyers .off { color: var(--sl-color-gray-3); }

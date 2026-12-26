@@ -115,8 +115,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     step(t('A later video', 'Другое видео'), t(`It came ${sec(b.came, 1)} after the start, with ${line(b.came - 1)} videos already ahead of it. The queue takes it too, and the person waits.`,
       `Оно пришло через ${sec(b.came, 1)} после начала, и перед ним в очереди уже ${line(b.came - 1)}. Очередь берёт и его, а человек остаётся ждать.`), p, b.came - 5, b.came + 12, 1200);
     const gone = b.came + PATIENCE + 30, ahead = videos.filter((x, i) => i < p && waiting(x, gone)).length;
-    step(t('The person’s second runs out', 'Секунда человека кончается'), t(`When the second is over, ${ahead} videos will still be ahead of this one. The person will leave, but the video will stay in the queue.`,
-      `К концу секунды перед его видео останется ещё ${ahead}. Человек уйдёт, а видео останется в очереди.`), p, b.came + 12, gone, 3000);
+    step(t('The person’s second runs out', 'Секунда человека кончается'), t(`When the second is over, ${ahead} videos are still ahead of this one. The person leaves, but the video stays in the queue.`,
+      `К концу секунды перед его видео остаётся ещё ${ahead}. Человек уходит, а видео остаётся в очереди.`), p, b.came + 12, gone, 3000);
     step(t('A thumbnail for nobody', 'Обложка ни для кого'), t(`It is ready after ${sec(b.end - b.came)}, and nobody is waiting for it. By the end of the run that happened with ${run.late} videos out of ${PEOPLE}.`,
       `Обложка готова через ${sec(b.end - b.came)}, но её уже никто не ждёт. К концу показа так вышло с ${run.late} видео из ${PEOPLE}.`), p, b.trips[0].leave - 5, b.end + 12);
     return steps;

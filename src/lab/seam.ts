@@ -237,8 +237,8 @@ export function walk(run: Run, ru: boolean, seen: { rule: boolean; freeze: boole
     s.settle(first, !seen.rule);
     const v = s.work(first, 300, seen.rule ? 210 : 280, seen.rule);
     const all = t('All eight', 'Все восемь'), lucky = order[0].n;
-    if (!seen.rule) step(all, t(`All eight have seen ${$(OPENING)}, and nobody checks again. Purchase ${lucky} is charged first, and there is enough money for it. The other seven push the balance below zero, to ${$(run.balance)}.`,
-      `Остаток ${$(OPENING)} увидели все восемь, и второй раз никто не проверяет. Первой списывает покупка ${lucky}, на неё денег хватило. Остальные семь уводят счёт в минус, до ${$(run.balance)}.`), s.done(v + 300));
+    if (!seen.rule) step(all, t(`All eight have seen ${$(OPENING)}, and nobody checks again. Purchase ${lucky} is charged first. The other seven push the balance below zero, to ${$(run.balance)}.`,
+      `Все восемь увидели ${$(OPENING)}, и второй раз никто не проверяет. Первой прошла покупка ${lucky}. Остальные семь увели счёт в минус, до ${$(run.balance)}.`), s.done(v + 300));
     else step(all, share === 100
       ? t(`The new service does everything the same way: eight purchases see ${$(OPENING)}, then each takes ${$(PRICE)}. A new place, the same mistake.`, `Новая служба делает всё точно так же: восемь покупок видят ${$(OPENING)}, потом каждая списывает ${$(PRICE)}. Место новое, ошибка та же.`)
       : share ? t(`Six purchases go through the old program and two through the new service. The account is the same: all eight see ${$(OPENING)}, then each takes ${$(PRICE)}.`, `Шесть покупок идут через старую программу, две через новую службу. Счёт один: все восемь видят ${$(OPENING)}, потом каждая списывает ${$(PRICE)}.`)
@@ -291,8 +291,8 @@ export function walk(run: Run, ru: boolean, seen: { rule: boolean; freeze: boole
     for (const n of silent) end.buy(n).end = -1;
     Object.assign(end.scene, { second: -1, frozen: [-1, 0], clock: [[0, PATIENCE * 1000]] });
     const v = end.late(end.wake(900) + 400, 200);
-    step(t(`${FREEZE} s later`, `Через ${FREEZE} с`), t(`The service comes back and takes the money for the purchases it was given. The old program has stopped waiting, so the buyers still see an error, though they have been charged.`,
-      'Служба очнулась и списала деньги за переданные ей покупки. Старая программа её уже не ждёт. Покупатели видят ошибку, хотя деньги списаны.'), end.done(v + 300));
+    step(t('The service is back', 'Служба очнулась'), t(`It takes the money for the purchases it was given. The old program has stopped waiting, so the buyers still see an error, though they have been charged.`,
+      'Она списала деньги за переданные ей покупки. Старая программа её уже не ждёт. Покупатели видят ошибку, хотя деньги списаны.'), end.done(v + 300));
   }
   return steps;
 }

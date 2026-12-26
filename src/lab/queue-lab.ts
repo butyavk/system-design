@@ -252,7 +252,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
         refused: [this.t('✕ refused', '✕ отказ'), 'wait', 0], dropped: [this.t('✕ thrown out', '✕ выброшено'), 'bad', 0],
         ok: [this.t(`✓ ready in ${this.seconds(x.end - x.came, 2)}`, `✓ готова через ${this.seconds(x.end - x.came, 2)}`), 'good', 1],
         late: [this.t(`ready in ${this.seconds(x.end - x.came, 2)}, too late`, `через ${this.seconds(x.end - x.came, 2)}, поздно`), 'bad', 1] }[x.kind]
-        : trip ? trip.done ? [this.t('drawing', 'рисует'), gone ? 'bad' : 'ask', 1] : [this.t('busy, going back', 'занято, несут обратно'), 'wait', 1]
+        : trip ? t - trip.leave < TO_WORKER + TO_ARTIST ? [this.t('on its way', 'несут художнику'), gone ? 'bad' : 'ask', 1] : trip.done ? [this.t('drawing', 'рисует'), gone ? 'bad' : 'ask', 1] : [this.t('busy, going back', 'занято, несут обратно'), 'wait', 1]
         : [gone ? this.t(`${this.seconds(age)}, the person left`, `${this.seconds(age)}, человек ушёл`) : this.t(`waiting for ${this.seconds(age)}`, `ждёт ${this.seconds(age)}`), gone ? 'bad' : 'ask', 0];
       const size = small, w = String(text).length * size * .57 + 18, [cx, cy] = wide ? where ? [578, 198] : [135, 198] : where ? [160, 203] : [182, 15];
       out.push(`<rect x="${cx - w / 2}" y="${cy - 11}" width="${w}" height="22" rx="11" fill="var(--${colour})"/>`, label(cx, cy + 4.6, String(text), size, 'var(--sl-color-black)', 650, 'middle'));

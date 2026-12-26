@@ -1,4 +1,4 @@
-## 26 December 2026 · All 16 labs now start from settings
+## 27 December 2026 · All 16 labs now start from settings
 
 Change a setting, press the button, watch the run and see why the numbers changed. Your runs stay in one table, so you can compare them.
 

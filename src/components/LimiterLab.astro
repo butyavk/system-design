@@ -18,8 +18,8 @@ const kinds = [
 ];
 ---
 <SettingsLab tag="limiter-lab" lang={lang}
-  story={t(`A site lets each client in up to ${LIMIT} times a second. A greedy bot sends ${BOT} requests almost at once. Then an honest app starts and needs ${APP} answers. Who gets through?`,
-    `Сайт пускает каждого до ${LIMIT} раз в секунду. Жадный бот шлёт ${BOT} запросов почти разом. Следом запускается честное приложение, ему нужны ${APP} ответов. Кого пропустят?`)}
+  story={t(`A site lets each client in up to ${LIMIT} times a second. A greedy bot sends ${BOT} requests almost at once. An honest app needs ${APP} answers, and ${PEOPLE} people simply open the site. Who gets through?`,
+    `Сайт пускает каждого до ${LIMIT} раз в секунду. Жадный бот шлёт ${BOT} запросов почти разом. Честному приложению нужны ${APP} ответов, а ${PEOPLE} человек просто открывают сайт. Кого пропустят?`)}
   about={t('How the site counts', 'Как сайт считает')}
   settings={[
     { name: 'how', legend: t(`How to count “${LIMIT} per second”`, `Как считать «${LIMIT} в секунду»`), options: (['clock', 'last', 'reserve'] as const).map(x => [x, w.how[x]]) },

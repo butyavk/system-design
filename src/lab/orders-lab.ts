@@ -146,7 +146,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
       else if (item.show > v || item === scene.held) holds[item.queue] = item;
       busy[item.queue] += Math.max(0, Math.min(item.done, now) - item.begun);
     }
-    const fade = (i: number) => scene.focus && !scene.focus.includes(i) ? .35 : 1;
+    const fade = (i: number) => scene.focus && !scene.focus.includes(i) ? .6 : 1;
     const share = (i: number) => now > 0 ? busy[i] / now : 0;
 
     const half = (H - gap) / 2;

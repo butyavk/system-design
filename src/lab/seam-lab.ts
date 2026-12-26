@@ -89,8 +89,8 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     return run.share === 100
       ? this.t(`Checking and charging in one step protects the balance wherever the code runs. But when everything runs through the new service, its freeze hits all ${COUNT} buyers. That is why a move starts with a small share.`,
         `Проверка и списание одним действием не дают уйти в минус, где бы ни работал код. Но когда через новую службу идёт всё, её зависание бьёт по всем: ${run.silent} из ${COUNT}. Поэтому перенос начинают с малой доли.`)
-      : this.t(`Checking and charging in one step protects the balance wherever the code runs. ${all ? `When every purchase went through the new service, the freeze hit all ${COUNT} buyers.` : `The freeze hit ${run.silent} of the ${COUNT} buyers, and with everything on the new service it would have hit them all.`} That is why a move starts with a small share, and the share grows while all goes well.`,
-        `Проверка и списание одним действием не дают уйти в минус, где бы ни работал код. ${all ? `Когда через новую службу шли все покупки, зависание задело всех ${COUNT}.` : `Зависание задело ${run.silent} из ${COUNT}, а если бы через новую службу шло всё, задело бы всех.`} Поэтому перенос начинают с малой доли и увеличивают её, пока всё идёт хорошо.`);
+      : this.t(`Checking and charging in one step protects the balance wherever the code runs. ${all ? `When every purchase went through the new service, the freeze hit all ${COUNT} buyers.` : `The freeze hit ${run.silent} of the ${COUNT} buyers, and with everything on the new service it would have hit them all.`} That is why a move starts with a small share.`,
+        `Проверка и списание одним действием не дают уйти в минус, где бы ни работал код. ${all ? `Когда через новую службу шли все покупки, зависание задело всех ${COUNT}.` : `Зависание задело ${run.silent} из ${COUNT}, а если бы через новую службу шло всё, задело бы всех.`} Поэтому перенос начинают с малой доли.`);
   }
 
   /** What is worth trying next: the settings to change and the words for it. One change at a time. */
@@ -153,7 +153,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
       held.forEach((b, i) => {
         const col = wide ? i : i % 4, x = 1 + pad + r + col * step, cy = y + (wide ? 74 : 51 + Math.floor(i / 4) * 22);
         const known = b.seen <= v, tint = known ? 'var(--ask)' : hung ? 'var(--bad)' : 'var(--sl-color-gray-3)', dim = scene.focus && !scene.focus.includes(b.n) ? .3 : 1;
-        out.push(`<g opacity="${dim}"><circle cx="${x}" cy="${cy}" r="${r}" fill="${known ? tint : 'var(--sl-color-bg)'}" stroke="${tint}" stroke-width="1.5"/>${label(x, cy + 4.5, String(b.n), 12.5, known ? 'var(--sl-color-black)' : 'var(--sl-color-gray-1)', 650, 'middle')}</g>`);
+        out.push(`<g><circle opacity="${dim}" cx="${x}" cy="${cy}" r="${r}" fill="${known ? tint : 'var(--sl-color-bg)'}" stroke="${tint}" stroke-width="1.5"/>${label(x, cy + 4.5, String(b.n), 12.5, known ? 'var(--sl-color-black)' : 'var(--sl-color-gray-1)', 650, 'middle')}</g>`);
       });
     };
 
