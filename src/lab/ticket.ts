@@ -293,8 +293,8 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
         say(0, w.knows(b.value!), (2 * n + 2) * F);
       }
     });
-    write(b, t(`The server writes 2. There is no mistake, but all 60 people stand in one queue.`,
-      `Сервер записывает 2. Ошибки нет, но все 60 человек стоят в одной очереди.`));
+    write(b, t(`The server writes 2. There is no mistake, but there is one queue for everyone: two people have tickets, the other 58 are waiting.`,
+      `Сервер записывает 2. Ошибки нет, но очередь одна на всех: двое уже с билетами, остальные 58 ждут.`));
     return steps;
   }
   if (brief) state[A] = state[B] = w.knows(a.value!);

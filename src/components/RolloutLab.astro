@@ -31,9 +31,9 @@ const kinds = [
     { short: t('Errors', 'Ошибок') },
     { short: t('New', 'Новые'), long: t('From new copies', 'От новых копий') },
     { short: t('Old', 'Старые'), long: t('From old copies', 'От старых копий') },
-    { short: t('Update', 'Время'), long: t('Update took', 'Обновление заняло') },
+    { short: t('Report', 'Отчёт'), long: t('Reported done after', 'Отчёт „готово“ через') },
   ]}
-  note={t('New and old: errors that came from new and from old copies', 'Новые и старые — сколько ошибок от новых и от старых копий')}
+  note={t('New and old: errors that came from new and from old copies. Report: when the update said it was done', 'Новые и старые — сколько ошибок от новых и от старых копий. Отчёт — через сколько обновление сообщило «готово»')}
   quiz={{
     question: t('Shift change at a coffee shop. The new barista is still turning the machine on, and the old one has already left with an order half made. What would you change?',
       'В кафе меняется смена. Новый бариста ещё включает машину, а старый уже ушёл и бросил недоделанный заказ. Что поправить?'),
@@ -70,6 +70,8 @@ const kinds = [
     rollout-lab .bar i { forced-color-adjust: none; }
   }
   @media (max-height: 480px) and (min-width: 640px) {
+    /* Room for the longest number, or the bar beside it would shrink while people arrive. */
+    rollout-lab .duo [data-came] { min-width: 13.6em; font-variant-numeric: tabular-nums; }
     rollout-lab .duo .crowd { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 .6rem; margin-bottom: .3rem; font-size: .8125rem; }
     rollout-lab .duo .counts { grid-column: 1 / -1; }
     rollout-lab .duo .counts .ok { flex-basis: 100%; }

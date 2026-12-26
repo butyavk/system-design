@@ -39,7 +39,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   protected resultTitle(run: Run) {
     if (run.where === 'own') return run.how === 'reserve' ? this.t(`A reserve of ${RESERVE} at every gate, and all ${run.bot} were let in`, `Запас ${RESERVE} на каждом входе, и впустили все ${run.bot}`)
       : this.t(`The limit is ${LIMIT}, but all ${run.bot} were let in`, `Лимит ${LIMIT}, а впустили все ${run.bot}`);
-    return { clock: this.t(`${run.bot} bot requests got through, twice the limit`, `От бота прошло ${run.bot}, вдвое больше лимита`), last: this.t(`Exactly ${run.bot} bot requests got through`, `От бота прошло ровно ${run.bot}`),
+    return { clock: this.t(`${run.bot} bot requests got through, twice the limit`, `От бота прошло ${run.bot}, вдвое больше лимита`), last: this.t(`The bot got exactly ${run.bot}, but the app lost ${APP - run.app} answers`, `Бот получил ровно ${run.bot}, а приложение потеряло ${APP - run.app} ответов`),
       reserve: this.t('The app got everything, but the bot got plenty too', 'Приложение получило всё, но и бот успел много') }[run.how];
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
@@ -67,7 +67,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
 
   /** Why the numbers differ from the earlier run: it must be true for this very pair. */
   protected reason(prev: Run, run: Run) {
-    if (run.where === 'own') return prev.where === 'own' ? this.t(`We count differently now, but every gate still sees only a quarter of the bot’s requests. The server had no room for ${this.turned(run)} of them and for ${this.people(run.errors)}.`, `Считаем иначе, но каждый вход по-прежнему видит только четверть запросов бота. Серверу не хватило мест для ${this.turned(run)} из них и для ${run.errors} ${plural(run.errors, 'человека', 'человек', 'человек')}.`)
+    if (run.where === 'own') return prev.where === 'own' ? this.t(`We count differently now, but every gate still sees only a quarter of the bot’s requests. The server ran out of room: ${this.turned(run)} of the bot’s requests and ${this.people(run.errors)} got an error.`, `Считаем иначе, но каждый вход по-прежнему видит только четверть запросов бота. Серверу не хватило мест: ошибку получили ${this.turned(run)} ${plural(this.turned(run), 'запрос', 'запроса', 'запросов')} бота и ${this.people(run.errors)}.`)
       : this.t(`Now every gate counts only its own requests. The bot sent ${BOT / GATES} to each, and no gate noticed anything wrong.`, `Теперь каждый вход считает только свои запросы. Бот прислал на каждый по ${BOT / GATES}, и ни один не заметил лишнего.`);
     if (prev.where === 'own') return {
       clock: this.t(`One counter now sees everything the bot sends. But it starts from zero with the new second, so two bursts of ${LIMIT} got through. The app needed ${APP} within one second and got ${LIMIT}.`,
@@ -179,7 +179,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     const wrong = this.step >= 0 ? mine('person').filter(a => a.refused && a.end <= v).length : 0;
     if (!wide) text(pad, 42, wrong ? this.t(`errors: ${wrong}`, `ошибок: ${wrong}`) : this.t('one by one', 'по одному'), 12.5, wrong ? 'var(--bad)' : gray, wrong ? 620 : undefined);
     source('bot', this.t('Bot', 'Бот'), through, this.t('let in', 'впустили'), this.t(`of ${sent('bot')}`, `из ${sent('bot')}`), through > LIMIT ? one && how !== 'clock' ? 'var(--wait)' : 'var(--bad)' : undefined);
-    source('app', this.t('App', 'Приложение'), answers, this.t(answers === 1 ? 'answer' : 'answers', plural(answers, 'ответ', 'ответа', 'ответов')), this.t(`of ${sent('app')}`, `из ${sent('app')}`));
+    source('app', this.t('App', 'Приложение'), answers, this.t(answers === 1 ? 'answer' : 'answers', plural(answers, 'ответ', 'ответа', 'ответов')), this.t(`of ${sent('app')}`, `из ${sent('app')}`), mine('app').some(a => !a.passed && a.decided <= v) ? 'var(--wait)' : undefined);
 
     const total = how === 'reserve' ? RESERVE : LIMIT;
     const meter = (who: Who, x: number, y: number, gate?: number, size = small) => {
@@ -219,7 +219,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       const lines = wide ? [this.t('No shared counter', 'Общего счётчика нет'), fresh ? this.t('New second:', 'Новая секунда:') : this.t('Each gate counts only', how === 'last' ? 'Каждый вход сам считает, что' : 'Каждый вход сам считает,'),
         fresh ? this.t('every gate starts from zero', 'каждый вход считает с нуля') : { clock: this.t('what it let in this second', 'что прошло в эту секунду'), last: this.t('what it let in over the last second', 'прошло за последнюю секунду'), reserve: this.t('its own reserve', 'сколько осталось в запасе') }[how]]
         : fresh ? [this.t('No shared', 'Общего счётчика'), this.t('counter', 'нет'), this.t('gates: from zero', 'входы: с нуля')]
-          : [this.t('No shared counter:', 'Общего счётчика'), this.t('each gate', 'нет: у каждого'), this.t('has its own', 'входа свой')];
+          : [this.t('No shared counter', 'Общего счёта нет'), ...{ clock: [this.t('gates count only', 'входы помнят'), this.t('this second', 'только эту секунду')], last: [this.t('gates count only', 'входы помнят'), this.t('the last second', 'последнюю секунду')], reserve: [this.t('each gate has', 'у каждого входа'), this.t('its own reserve', 'свой запас')] }[how]];
       lines.forEach((s, i) => text(cx + cw / 2, cy + ch / 2 + (i - 1) * (wide ? 21 : 19) + 5, s, small, fresh && i === 2 ? 'var(--sl-color-accent-high)' : gray, i ? fresh && i === 2 ? 700 : 500 : 600, 'middle'));
     }
 

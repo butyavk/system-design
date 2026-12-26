@@ -235,7 +235,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     const title = wide ? 15 : 13, big = wide ? 34 : 26;
     texts.push([wide ? [14, 25] : [9, 20], this.t('Queue', 'Очередь'), title, undefined, 650], [wide ? [255, 40] : [331, 27], String(line.length), big, undefined, 700, 'end'],
       [wide ? [255, 59] : [331, 43], this.t(line.length === 1 ? 'video' : 'videos', 'видео'), small, gray, 500, 'end']);
-    const state = !bounded && oldest < 50 ? '' : bounded ? this.t(`${wide ? 'spots taken' : 'taken'}: ${held} of ${LIMIT}`, `${wide ? 'мест занято' : 'места'}: ${held} из ${LIMIT}`) : this.t(`oldest one: ${this.seconds(oldest)}`, `самое старое: ${this.seconds(oldest)}`);
+    const state = !bounded && oldest < 50 ? '' : bounded ? wide || run.rule === 'limit' ? this.t(`with those in work: ${held} of ${LIMIT}`, `вместе с работой: ${held} из ${LIMIT}`) : this.t(`taken: ${held} of ${LIMIT}`, `места: ${held} из ${LIMIT}`) : this.t(`oldest one: ${this.seconds(oldest)}`, `самое старое: ${this.seconds(oldest)}`);
     texts.push([wide ? [14, 152] : [9, 81], state, small, bounded && held === LIMIT ? 'var(--wait)' : oldest > PATIENCE && !bounded ? 'var(--bad)' : gray, 620]);
     if (bounded) texts.push([wide ? [14, 173] : [run.rule === 'drop' ? 200 : 331, 81], this.t(`refused: ${refused}`, `отказов: ${refused}`), small, refused ? 'var(--wait)' : gray, 620, wide ? 'start' : 'end']);
     if (run.rule === 'drop') texts.push([wide ? [255, 173] : [331, 81], this.t(`thrown out: ${out_}`, `выброшено: ${out_}`), small, out_ ? 'var(--bad)' : gray, 620, 'end']);

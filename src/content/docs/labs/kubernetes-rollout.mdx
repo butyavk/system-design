@@ -37,7 +37,7 @@ In short: an update has two moments when a request goes to the wrong place. A ne
 
 **What the “dispatcher” is.** The picture shows one, but in Kubernetes the job is split. The kubelet checks readiness, the Deployment decides what to replace next, and a Service routes requests through kube-proxy or another proxy.
 
-**What we count.** “From new copies” are `503` replies. “From old copies” are dropped requests and refused connections. “Update took” is the time until the Deployment counted three ready new copies and no old ones. Old copies may still be finishing requests at that point.
+**What we count.** “From new copies” are `503` replies. “From old copies” are dropped requests and refused connections. “Reported done after” is the time until the Deployment counted three ready new copies and no old ones. Old copies may still be finishing requests at that point.
 
 **Extra copies.** Kubernetes [does not count terminating pods](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/), so `maxSurge: 1` does not mean “at most four processes”. When new copies skip the wait and old ones finish their work, all six run at the same time.
 

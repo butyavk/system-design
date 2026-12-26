@@ -1,5 +1,5 @@
 /** The expired page lab: its texts and picture. */
-import { PEOPLE, QUEUE, WORKERS, find, path, plural, rush, walk, words, type Run, type Scene, type Setup, type Tone, type Who } from './stampede';
+import { PEOPLE, QUEUE, PATIENCE, WORKERS, find, late, refused, path, plural, rush, walk, words, type Run, type Scene, type Setup, type Tone, type Who } from './stampede';
 import { LabShell, errorCount, label, type Figure } from './shell';
 
 const COLOUR: Record<Tone, string> = { fresh: 'good', old: 'ask', none: 'none', build: 'wait', page: 'good', no: 'bad', mark: 'wait', ask: 'none' };
@@ -25,7 +25,8 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
   protected option(setting: 'who' | 'servers', s: Setup) { return setting === 'who' ? this.name(s.who) : this.w.servers(s.servers); }
   protected runName(r: Setup) { return `${this.option('who', r)}, ${this.option('servers', r)}`; }
   private people(n: number) { return `${n} ${plural(n, 'человек', 'человека', 'человек')}`; }
-  private wait(ms: number) { return ms < 50 ? this.t('0 s', '0 с') : this.seconds(ms); }
+  /** Nobody waits longer than the server does, so that limit is written the same way everywhere. */
+  private wait(ms: number) { return ms < 50 ? this.t('0 s', '0 с') : ms >= PATIENCE ? this.seconds(PATIENCE, 2) : this.seconds(ms); }
 
   protected get start() { return this.w.start; }
   protected running(run: Run) {
@@ -43,10 +44,10 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
 
   protected outcome(run: Run) {
-    if (run.who === 'each') return this.t(`${run.requests} requests hit the database for the same page. It can only handle ${WORKERS} at a time.`,
-      `За одной и той же страницей в базу пришёл ${run.requests} запрос. А выполнять она может только ${WORKERS} одновременно.`);
+    if (run.who === 'each') return this.t(`${run.requests} requests hit the database for the same page. It can only handle ${WORKERS} at a time. It refused ${refused(run)} at once, and ${late(run)} more got no answer within ${this.wait(PATIENCE)}.`,
+      `За одной страницей в базу пришёл ${run.requests} запрос, а выполняет она только ${WORKERS} одновременно. ${refused(run)} отклонила сразу, ещё ${late(run)} не успела за ${this.wait(PATIENCE)}.`);
     if (run.who === 'server') return run.errors
-      ? this.t(`${run.servers} servers sent ${run.requests} identical requests. The database can only handle ${WORKERS} at a time.`, `${run.servers} серверов прислали ${run.requests} одинаковых запросов. А выполнять база может только ${WORKERS} одновременно.`)
+      ? this.t(`${run.servers} servers sent ${run.requests} identical requests. The database handles ${WORKERS} at a time, and the other ${run.requests - WORKERS} got no answer within ${this.wait(PATIENCE)}.`, `${run.servers} серверов прислали ${run.requests} одинаковых запросов. База выполняет ${WORKERS} одновременно, остальные ${run.requests - WORKERS} не успела за ${this.wait(PATIENCE)}.`)
       : this.t(`${run.servers} servers sent ${run.requests} identical requests, and the database handled them all at the same time. The longest wait was ${this.wait(run.longest)}.`,
         `${run.servers} сервера прислали ${run.requests} одинаковых запроса, и база выполнила их одновременно. Дольше всех ждали ${this.wait(run.longest)}.`);
     return run.old ? this.t(`One request went to the database. While it was running, ${run.old} people saw the old page.`, `В базу ушёл один запрос. Пока она собирала новую страницу, старую увидел ${this.people(run.old)}.`)

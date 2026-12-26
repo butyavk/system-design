@@ -10,7 +10,7 @@ const date = new Date(RECORDED).toLocaleDateString(ru ? 'ru-RU' : 'en-GB', { day
 const w = words(ru);
 const kinds = [
   ['now', '✓', t('fast', 'быстро'), t(', up to 0.3 s', ', до 0,3 с')],
-  ['waited', '…', t('waited', 'ждали'), t(' longer', ' дольше')],
+  ['waited', '…', t('slow', 'дольше'), t(', over 0.3 s', ' 0,3 с')],
   ['wrong', '!', t('no page', 'без страницы'), ''],
 ];
 ---
@@ -78,6 +78,10 @@ const kinds = [
     balance-lab .duo .counts i { margin-inline-end: .2rem; }
     balance-lab .duo .counts b { font-size: .9375rem; }
     balance-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
+  }
+  /* The same window with large letters: the third number goes to a line of its own, which is there from the start. */
+  @media (max-height: 480px) and (min-width: 640px) and (max-width: 32em) {
+    balance-lab .duo .counts { flex-wrap: wrap; justify-content: flex-start; min-height: 2lh; }
   }
   @container (max-width: 45rem) {
     balance-lab.settings-lab .setup { grid-template-columns: 1fr; }

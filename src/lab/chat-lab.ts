@@ -200,7 +200,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
     if (this.$('tally').innerHTML !== tally) this.$('tally').innerHTML = tally;
 
     const key: [string, string, string][] = [['✓', 'good', wide ? this.t('the server has it', 'сервер сохранил') : this.t('on server', 'на сервере')], ...(this.setup.number ? [] : [['×2', 'bad', wide ? this.t('extra copy', 'лишняя копия') : this.t('copy', 'копия')] as [string, string, string]]),
-      ['✕', 'bad', wide ? this.t('connection broke', 'связь прервалась') : this.t('cut off', 'обрыв')], ['…', 'sl-color-gray-3', wide ? this.t('waiting on the server', 'ждёт на сервере') : this.t('waiting', 'ждёт')],
+      ['✕', 'bad', wide ? this.t('connection broke', 'связь прервалась') : this.t('cut off', 'обрыв')], ['…', 'sl-color-gray-3', wide ? this.t('still waiting', 'ещё ждёт') : this.t('waiting', 'ждёт')],
       ...(this.setup.ask ? [['↓', 'ask', wide ? this.t('arrived later', 'дошло позже') : this.t('later', 'позже')] as [string, string, string]] : [])];
     const html = key.map(([sign, colour, name]) => `<span><i class="line" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;

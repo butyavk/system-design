@@ -42,7 +42,7 @@ export const find = (s: Setup) => runs.find(r => r.who === s.who && r.servers ==
 export const refused = (run: Run) => run.people.filter(p => p[2] === 'refused').length;
 export const late = (run: Run) => run.people.filter(p => p[2] === 'late').length;
 /** The longest a server waits for the database before it gives up. */
-const PATIENCE = 1250;
+export const PATIENCE = 1250;
 
 export const plural = (n: number, one: string, few: string, many: string) =>
   n % 10 === 1 && n % 100 !== 11 ? one : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? few : many;
@@ -228,8 +228,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       t(`The database has received ${n + 1} requests. It works on ${WORKERS}, and ${QUEUE} wait in the queue. There is no room for number ${n + 1}, so that person gets an error right away.`,
         `В базу пришло ${n + 1} запросов: ${WORKERS} она выполняет, ещё ${QUEUE} ждут в очереди. Для ${n + 1}-го места нет, и человек сразу получает ошибку.`), s, [C]);
     const end = arrives(), waiting = end.people.filter(x => x.come < 0 && x.end === never).length;
-    finish(t(`The first person has the page, and new people get it from the cache. But the ${waiting} old requests still wait for the database and never look in the cache again: ${waiting - late(run)} will get the page, ${late(run)} will not within ${fixed(PATIENCE, 2)} s. With the ${refused(run)} refused, that makes ${run.errors} errors.`,
-      `Первый человек страницу получил, новые берут её из кэша. А ${waiting} прежних запросов ждут базу и в кэш больше не заглянут: ${waiting - late(run)} дождутся, ${late(run)} не успеют за ${sec(fixed(PATIENCE, 2))} с. Вместе с ${refused(run)} отказами это ${run.errors} ошибок.`), end);
+    finish(t(`The page is ready, and new people get it from the cache. But the ${waiting} old requests never look there again and still wait for the database: ${waiting - late(run)} will get the page, ${late(run)} will not within ${fixed(PATIENCE, 2)} s. With the ${refused(run)} refused, that makes ${run.errors} errors.`,
+      `Страница готова, новые люди берут её из кэша. А ${waiting} прежних запросов туда уже не заглянут и ждут базу: ${waiting - late(run)} дождутся, ${late(run)} не успеют за ${sec(fixed(PATIENCE, 2))} с. С ${refused(run)} отказами это ${run.errors} ошибок.`), end);
     return steps;
   }
 

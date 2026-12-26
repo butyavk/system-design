@@ -225,7 +225,7 @@ export function walk(run: Run, ru: boolean, seen: { start: boolean; leave: boole
   }
   step(t('The old copy gets to finish', 'Старая копия доделывает'), t(`The new copy is ready, so old copy 1 may leave. The dispatcher still sends people to it for ${news}. The copy stays on for another second, so they get an answer.`,
     `Новая копия готова, и старая 1 может уходить. Диспетчер по старой памяти шлёт к ней людей ещё ${news}. Но секунду она остаётся включённой, и ответ получают все.`), visit(late()), [0, OLD]);
-  step(t('The same with the other two', 'Так же с остальными'), t(`Each new copy warms up first, and only then does an old one leave. Nobody got an error, but the update took ${sec(run.took)}, and at least one extra copy was running all that time.`,
-    `Сначала прогревается новая копия, и только потом уходит старая. Ошибок нет, но обновление заняло ${sec(run.took)}, и всё это время работала хотя бы одна лишняя копия.`), film(run, pods[0].stop! + 400, calm(run), 1.6, 220));
+  step(t('The same with the other two', 'Так же с остальными'), t(`Each new copy warms up first, and only then does an old one leave. Nobody got an error, but the update took ${sec(run.took)}, and at least one extra copy was running all that time. Now there are three again.`,
+    `Сначала прогревается новая копия, и только потом уходит старая. Ошибок нет, но обновление заняло ${sec(run.took)}, и всё это время работала хотя бы одна лишняя копия. Теперь копий снова три.`), film(run, pods[0].stop! + 400, calm(run), 1.6, 220));
   return steps;
 }

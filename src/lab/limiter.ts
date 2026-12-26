@@ -196,7 +196,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
 
   if (!one) {
     const each = pack / GATES;
-    const opening = wave('bot', true), full = opening.asks.filter(a => a.refused && a.at <= opening.length).length;
+    const opening = wave('bot', true), refused = opening.asks.filter(a => a.refused && a.at <= opening.length), full = refused.length, human = refused.filter(a => a.who === 'person').length;
     if (!brief) step(early, {
       clock: t(`The bot sends ${pack} requests, ${each} to each gate. Every gate sees only its own ${each}, and the limit is ${LIMIT}. They let all of them in.`,
         `Бот шлёт ${pack} запроса, по ${each} на каждый вход. Вход видит только свои ${each} при лимите ${LIMIT} и пропускает их все.`),
@@ -204,7 +204,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
         `Бот шлёт ${pack} запроса, по ${each} на каждый вход. Вход считает только свои ${each} при лимите ${LIMIT}. Проходят все ${pack}.`),
       reserve: t(`Every gate keeps its own reserve of ${RESERVE} requests for the bot. The bot sends ${pack}, ${each} to each gate, and there is plenty for all of them.`,
         `У каждого входа свой запас для бота, ${RESERVE} запросов. Бот шлёт ${pack}, по ${each} на вход, и запаса хватает на все.`),
-    }[how] + t(` The server could not fit them all: ${full} refused so far.`, ` Сервер вместил не всех, отказов пока ${full}.`), opening);
+    }[how] + t(` The server has already refused ${full} requests${human ? `, including ${human === 1 ? 'one from a person' : `${human} from people`}` : ''}.`, ` Сервер уже отклонил ${full} ${plural(full, 'запрос', 'запроса', 'запросов')}${human ? `, включая ${human === 1 ? 'один от человека' : `${human} от людей`}` : ''}.`), opening);
     step(how === 'clock' ? t('The new second has begun', 'Началась новая секунда') : later, {
       clock: t(`Every gate starts from zero, and together they let in ${pack} more requests. The server has no room for so many and turns away even more.`, `Входы начинают счёт с нуля и вместе пропускают ещё ${pack} запроса. Столько мест у сервера нет, и отказов становится больше.`),
       last: t(`The bot sends ${pack} more. Over the last second every gate has seen ${each} + ${each} = ${2 * each}. That is exactly the limit, so all of them get through. No gate knows that there are ${BOT} in total.`,

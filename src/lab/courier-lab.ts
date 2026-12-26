@@ -193,7 +193,9 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
       this.$('homes').innerHTML = this.houses(s.homes, s.done, scene.focus ?? (s.house ? [s.house] : []), !!scene.focus);
     }
 
-    const key: [string, string, string, string?][] = [['✓', 'good', this.t('one courier', 'едет один')], ['×2', 'bad', this.t('two couriers', 'едут двое')], ['–', 'bad', this.t('no courier', 'никто не едет'), 'line'], ['', 'ask', this.t('this order', 'этот заказ'), 'line']];
+    const key: [string, string, string, string?][] = [['✓', 'good', this.t('one courier', 'едет один')], ['×2', 'bad', this.t('two couriers', 'едут двое')], ['–', 'bad', this.t('no courier', 'никто не едет'), 'line'], ['', 'ask', this.t('this order', 'этот заказ'), 'line'],
+      // Here a repeated request gets a number of its own, so the frame is not about the order.
+      ...(this.setup.key === 'attempt' ? [[this.t('#', '№'), 'ask', this.t('number of this request', 'номер этой заявки'), 'line'] as [string, string, string, string]] : [])];
     const html = key.map(([sign, colour, name, line]) => `<span><i class="${line ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
   }

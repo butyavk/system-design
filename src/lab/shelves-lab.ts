@@ -74,14 +74,14 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     return (gone ? this.t('There is no popular page any more. ', 'Популярной страницы больше нет. ') : '') + this.cause(prev, run);
   }
   private cause(prev: Run, run: Run) {
-    const { how, what } = run, { server, share } = totals(run);
+    const { how, what } = run, { server, share } = totals(run), held = run.after.filter(s => s === server).length;
     if (prev.how === how) {
       if (what === 'same') return how === 'rest'
         ? this.t(`The database is still overloaded, although it gets fewer requests: the other pages are opened less often. And now server ${server}, with the popular page, cannot keep up either.`, `База по-прежнему перегружена, хотя запросов меньше: остальные страницы открывают реже. А теперь не справляется ещё и сервер ${server} с популярной страницей.`)
         : how === 'one' ? this.t('The pages are split the same way, and the popular one is on the server with the biggest piece.', 'Страницы поделены так же, и популярная лежит как раз на сервере с самым большим куском.')
         : this.t(`The pages are split the same way, but everyone who wants the popular one goes to server ${server}, and it cannot keep up.`, `Страницы поделены так же, но за популярной все идут на сервер ${server}, и он не справляется.`);
       return how === 'rest' ? this.t('People are now spread almost evenly over the servers. But in the first second they open a wider range of pages, so more requests go to the database at once.', 'Теперь люди идут на все серверы примерно поровну. Но за первую секунду они открывают больше разных страниц, и в базу разом идёт больше запросов.')
-        : how === 'one' ? this.t(`All pages are equally popular now, but server ${server} still has more than half of them.`, `Теперь все страницы открывают одинаково часто, но у сервера ${server} по-прежнему больше половины страниц.`)
+        : how === 'one' ? this.t(`There is no popular page any more. But server ${server} still has ${held} of the ${PAGES} pages, and in this run ${share} people in 100 went there.`, `Популярной страницы больше нет. Но у сервера ${server} по-прежнему ${held} ${plural(held, 'страница', 'страницы', 'страниц')} из ${PAGES}, и в этом прогоне туда шли ${share} ${plural(share, 'человек', 'человека', 'человек')} из 100.`)
         : this.t('All pages are equally popular now, and the pieces are small, so no server is overloaded.', 'Теперь все страницы открывают одинаково часто, а куски мелкие, и ни один сервер не перегружен.');
     }
     if (how === 'rest') return what === 'all'

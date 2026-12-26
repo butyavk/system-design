@@ -281,7 +281,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     if (wide) out.push(label(bx, under + next, this.t(`done for nothing in all: ${wasted}`, `всего сделано впустую: ${wasted}`), small, wasted ? 'var(--bad)' : gray, wasted ? 620 : 500));
     else out.push(label(sx + sw - pad, under, this.t(`wasted in all: ${wasted}`, `всего впустую: ${wasted}`), small, wasted ? 'var(--bad)' : gray, wasted ? 620 : 500, 'end'));
     const many = this.ru ? String(refused).replace(/(\d{2,})(?=\d{3}$)/, '$1\u00a0') : refused.toLocaleString('en-US');
-    if (full || refused) out.push(wide ? label(bx, under + 2 * next, this.t(`refused in all: ${many}`, `всего отказов: ${many}`), small, 'var(--bad)', 620) : label(sx + sw - pad, row - 1, this.t(`refused in all: ${many}`, `всего отказов: ${many}`), small, 'var(--bad)', 620, 'end'));
+    if (full || refused) out.push(wide ? label(bx, under + 2 * next, this.t(`requests refused: ${many}`, `отклонено запросов: ${many}`), small, 'var(--bad)', 620) : label(sx + sw - pad, row - 1, this.t(`refused in all: ${many}`, `всего отказов: ${many}`), small, 'var(--bad)', 620, 'end'));
 
     for (const m of flying) {
       if (v < m.a || v > m.end) continue;
@@ -304,9 +304,9 @@ class StormLab extends LabShell<Setup, Run, Scene> {
 
     const old = ['bad', 'cell gone', this.t('no longer needed', 'уже не ждут')], has = (tone: Message['tone']) => flying.some(m => m.tone === tone);
     // A step shows every request of one person; the dots of the whole recording stand for ten.
-    const key = scene.flow ? [['wait', 'dot', wide ? this.t('requests on the way', 'запросы в пути') : this.t('on the way', 'в пути')], ['wait', 'cell', this.t(`${GRAIN} queued`, `${GRAIN} в очереди`)], ['good', 'dot', this.t('answers', 'ответы')], ['bad', 'dot line', this.t(wide ? 'late answers' : 'late', wide ? 'ответы с опозданием' : 'опоздали')], old]
+    const key = scene.flow ? [['wait', 'dot', wide ? this.t('requests on the way', 'запросы в пути') : this.t('on the way', 'в пути')], ['wait', 'cell', this.t(`full cell: ${GRAIN}`, `полная клетка: ${GRAIN}`)], ['good', 'dot', this.t('answers', 'ответы')], ['bad', 'dot line', this.t(wide ? 'late answers' : 'late', wide ? 'ответы с опозданием' : 'опоздали')], old]
       : [...has('ask') ? [['wait', '', this.t('their request', 'его запрос'), '1']] : [], ...has('ok') ? [['good', '', this.t('answer', 'ответ'), '✓']] : [], ...has('full') ? [['bad', '', this.t('refused', 'отказ'), '✕']] : [], ...has('no') ? [['bad', '', this.t('error', 'ошибка'), '!']] : [],
-        ...has('lost') ? [['bad', 'line', this.t('late answer', 'ответ опоздал'), '✕']] : [], ['wait', 'cell', wide ? this.t(`${GRAIN} requests queued`, `${GRAIN} запросов в очереди`) : this.t(`${GRAIN} queued`, `${GRAIN} в очереди`)], old];
+        ...has('lost') ? [['bad', 'line', this.t('late answer', 'ответ опоздал'), '✕']] : [], ['wait', 'cell', wide ? this.t(`full cell: ${GRAIN} requests`, `полная клетка: ${GRAIN} запросов`) : this.t(`full cell: ${GRAIN}`, `полная клетка: ${GRAIN}`)], old];
     const html = key.map(([colour, shapes, name, sign]) => `<span>${shapes.split(',').map(shape => `<i class="${shape}" style="--c:var(--${colour})">${sign ?? ''}</i>`).join('')}${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;
   }

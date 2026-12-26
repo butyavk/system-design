@@ -120,7 +120,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.$('return').addEventListener('click', () => this.toSetup());
     this.$('ask').addEventListener('click', () => {
       this.moved = performance.now();
-      this.reveal(this.$('quiz'));
+      // At once: a tap on an answer that is still sliding into place would miss it.
+      this.$('quiz').scrollIntoView({ behavior: 'instant' });
       this.$('quiz').querySelector('h2')!.focus({ preventScroll: true });
     });
     // The page moves by itself after some buttons: the second half of a double tap must not hit what has come under the finger.

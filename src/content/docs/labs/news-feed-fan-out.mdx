@@ -40,9 +40,9 @@ Follower count is a simplification. The *Feeding Frenzy* paper decides for each 
 
 **What we chose ourselves.** Fan-out makes 480 copies a second. The store spends 6 ms per author, builds 4 feeds at a time, keeps 8 more waiting and refuses the next one. There are 2,400 readers. Half of them follow one celebrity, half follow 24, and everyone has 8 friends. The second setting changes only your feed; everyone else stays the same. Real celebrities have millions of followers, but real fan-out is faster too. What matters is the ratio.
 
-**What we measured.** We ran each combination 11 times. The page shows the first run; the ranges in parentheses cover all of them. On the screen the slowest open is rounded up to 0.01 s, so 14 ms becomes 0.02 s. “Wait for a copy of the friend’s post” is the time until the post can be read, from your ready feed or from the store. You see it the next time you refresh.
+**What we measured.** We ran each combination 11 times. The page shows the first run; the ranges in parentheses cover all of them. On the screen the slowest open is rounded up to 0.01 s, so 14 ms becomes 0.02 s. “Friend’s post available” is the time until the post can be read, from your ready feed or from the store. You see it the next time you refresh.
 
-| Option | Celebrities | Wait for a copy of the friend’s post, ms | Your feed, ms | Failed attempts, of 336 | Copies |
+| Option | Celebrities | Friend’s post available after, ms | Your feed, ms | Failed attempts, of 336 | Copies |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Copy it to every follower | 1 | 5,551 (5,514–5,659) | 3 (3–33) | 0 | 2,495 |
 | Copy it to every follower | 24 | 5,501 (5,501–5,551) | 4 (3–5) | 0 | 2,495 |

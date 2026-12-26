@@ -197,7 +197,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
         label(dx + pad, y + (wide ? 22 : 18), names[s], wide ? 15 : 12.5, undefined, 650),
         reads === undefined ? '' : label(dx + pad, y + (wide ? 41 : 35), this.t(`reads: ${reads}`, `чтений: ${reads}`), small, undefined, 600),
         under ? label(dx + pad, y + (wide ? 60 : 52), under, small, there ? grey : 'var(--wait)', 600) : '',
-        wide ? label(dx + dbW - pad, y + 22, this.t('last save', 'запись'), 13, grey, 500, 'end') : '',
+        wide ? label(dx + dbW - pad, y + 22, this.t('last save', 'запись'), 13, grey, 500, 'end') : under ? '' : label(dx + dbW - pad, y + 53, this.t('last save', 'последняя запись'), 12, grey, 500, 'end'),
         label(dx + dbW - pad, y + (wide ? 57 : 37), n ? this.t(`#${n}`, `№${n}`) : '–', wide ? 30 : 18, behind && !own ? 'var(--wait)' : undefined, 700, 'end'));
     }
 

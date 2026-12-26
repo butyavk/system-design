@@ -283,5 +283,5 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
 
 /* With large letters on a phone, and on the smallest phones, the text of a step pushes the picture off the screen. The step tells the numbers itself, so the counters above the picture give way. */
 @media (max-width: 21em) {
-  .settings-lab.crowded.walking :is(.crowd, .hall, .feed) { display: none; }
+  .settings-lab.crowded.walking :is(.crowd, .hall, .feed, .street, .people) { display: none; }
 }

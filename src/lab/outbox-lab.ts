@@ -160,13 +160,13 @@ class OutboxLab extends LabShell<Setup, Run, Scene> {
     switch (status) {
       case 'start': return this.t(`order ${n}`, `заказ ${n}`);
       case 'saved': return this.t(`order ${n}: saved`, `заказ ${n}: записал`);
-      case 'told': return who === 'shop' ? this.t(low ? 'told shipping' : `order ${n}: told shipping`, `заказ ${n}: сообщил`) : low ? this.t(`told: ${n}`, `сообщил: ${n}`) : this.t(`told about ${n}`, `заказ ${n}: сообщил`);
+      case 'told': return who === 'shop' ? this.t(low ? 'told shipping' : `order ${n}: told shipping`, `заказ ${n}: сообщил`) : low ? this.t(`told #${n}`, `сообщил № ${n}`) : this.t(`told about ${n}`, `заказ ${n}: сообщил`);
       case 'took': return this.t(`note ${n}`, `заметка ${n}`);
       case 'marked': return low ? `✓ ${n}` : this.t(`crossed out ${n}`, `вычеркнул ${n}`);
       case 'up': return low ? this.t('is back', 'работает') : this.t('running again', 'снова работает');
-      case 'parcel': return this.t(low ? `shipped: ${n}` : `order ${n}: shipped`, low ? `отправила: ${n}` : `заказ ${n}: отправила`);
-      case 'second': return low ? this.t(`${n} again`, `ещё одна ${n}`) : this.t(`order ${n}: again`, `заказ ${n}: ещё одна`);
-      case 'known': return low ? this.t(`${n}: known`, `${n} уже был`) : this.t(`${n} is on the list`, `${n} уже в списке`);
+      case 'parcel': return this.t(low ? `sent #${n}` : `order ${n}: shipped`, low ? `№ ${n} уехал` : `заказ ${n}: отправила`);
+      case 'second': return low ? this.t(`#${n} again`, `ещё одна № ${n}`) : this.t(`order ${n}: again`, `заказ ${n}: ещё одна`);
+      case 'known': return low ? this.t(`#${n}: known`, `№ ${n} уже был`) : this.t(`${n} is on the list`, `${n} уже в списке`);
       case 'done': return this.t('finished', who === 'shipping' ? 'закончила' : 'закончил');
       default: return '';
     }

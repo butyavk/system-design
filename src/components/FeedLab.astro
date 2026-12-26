@@ -23,12 +23,12 @@ const w = words(ru);
   caption={t(`A recording of a real run made on ${date}: the queue, the feeds and the store are separate programs on one computer, and instead of doing real work they wait for a set time. Together, people open ${OPENS} feeds a second. Replaying shows the same recording.`,
     `Запись настоящего прогона от ${date}: очередь, ленты и хранилище — отдельные программы на одном компьютере, а вместо настоящей работы они выжидают заданное время. Все люди вместе открывают ${OPENS} ленты в секунду. Если запустить снова, покажем ту же запись.`)}
   columns={[
-    { short: t('Friend’s post', 'Пост друга'), long: t('Wait for a copy of the friend’s post', 'Копию поста друга ждали') },
+    { short: t('Friend’s post', 'Пост друга'), long: t('Friend’s post available', 'Пост друга доступен') },
     { short: t('Opening', 'Открытие'), long: t('Slowest open of your feed', 'Самое долгое открытие вашей ленты') },
     { short: t('Failed', 'Отказы'), long: t('Failed attempts to open a feed', 'Неудачных открытий ленты') },
     { short: t('Copies', 'Копий'), long: t('Copies made', 'Сделано копий') },
   ]}
-  note={t('Friend’s post: how long you waited for its copy. Opening: your longest wait. Failed: total for all readers', 'Пост друга — сколько ждали его копию. Открытие — ваше самое долгое ожидание, отказы — сумма по всем читателям')}
+  note={t('Friend’s post: how soon it could be read. Opening: your longest wait. Failed: total for all readers', 'Пост друга — через сколько его можно прочитать. Открытие — ваше самое долгое ожидание, отказы — сумма по всем читателям')}
   quiz={{
     question: t('A school emails announcements: one to the 25 parents of a class, another to all 3,000 parents. The class email waits until all 3,000 have gone out. What should the school do?',
       'Школа рассылает объявления: одно 25 родителям одного класса, другое всем 3000. Письмо классу ждёт, пока уйдут все 3000. Что сделать?'),
@@ -79,10 +79,18 @@ const w = words(ru);
     feed-lab .feed { margin-bottom: .3rem; font-size: .8125rem; }
     feed-lab .cells { gap: .15rem; margin: .2rem 0 .3rem; }
     feed-lab .cells i { height: 1.25rem; font-size: .8125rem; border-radius: .25rem; }
-    feed-lab .figures { gap: .4rem; }
+    feed-lab .figures { grid-template-columns: 7.3rem 1fr auto; gap: .4rem; }
     feed-lab .figures span { font-size: .78125rem; line-height: 1.25; }
-    feed-lab .figures b { font-size: 1.25rem; }
+    feed-lab .figures b { font-size: 1.25rem; white-space: nowrap; }
     feed-lab.settings-lab .options label { flex-basis: 40%; }
+  }
+  @container (max-width: 18.5rem) {
+    feed-lab .figures { grid-template-columns: 6.2rem 1fr auto; }
+    feed-lab .figures b { font-size: 1.05rem; }
+  }
+  @container (max-width: 15.5rem) {
+    feed-lab .figures { grid-template-columns: repeat(3, 1fr); }
+    feed-lab .figures b { white-space: normal; }
   }
 </style>
 

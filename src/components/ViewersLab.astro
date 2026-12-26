@@ -70,9 +70,9 @@ const kinds = [
     viewers-lab .bar i { forced-color-adjust: none; }
   }
   @media (max-height: 480px) and (min-width: 640px) {
-    viewers-lab .duo .crowd { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .1rem .7rem; margin-bottom: .35rem; font-size: .8125rem; }
-    viewers-lab .duo .bar { height: .7rem; margin: 0; }
-    viewers-lab .duo .counts { grid-column: 1 / -1; }
+    viewers-lab .duo .crowd { margin-bottom: .35rem; font-size: .8125rem; }
+    /* It would take the width the line beside it leaves, and grow when that line gets shorter. */
+    viewers-lab .duo .bar { display: none; }
     viewers-lab .duo .counts b { font-size: .9375rem; }
     viewers-lab .duo .stage .key { order: 1; margin: .2rem 0 0; }
   }

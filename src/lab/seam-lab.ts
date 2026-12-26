@@ -54,19 +54,19 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
 
   protected figures(prev: Run, run: Run): Figure[] {
     return [[this.t('Went through', 'Прошло покупок'), prev.paid, run.paid], [this.t('Balance', 'Остаток'), this.money(prev.balance), this.money(run.balance), true],
-      [this.t(`Errors for buyers ${COUNT + 1}–${2 * COUNT}`, `Ошибок у покупателей ${COUNT + 1}–${2 * COUNT}`), prev.silent, run.silent]];
+      [this.t(`Errors for buyers ${COUNT + 1}\u2060–\u2060${2 * COUNT}`, `Ошибок у покупателей ${COUNT + 1}\u2060–\u2060${2 * COUNT}`), prev.silent, run.silent]];
   }
 
   protected reason(prev: Run, run: Run) {
     const parts = [];
-    if (prev.rule !== run.rule) parts.push(run.rule === 'atomic' ? this.t('Now the database checks and charges in one step, so after the first charge there is not enough left for the others.', 'Теперь база проверяет и списывает одним действием, и после первого списания остальным уже не хватает.')
+    if (prev.rule !== run.rule) parts.push(run.rule === 'atomic' ? this.t('Now the database checks and charges in one step, so after the first charge there is not enough left for the others.', 'Теперь база проверяет и списывает разом, и после первого списания остальным не хватает.')
       : this.t('Now there is a gap between the check and the charge, and all eight see the same money.', 'Теперь между проверкой и списанием есть пауза, и все восемь видят одни и те же деньги.'));
     else if (run.rule === 'read') parts.push(this.t('Wherever the code runs, the account in the database and the mistake are the same.', 'Где бы ни работал код, счёт в базе и ошибка те же.'));
     else parts.push(this.t('The database does the check, so the balance stays right whichever way a purchase comes.', 'Остаток проверяет сама база, поэтому минуса нет, каким бы путём ни пришла покупка.'));
     if (prev.share !== run.share) parts.push(!run.share ? this.t('Nobody pays through the new service, so its freeze hurts nobody.', 'Через новую службу никто не платит, и её зависание никому не мешает.')
       : run.share > prev.share ? prev.share ? run.rule === 'atomic' ? this.t('But more purchases go through the new service, so its freeze hurts more people.', 'Но через новую службу идёт больше покупок, и её зависание задело больше людей.')
           : this.t('More purchases go through the new service, so its freeze hurts more people.', 'Через новую службу идёт больше покупок, и её зависание задело больше людей.')
-        : `${run.rule === 'atomic' ? prev.rule !== run.rule ? this.t('But', 'Но') : this.t('But now', 'Но теперь') : prev.rule !== run.rule ? this.t('And', 'А') : this.t('Now', 'Теперь')} ${run.share === 100 ? this.t('all purchases go', 'все покупки идут') : this.t('some purchases go', 'часть покупок идёт')} ${this.t('through the new service, so its freeze hurts people.', 'через новую службу, и её зависание задело людей.')}`
+        : `${run.rule === 'atomic' ? prev.rule !== run.rule ? this.t('But', 'Но') : this.t('But now', 'Но теперь') : prev.rule !== run.rule ? this.t('And', 'А') : this.t('Now', 'Теперь')} ${run.share === 100 ? this.t('all purchases go', 'все покупки идут') : this.t('some purchases go', 'часть покупок идёт')} ${this.t(`through the new service. It froze: ${run.silent} buyers saw an error although they were charged.`, `через новую службу. Она зависла: ${run.silent} покупателям показали ошибку, хотя деньги списали.`)}`
       : this.t('Fewer purchases go through the new service, so its freeze hurts fewer people.', 'Через новую службу идёт меньше покупок, и её зависание задело меньше людей.'));
     else if (run.silent && run.rule === 'atomic') parts.push(run.silent === COUNT ? this.t('But the service still froze: the next eight buyers were all charged, and all saw an error.', 'Но служба всё равно зависла: у следующих восьми покупателей деньги списали, а показали всем ошибку.')
       : this.t(`But the service still froze: the next eight buyers were all charged, yet ${run.silent} of them saw an error.`, `Но служба всё равно зависла: деньги списали у всех следующих восьми покупателей, но ${run.silent} из них увидели ошибку.`));
