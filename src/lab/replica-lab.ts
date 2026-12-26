@@ -1,5 +1,5 @@
 /** The replication lab on the page: its texts and picture. */
-import { LOADS, PAGES, PEOPLE, SLOW, find, path, play, walk, words, type Lag, type Rule, type Run, type Scene, type Setup } from './replica';
+import { LOADS, PAGES, PEOPLE, SLOW, find, path, play, plural, walk, words, type Lag, type Rule, type Run, type Scene, type Setup } from './replica';
 import { LabShell, label, type Figure } from './shell';
 
 class ReplicationLab extends LabShell<Setup, Run, Scene> {
@@ -53,6 +53,11 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
   }
 
   /** Why the numbers differ from the earlier run: it must be true for this very pair. */
+  private slow(run: Run) {
+    const n = this.whole(run).marks.filter(m => m.mark === 'slow').length;
+    return this.t(`${n} of ${PAGES} pages take ${this.seconds(SLOW)} or more`, `${n} ${plural(n, 'раз', 'раза', 'раз')} из ${PAGES} страницу ждали от ${this.seconds(SLOW)}`);
+  }
+
   protected reason(prev: Run, run: Run) {
     const late = run.lag === 'late', same = prev.rule === run.rule;
     if (run.rule === 'any') {
@@ -76,8 +81,8 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
         : this.t('Now the main database answers for a whole second, even when a copy already has the save. So a queue builds up there.', 'Теперь главная база отвечает целую секунду, даже если запись уже есть на копии. Поэтому у неё появилась очередь.');
     }
     if (run.rule === 'primary') return same ? this.t('Nobody reads from the copies, so their delay changes nothing.', 'С копий никто не читает, поэтому их отставание ничего не меняет.')
-      : prev.rule === 'caught' ? this.t('Nobody reads from the copies any more, so all reads go to one database, and almost all wait in a queue.', 'С копий больше никто не читает: все идут в одну базу, и почти все ждут в очереди.')
-      : prev.old ? this.t('The name is read from the same place it was written to. But now all reads go to one database, and almost all wait in a queue.', 'Имя читают оттуда же, куда записали. Но теперь все чтения идут в одну базу, и почти все ждут в очереди.')
+      : prev.rule === 'caught' ? this.t(`Nobody reads from the copies any more, so all reads go to one database, and ${this.slow(run)}.`, `С копий больше никто не читает: все идут в одну базу, и ${this.slow(run)}.`)
+      : prev.old ? this.t(`The name is read from the same place it was written to. But now all reads go to one database, and ${this.slow(run)}.`, `Имя читают оттуда же, куда записали. Но теперь все чтения идут в одну базу, и ${this.slow(run)}.`)
       : this.t('Now reads go to the main database all the time, not just for one second, and the queue is longer.', 'Теперь к главной базе идут всё время, а не одну секунду, и очередь длиннее.');
     if (same) return late ? this.t('Copy 2 does not have the saves, so the server skips it. Copy 1 does almost all the work.', 'На копии 2 нужных записей нет, и сервер её обходит. Почти всю работу делает копия 1.') : this.t('Both copies catch up quickly now, so the server uses both again. It goes to the main database only while neither has the save.', 'Теперь быстро догоняют обе копии, и сервер снова читает с обеих. К главной базе он идёт, только пока записи нет ни на одной.');
     return prev.rule === 'primary' ? late ? this.t('Copy 1 serves most of the pages, the server skips copy 2 because it is behind, and the queue is gone.', 'Большую часть страниц отдаёт копия 1, отставшую копию 2 сервер обходит, и очередь исчезла.')
@@ -164,7 +169,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     lines.forEach((s, i) => middle(H / 2 - 4 + i * 21, s, small, i ? undefined : grey, i ? 650 : 500));
     if (!scene.site) {
       const longest = Math.max(0, ...opened.map(m => m.ms));
-      const name = wide ? [this.t('slowest', 'дольше всего'), this.t('page', 'ждали')] : this.t('slowest page', 'дольше всего ждали').split(' ');
+      const name = wide ? [this.t('slowest', 'самая долгая'), this.t('page', 'страница')] : this.t('slowest page', 'самая долгая страница').split(' ');
       name.forEach((word, i) => middle(H / 2 - 18 + i * 17, word, small, grey));
       middle(H / 2 + (wide ? 36 : 44), longest ? this.seconds(longest < SLOW ? Math.floor(longest / 100) * 100 : longest) : '–', wide ? 32 : 22, longest >= SLOW ? 'var(--wait)' : undefined, 700);
     }

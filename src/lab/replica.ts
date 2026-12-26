@@ -24,6 +24,8 @@ export const LOADS = 3;
 export const PAGES = PEOPLE * LOADS;
 /** A page that opens later than this is marked as slow. */
 export const SLOW = 300;
+export const plural = (n: number, one: string, few: string, many: string) =>
+  n % 10 === 1 && n % 100 !== 11 ? one : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? few : many;
 export const RECORDED = data.recorded;
 const runs = data.runs as unknown as Run[];
 export const find = (s: Setup) => runs.find(r => r.rule === s.rule && r.lag === s.lag)!;
@@ -48,7 +50,7 @@ export function path(rule: Rule, ru: boolean, before: Rule = rule) {
     any: [copy],
     window: [t('Check when this person saved the name', 'Посмотреть, когда человек сохранил имя'), t('Less than 1 s ago: read from the main database', 'Меньше 1 с назад: прочитать с главной базы'), t('Otherwise: read from the next copy in turn', 'Иначе: прочитать с очередной копии')],
     primary: [t('Read from the main database', 'Прочитать с главной базы')],
-    caught: [t('Recall the number of this person’s last save', 'Вспомнить номер последней записи человека'), t('Ask both copies if they have it', 'Спросить обе копии, есть ли она у них'), t('Read from a copy that has it. If none does, from the main database', 'Прочитать с копии, где она есть. Если нигде нет, с главной базы')],
+    caught: [t('Recall the number of this person’s last save', 'Вспомнить номер последней записи человека'), t('Ask both copies if they have it', 'Спросить обе копии, есть ли она у них'), t('Read from a copy that has it. If neither does, read from the main database', 'Прочитать с копии, где она есть. Если нигде нет, с главной базы')],
   };
   return steps[rule].map(text => `<li class="${steps[before].includes(text) ? '' : 'new'}">${text}</li>`).join('');
 }

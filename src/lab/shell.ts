@@ -82,7 +82,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   protected heading(run: Setup) { return this.runName(run); }
   /** Russian: a name in quotes needs a noun before it. */
   /** The variant after a colon: some labs put “the run” into the name itself. */
-  private runOf(run: Setup) { return this.runName(run).replace(/^(the run|запуском) /, ''); }
+  private runOf(run: Setup) { return this.runName(run).replace(/^(the run|запуском) /, '').replace(/^[“«]\p{L}/u, s => s.toUpperCase()); }
   protected abstract readonly start: Text & { button: string };
   protected abstract running(run: Run): string;
   protected abstract hurrying(run: Run): Text;
@@ -594,7 +594,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       const you = this.t('You changed: ', 'Вы изменили: ') + parts.join('; ');
       if (parts.length > 1) this.say({ title: you, text: this.t('Two settings at once. It will be harder to tell which one made the difference.', 'Сразу две настройки. Так труднее понять, какая из них повлияла.') }, button);
       else if (base === run) this.say({ title: you, text: this.t('Everything else stays the same. ', 'Всё остальное как было. ') + this.question() }, button);
-      else this.say({ title: this.t(`We will compare with the run: ${this.runOf(base)}`, `Сравним с запуском: ${this.runOf(base)}`), text: this.t(`One difference: ${parts}. `, `Отличие одно: ${parts}. `) + this.question() }, button);
+      else this.say({ title: this.t(`This run will be compared with ${this.runOf(base)}`, `Сравним с запуском: ${this.runOf(base)}`), text: this.t(`One difference: ${parts}. `, `Отличие одно: ${parts}. `) + this.question() }, button);
     } else if (!this.explained) {
       const first = !this.history.some(r => !this.same(r, run));
       const [text, figures] = this.repeat ? [`${this.again()} ${this.outcome(run)}`] : first ? [this.outcome(run)] : this.compare(run);

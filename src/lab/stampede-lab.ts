@@ -76,7 +76,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       : prev.errors ? this.t('Only the server that set the flag first goes to the database. The others wait for its page.', 'В базу идёт только тот сервер, который первым поставил метку. Остальные ждут его страницу.')
       : this.t('People see no difference, but the database does the work once and is free for other pages.', 'Люди разницы не заметят, зато база делает работу один раз и свободна для других страниц.');
     return prev.who === 'one' ? this.t('Still one request, but nobody waits for it: people get the old copy.', 'Запрос по-прежнему один, но его никто не ждёт: людям показывают старую копию.')
-      : this.t('One server gets the new page, and meanwhile everyone gets the old copy.', 'За новой страницей идёт один сервер, а всем пока показывают старую копию.');
+      : this.t('One server fetches the new page, and meanwhile everyone sees the old copy.', 'За новой страницей идёт один сервер, а всем пока показывают старую копию.');
   }
 
   protected conclusion(run: Run) {
@@ -249,7 +249,7 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     if (many) key.push(['✓', 'good', wide ? this.t('the server has shown the page', 'сервер показал страницу') : this.t('has shown it', 'показал'), 'line']);
     key.push(['?', 'wait', wide ? this.t('build the page', 'собери страницу') : this.t('build', 'собери')]);
     key.push(['✓', 'good', wide ? this.t('the page is ready', 'страница готова') : this.t('ready', 'готово')]);
-    if (who === 'each') key.push(['!', 'bad', this.t('error', 'отказ')]);
+    if (who === 'each') key.push(['!', 'bad', this.t('error', 'ошибка')]);
     if (who === 'each' || who === 'server' && many) key.push(['✕', 'bad', wide ? this.t('useless work', 'сборка впустую') : this.t('useless', 'впустую'), 'line']);
     key.push(['', 'good', this.t('from the cache', 'из кэша'), 'dot']);
     key.push(who === 'old' ? ['', 'ask', this.t('old copy', 'старая копия'), 'dot line'] : ['', 'none', this.t('cache is empty', 'кэш пуст'), 'dot line'],

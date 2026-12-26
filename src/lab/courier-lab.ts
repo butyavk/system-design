@@ -67,7 +67,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
   }
 
   private lesson(run: Run) {
-    if (!run.retry) return this.t('No reply does not mean no courier: either the request or the reply was lost, and the shop cannot tell which.', 'Если ответа нет, это ещё не значит, что нет и курьера. Могла потеряться заявка, а мог только ответ, и магазину этого не видно.')
+    if (!run.retry) return this.t('No reply does not mean no courier: either the request or the reply was lost, and the shop cannot tell which.', 'Если ответа нет, это ещё не значит, что нет и курьера. Потеряться могла и заявка, и только ответ на неё, а магазину этого не видно.')
       + (run.key === 'none' ? '' : this.t(' The number does not help here: it is for recognising a repeat, and the shop repeated nothing.', ' Номер здесь не помогает: по нему узнают повтор, а магазин ничего не повторял.'));
     if (run.key === 'none') return this.t('The retry saved the orders whose request was lost. But from the address alone, the service cannot tell a retry from a new order.', 'Повтор спас заказы, где потерялась заявка. Но по одному адресу служба не отличит повтор от нового заказа.');
     if (run.key === 'attempt') return this.t(`The number marks a request, not an order. The service remembers ${run.couriers} numbers, and none of them ever came twice.`,

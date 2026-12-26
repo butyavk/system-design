@@ -73,10 +73,10 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
     const once = find({ rule: 'read', servers: 4 });
     if (run.servers === 1) {
       const [slow, fast] = [this.seconds(run.ms), this.seconds(find({ rule: run.rule, servers: 4 }).ms)];
-      if (run.rule === 'atomic') return this.t(`With one command the count is right with four servers too. One server only makes the sale longer: ${slow} instead of ${fast}.`,
-        `С одной командой счёт верен и при четырёх серверах. Один сервер только растягивает продажу: ${slow} вместо ${fast}.`);
-      return this.t(`This server takes buyers strictly one by one, so nobody else changes the number. The cost: ${slow} instead of ${fast} with four servers. A real server handles many orders at once, and there the mistake is possible.`,
-        `Этот сервер берёт покупателей строго по одному, и никто другой число не меняет. Цена: ${slow} вместо ${fast} на четырёх серверах. Обычный сервер ведёт много заказов сразу, и там ошибка возможна.`);
+      if (run.rule === 'atomic') return this.t(`With one command the count is right with four servers too. One server only makes the sale longer: ${slow}. Four servers using the same command need ${fast}.`,
+        `С одной командой счёт верен и при четырёх серверах. Один сервер только растягивает продажу: ${slow}. Четырём серверам с той же командой хватает ${fast}.`);
+      return this.t(`This server takes buyers strictly one by one, so nobody else changes the number. The cost: ${slow}. Four servers selling the same way need ${fast}. A real server handles many orders at once, and there the mistake is possible.`,
+        `Этот сервер берёт покупателей строго по одному, и никто другой число не меняет. Цена: ${slow}. Четырём серверам, которые продают так же, хватает ${fast}. Обычный сервер ведёт много заказов сразу, и там ошибка возможна.`);
     }
     if (run.rule === 'atomic') return this.t('Do not rely on a number you read earlier: it may be out of date. Let the database check and write in one command.',
       'Не решайте по числу, прочитанному раньше: оно могло устареть. Пусть база проверит и запишет одной командой.');
