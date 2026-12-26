@@ -462,3 +462,6 @@ footer .sdp-attribution {
 :root[data-theme='light'] .sl-markdown-content a > code {
   color: var(--sl-color-accent-high);
 }
+
+/* Safari draws the names of the languages wider and cut “Русский” short. */
+starlight-lang-select select { width: calc(8em + 2 * var(--sl-inline-padding)); }

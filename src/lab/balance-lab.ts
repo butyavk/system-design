@@ -42,7 +42,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
 
   protected outcome(run: Run) {
-    const sent = this.t(`Server 3 got ${run.sick} people out of ${PEOPLE}${run.ill === 'fail' ? `, the first ${run.sick - run.errors} before it broke` : ''}.`, `Серверу 3 ${plural(run.sick, 'достался', 'достались', 'досталось')} ${this.people(run.sick)} из ${PEOPLE}${run.ill === 'fail' ? `, первые ${run.sick - run.errors} ещё до поломки` : ''}.`);
+    const sent = this.t(`Server 3 got ${run.sick} people out of ${PEOPLE}${run.ill === 'fail' && run.rule !== 'turn' ? `, the first ${run.sick - run.errors} before it broke` : ''}.`, `Серверу 3 ${plural(run.sick, 'достался', 'достались', 'досталось')} ${this.people(run.sick)} из ${PEOPLE}${run.ill === 'fail' && run.rule !== 'turn' ? `, первые ${run.sick - run.errors} ещё до поломки` : ''}.`);
     return `${sent} ${this.why(run, this.t('It', 'Он'))}`;
   }
 

@@ -156,7 +156,7 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
         <rect x="1" y="${top(s) + 1}" width="${boxW}" height="${rowH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--sl-color-gray-4)"/>
         ${label(1 + pad, top(s) + (wide ? 22 : 17), this.t(`Server ${s + 1}`, `Сервер ${s + 1}`), wide ? 15 : 13, undefined, 650)}
         ${faded || !state || !state.left && state.text === this.w.done ? '' : wide ? label(boxW - 8, top(s) + 22, this.t(`in line: ${state.left}`, `в очереди: ${state.left}`), 13, 'var(--sl-color-gray-3)', 500, 'end') : label(1 + pad, top(s) + 48, this.t(`in line: ${state.left}`, `в очереди: ${state.left}`), 12.5, 'var(--sl-color-gray-3)')}
-        ${faded || !state ? '' : label(1 + pad, top(s) + (wide ? 44 : 33), state.text, wide ? 14 : 12.5, state.text === this.w.waits ? 'var(--wait)' : undefined)}</g>`);
+        ${faded || !state ? '' : label(1 + pad, top(s) + (wide ? 44 : 33), wide ? state.text : state.text.replace('готовит, ', ''), wide ? 14 : 12.5, state.text === this.w.waits ? 'var(--wait)' : undefined)}</g>`);
     }
     const dx = W - dbW, c = dx + dbW / 2 - 1;
     out.push(`<rect x="${dx - 1}" y="1" width="${dbW}" height="${H - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="${wrong ? 'var(--bad)' : 'var(--sl-color-gray-4)'}" stroke-width="${wrong ? 2 : 1}"/>`,

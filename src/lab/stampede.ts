@@ -193,7 +193,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   };
   const seen = t('The copy has expired', 'Копия устарела');
   const done = run.jobs[0][3]!, nine = t('After 0.9 s', 'Через 0,9 с');
-  const finish = (text: string, scene: Scene) => step(t('0.9 s after expiry', 'Прошло 0,9 с'), text, scene);
+  const finish = (text: string, scene: Scene) => step(t('0.9 s after expiry', 'Копия устарела 0,9 с назад'), text, scene);
   /** The first page is built and goes through its server into the cache. */
   const arrives = () => {
     const s = moment(run, done - 1);
@@ -222,7 +222,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     s.jobs[n].at = F;
     s.people[who].end = 2 * F;
     tick(s, run.people[who][0], run.people[who][0]);
-    step(t(`${sec(fixed(run.people[who][0], 2))} s after expiry`, `Прошло ${sec(fixed(run.people[who][0], 2))} с`),
+    step(t(`${sec(fixed(run.people[who][0], 2))} s after expiry`, `Копия устарела ${sec(fixed(run.people[who][0], 2))} с назад`),
       t(`${n} requests are already in. The database works on ${WORKERS}, and ${QUEUE} wait in line. There is no more room, so the next person gets an error right away.`,
         `Пришло уже ${n} запросов: база выполняет ${WORKERS}, ещё ${QUEUE} ждут в очереди. Мест больше нет, и следующий человек сразу получает ошибку.`), s, [C]);
     const end = arrives(), waiting = end.people.filter(x => x.come < 0 && x.end === never).length;

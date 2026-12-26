@@ -207,9 +207,10 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
       label(pad, qy + (wide ? 24 : how === 'open' ? 20 : 35), status, wide ? 15 : 13, ahead ? 'var(--bad)' : stars || friends ? undefined : gray, ahead ? 700 : 560), ...squares]);
 
     for (const [place, sign, colour, name, n] of [['star', STARS, 'ask', this.t('Celebrity', 'Знаменитость'), STAR], ['friend', HEART, 'good', this.t('Your friend', 'Ваш друг'), FRIEND]] as const) {
-      const [x, y] = box[place];
-      group(place, [frame(place, 'sl-color-gray-4'), label(x + pad, y + (wide ? 21 : 23), sign, size, `var(--${colour})`, 700), label(x + pad + (wide ? 21 : 17), y + (wide ? 21 : 23), name, head, undefined, 650),
-        place === 'star' && setup.who === 'many' ? label(x + half - pad, y + (wide ? 21 : 43), this.t('1 of 24', '1 из 24'), size, gray, 500, 'end') : '',
+      // On a phone the name and “1 of 24” share the line only in slightly smaller letters.
+      const [x, y] = box[place], many = place === 'star' && setup.who === 'many', tight = many && !wide;
+      group(place, [frame(place, 'sl-color-gray-4'), label(x + pad, y + (wide ? 21 : 23), sign, size, `var(--${colour})`, 700), label(x + pad + (wide ? 21 : tight ? 15 : 17), y + (wide ? 21 : 23), name, tight ? 12 : head, undefined, 650),
+        many ? label(x + half - pad, y + (wide ? 21 : 23), this.t('1 of 24', '1 из 24'), tight ? 12 : size, gray, 500, 'end') : '',
         label(x + pad, y + (wide ? 41 : 43), this.t(`${number(n)} followers`, `${number(n)} ${plural(n, 'подписчик', 'подписчика', 'подписчиков')}`), size, gray)]);
     }
 
