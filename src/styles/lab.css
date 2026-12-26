@@ -263,4 +263,4 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
   shelves-lab .counts .less { display: block; line-height: 1.2; }
 }
 /* The same phone with large letters: long words must stay inside their options. */
-@container (max-width: 17rem) { .settings-lab .setup label span { font-size: .775rem; } }
+@container (max-width: 17.6rem) { .settings-lab .setup label span { font-size: .775rem; } }
