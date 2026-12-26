@@ -16,7 +16,7 @@ const kinds = [
 ---
 <SettingsLab tag="rollout-lab" lang={lang}
   story={t('A site runs on three copies of a program, and a dispatcher sends each visitor to one of them. It’s time for a new version. A new copy takes 1.5 s to warm up, and visitors keep coming.',
-    'Сайт работает на трёх копиях программы, диспетчер отправляет каждого человека к одной из них. Ставим новую версию. Новая копия прогревается 1,5 с, а люди всё заходят.')}
+    'Сайт работает на трёх копиях программы, людей между ними делит диспетчер. Ставим новую версию. Новая копия прогревается 1,5 с, а люди всё заходят.')}
   about={t('How the site is updated', 'Как обновляется сайт')}
   settings={[
     { name: 'start', legend: t('When a new copy gets visitors', 'Когда новая копия принимает людей'), options: (['now', 'ready'] as const).map(x => [x, w.start[x]]) },

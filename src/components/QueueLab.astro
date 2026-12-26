@@ -16,7 +16,7 @@ const kinds = [
 ---
 <SettingsLab tag="queue-lab" lang={lang}
   story={t('People upload a video and wait one second for its thumbnail. Workers take videos from the queue to the artist, who draws three thumbnails at a time. Videos arrive twice as fast as the artist can draw.',
-    'Люди загружают видео и ждут обложку одну секунду. Работники носят видео из очереди художнику, тот рисует по три обложки сразу. Видео приходят вдвое быстрее, чем он рисует.')}
+    'Люди загружают видео и ждут обложку одну секунду. Работники носят видео из очереди художнику. Он рисует по три обложки сразу, но видео приходят вдвое быстрее.')}
   about={t('How the queue works and how many workers there are', 'Как работает очередь и сколько работников')}
   settings={[
     { name: 'rule', legend: t('What the queue does', 'Что делает очередь'), options: (['all', 'limit', 'drop'] as const).map(x => [x, w.rule[x]]) },
