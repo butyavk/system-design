@@ -106,7 +106,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     if (this.pausesFailed(run)) return this.t('The queue is 20 s long, and the pauses are under half a second. The retries still come, and there are just as many as without pauses.', 'Очередь длиной 20 с, а паузы короче полусекунды. Повторы всё равно приходят, и их столько же, сколько без пауз.');
     if (run.who === 'both') return this.t('The server works, but only on old requests: the queue is 20 s long, and the site waits 0.5 s. Everyone who gets no answer sends as many as 16 new ones.',
       'Сервер работает, но только над старыми запросами: очередь на 20 с, а сайт ждёт 0,5 с. Каждый, кто не дождался, добавляет до 16 новых.');
-    return this.t(`Only the site retries, but that is still about ${load(run)} requests a second, and the server handles ${SPEED}.`, `Повторяет только сайт, но всё равно приходит около ${load(run)} запросов в секунду, а сервер успевает ${SPEED}.`)
+    return this.t(`It sends about ${load(run)} requests a second, and the server handles ${SPEED}.`, `От него приходит около ${load(run)} запросов в секунду, а сервер успевает ${SPEED}.`)
       + (run.when === 'later' ? this.t(' Pauses of under half a second do not change that.', ' Паузы короче полусекунды этого не меняют.') : '');
   }
 

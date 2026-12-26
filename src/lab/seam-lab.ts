@@ -88,8 +88,8 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     return run.share === 100
       ? this.t(`Checking and charging in one step protects the balance wherever the code runs. But when everything runs through the new service, its freeze hits all ${COUNT} buyers. That is why a move starts with a small share.`,
         `Проверка и списание одним действием не дают уйти в минус, где бы ни работал код. Но когда через новую службу идёт всё, её зависание бьёт по всем: ${run.silent} из ${COUNT}. Поэтому перенос начинают с малой доли.`)
-      : this.t(`Checking and charging in one step protects the balance wherever the code runs. The freeze hit ${all ? 'only ' : ''}${run.silent} of the ${COUNT} buyers${all ? '' : ', and with everything on the new service it would have hit them all'}. That is why a move starts with a small share, and the share grows while all goes well.`,
-        `Проверка и списание одним действием не дают уйти в минус, где бы ни работал код. Зависание задело ${all ? 'только ' : ''}${run.silent} из ${COUNT}${all ? '' : ', а если бы через новую службу шло всё, задело бы всех'}. Поэтому перенос начинают с малой доли и увеличивают её, пока всё идёт хорошо.`);
+      : this.t(`Checking and charging in one step protects the balance wherever the code runs. ${all ? `When every purchase went through the new service, the freeze hit all ${COUNT} buyers.` : `The freeze hit ${run.silent} of the ${COUNT} buyers, and with everything on the new service it would have hit them all.`} That is why a move starts with a small share, and the share grows while all goes well.`,
+        `Проверка и списание одним действием не дают уйти в минус, где бы ни работал код. ${all ? `Когда через новую службу шли все покупки, зависание задело всех ${COUNT}.` : `Зависание задело ${run.silent} из ${COUNT}, а если бы через новую службу шло всё, задело бы всех.`} Поэтому перенос начинают с малой доли и увеличивают её, пока всё идёт хорошо.`);
   }
 
   /** What is worth trying next: the settings to change and the words for it. One change at a time. */
