@@ -53,7 +53,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
 
   protected figures(prev: Run, run: Run): Figure[] {
     const rows: Figure[] = [[this.t('Longest wait', this.wide ? 'Самое долгое ожидание' : 'Макс. ожидание'), this.wait(prev.wait), this.wait(run.wait)],
-      [this.t('Mixed-up statuses', 'Перепутано статусов'), prev.mixed, run.mixed], [this.t('Almost idle workers', 'Работников почти без дела'), this.idlers(prev), this.idlers(run)]];
+      [this.t('Mixed-up orders', 'Перепутано заказов'), prev.mixed, run.mixed], [this.t('Almost idle workers', 'Работников почти без дела'), this.idlers(prev), this.idlers(run)]];
     if (prev.overtaken !== run.overtaken) rows.push([this.t('Orders overtaken by a newer one', 'Заказов, обогнанных более новыми'), prev.overtaken, run.overtaken]);
     // Between these two routes the wait hardly changes: the statuses are what the change was about.
     return prev.route !== 'store' && run.route !== 'store' ? [rows[1], rows[0], ...rows.slice(2)] : rows;
@@ -121,7 +121,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     return run?.route === 'any' ? this.t(' With other sets of orders, 3 to 23 of the 80 had a mixed-up status.', ' С другими наборами заказов статусы путались у 3–23 из 80.') : '';
   }
   protected sceneLabel(run?: Run) {
-    return run ? this.t(`Stores, queues and workers. Longest wait: ${this.wait(run.wait)}, mixed-up statuses: ${run.mixed}, almost idle workers: ${this.idlers(run)}`, `Магазины, очереди и работники. Дольше всех ждали ${this.wait(run.wait)}, перепутано статусов: ${run.mixed}, работников почти без дела: ${this.idlers(run)}`)
+    return run ? this.t(`Stores, queues and workers. Longest wait: ${this.wait(run.wait)}, mixed-up orders: ${run.mixed}, almost idle workers: ${this.idlers(run)}`, `Магазины, очереди и работники. Дольше всех ждали ${this.wait(run.wait)}, перепутано заказов: ${run.mixed}, работников почти без дела: ${this.idlers(run)}`)
       : this.t('Stores, queues and workers', 'Магазины, очереди и работники');
   }
   protected cells(r: Run) {
@@ -246,7 +246,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
     const idle = Array.from({ length: workers }, (_, i) => busy[i] / now < IDLE).filter(Boolean).length;
     this.$('wait').textContent = this.wait(Math.max(0, longest));
     this.$('mixed').textContent = String(mixed);
-    this.$('word').textContent = this.t(mixed === 1 ? 'mixed-up status' : 'mixed-up statuses', plural(mixed, 'статус перепутан', 'статуса перепутано', 'статусов перепутано'));
+    this.$('word').textContent = this.t(mixed === 1 ? 'mixed-up order' : 'mixed-up orders', plural(mixed, 'заказ перепутан', 'заказа перепутано', 'заказов перепутано'));
     const over = now > 0 && v >= scene.length;
     // A second into the run nobody has worked much yet: this number means something only at the end.
     this.$('idle').textContent = !over ? '–' : this.t(`${idle} of ${workers}`, `${idle} из ${workers}`);

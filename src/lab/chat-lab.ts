@@ -37,7 +37,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
   protected resultTitle(run: Run) {
     if (run.copies && run.missing) return this.t('One message came twice, two never came', 'Одно сообщение пришло дважды, два не пришли');
     if (run.copies) return this.t('Nothing is missing, but one message came twice', 'Пришли все, но одно дважды');
-    if (run.missing) return this.t('No copies, but two messages never came', 'Копий нет, но два сообщения не пришли');
+    if (run.missing) return this.t('No extra copies, but two messages never came', 'Лишних копий нет, но два сообщения не пришли');
     return this.t('All six came, each exactly once', 'Пришли все шесть, каждое ровно один раз');
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
@@ -195,7 +195,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
     const has = s.lines.filter(l => l.friend === 'shown' || l.friend === 'late').length, copies = s.lines.filter(l => l.friend === 'copy').length, missing = s.lines.filter(l => l.friend === 'missed').length, held = s.lines.filter(l => l.friend === 'held').length;
     const count = (n: number, name: string, colour: string) => `<span class="${n ? colour : ''}"><b>${n}</b> ${name}</span>`;
     const tally = blind ? '' : `<span>${this.t(wide ? 'Your friend has' : 'Friend has', 'У друга')}</span><span class="${has ? 'good' : ''}"><b>${has}</b> ${this.t(`of ${TOTAL}`, `из ${TOTAL}`)}</span>`
-      + count(copies, copies === 1 ? this.t('extra copy', 'лишняя копия') : this.t('extra copies', 'лишних копий'), 'bad') + (held ? count(held, this.t('waiting', 'ждут'), '') : count(missing, this.t('missing', 'не дошло'), 'bad'));
+      + count(copies, copies === 1 ? this.t('extra copy', 'лишняя копия') : this.t('extra copies', 'лишних копий'), 'bad') + (held ? count(held, this.t('waiting', held === 1 ? 'ждёт' : 'ждут'), '') : count(missing, this.t('missing', 'не дошло'), 'bad'));
     if (this.$('tally').innerHTML !== tally) this.$('tally').innerHTML = tally;
 
     const key: [string, string, string][] = [['✓', 'good', wide ? this.t('the server has it', 'сервер сохранил') : this.t('on server', 'на сервере')], ...(this.setup.number ? [] : [['×2', 'bad', wide ? this.t('extra copy', 'лишняя копия') : this.t('copy', 'копия')] as [string, string, string]]),

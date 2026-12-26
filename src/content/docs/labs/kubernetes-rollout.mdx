@@ -72,7 +72,7 @@ spec:
 - Return `200` from `/ready` only when the copy can really serve a request: the cache is loaded and the connections are open.
 - Make the `preStop` pause longer than endpoint changes take to spread in your cluster. The built-in `sleep` action is on by default since Kubernetes 1.30. On older versions use `exec: {command: ["sleep", "10"]}` if the image has a `sleep` binary.
 - The program itself has to handle SIGTERM: take nothing new, finish what it has, exit. YAML cannot do that for it.
-- `terminationGracePeriodSeconds` covers both the pause and the drain. When it runs out, SIGKILL arrives.
+- `terminationGracePeriodSeconds` covers both the pause and the drain. When it runs out, whatever is still running gets SIGKILL. If the `preStop` pause has not finished by then, the kubelet adds 2 s, once.
 - Too slow? Raise `maxSurge` so that several new copies warm up at once. You pay for speed with spare room in the cluster.
 - `minReadySeconds` makes a new copy stay ready for a while before an old one is removed. It is slower still, but it catches a version that crashes right after it starts.
 - Watch the rollout with `kubectl rollout status`, and alert on restarts and `ProgressDeadlineExceeded`. Kubernetes does not roll back on its own: run `kubectl rollout undo` or let your deployment tool do it.

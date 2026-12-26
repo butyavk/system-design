@@ -22,7 +22,7 @@ import LabPanelStart from '~/components/LabPanelStart.astro';
 
 In short: a retry protects a message on its way to the server, but it creates duplicates. Catching up protects a message on its way to the recipient. Neither replaces the other.
 
-**“Text only”.** A timeout does not say whether the server saved the message. If you never retry, the message may be lost. If you retry blindly, you get at-least-once delivery with duplicates. Comparing texts does not help: two “ok”s in a row can be two different messages.
+**“Text only”.** A timeout does not say whether the server saved the message. If you never retry, the message may be lost. If only the reply was lost, a blind retry creates a duplicate. Retrying until the server confirms is at-least-once delivery. Comparing texts does not help: two “ok”s in a row can be two different messages.
 
 **“Text and message number”.** This is an idempotency key. The phone creates the number once, before the first attempt, and sends it with every attempt. On the server the number sits in a `UNIQUE` column, so a retry does not add a row:
 
@@ -35,7 +35,7 @@ If the row is already there, the server gives the same reply as the first time a
 
 **“Waits for new messages”.** An open connection such as a WebSocket carries what is written to it while it is alive. It has no memory of what happened before you connected. The server in this lab sees that the friend is offline and simply leaves the message in its log.
 
-**“Asks what it missed”.** Every row in the log gets a sequence number. The phone keeps the number of the last row it received (a cursor) and, once connected, asks for everything after it. [Last-Event-ID in Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html#the-last-event-id-header) and the `since` parameter in [Matrix sync](https://spec.matrix.org/latest/client-server-api/#syncing) are built on the same idea.
+**“Asks what it missed”.** Every row in the log gets a sequence number. The phone keeps a cursor, the number of the row up to which it has everything without gaps, and, once connected, asks for everything after it. [Last-Event-ID in Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html#the-last-event-id-header) and the `since` parameter in [Matrix sync](https://spec.matrix.org/latest/client-server-api/#syncing) are built on the same idea.
 
 **Two numbers, not one.** The sender's phone makes up the message number, and it is there to recognise a retry. The server assigns the row number, and it is there for order and catching up. The picture above shows only the first one.
 

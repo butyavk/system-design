@@ -122,7 +122,7 @@ Three more experiments cover many keys at once:
 
 - **6. Synchronised expiry and TTL jitter.** Spreading deadlines over 5 to 15 s cut the peak from 291–292 to 205 requests/s and errors from 2,030–2,060 to 1,420. The queue still filled up, and the hot key had a stampede of its own.
 - **7. Cold cache and a load limit.** One load per server cut the peak from 235–239 to 32–36 requests/s and errors from about 1,840 to about 720–780. The database worked without a queue, but the servers turned hundreds of requests away.
-- **8. Everything together after a flush.** The peak was 35–36 requests/s, and the servers turned away about 720–770 requests. There are no old copies, so only the limit helps.
+- **8. Everything together after a flush.** The peak was 35–36 requests/s, and the servers turned away about 720–770 requests. There are no old copies to show. The limit holds back the flow for different products, and the shared lease still removes repeated loads of the same one.
 
 **Reading the charts.** The orange line marks the expiry. Attempts include requests the database turned away. A fast refusal lowers p99, so read it together with the error chart.
 

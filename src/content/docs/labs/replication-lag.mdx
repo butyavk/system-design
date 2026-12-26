@@ -32,7 +32,7 @@ The main database is the primary, and the copies are replicas. The primary adds 
 
 **“Main database for 1 s, then copies”.** The window is chosen for the usual lag, and only the clock is checked. This works while the replicas are less than a second behind. The cost is a queue at the primary: it serves about half of the pages here. When a replica falls further behind, the server does not find out and shows the old name.
 
-**“Main database only”.** The guarantee holds, but the replicas no longer take any load off the primary. It becomes the bottleneck for both reads and writes.
+**“Main database only”.** The guarantee holds, but the replicas no longer take any load off the primary. It becomes the bottleneck. Here only the reads queue up. In production they can slow down the writes as well, because both use the same machine.
 
 **“A copy that has caught up”.** The number of the person's last save travels with the request, for example in a cookie or a session. The server asks the replicas for their positions and reads from one that has reached this number. If there is none, it reads from the primary. Nobody has to guess the time.
 
@@ -40,7 +40,7 @@ This approach has a limit. If both replicas fall behind, all such reads go to th
 
 **The load in this experiment.** 12 people save a name one after another, every 0.15 s. The first reload comes 0.05 to 0.6 s after the save, at a different moment for each person. The next two come 0.5 s after the previous page has opened. For each person the server alternates between the copies. That makes 36 pages.
 
-**What we chose.** A copy applies a save after about 0.27 to 0.36 s, and the slow copy 2.7 s later than that. Every database takes 0.12 s to make a page. A copy makes up to four pages at once, the main database just one. This is our assumption: a real primary also handles all the writes of the site and has less capacity left for reads. If your primary has plenty of spare capacity, the queue will appear later, under a higher load. If the main database could also make four pages at once, there would be no queue in this experiment at all.
+**What we chose.** A copy applies a save after about 0.27 to 0.36 s, and the slow copy 2.7 s later than that. Every database takes 0.12 s to make a page and reads the name at the very end, so a copy sometimes catches up in that time. A copy makes up to four pages at once, the main database just one. This is our assumption: a real primary also handles all the writes of the site and has less capacity left for reads. If your primary has plenty of spare capacity, the queue will appear later, under a higher load. If the main database could also make four pages at once, there would be no queue in this experiment at all.
 
 **What we measured.** We ran each combination 40 more times. With any copy on a normal day, 3 or 4 people saw the old name, and with a slow copy all 12 did. One second on the main database still left 10 or 11 people with the old name when a copy was slow. The slowest page took 0.92 to 0.95 s with the main database only, and 0.12 to 0.16 s with a copy that has caught up.
 
@@ -83,7 +83,7 @@ Read about [replication](/data/replication/), [consistency patterns](/fundamenta
 
 This is another experiment with another load, so its numbers differ from the ones at the top. 24 people arrive before replica B falls another 2.8 s behind, and 24 more after. Each one saves a name and reloads seven times. The primary handles up to four reads at once, and the fifth gets an error right away.
 
-Over the whole run the 48 people reloaded the page 336 times. When any copy could answer, the page showed the old name 156 times, and in 48 of those cases the person had already seen the new one. When the server read only from a copy that had the save, the old name never appeared. The price: 84 reads went to the primary, and it refused 15 of them.
+Over the whole run the 48 people reloaded the page 336 times. When any copy could answer, the page showed the old name 156 times, and in 48 of those cases the person had already seen the new one. When the server looked for a copy that had the save and went to the primary if neither had it, the old name never appeared. The price: 84 reads went to the primary, and it refused 15 of them.
 
 </div>
 

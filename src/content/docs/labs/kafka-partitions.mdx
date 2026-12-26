@@ -44,11 +44,11 @@ This is how Apache Kafka works. A queue here is a **partition**, a worker is a *
 
 **The delays we set.** Handling a message takes 0.1 s, and about one in ten takes 0.4 s. Here 20 of the 240 messages were slow. A hash of the order number and the step decides which ones, and they are the same in every option. After each batch a worker waits 0.1 s before taking new messages; without that pause the longest waits for the three ways of splitting, in the order of the settings, would be 13.6, 0.6 and 0.85 s. We did not swap anything by hand: an old status arrives last when a slow message holds up one worker while another one is free. If the slow messages took 0.15 s instead of 0.4 s, there would be hardly any mix-up under this load: at most one order out of 80 in each of 60 runs. That is still not a guarantee.
 
-**What we count.** The wait is the time from the store’s message to the new status on the customer’s screen. A status is mixed up if an earlier step was shown after a later one. An order was overtaken if its “created” was handled after the “created” of a newer order from the same store. Newer means a higher order number, and when two statuses are handled at the same moment, the order in which they were written decides. A worker is almost idle if it was busy for less than a quarter of the whole run.
+**What we count.** The wait is the time from the store’s message to the new status on the customer’s screen. An order is mixed up if an earlier step was shown after a later one. Each order counts once, however many times that happened. An order was overtaken if its “created” was handled after the “created” of a newer order from the same store. Newer means a higher order number, and when two statuses are handled at the same moment, the order in which they were written decides. A worker is almost idle if it was busy for less than a quarter of the whole run.
 
-**How stable the numbers are.** The processes share a model clock, so the same stream of orders always gives the same result. We tried 60 different streams and show the one with the median number of mixed-up statuses.
+**How stable the numbers are.** The processes share a model clock, so the same stream of orders always gives the same result. We tried 60 different streams and show the one with the median number of mixed-up orders.
 
-| How messages are split | Longest wait | Mixed-up statuses | Stayed wrong | Overtaken by a newer order |
+| How messages are split | Longest wait | Mixed-up orders | Stayed wrong | Overtaken by a newer order |
 |---|---:|---:|---:|---:|
 | Same queue for the whole store | 14.1–16.7 s | 0 | 0 | 0 |
 | Next queue in turn | 0.8–1.7 s | 3–23 | 1–17 | 8–20 |
@@ -94,9 +94,9 @@ Read about [event streaming](/async/event-streaming/), [partitioning and shardin
 
 <div id="recordings">
 
-This is another experiment with another load, so its numbers differ from the ones at the top. Each order here has a single event. 24 orders arrive every second, and from the sixth second about three quarters of them come from one store.
+This is another experiment with another load, so its numbers differ from the ones at the top. Each order here has a single event. In the runs with a sale 24 orders arrive every second, and from the sixth second about three quarters of them come from one store. In the runs with a crash 18 orders arrive every second for 16 seconds, plus 40 more at once.
 
-With the store ID as the key, one partition fell 123 orders behind, and the oldest order waited 8.2 s. With one of four suffixes added to the store ID, no partition was ever more than 4 orders behind. But 59 of that store’s 180 orders reached the view (the table that screens read from) after a newer one.
+With the store ID as the key, one partition fell 123 orders behind, and the oldest order waited 8.2 s. Then we split the store: the lab adds 0, 1, 2 or 3 in turn to its hash, so its orders spread evenly over four partitions. None of them was ever more than 4 orders behind. A real suffix is hashed together with the key, so two suffixes may land in the same partition. But 59 of that store’s 180 orders reached the view (the table that screens read from) after a newer one.
 
 </div>
 

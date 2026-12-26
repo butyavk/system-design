@@ -25,7 +25,7 @@ const late = LATE * TICK / 1000;
     `Запись настоящего прогона от ${date}: очереди и работники — отдельные программы на одном компьютере, а часы у них общие, модельные. По ним обработка сообщения занимает 0,1 с, а у 20 сообщений из 240 заняла 0,4 с. Если запустить снова, покажем ту же запись.`)}
   columns={[
     { short: t('Longest wait', 'Ждали до'), long: t('Longest wait', 'Самое долгое ожидание') },
-    { short: t('Mixed up', 'Перепутано'), long: t('Mixed-up statuses', 'Перепутано статусов') },
+    { short: t('Mixed up', 'Перепутано'), long: t('Orders with mixed-up steps', 'Заказов с перепутанными шагами') },
     { short: t('Orders overtaken', 'Обогнаны'), long: t('Overtaken by a newer order', 'Обогнанных заказов') },
     { short: t('Almost idle', 'Почти без дела'), long: t('Almost idle workers', 'Работников почти без дела') },
   ]}
@@ -53,7 +53,7 @@ const late = LATE * TICK / 1000;
     <div class="facts">
       <div class="numbers" data-numbers>
         <span><b data-wait>{t('0.0 s', '0,0 с')}</b> <span class="more">{t('longest wait', 'самое долгое ожидание')}</span><span class="less">{t('longest wait', 'макс. ожидание')}</span></span>
-        <span><b data-mixed>0</b> <span class="more" data-word>{t('mixed-up statuses', 'статусов перепутано')}</span><span class="less">{t('mixed up', 'перепутано')}</span></span>
+        <span><b data-mixed>0</b> <span class="more" data-word>{t('mixed-up orders', 'заказов перепутано')}</span><span class="less">{t('mixed up', 'перепутано')}</span></span>
         <span><b data-idle>–</b> <span class="more">{t('workers almost idle', 'работников почти без дела')}</span><span class="less">{t('almost idle', 'почти без дела')}</span></span>
       </div>
       <div class="card" data-card hidden></div>

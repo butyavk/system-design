@@ -47,7 +47,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     const longest = this.seconds(run.longest), busy = this.t(`Workers came to a busy artist ${run.busy} times.`, `Работники ${run.busy} ${plural(run.busy, 'раз', 'раза', 'раз')} приходили к занятому художнику.`);
     if (run.rule === 'all') {
       const all = this.t(`The queue refused nobody, but only ${run.ok} people out of ${PEOPLE} got a thumbnail within a second. The slowest one took ${longest}.`,
-        `Очередь никому не отказала, но за секунду обложку ${plural(run.ok, 'получил', 'получили', 'получили')} только ${run.ok} из ${PEOPLE}. Самая долгая была готова через ${longest}.`);
+        `Очередь никому не отказала, но за секунду обложку ${plural(run.ok, 'получил', 'получили', 'получили')} только ${run.ok} из ${PEOPLE}. Самую долгую сделали через ${longest}.`);
       return run.workers === PLACES ? all : `${all} ${busy}`;
     }
     if (run.workers === PLACES) return this.t(`Every accepted video got a thumbnail in time: the slowest took ${longest}.`, `Все принятые видео получили обложку вовремя: самая долгая была готова через ${longest}.`)
@@ -70,7 +70,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
   protected reason(prev: Run, run: Run) {
     const many = run.workers > PLACES, open = run.rule === 'all';
     if ((prev.rule === 'all') !== open) {
-      if (open) return this.t('Nobody is refused any more, but the queue keeps growing. Those who come later do not get a thumbnail within a second.', 'Отказов больше нет, зато очередь всё время растёт. Кто пришёл позже, за секунду обложку уже не получает.')
+      if (open) return this.t('Nobody is refused any more, but the queue kept growing while videos came in. Those who come later do not get a thumbnail within a second.', 'Отказов больше нет, зато очередь росла всё время, пока приходили видео. Кто пришёл позже, за секунду обложку уже не получает.')
         + (many && prev.workers === PLACES ? this.t(' Extra workers do not help: the artist still draws three at a time.', ' Лишние работники не помогают: художник рисует по-прежнему три сразу.') : '');
       return this.t('Now extra videos are refused at once, so the queue stays short and more people get a thumbnail in time.', 'Теперь лишним видео сразу отказывают. Очередь остаётся короткой, и вовремя обложку получает больше людей.')
         + (many ? ` ${this.why(run).replace(/^And/, 'But').replace(/^И/, 'Но')}` : prev.workers > PLACES ? this.t(' And three workers fit into three places: nobody hears “busy”.', ' А трём работникам места у художника хватает: «занято» никто не слышит.') : '');

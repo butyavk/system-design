@@ -142,7 +142,7 @@ Amounts are integer cents. A payout to a seller first moves money from the avail
 2. **The provider is down.** The payout stays in `SENDING` with its hold, and no money goes back. When the provider returns, the worker asks for the status by key, gets `MISSING` and sends again with the same key. The payout completes once.
 3. **The reply is late.** The provider answers after 2 s, and the worker waits 0.55 s. The provider has already paid, and reconciliation shows the amount as “paid in flight”. The worker does not retry blindly: it asks for the status, gets `PAID` and books the payout. Double payouts stay at 0.
 4. **The provider refuses (`REFUSED`).** The payout becomes `FAILED`, and the hold goes back to the balance. Only an explicit refusal returns money. A timeout does not.
-5. **Eight purchases, one account.** “Run 8 purchases” repeats the experiment from the top of this page. Switch on “Bug: SELECT, then UPDATE” and run it again. With the bug, all eight went through in our runs and the balance fell to −$46.00, yet the ledger reconciliation still showed **Δ $0.00**: it checks the books, not the rule “do not spend more than you have”.
+5. **Eight purchases, one account.** “Run 8 purchases” repeats the experiment from the top of this page. Switch on “Bug: SELECT, then UPDATE” and run it again. With the bug, all eight went through in our runs and the balance fell to −$46.00, yet the ledger reconciliation still showed **Δ $0.00**: it checks that the entries match the balances, not the rule “do not spend more than you have”.
 
 ![Counters after the run with the bug: one negative balance, $46 overspent, and the ledger reconciliation shows Δ $0.00.](../../../assets/labs/seam-lab-billing-en.png)
 

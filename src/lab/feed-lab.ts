@@ -40,7 +40,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
   protected question() { return this.t('When will your friend’s post arrive, and how fast will the feed open?', 'Когда дойдёт пост друга и быстро ли откроется лента?'); }
   protected resultTitle(run: Run) {
     if (run.how === 'copy') return this.t(`Your friend’s post took ${this.w.delay(run.delay)} to arrive`, `Пост друга шёл ${this.w.delay(run.delay)}`);
-    if (run.how === 'open') return this.t(`${run.failed} of ${ALL} attempts to open a feed failed`, `Не удалось открыть ленту в ${run.failed} ${plural(run.failed, 'случае', 'случаях', 'случаях')} из ${ALL}`);
+    if (run.how === 'open') return this.t(`In all, ${run.failed} of ${ALL} attempts to open a feed failed`, `Всего лента не открылась ${run.failed} ${plural(run.failed, 'раз', 'раза', 'раз')} из ${ALL}`);
     return this.t(`Your friend’s post arrived in ${this.w.delay(run.delay)}`, `Пост друга дошёл за ${this.w.delay(run.delay)}`);
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
@@ -96,7 +96,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
         + (prev.who === 'many' ? this.t('But the posts of 24 celebrities no longer have to be added, and the feed opens much faster.', 'Зато посты 24 знаменитостей добавлять не нужно, и лента открывается быстрее.')
           : this.t('The feed opens faster, because nothing has to be added to it.', 'Зато в ленту ничего не нужно добавлять, и открывается она быстрее.'));
     if (how === 'open') return prev.how === 'copy' ? this.t('There are no copies, so nothing waits in the queue. But now the store builds every feed anew each time, and it cannot keep up.', 'Копий нет, и ждать их не нужно. Но теперь хранилище при каждом открытии собирает ленту заново и не успевает.')
-      : this.t('There are no copies, so your friend’s post is there right away. But now the store reads the posts of all the authors, not only of celebrities, and cannot keep up.', 'Копий больше нет, и пост друга виден сразу. Но хранилище теперь читает посты всех авторов, а не только знаменитостей, и не успевает.');
+      : this.t('There are no copies, so your friend’s post is available right away. But now the store reads the posts of all the authors, not only of celebrities, and cannot keep up.', 'Копий больше нет, и пост друга доступен сразу. Но хранилище теперь читает посты всех авторов, а не только знаменитостей, и не успевает.');
     const add = who === 'many' ? this.t(' The posts of 24 celebrities are added when you open the feed, and that takes time.', ' Посты 24 знаменитостей добавляются, когда вы открываете ленту, и на это уходит время.') : this.t(' The celebrity’s post is added when you open the feed, and that is quick.', ' Пост знаменитости добавляют, когда вы открываете ленту, и это быстро.');
     return prev.how === 'copy' ? this.t('The celebrity’s post is no longer copied, so nothing is ahead of your friend’s post in the queue.', 'Пост знаменитости больше не встаёт в очередь, и перед постом друга никого нет.') + add
       : this.t('Friends’ posts are ready in advance, and copying them took a moment. The store looks up only celebrity posts and keeps up.', 'Посты друзей готовы заранее, копии заняли мгновение. Хранилище ищет только посты знаменитостей и успевает.')

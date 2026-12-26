@@ -47,12 +47,12 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
 
   protected figures(prev: Run, run: Run): Figure[] {
     return [[this.t('Viewers with a pause', 'Зрителей с паузой'), prev.stopped, run.stopped], [this.t('Requests with no answer', 'Запросов без ответа'), prev.knocks, run.knocks],
-      [this.t('Questions to the directory before the shutdown', 'Вопросов справочной до выключения'), prev.asked, run.asked]];
+      [this.t('Questions to the directory before the shutdown', 'Вопросов к справочной до выключения'), prev.asked, run.asked]];
   }
 
   /** Why the numbers differ from the earlier run. */
   protected reason(prev: Run, run: Run) {
-    const more = this.t('The cost: twice as many questions to the directory.', 'Цена: вдвое больше вопросов справочной.');
+    const more = this.t('The cost: twice as many questions to the directory.', 'Цена: вдвое больше вопросов к справочной.');
     const less = this.t('The directory gets half as many questions, because an address stays good for longer.', 'Справочная получает вдвое меньше вопросов, потому что адрес дольше не устаревает.');
     if (run.retry === 'same') {
       if (run.memory === 'long') {
@@ -64,7 +64,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
           : this.t('Without a spare address a player has to wait until the old one is forgotten. One viewer did not have enough video in reserve.', 'Без запасного адреса плееру приходится ждать, пока забудется старый. Одному зрителю не хватило запаса видео.');
     }
     const spare = this.t('One request without an answer is enough: the player goes straight to the spare server.', 'Хватает одного запроса без ответа: плеер сразу идёт к запасному узлу.');
-    if (prev.memory === run.memory) return `${spare} ${this.t('It remembers addresses for as long as before, so the directory gets the same number of questions.', 'Адрес он помнит столько же, поэтому и вопросов справочной столько же.')}`;
+    if (prev.memory === run.memory) return `${spare} ${this.t('It remembers addresses for as long as before, so the directory gets the same number of questions.', 'Адрес он помнит столько же, поэтому и вопросов к справочной столько же.')}`;
     if (prev.retry === 'spare') return run.memory === 'short'
       ? `${this.t('There were no pauses before either. The old address is forgotten sooner, so fewer players go to server 1.', 'Пауз и так не было. Старый адрес забывается быстрее, поэтому к узлу 1 идёт меньше плееров.')} ${more}`
       : `${this.t('More players still remember server 1 and go there. But each one asks once and moves to the spare, so there are still no pauses.', 'Больше плееров ещё помнят узел 1 и идут к нему. Но каждый спрашивает один раз и уходит к запасному, поэтому пауз по-прежнему нет.')} ${less}`;
@@ -74,7 +74,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
 
   protected conclusion(run: Run) {
     const title = run.memory === 'long' && run.retry === 'same' ? this.t('Why it happened', 'Почему так вышло') : run.retry === 'same' ? this.t('A short memory helps, but it is not free', 'Короткая память помогает, но не бесплатно')
-      : run.memory === 'long' ? this.t('No pauses, but a spare has a price', 'Пауз нет, но у запасного есть цена') : this.t('It was the spare that helped', 'Помог именно запасной');
+      : run.memory === 'long' ? this.t('No pauses, but a spare has a price', 'Пауз нет, но у запасного есть цена') : this.t('No pauses with a spare', 'С запасным пауз нет');
     return { title, text: this.lesson(run) + this.advice(run) };
   }
 
@@ -85,8 +85,8 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
         'Справочная узнала о выключении сразу, но сама никому не звонит. Плеер узнает, только когда спросит, а спросит, только когда забудет старый адрес.')
       : this.t(`The old address is forgotten in 1.2 s, yet one viewer still had to wait. The price: even when nothing is broken, players ask the directory twice as often. That made ${run.asked} questions before the shutdown. With a 9 s memory it would be ${other.asked}.`,
         `Старый адрес забывается за 1,2 с, и всё же один зритель ждал. Цена: даже без поломок плееры спрашивают справочную вдвое чаще. До выключения вышло ${run.asked} вопроса. Если помнить адрес 9 с, было бы ${other.asked}.`);
-    if (run.memory === 'long') return this.t('The player gets around the shutdown on its own. The price: the directory has to give out two addresses in advance, the player is more complex, and the other servers need room for about 50% more viewers, all at once.',
-      'Плеер сам обходит выключенный узел. Цена: справочная заранее даёт два адреса, плеер сложнее, а другим узлам нужен запас места: зрителей у них сразу становится примерно в полтора раза больше.');
+    if (run.memory === 'long') return this.t('The player gets around the shutdown on its own. The price: the directory has to give out two addresses in advance, and the player is more complex. The other servers get about 50% more viewers with any setting, but with a spare it happens almost at once.',
+      'Плеер сам обходит выключенный узел. Цена: справочная заранее даёт два адреса, а плеер сложнее. Зрителей у других узлов станет в полтора раза больше при любых настройках, но с запасным это случится почти сразу.');
     return this.t(`With a spare there are no pauses even when players remember the address for 9 s. The short memory only cuts the requests to server 1, and the directory gets ${run.asked} questions before the shutdown. With a 9 s memory it would be ${other.asked}.`,
       `С запасным узлом пауз нет, даже когда адрес помнят 9 с. Короткая память лишь убавляет запросы к узлу 1, а справочная до выключения получает ${run.asked} вопроса. Если помнить адрес 9 с, было бы ${other.asked}.`);
   }
@@ -239,7 +239,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
 
     // The other states are explained by the counts above the picture.
     const key: [string, string, string, string?][] = [['▸', 'ask', this.t('playing', 'видео идёт'), 'tile line'], ['‖', 'bad', this.t('frozen', 'стоит'), 'tile'], ['▸', 'wait', this.t('playing after a pause', 'идёт после паузы'), 'tile line'],
-      ['', 'wait', wide ? this.t('question to the directory', 'вопрос справочной') : this.t('to the directory', 'в справочную'), 'dot'], ['', 'ask', this.t('video request', 'запрос видео'), 'dot'], ['✕', 'bad', this.t('no answer', 'нет ответа')]];
+      ['', 'wait', wide ? this.t('question to the directory', 'вопрос к справочной') : this.t('to the directory', 'в справочную'), 'dot'], ['', 'ask', this.t('video request', 'запрос видео'), 'dot'], ['✕', 'bad', this.t('no answer', 'нет ответа')]];
     // The signs of a single viewer's messages appear only in the steps, and only on a phone: a wide screen has room for words.
     if (!wide && this.step >= 0 && scene.focus !== undefined) {
       const said = scene.messages.find(m => m.tone === 'address')?.label?.match(/\d/g), has = (tone: Tone) => scene.messages.some(m => m.tone === tone);

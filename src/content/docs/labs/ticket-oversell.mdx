@@ -45,7 +45,7 @@ Add a ticket only if the update changed the row. The database driver returns the
 
 **What you see on the screen.** The order of the writes and the content of every answer come from the run, but the trip of each message is stretched so that you can see it. As a result, many reads appear a little earlier or later than they really happened. This is done only where the counter did not change and the answer was the same.
 
-**The cost of one command.** All purchases for the concert change one row and wait for each other, as in the other variants. With very high demand this row becomes a bottleneck.
+**The cost of one command.** Every sale for this concert updates the same row, so the requests wait for each other, as in the other variants. With very high demand this row becomes a bottleneck.
 
 With “Ask twice, then write” the number of extra tickets may be different if you run the program yourself, because it depends on who was faster. In 129 runs we got from 3 to 12 extra tickets. On a busy computer it can be more.
 

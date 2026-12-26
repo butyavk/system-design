@@ -179,7 +179,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       piece(run, created[3] - 1, shipped[3], 230, F, labels), [HERO], [created[2], paid[2], shipped[2]]);
     step(t('Who finishes first', 'Кто закончит раньше'),
       t(`Worker ${q(paid)} is busy with “paid” for ${sec(paid[5] - paid[4])}: some messages take longer. Worker ${q(shipped)} takes “shipped” and is done in ${sec(shipped[5] - shipped[4])}. The customer sees “shipped”.`,
-        `Работник ${q(paid)} возится с «оплачен» ${sec(paid[5] - paid[4])}: некоторые сообщения обрабатывать дольше. Работник ${q(shipped)} берёт «отправлен» и заканчивает за ${sec(shipped[5] - shipped[4])}. Покупатель видит «отправлен».`),
+        `Работник ${q(paid)} занят сообщением «оплачен» ${sec(paid[5] - paid[4])}: некоторые требуют больше времени. Работник ${q(shipped)} берёт «отправлен» и заканчивает за ${sec(shipped[5] - shipped[4])}. Покупатель видит «отправлен».`),
       piece(run, shipped[3], shipped[5], 420, F, labels), [HERO], [paid[2], shipped[2]]);
     const fixed = run.mixed - run.wrong;
     step(t('An old status on top of a new one', 'Старый статус поверх нового'),

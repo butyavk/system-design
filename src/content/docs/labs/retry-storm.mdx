@@ -30,7 +30,7 @@ The server works on two requests at a time, 0.1 s each, so it handles 20 a secon
 3. The queue grows to its limit of 400 requests. That is 20 s of work, and the site waits half a second. When the queue is full it refuses right away, but a place in it is worth nothing: the server runs flat out, and almost every answer is late.
 4. No answer means everyone retries. Back to step 2.
 
-**“Both the app and the site”.** Three retries make four attempts. Across two layers they multiply: up to 4 × 4 = 16 requests for everyone who gets no answer. The average is 13.4 because people who came before the freeze needed only one.
+**“Both the app and the site”.** Three retries make four attempts. Across two layers they multiply: up to 4 × 4 = 16 requests for everyone who gets no answer. The average is 13.4 because 154 people got an answer on the first try, before the freeze. Each of the other 745 took 15–16 requests.
 
 **“Only the site”.** Four requests instead of sixteen. But 14 people a second with four requests each is up to 56 a second, almost three times what the server handles. The queue fills up later and never drains either. There is one more waste: the app gives up after 1 s, but the site does not know that and keeps asking for up to 2 s, or 2.7 s with pauses.
 
@@ -40,13 +40,13 @@ The server works on two requests at a time, 0.1 s each, so it handles 20 a secon
 
 **The cost.** Most people caught in the outage got one attempt and an error after 0.5 s. It shows in small glitches too: once the budget is spent, a person sees an error where a second request would have worked. The app does not retry at all here, so a dropped connection between the phone and the site is left to the person. And with no retries at all, this service recovers even sooner: in our runs it usually took 8 to 9 s, and more than 700 people got an answer. The budget is there for small glitches, where a second request helps.
 
-**When it would be different.** This holds for a steady flow of people and little spare capacity. If the server could handle 60 requests a second, “Only the site” might recover on its own. With a queue much shorter than the timeout, say 5 places instead of 400, the service would recover even with all the retries: answers would not be late. The price is a few refusals in ordinary bursts. If people stopped coming, the queue would drain with any of these settings.
+**When it would be different.** This holds for a steady flow of people and little spare capacity. If the server could handle 60 requests a second, “Only the site” might recover on its own. With a much shorter queue, say 5 places instead of 400, the service would recover even with all the retries: the server would answer what it accepted before the timeout. The price is a few refusals in ordinary bursts. If people stopped coming, the queue would drain with any of these settings.
 
 **What we count.** “Requests per person” is the number of requests from the site to the server, including the refused ones, divided by the number of people. “Service works again” is the moment after which everyone who came got an answer.
 
 **What we simplified.** The server does not book anything, it waits 0.1 s. The limit of 400 stands for a real server’s own limits: connections, threads, memory. Retrying a real booking has another danger, a second booking. See [the lab on repeated orders](/labs/idempotent-provider/).
 
-**What is on the screen.** Who came when, how it ended and how many requests were where all come from the run. A dot or a cell stands for 10 requests. The last people came in the 65th second, and some of them are still waiting in the final frame: their answer or error came after the replay ends. “Requests per person” already counts everything they sent.
+**What is on the screen.** Who came when, how it ended and how many requests were where all come from the run. A dot or a cell stands for 10 requests. The last people came in the 65th second. Where the service never recovered, some of them are still waiting in the final frame: their error came after the replay ends. Where it recovered, the last answer came 0.05 s after the end, and the final frame already counts it. “Requests per person” already counts everything they sent.
 
 **Repeats.** We ran every combination 8 more times. People come at the same moments, but the length of the freeze and the order of requests vary a little. The outcome was the same every time. Without the retry budget, 153 to 158 of 899 people got an answer, and the service never recovered. With the budget, 560 to 576 people did, and the service was back 18 to 19 s after the server. Pauses changed neither. With other arrival times the recovery would take more or less time. We threw out and repeated the runs in which the computer itself could not keep up.
 

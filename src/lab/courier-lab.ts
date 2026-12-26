@@ -52,7 +52,8 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
   protected reason(prev: Run, run: Run) {
     if (!run.retry && prev.two) return this.t('The shop does not send anything twice: no second couriers, but the lost requests never got through either.', 'Магазин ничего не шлёт повторно: вторые курьеры не выезжают, но и потерянные заявки так и не дошли.');
     if (!run.retry) return prev.retry ? this.t('The shop does not send anything twice, so the lost requests never got through.', 'Магазин ничего не шлёт повторно, и потерянные заявки так и не дошли.')
-      : this.t('A number helps to recognise a repeated request, and nothing is repeated here.', 'Номер нужен, чтобы узнать повторную заявку, а здесь ничего не повторяют.');
+      : run.key === 'attempt' ? this.t('The shop did not send again, so the number changed nothing. A repeat would get a new request number.', 'Магазин не повторял заявок, и номер ничего не изменил. Да и у повтора был бы новый номер.')
+      : this.t('An order number helps to recognise a repeated request, and nothing is repeated here.', 'По номеру заказа узнают повторную заявку, а здесь ничего не повторяют.');
     if (run.key === 'order') return prev.retry ? this.t('The service recognises the repeated request by the order number and does not send a second courier.', 'Служба узнаёт повторную заявку по номеру заказа и второго курьера не отправляет.')
       : this.t('The lost requests got through on the second try, and the service recognised the other repeats by the order number.', 'Потерянные заявки дошли со второго раза, а остальные повторы служба узнала по номеру заказа.');
     if (!prev.retry) return this.t(`The lost requests got through on the second try. But for the ${this.homes(run.two)} where only the reply was lost, a second courier left for each.`, `Потерянные заявки дошли со второго раза. Но в ${this.homes(run.two)}, где терялся только ответ, выехало по второму курьеру.`);
@@ -68,7 +69,8 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
 
   private lesson(run: Run) {
     if (!run.retry) return this.t('No reply does not mean no courier: either the request or the reply was lost, and the shop cannot tell which.', 'Если ответа нет, это ещё не значит, что нет и курьера. Потеряться могла и заявка, и только ответ на неё, а магазину этого не видно.')
-      + (run.key === 'none' ? '' : this.t(' The number does not help here: it is for recognising a repeat, and the shop repeated nothing.', ' Номер здесь не помогает: по нему узнают повтор, а магазин ничего не повторял.'));
+      + (run.key === 'none' ? '' : run.key === 'attempt' ? this.t(' The number changed nothing: the shop sent each order once.', ' Номер ничего не изменил: каждый заказ магазин отправил один раз.')
+        : this.t(' The number does not help here: it is for recognising a repeat, and the shop repeated nothing.', ' Номер здесь не помогает: по нему узнают повтор, а магазин ничего не повторял.'));
     if (run.key === 'none') return this.t('The retry saved the orders whose request was lost. But from the address alone, the service cannot tell a retry from a new order.', 'Повтор спас заказы, где потерялась заявка. Но по одному адресу служба не отличит повтор от нового заказа.');
     if (run.key === 'attempt') return this.t(`The number marks a request, not an order. The service remembers ${run.couriers} numbers, and none of them ever came twice.`,
       `Номер здесь у заявки, а не у заказа. Служба запомнила ${plural(run.couriers, 'номер', 'номера', 'номеров')}, и ни один не пришёл дважды.`);
@@ -101,7 +103,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
   protected reply(choice: string) {
     return { right: choice === 'purchase', html: {
       press: this.t('<b>Not quite.</b> The second press looks like a new purchase, just as a request with a new number looked like a new order. If only the reply was lost the first time, the customer is charged twice.', '<b>Не совсем.</b> Второе нажатие выглядит новой покупкой, как заявка с новым номером выглядела новым заказом. Если в первый раз потерялся только ответ, деньги спишут дважды.'),
-      purchase: this.t('<b>Yes.</b> If the first payment went through, the bank finds it by the number and does not charge again. If the request never arrived, the bank processes it now.', '<b>Верно.</b> Если первый платёж прошёл, банк найдёт его по номеру и второй раз не спишет. Если запрос не дошёл, банк проведёт его сейчас.'),
+      purchase: this.t('<b>Yes,</b> if the bank recognises repeats by this number. When the first payment has gone through, it returns the same reply and does not charge again. If the request never arrived, the bank processes it now.', '<b>Верно,</b> если банк узнаёт повтор по этому номеру. Когда первый платёж прошёл, он вернёт прежний ответ и второй раз не спишет. Если запрос не дошёл, банк проведёт его сейчас.'),
       minute: this.t('<b>Not quite.</b> A minute later, it is still unknown whether the first payment went through, so the second press is just as risky.', '<b>Не совсем.</b> Через минуту всё так же неизвестно, прошёл ли первый платёж, и второе нажатие так же опасно.'),
     }[choice]! + ' ' + this.t('Such problems always look the same: there is no reply, and the sender cannot tell whether the job was done. So the receiver must be able to recognise a repeated request.', 'Такие сбои всегда устроены одинаково: ответа нет, и отправитель не знает, сделано ли дело. Поэтому повтор нужно сделать узнаваемым.') };
   }

@@ -39,7 +39,7 @@ The ranges are in parentheses. The processes share a model clock, so a repeat gi
 
 **A spare address** lets the player decide by itself when it gets no answer. It does not wait for the old address to expire and asks the dead edge at most once. If both addresses have just expired, it asks DNS for new ones first. The price: DNS or the manifest has to provide two addresses in advance, and the player needs failover logic that somebody has to test.
 
-**The neighbours get more load** in every variant: 60 viewers share two edges instead of three, so on average each edge has one and a half times as many. In the recording with a 9 s TTL the split is 32 and 28. With a spare or a short TTL this takes about 2 s. With a 9 s TTL and no spare it is spread over roughly 8–10 s (about 8 s in the recording on the screen).
+**The neighbours get more load** in every variant: 60 viewers share two edges instead of three, so on average each edge has one and a half times as many. In the recording with a 9 s TTL the split at the end is 32 and 28. The players keep asking for addresses, so it shifts by a viewer or two along the way. With a spare or a short TTL this takes about 2 s. With a 9 s TTL and no spare it is spread over roughly 8–10 s (about 8 s in the recording on the screen).
 
 **What we simplified**
 
@@ -120,7 +120,7 @@ When an episode has just come out, no edge has it yet. Everybody asks for the sa
 | 16, no shield | 136 | 12 | 3.3 / 5.1 s | 42.3% |
 | 16, shield | 9 | 0 | 3.0 / 3.1 s | 0% |
 
-With three edges the shield only added waiting, because the origin was keeping up anyway. With sixteen and no shield, the queue delays segments for longer than the buffer can cover.
+With three edges the shield cut the requests to the origin from 27 to 9. But the origin was keeping up anyway, so viewers only got the first frame later: after 3.0 s instead of 2.3 s. With sixteen and no shield, the queue delays segments for longer than the buffer can cover.
 
 **Pre-warming** puts the first two segments on every edge in advance, in all three qualities. The first frame came after 0.8 s instead of 3.0. But nobody watched 38.6% of the bytes placed on the edges in advance, because everyone picked high quality.
 

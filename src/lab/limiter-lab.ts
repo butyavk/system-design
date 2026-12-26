@@ -31,8 +31,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
 
   protected get start() { return this.w.start; }
   protected running(run: Run) {
-    return run.where === 'one' ? this.t('Slowed down, most of all around the new second, and the dots fly even slower. Watch the shared counter.', 'Запись замедлена, сильнее всего у новой секунды, а точки летят ещё медленнее. Следите за общим счётчиком.')
-      : this.t('Slowed down, most of all around the new second. Watch the counters at the gates.', 'Запись замедлена, сильнее всего у новой секунды. Следите за счётчиками на входах.');
+    return run.where === 'one' ? this.t('Slowed down, most of all as the new second begins, and the dots fly even slower. Watch the shared counter.', 'Запись замедлена, сильнее всего на границе секунд, а точки летят ещё медленнее. Следите за общим счётчиком.')
+      : this.t('Slowed down, most of all as the new second begins. Watch the counters at the gates.', 'Запись замедлена, сильнее всего на границе секунд. Следите за счётчиками на входах.');
   }
   protected hurrying(run: Run) { return { title: this.runName(run), text: this.running(run) }; }
   protected question() { return this.t('How many of the bot’s requests will get through, and will the app get all 20 answers?', 'Сколько запросов бота пройдёт и получит ли приложение все 20 ответов?'); }
@@ -72,7 +72,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
         `Один счётчик видит все запросы бота. Но с новой секундой он начинает с нуля, и прошли две пачки по ${LIMIT}. Приложению нужно было ${APP} за одну секунду, а дали ${LIMIT}.`),
       last: this.t('One counter now sees everything let in over the last second through any gate. The app has its own count, but the same limit.', 'Один счётчик видит всё, что прошло за последнюю секунду через любой вход. У приложения свой счёт, но лимит тот же.'),
       reserve: prev.how === 'reserve' ? this.t(`The bot now has one reserve of ${RESERVE} for all the gates instead of four, plus ${run.bot - RESERVE} that refilled. The app needs exactly ${APP}.`, `Теперь у бота не четыре запаса, а один на все входы: ${RESERVE} запросов, и ещё ${run.bot - RESERVE} запрос успел накопиться. Приложению нужно как раз ${APP}.`)
-        : this.t(`One counter now covers all the gates and gives each client a reserve of ${RESERVE}. The bot also got ${run.bot - RESERVE} more that had refilled. The app needs exactly ${APP}.`, `Счётчик теперь один на все входы и даёт каждому клиенту запас в ${RESERVE} запросов. У бота ещё ${run.bot - RESERVE} запрос успел накопиться. Приложению нужно как раз ${APP}.`),
+        : this.t(`One counter now covers all the gates and gives each client a reserve of ${RESERVE}. The bot also got ${run.bot - RESERVE} more, because its reserve had refilled a little. The app needs exactly ${APP}.`, `Счётчик теперь один на все входы и даёт каждому клиенту запас в ${RESERVE} запросов. У бота ещё ${run.bot - RESERVE} запрос успел накопиться. Приложению нужно как раз ${APP}.`),
     }[run.how];
     if (run.how === 'clock') return prev.how === 'last' ? this.t(`The counter starts from zero at each new second, and the bot gets ${LIMIT} more.`, `С новой секундой счётчик начинает с нуля, и бот получает ещё ${LIMIT}.`)
       : this.t(`This way of counting has no reserve, just ${LIMIT} in each second on the clock. The bot’s requests fell into two different seconds, the app’s into one.`, `Теперь считаем без запаса: по ${LIMIT} в каждую секунду на часах. Запросы бота попали в две разные секунды, а запросы приложения — в одну.`);
@@ -87,7 +87,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
   }
 
   private lesson(run: Run) {
-    if (run.where === 'own') return this.t(`There are four gates, and each one gives the bot a separate limit. Together that is four times as much, and no gate can see it.`, 'Входов четыре, и каждый даёт боту отдельный лимит. Вместе выходит вчетверо больше, и ни один вход этого не видит.');
+    if (run.where === 'own') return this.t(`There are four gates, and each one gives the bot a separate limit. Together they allow four times as much, and no gate can see it.`, 'Входов четыре, и каждый даёт боту отдельный лимит. Вместе они разрешают вчетверо больше, и ни один вход этого не видит.');
     if (run.how === 'clock') return this.t(`“${LIMIT} in each second on the clock” is not the same as “${LIMIT} in any one second”. Around the change of seconds twice as many get through, yet each second on the clock has only ${LIMIT}.`,
       `«${LIMIT} в каждую секунду на часах» и «${LIMIT} за любую секунду» — разные обещания. На стыке секунд проходит вдвое больше, хотя в каждой секунде на часах только ${LIMIT}.`);
     const price = this.t(`every request waits about ${this.seconds(run.check, 3)} for the shared counter`, `каждый запрос ждёт общий счётчик, около ${this.seconds(run.check, 3)}`);
@@ -174,7 +174,7 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     source('person', this.t('People', 'Люди'));
     if (!wide) text(pad, 42, this.t('one by one', 'по одному'), 12.5, gray);
     source('bot', this.t('Bot', 'Бот'), through, this.t('let in', 'прошло'), this.t(`of ${sent('bot')}`, `из ${sent('bot')}`), through > LIMIT ? one && how !== 'clock' ? 'var(--wait)' : 'var(--bad)' : undefined);
-    source('app', this.t('App', 'Приложение'), answers, this.t('answers', 'ответов'), this.t(`of ${sent('app')}`, `из ${sent('app')}`));
+    source('app', this.t('App', 'Приложение'), answers, this.t('succeeded', 'успешно'), this.t(`of ${sent('app')}`, `из ${sent('app')}`));
 
     const total = how === 'reserve' ? RESERVE : LIMIT;
     const meter = (who: Who, x: number, y: number, gate?: number, size = small) => {

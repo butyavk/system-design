@@ -111,7 +111,7 @@ class RolloutLab extends LabShell<Setup, Run, Scene> {
       return this.tried(next) ? this.t(`Change this back to ${name}.`, `Верните ${name}.`) : this.t(`Now choose ${name}.`, `Теперь выберите ${name}.`);
     }
     const missed = this.missed(run);
-    return missed ? this.t(`To compare, go back to ${this.option(missed, this.flip(run, missed))}.`, `Для сравнения верните ${this.option(missed, this.flip(run, missed))}.`) : '';
+    return missed ? this.t(`To compare, choose ${this.option(missed, this.flip(run, missed))}.`, `Для сравнения выберите ${this.option(missed, this.flip(run, missed))}.`) : '';
   }
   private flip(run: Setup, setting: 'start' | 'leave'): Setup {
     return setting === 'start' ? { start: run.start === 'now' ? 'ready' : 'now', leave: run.leave } : { start: run.start, leave: run.leave === 'kill' ? 'finish' : 'kill' };

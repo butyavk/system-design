@@ -200,7 +200,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
         `У каждого входа свой запас для бота, ${RESERVE} запросов. Бот шлёт ${pack}, по ${each} на вход, и запаса хватает на все.`),
     }[how] + t(' The server is already short of room.', ' Серверу уже не хватает мест.'), wave('bot', true));
     step(how === 'clock' ? t('The new second has begun', 'Началась новая секунда') : later, {
-      clock: t(`Every gate starts from zero and lets the next ${pack} requests in. The server has no room for so many and turns away even more.`, `Входы начинают счёт с нуля и пропускают ещё ${pack} запроса. Столько мест у сервера нет, и отказов становится больше.`),
+      clock: t(`Every gate starts from zero, and together they let in ${pack} more requests. The server has no room for so many and turns away even more.`, `Входы начинают счёт с нуля и вместе пропускают ещё ${pack} запроса. Столько мест у сервера нет, и отказов становится больше.`),
       last: t(`The bot sends ${pack} more. Over the last second every gate has seen ${each} + ${each} = ${2 * each}. That is exactly the limit, so all of them get through. No gate knows that there are ${BOT} in total.`,
         `Бот шлёт ещё ${pack}. За последнюю секунду каждый вход видит ${each} + ${each} = ${2 * each}. Это ровно лимит, и проходят все. А что всего их ${BOT}, не знает ни один вход.`),
       reserve: t(`The bot sends ${pack} more, and every gate still has enough. Four gates mean four reserves: ${GATES * RESERVE} requests instead of ${RESERVE}.`,
@@ -233,8 +233,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   if (!brief) step(early, t(`The bot sends ${pack} requests. The gates ask the shared counter about each one. It lets ${first} through and refuses the other ${pack - first}.`,
     `Бот шлёт ${pack} запроса. Входы спрашивают о каждом общий счётчик. Он пропускает ${first}, а остальным ${pack - first} отказывает.`), wave('bot', true));
   if (how === 'last') {
-    step(t('The new second has begun', 'Началась новая секунда'), t(`The counter does not look at the clock. It looks back one second from each request, and the first ${first} are still there. The whole second burst is refused.`,
-      `Но счётчик смотрит не на часы, а на последнюю секунду перед каждым запросом. Первые ${first} всё ещё в ней, и вся вторая пачка получает отказ.`), wave('bot', false));
+    step(t('The new second has begun', 'Началась новая секунда'), t(`The counter does not start from zero. It looks back one second from each request, and the first ${first} are still there. The whole second burst is refused.`,
+      `Но счётчик не обнуляется: для каждого запроса он отсчитывает секунду назад. Первые ${first} всё ещё в ней, и вся вторая пачка получает отказ.`), wave('bot', false));
     step(t('The app starts', 'Запускается приложение'), t(`An honest app needs ${APP} answers at once. It has its own count, but the limit is the same: ${run.app} get through, ${APP - run.app} are refused.`,
       `Честному приложению нужны ${APP} ответов сразу. Счёт у него свой, но лимит тот же: ${run.app} проходят, ${APP - run.app} получают отказ.`), wave('app', false));
     return steps;

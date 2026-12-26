@@ -27,7 +27,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 In short: “12 per second” is not a rule yet. You still have to decide which second you mean and who keeps the count. A gate in this lab is a **gateway**, and a refusal by the limit is a `429 Too Many Requests` response.
 
-**“Within each second on the clock”** is a fixed window. Each client has a separate counter for every window, and it starts from zero. Counters of past windows are deleted by their time to live (TTL). A burst just before the boundary and a burst just after it both get in, so up to two limits can pass within 0.1 s.
+**“Within each second on the clock”** is a fixed window. Each client has a separate counter for every window, and it starts from zero. So a burst just before the boundary and a burst just after it both get in: up to two limits can pass within 0.1 s. Counters of past windows are no longer needed, and in Redis they are usually deleted by their time to live (TTL).
 
 **“Over the last second”** is a sliding log. The counter keeps the time of every request it let in and drops entries older than a second before each decision. It is exact, but it needs up to 12 timestamps per client, and up to 10,000 with a limit of 10,000. That is why many systems approximate it with two adjacent windows, giving the previous one a weight. Cloudflare measured 0.003% wrong decisions over 400 million requests.
 
@@ -82,7 +82,7 @@ Three more to test yourself:
 
 <div id="recordings">
 
-This is a different experiment, six seconds long. Eight ordinary clients send four requests per second each, next to a bot and an app.
+This is a different experiment, six seconds long. Eight ordinary clients send four requests per second each, next to a bot. In the two runs at the boundary of a second there is also an app.
 
 With a fixed window, 24 of the bot’s requests got through around the change of seconds, and the queue reached 20. With a sliding window 12 got through, and the queue reached 8. Under steady load, four separate counters let in 192 of the bot’s requests over four seconds, and one shared counter let in 48.
 

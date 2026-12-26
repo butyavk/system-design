@@ -86,7 +86,7 @@ export function words(ru: boolean) {
 export function path(how: How, ru: boolean, before: How = how) {
   const t = (en: string, russian: string) => ru ? russian : en;
   const spot = [t('Find the page’s place on a scale. It never changes', 'Посчитать место страницы на шкале. Оно не меняется никогда'), 'hash(11)'];
-  const load = [t('No copy? Get the page from the database, 0.13\u00a0s, and keep a copy', 'Копии нет? Взять страницу в базе, 0,13\u00a0с, и сохранить копию'), 'SELECT …'];
+  const load = [t('No copy? Get the page from the database (0.13\u00a0s) and save a copy', 'Копии нет? Взять страницу в базе (0,13\u00a0с) и сохранить копию'), 'SELECT …'];
   const steps: Record<How, string[][]> = {
     rest: [[t('Divide the page number by the number of servers', 'Разделить номер страницы на число серверов'), '11 % 5 = 1'],
       [t('The remainder is the server number; 0 means the last server', 'Остаток — это номер сервера. Остаток 0 — последний сервер')], load],
@@ -278,8 +278,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
         `40 человек из 100 открывают страницу ${HOT}. Она, как и раньше, на сервере ${server}. Все они идут туда: кто-то ждёт в очереди, а когда она полна, остальные получают отказ.`)
       : t(`40 people in 100 open page ${HOT}. Its place on the scale now belongs to server ${server}. They used to crowd at server ${old}, and now they all come here.`,
         `40 человек из 100 открывают страницу ${HOT}. Её место на шкале теперь у сервера ${server}. Раньше все они шли на сервер ${old}, а теперь идут сюда.`)), s);
-    crowded(t('One server for everyone', 'Один сервер на всех'), n => t(`Together with the other pages, server ${n} gets ${sum.share} people in 100 and can handle ${SERVER_RATE}. The queue is full, so the next person gets an error. Nobody looks for this page on the other servers.`,
-      `Вместе с остальными страницами к серверу ${n} идут ${sum.share} ${plural(sum.share, 'человек', 'человека', 'человек')} из 100, а успевает он ${SERVER_RATE}. Очередь полна, и следующий получает ошибку. На других серверах эту страницу не ищут.`), came);
+    crowded(t('One server for everyone', 'Один сервер на всех'), n => t(`These 40 and ${sum.share - 40} more, who want other pages, go to server ${n}: ${sum.share} people in 100. It can handle ${SERVER_RATE}. The queue is full, so the next person gets an error. Nobody looks for this page on the other servers.`,
+      `К серверу ${n} идут эти 40 и ещё ${sum.share - 40} за другими страницами. Всего ${sum.share} из 100, а успевает он ${SERVER_RATE}. Очередь полна, и следующий получает ошибку. На других серверах эту страницу не ищут.`), came);
   }
   return steps;
 }

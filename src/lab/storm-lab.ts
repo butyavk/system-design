@@ -63,8 +63,8 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     return run.back === null
       ? this.t(`We watched for ${more} s more, and nobody who came after the freeze began got an answer. The server received ${this.each(run)} requests per person on average.`,
         `Мы ждали ещё ${more} с, но из тех, кто пришёл после начала сбоя, ответа не получил никто. На одного человека серверу пришло в среднем ${this.each(run)} запроса.`)
-      : this.t(`${PEOPLE - run.ok} people saw an error before that, then everyone got an answer. The server received ${this.each(run)} requests per person.`,
-        `До этого ошибку увидели ${this.people(PEOPLE - run.ok)}, потом отвечали всем. На одного человека серверу пришло ${this.each(run)} запроса.`);
+      : this.t(`${PEOPLE - run.ok} people saw an error. Everyone who came after the service recovered got an answer. The server received ${this.each(run)} requests per person.`,
+        `Ошибку увидели ${this.people(PEOPLE - run.ok)}. Все, кто пришёл после восстановления, получили ответ. На одного человека серверу пришло ${this.each(run)} запроса.`);
   }
   private people(n: number) { return `${n} ${plural(n, 'человек', 'человека', 'человек')}`; }
 
@@ -134,7 +134,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     return { right: choice === 'limit', html: {
       later: this.t('<b>Not quite.</b> The same messages will come, only an hour later. The pile is days long, so an hour changes nothing.', '<b>Не совсем.</b> Придут те же обращения, только на час позже. А завал на несколько дней, и час ничего не меняет.'),
       order: this.t('<b>Not quite.</b> Most of the time will go to duplicates and to people who no longer need an answer. Meanwhile others give up waiting and write again.', '<b>Не совсем.</b> Почти всё время уйдёт на повторы и на тех, кому ответ уже не нужен. А новые люди тем временем не дождутся и напишут ещё раз.'),
-      limit: this.t('<b>Yes.</b> Less comes in than the team can answer, so the pile shrinks. The cost: some people get a quick “no” instead of a second chance.', '<b>Верно.</b> Приходит меньше, чем успевают разобрать, и завал тает. Цена: кто-то вместо второй попытки сразу получит отказ.'),
+      limit: this.t('<b>Yes.</b> Without repeats less comes in, and the pile shrinks as soon as the team answers faster than new messages arrive. The cost: some people get a quick “no” instead of a second chance.', '<b>Верно.</b> Без повторов приходит меньше, и завал тает, как только команда отвечает быстрее, чем приходят новые обращения. Цена: кто-то вместо второй попытки сразу получит отказ.'),
     }[choice]! + ' ' + this.t('The pattern is the same: every failure adds work for someone who is already behind.', 'Закономерность та же: каждая неудача добавляет работы тому, кто и так не справляется.') };
   }
 
