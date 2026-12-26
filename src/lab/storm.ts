@@ -79,7 +79,7 @@ export function path({ who, when }: Setup, ru: boolean, before: Setup = { who, w
       s.who === 'both' ? t(`The app waits 1 s and retries up to 3 times${pause}`, `Приложение ждёт 1 с и повторяет до 3 раз${pause}`) : t('The app waits 1 s and does not retry', 'Приложение ждёт 1 с и не повторяет'),
       s.who === 'budget' ? t(`The site waits 0.5 s and retries up to 3 times${pause}, if the shared stock has retries left`, `Сайт ждёт 0,5 с и повторяет до 3 раз${pause}, если в общем запасе остались повторы`)
         : t(`The site waits 0.5 s and retries up to 3 times${pause}`, `Сайт ждёт 0,5 с и повторяет до 3 раз${pause}`),
-      ...s.who === 'budget' ? [t('Shared stock: every 10 requests add 1 retry, 10 at most', 'Общий запас: каждые 10 запросов дают 1 повтор, всего до 10')] : [],
+      ...s.who === 'budget' ? [t('Shared stock: every 10 requests add 1 retry, and it holds up to 10 at a time', 'Общий запас: каждые 10 запросов добавляют 1 повтор, в запасе помещается до 10')] : [],
     ];
   };
   const known = steps(before);
@@ -145,7 +145,7 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
     if (!seen.waste) waste();
     const line = Math.round(count(run, Count.line, run.heal));
     step(t('The queue gets shorter', 'Очередь тает'), t(`When the server came back, ${line} requests were in the queue. With retries, ${load(run)} new ones arrive every second on average, and it handles ${SPEED}. So it slowly catches up.`,
-      `Когда сервер ожил, в очереди было ${requests(line)}. Новых вместе с повторами приходит в среднем ${load(run)} в секунду, а успевает он ${SPEED}. Поэтому он понемногу догоняет.`), scene(run.heal, run.back!, 3600));
+      `Когда сервер ожил, в очереди было ${requests(line)}. Новых вместе с повторами приходит в среднем ${load(run)} в секунду, а успевает он ${SPEED}. Поэтому он понемногу догоняет.`), scene(run.heal, run.back! - 1, 3600));
     const good = chain(back!), n = back!.requests.length;
     good.messages.push({ from: 'server', to: 'site', a: good.length, b: good.length + F, end: good.length + F, tone: 'ok', label: '✓' });
     fly(good, 'site', 'app', good.length + F, 'ok', '✓', true);
@@ -158,11 +158,11 @@ export function walk(run: Run, ru: boolean, seen: { person: boolean; waste: bool
 
   const both = run.who === 'both', n = first.requests.length;
   if (!seen.person) {
-    const s = scene(CAME[first.index], first.requests[0][1], 0, false);
+    const s = scene(CAME[first.index], first.requests[0][1], 0, false), line = Math.round(count(run, Count.line, first.requests[0][1]));
     fly(s, 'app', 'site', 0, 'ask', '1', false, 800);
-    fly(s, 'site', 'server', 800, 'ask', '1', false, 800);
-    step(t('One person', 'Один человек'), t('The server has just frozen. The app asks the site, and the site asks the server. The request joins the queue, and no answer comes.',
-      'Сервер только что завис. Приложение спрашивает сайт, сайт спрашивает сервер. Запрос встаёт в очередь, ответа нет.'), s);
+    fly(s, 'site', 'server', 800, 'ask', '1', true, 800);
+    step(t('One person', 'Один человек'), t(`The server has just frozen. The app asks the site, and the site asks the server. The request joins the queue, which now holds ${line}. No answer comes.`,
+      `Сервер только что завис. Приложение спрашивает сайт, сайт спрашивает сервер. Запрос встаёт в очередь, теперь в ней ${line}. Ответа нет.`), s);
   }
   const pauses = run.when === 'later' ? t(' Pauses only stretch this out.', ' Паузы это только растянули.') : '';
   const late = first.requests.filter(r => r[0] >= end(first) - 5).length;

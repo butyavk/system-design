@@ -199,7 +199,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
 
     // A dashed line shows who waits for the database.
     for (let s = 1; s <= 5; s++) if (scene.jobs.some(j => j.server === s && j.at <= v && !j.refused && j.done > v))
-      out.push(`<line x1="${left}" y1="${shelf(s) + boxH / 2}" x2="${x2}" y2="${H / 2}" stroke="var(--wait)" stroke-width="1.5" stroke-dasharray="4 5" opacity="${.65 * dim(s)}"/>`);
+      out.push(`<line x1="${left}" y1="${shelf(s) + boxH / 2}" x2="${x2}" y2="${shelf(s) + boxH / 2}" stroke="var(--wait)" stroke-width="1.5" stroke-dasharray="4 5" opacity="${.65 * dim(s)}"/>`);
 
     for (let s = 1; s <= 5; s++) {
       const y = shelf(s), on = s < 5 || joined, name = this.t(`Server ${s}`, `Сервер ${s}`), size = wide ? 15 : 13;
@@ -268,7 +268,8 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     for (let i = 0; i < QUEUE; i++) slot(bx + i % 6 * box, y2 + 6 + Math.floor(i / 6) * box, i < queued);
     if (turned) out.push(label(bx, H - (wide ? 14 : 8), this.t(`refused: ${turned}`, `отказов: ${turned}`), wide ? 14 : 12.5, 'var(--bad)', 650));
 
-    const lanes = scene.messages.length > 6;
+    // Every server has its own road to the database. Requests, pages and refusals keep to three lanes, and signs of one lane that would cover each other go as one with a number.
+    const lanes = scene.messages.length > 6, r = wide ? 9 : 7.5, signs: { x: number; y: number; tone: string; n: number }[] = [];
     for (const m of scene.messages) {
       if (v < m.a || v > m.end) continue;
       const p = Math.min(1, (v - m.a) / (m.b - m.a)), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2, way = m.out ? ease : 1 - ease;
@@ -278,7 +279,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       if (m.to === 'db') {
         const from = left + 12, to = x2 - (m.label ? w / 2 - 14 : 12);
         x = m.label ? mid + (m.out ? 1 : -1) * (ease - .5) * (wide ? 40 : 16) : from + (to - from) * way;
-        y = sy + (H / 2 - sy) * way + (lanes ? m.out ? -9 : 9 : 0);
+        y = sy + (lanes ? (m.tone === 'ask' ? -1 : m.tone === 'no' ? 1 : 0) * (2 * r + .5) : 0);
       } else {
         // People are above the picture: their requests come down between the servers and the database.
         // On a phone the label is wider than the gap, so it leans on the servers and keeps the database readable.
@@ -290,7 +291,22 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
         if (m.end > m.b) { x += (ease - 1) * (wide ? 40 : 16); y = low; }
       }
       if (m.label) out.push(`<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="var(--${colour})" stroke="var(--sl-color-bg)" stroke-width="1.5"/>`, label(x, y + size * .35, m.label, size, 'var(--sl-color-black)', 620, 'middle'));
-      else out.push(`<circle cx="${x}" cy="${y}" r="${wide ? 9 : 7.5}" fill="var(--${colour})"/>`, label(x, y + 4.5, m.tone === 'no' ? '!' : m.tone === 'page' ? '✓' : '?', 12.5, 'var(--sl-color-black)', 700, 'middle'));
+      else signs.push({ x, y, tone: m.tone, n: 1 });
+    }
+    const width = (n: number) => n > 1 ? 13 + 7.5 * (1.5 + String(n).length) : 2 * r;
+    const place = ({ x, n }: { x: number; n: number }) => Math.max(left + width(n) / 2 + 1, Math.min(x2 - width(n) / 2 - 1, x));
+    for (let i = 0; i < signs.length; i++) for (let j = 0; j < i; j++) {
+      const a = signs[j], b = signs[i];
+      if (a.tone !== b.tone || Math.abs(a.y - b.y) > 1 || Math.abs(place(a) - place(b)) > (width(a.n) + width(b.n)) / 2) continue;
+      signs[j] = { ...a, x: (a.x * a.n + b.x * b.n) / (a.n + b.n), n: a.n + b.n };
+      signs.splice(i, 1);
+      // The new sign is wider and may cover one that was clear before.
+      i = -1;
+      break;
+    }
+    for (const s of signs) {
+      const w = width(s.n), x = place(s), sign = s.tone === 'no' ? '!' : s.tone === 'page' ? '✓' : '?';
+      out.push(`<rect x="${x - w / 2}" y="${s.y - r}" width="${w}" height="${2 * r}" rx="${r}" fill="var(--${s.tone === 'page' ? 'good' : s.tone === 'no' ? 'bad' : 'wait'})"/>`, label(x, s.y + 4.5, s.n > 1 ? `${sign}\u2009×${s.n}` : sign, 12.5, 'var(--sl-color-black)', 700, 'middle'));
     }
 
     // The totals and the scale stand above the servers, where they stay on the screen of a phone.

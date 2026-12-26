@@ -199,8 +199,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const often = () => {
     const [sent, got, node, extra] = p.asks.findLast(a => a[1] < ask[0])!, get = p.gets.find(g => g[0] >= got)!;
     step(t('While everything still works', 'Пока всё исправно'),
-      t(`Video comes in 2 s pieces. The circled viewer’s player asks the directory, hears “server ${node}${extra ? `, spare ${extra}` : ''}” and gets a piece. By the next piece the ${extra ? 'addresses' : 'address'} will be too old, and the player will have to ask again.`,
-        `Видео приходит кусками по 2 с. Плеер обведённого зрителя спрашивает справочную, слышит «узел ${node}${extra ? `, запасной ${extra}` : ''}» и получает кусок. К следующему куску ${extra ? 'адреса устареют' : 'адрес устареет'}, и придётся спрашивать снова.`),
+      t(`The circled viewer’s player asks the directory, hears “server ${node}${extra ? `, spare ${extra}` : ''}” and gets 2 s of video. By the next piece the ${extra ? 'addresses' : 'address'} will be too old.`,
+        `Плеер обведённого зрителя спрашивает справочную, слышит «узел ${node}${extra ? `, запасной ${extra}` : ''}» и получает 2 с видео. К следующему куску ${extra ? 'адреса устареют' : 'адрес устареет'}.`),
       [[sent, 0], [got, 2 * F], [get[1], 4 * F]]);
   };
 

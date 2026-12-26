@@ -170,7 +170,7 @@ class OrdersLab extends LabShell<Setup, Run, Scene> {
           const x = queueX + queueW - pad - (n + 1) * cell, mine = scene.orders?.includes(item.order);
           return `<rect x="${x}" y="${mine ? by - 3 : by}" width="${Math.max(1, cell - (cell > 4 ? 1.5 : .4))}" height="${mine ? 14 : 11}" fill="var(--${item.sale ? 'mark' : 'ask'})"${mine ? ' stroke="var(--sl-color-white)" stroke-width="1.5"' : ''}/>`;
         }).join('')}
-        ${scene.peaks && v >= scene.length ? label(queueX + pad, by + 8, this.t(`up to ${scene.peaks[i]} messages`, `до ${scene.peaks[i]} сообщений`), small, slow ? 'var(--bad)' : gray, slow ? 650 : 500) : ''}</g>`);
+        ${scene.peaks && v >= scene.length ? label(queueX + pad, by + 8, this.t(`Peak: ${scene.peaks[i]}`, `Пик: ${scene.peaks[i]}`), small, slow ? 'var(--bad)' : gray, slow ? 650 : 500) : ''}</g>`);
 
       const item = holds[i], little = share(i) < IDLE, lazy = little && v >= scene.length, on = walking ? !!item : v >= scene.length && now > 0 && !little;
       const percent = Math.round(share(i) * 100);

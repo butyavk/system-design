@@ -247,8 +247,8 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
       write(a, t(`The server sends one command: add 1 if fewer than 20 are sold. The database checks and writes at once: 0 becomes 1.`,
         `Сервер посылает одну команду: прибавь 1, если продано меньше 20. База сама проверяет и сразу записывает: было 0, стало 1.`));
       second = true;
-      write(b, t(`Then the next buyer, same command: 1 becomes 2. All 60 people wait in one queue.`,
-        `Потом следующий покупатель и та же команда: было 1, стало 2. Все 60 человек ждут в одной очереди.`));
+      write(b, t(`Then the next buyer, same command: 1 becomes 2. All 60 people joined one queue: two have tickets, 58 are waiting.`,
+        `Потом следующий покупатель и та же команда: было 1, стало 2. Все 60 человек встали в одну очередь: двое уже с билетами, 58 ждут.`));
       return steps;
     }
     step(t(`${name(A)} and ${small(B)} send the same command almost together: add 1 if fewer than 20 are sold. Nobody asks for the number first.`,

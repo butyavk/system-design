@@ -40,7 +40,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
   protected question() { return this.t('When will your friend’s post arrive, and how fast will the feed open?', 'Когда дойдёт пост друга и быстро ли откроется лента?'); }
   protected resultTitle(run: Run) {
     if (run.how === 'copy') return this.t(`Your friend’s post took ${this.w.delay(run.delay)} to arrive`, `Пост друга шёл ${this.w.delay(run.delay)}`);
-    if (run.how === 'open') return this.t(`Among all readers, ${run.failed} of ${ALL} attempts to open a feed failed`, `У всех читателей лента не открылась ${run.failed} ${plural(run.failed, 'раз', 'раза', 'раз')} из ${ALL}`);
+    if (run.how === 'open') return this.t(`Among all readers, ${run.failed} of ${ALL} attempts to open a feed failed`, `Среди всех читателей лента не открылась ${run.failed} ${plural(run.failed, 'раз', 'раза', 'раз')} из ${ALL}`);
     return this.t(`Your friend’s post arrived in ${this.w.delay(run.delay)}`, `Пост друга дошёл за ${this.w.delay(run.delay)}`);
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
@@ -190,7 +190,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
       `<text x="${x2 + half - pad}" y="${ry}" font-size="${head}" font-weight="700" text-anchor="end">${posts}</text>`,
       ...how === 'copy' ? [label(sx, ry + (wide ? 24 : 20), this.t('feeds do not need it', 'для лент не нужно'), size, gray)]
       : [row(ry + (wide ? 10 : 10), this.t('reading', 'читает'), SLOTS, working, 'ask'), row(ry + (wide ? 30 : 27), this.t('waiting', 'ждут'), LINE, queued, 'wait')],
-      refused ? label(sx, lane + h1 - (wide ? 10 : 7), this.t(`refused: ${refused}`, `отказов: ${refused}`), size, 'var(--bad)', 650) : '']);
+      refused ? label(sx, lane + h1 - (wide ? 10 : 7), this.step >= 0 ? this.t(`refused so far: ${refused}`, `пока отказов: ${refused}`) : this.t(`refused: ${refused}`, `отказов: ${refused}`), size, 'var(--bad)', 650) : '']);
 
     // The line of copies: the head of it is on the left, one square is a pack of copies.
     const qy = y2 + (wide ? 25 : 20), cols = wide ? 21 : 16, step = (half - 2 * pad) / cols, ahead = friends > 0 && stars > 0;

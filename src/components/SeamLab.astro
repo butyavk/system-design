@@ -28,7 +28,7 @@ const chips = (from: number) => Array.from({ length: COUNT }, (_, i) => from + i
     { short: t('Balance', 'Остаток') },
     { short: t('Errors', 'Ошибок'), long: t('Errors for the other eight', 'Ошибок у других восьми') },
   ]}
-  note={t(`The first ${COUNT} purchases share one account: how many went through and what is left. Errors are for the other eight, who were charged anyway`, `У первых ${COUNT} покупок общий счёт: сколько прошло и что осталось. Ошибки — у других восьми, деньги у них списали`)}
+  note={t(`The first ${COUNT} purchases share one account: how many went through and what is left. Errors: how many of the other eight saw an error although they were charged`, `У первых ${COUNT} покупок общий счёт: сколько прошло и что осталось. Ошибки — сколько из других восьми увидели ошибку, хотя деньги списали`)}
   quiz={{
     question: t('Two partners pay from a shared account at the same moment, and there is only enough money for one payment. What keeps the balance from going below zero?',
       'Супруги одновременно платят с общего счёта, а денег там на одну покупку. Что спасёт от минуса?'),

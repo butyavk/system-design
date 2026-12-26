@@ -216,9 +216,9 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const [a, b, c] = counts(longest), s = before(longest), took = people[longest][1] - people[longest][0];
     send(s, longest, 0);
     step(t('Someone still goes there', 'Кто-то всё же попадает туда'), c < Math.min(a, b)
-      ? t(`${seen([a, b, c])} The next person goes to the slow one and waits ${sec(took)}, longer than anyone else.`, `${seen([a, b, c])} Следующий идёт к медленному и ждёт дольше всех, ${sec(took)}.`)
-      : t(`${seen([a, b, c])} The slow server had no more people than the others, so the next person goes there and makes it ${c + 1}. This one waits ${sec(took)}, longer than anyone else.`,
-        `${seen([a, b, c])} У медленного не больше, чем у других, поэтому следующего отправляют туда, и там их станет ${c + 1}. Этот человек ждёт дольше всех, ${sec(took)}.`), s);
+      ? t(`${seen([a, b, c])} The next person goes to the slow one and will wait ${sec(took)}, longer than anyone else.`, `${seen([a, b, c])} Следующий идёт к медленному и прождёт дольше всех, ${sec(took)}.`)
+      : t(`${seen([a, b, c])} The slow server had no more people than the others, so the next person goes there and makes it ${c + 1}. This one will wait ${sec(took)}, longer than anyone else.`,
+        `${seen([a, b, c])} У медленного не больше, чем у других, поэтому следующего отправляют туда, и там их станет ${c + 1}. Этот человек прождёт дольше всех, ${sec(took)}.`), s);
     if (run.rule === 'skip') {
       const done = moment(run, people[longest][1] - 1);
       Object.assign(done.people[longest], { leave: 0 });

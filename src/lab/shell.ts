@@ -443,7 +443,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.frame = requestAnimationFrame(tick);
   }
 
-  private get still() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  /** The reader asked for no motion: only the last frame is seen. */
+  protected get still() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
   private reveal(el: Element, block: ScrollLogicalPosition = 'start') { el.scrollIntoView({ block, behavior: this.still ? 'auto' : 'smooth' }); }
 
   /** Brings the guide and the stage into view, with the settings if they fit too; says whether the page had to move. */

@@ -205,7 +205,9 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     const back = ([x, y]: Point, r: number, faint = false) => out.push(`<g ${faint ? 'opacity=".45"' : ''}><circle cx="${x}" cy="${y}" r="${r}" fill="var(--sl-color-bg)" stroke="var(--wait)" stroke-width="1.4"/><path transform="translate(${x - r} ${y - r}) scale(${r / 8})" ${BACK}</path></g>`);
 
     const line = videos.filter(x => waiting(x, t)), row = wide ? 20 : 26, gap = wide ? 12.2 : 10.4, dx = wide ? 18 : 12, dy = wide ? 84 : 37;
-    const inLine = (i: number): Point => [dx + i % row * gap, dy + Math.floor(i / row) * gap];
+    // The ring around the video of a step needs room, or it hides the ones next to it.
+    const chosen = focus === undefined ? -1 : line.indexOf(run.videos[focus]), aside = (i: number) => chosen < 0 || Math.floor(i / row) !== Math.floor(chosen / row) || i < chosen ? 0 : (chosen % row ? 5 : 3) + (i > chosen ? 5 : 0);
+    const inLine = (i: number): Point => [dx + i % row * gap + aside(i), dy + Math.floor(i / row) * gap];
     const later: [Video, Point][] = [];
     line.forEach((x, i) => {
       const last = x.trips.findLast(y => y.back <= t);

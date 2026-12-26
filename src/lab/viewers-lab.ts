@@ -242,7 +242,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
       ['', 'wait', wide ? this.t('question to the directory', 'вопрос к справочной') : this.t('to the directory', 'в справочную'), 'dot'], ['', 'ask', this.t('video request', 'запрос видео'), 'dot'], ['✕', 'bad', this.t('no answer', 'нет ответа')]];
     // The signs of a single viewer's messages appear only in the steps, and only on a phone: a wide screen has room for words.
     if (!wide && this.step >= 0 && scene.focus !== undefined) {
-      const said = scene.messages.find(m => m.tone === 'address')?.label?.match(/\d/g), has = (tone: Tone) => scene.messages.some(m => m.tone === tone);
+      const said = scene.messages.find(m => m.tone === 'address')?.label?.match(/\d/g), has = (tone: Tone) => scene.messages.some(m => m.tone === tone && (!this.still || m.a <= v && v < m.end));
       key.splice(3, 3, ...([['question', '?', 'wait', this.t('to the directory', 'в справочную')], ['address', said?.join(', ') ?? '', 'wait', said?.length === 2 ? this.t('two addresses', 'два адреса') : this.t('address', 'адрес')],
         ['request', '?', 'ask', this.t('video request', 'запрос видео')], ['video', '▸', 'ask', this.t('video', 'видео')], ['silent', '✕', 'bad', this.t('no answer', 'нет ответа')]] as [Tone, string, string, string][]).filter(x => has(x[0])).map(([tone, sign, colour, name]): [string, string, string, string] => [sign, colour, name, tone]));
     }

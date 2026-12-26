@@ -236,7 +236,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
 
     const longest = Math.max(0, ...here.map(p => p.known <= v ? p.took : Math.min(p.took, now - p.came)));
     out.push(label(2, H + 21, this.t(`${this.seconds(now)} from the start`, `Прошло ${this.seconds(now)}`), small, gray),
-      label(W - 2, H + 21, this.t(`Longest wait: ${this.seconds(longest)}`, `Дольше всех ждали: ${this.seconds(longest)}`), small, gray, 500, 'end'));
+      label(W - 2, H + 21, this.step >= 0 ? this.t(`Longest wait so far: ${this.seconds(longest)}`, `Пока ждали не дольше ${this.seconds(longest)}`) : this.t(`Longest wait: ${this.seconds(longest)}`, `Дольше всех ждали: ${this.seconds(longest)}`), small, gray, 500, 'end'));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + 28}`);
     svg.innerHTML = out.join('');

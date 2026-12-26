@@ -116,7 +116,7 @@ html:has(.settings-lab) .sidebar-pane { font-size: medium; --sl-text-2xs: .75em;
 }
 /* The text and the picture stand next to each other. */
 @media (max-height: 480px) and (min-width: 640px) {
-  .settings-lab .duo { display: grid; grid-template-columns: 17rem minmax(0, 1fr); gap: .8rem; align-items: start; margin-top: 1rem; scroll-margin-top: .5rem; }
+  .settings-lab .duo { display: grid; grid-template-columns: min(17rem, 43.5%) minmax(0, 1fr); gap: .8rem; align-items: start; margin-top: 1rem; scroll-margin-top: .5rem; }
   /* The labels keep the size they have on an upright phone. */
   .settings-lab .duo .stage > svg { max-width: 21.5rem; margin-inline: auto; }
   .settings-lab .duo .guide { flex-direction: column; justify-content: flex-start; margin: 0; min-height: 0; padding: .7rem; font-size: .9375rem; }

@@ -202,10 +202,11 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
       label(bx, wide ? 45 : 37, copyText, small, `var(--${copy === 'fresh' ? 'good' : copy === 'old' ? 'ask' : 'bad'})`, 620));
     if (mark >= 0) out.push(label(bx, wide ? 65 : 56, wide ? this.t(`flag: server ${mark + 1} is on it`, `метка: собирает сервер ${mark + 1}`) : this.t(`flag: server ${mark + 1}`, `метка: сервер ${mark + 1}`), wide ? 13 : 12.5, 'var(--wait)', 620));
 
-    const hot = came > WORKERS, y = dbY;
-    out.push(`<rect x="${x2}" y="${y}" width="${right - 1}" height="${dbH - 1}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${hot ? 'bad' : 'sl-color-gray-4'})" stroke-width="${hot ? 2 : 1}"/>`,
+    // Too many requests are a warning; red is for those that got nothing out of it.
+    const hot = came > WORKERS, alarm = turned || useless ? 'bad' : 'wait', y = dbY;
+    out.push(`<rect x="${x2}" y="${y}" width="${right - 1}" height="${dbH - 1}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${hot ? alarm : 'sl-color-gray-4'})" stroke-width="${hot ? 2 : 1}"/>`,
       label(bx, y + (wide ? 24 : 19), this.t('Database', 'База данных'), wide ? 15 : 13, undefined, 650),
-      label(bx, y + (wide ? 66 : 56), String(came), wide ? 40 : 34, hot ? 'var(--bad)' : undefined, 700));
+      label(bx, y + (wide ? 66 : 56), String(came), wide ? 40 : 34, hot ? `var(--${alarm})` : undefined, 700));
     const nx = bx + String(came).length * (wide ? 24 : 20) + (wide ? 8 : 6), [n1, n2] = [this.t(came === 1 ? 'request' : 'requests', plural(came, 'запрос', 'запроса', 'запросов')), this.t('for one page', wide ? 'за одной страницей' : 'за страницей')];
     out.push(label(nx, y + (wide ? 50 : 42), n1, small), label(nx, y + (wide ? 66 : 57), n2, wide ? 13.5 : 12.5));
     const cell = wide ? 15 : 10, sx = bx + (wide ? 82 : 68), row1 = y + (wide ? 84 : 70), row2 = row1 + cell + (wide ? 11 : 10);

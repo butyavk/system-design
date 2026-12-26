@@ -249,8 +249,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     if (how === 'one') crowded(t('But the big piece is still there', 'А большой кусок остался'), server => t(`${sum.share} people in 100 go to server ${server}, and it can handle ${SERVER_RATE}. All ${QUEUE} places in its queue are taken, so the next person gets an error.`,
       `К серверу ${server} идут ${sum.share} ${plural(sum.share, 'человек', 'человека', 'человек')} из 100, а успевает он ${SERVER_RATE}. Все ${QUEUE} мест в очереди заняты, и следующий получает ошибку.`));
     if (how === 'many') {
-      missing(t('The first person to find no copy', 'Первый, кому не хватило копии'), (page, server) => t(`Someone opens page ${page}. Now it belongs to server ${server}. That server is new and has no copies yet, so it goes to the database, and the person waits.`,
-        `Кто-то открывает страницу ${page}. Теперь она у сервера ${server}. Он новый, копий у него ещё нет, поэтому он идёт в базу, а человек ждёт.`));
+      missing(t('The first person to find no copy', 'Первый, кому не хватило копии'), (page, server) => t(`Someone opened page ${page}, which now belongs to server ${server}. That server is new and had no copy, so it fetched the page from the database while the person waited. Now the copy is there.`,
+        `Кто-то открыл страницу ${page}, теперь она у сервера ${server}. Он новый, копии у него не было, поэтому он сходил в базу, а человек подождал. Теперь копия на месте.`));
       const last = run.jobs.at(-1)!, i = index(p => p[1] === last[0] && p[6] === 'base'), s = moment(run, last[3]! - 1), job = s.jobs.at(-1)!;
       job.done = 0;
       job.back = F;

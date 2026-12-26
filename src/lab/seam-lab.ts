@@ -218,6 +218,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     this.$('left').innerHTML = this.t(`Balance: <b>${this.money(left)}</b>`, `Остаток: <b>${this.money(left)}</b>`);
     this.$('left').classList.toggle('bad', left < 0);
     this.$('later').innerHTML = wide ? this.t('Later the service freezes while eight other people pay', 'Позже служба зависает, а платят восемь других людей')
+      : v >= scene.frozen[1] ? this.either(this.t('What buyers 9–16 saw', 'Что увидели покупатели 9–16'), this.t('Buyers 9–16', 'Другие люди'))
       : later ? this.either(this.t('Service frozen, 8 others pay', 'Служба зависла, платят другие'), this.t('8 other people', 'Другие люди')) : this.either(this.t('Later 8 other people pay', 'Позже платят другие люди'), this.t('8 other people', 'Другие люди'));
     this.$('later').classList.toggle('off', !later);
     this.$('silent').innerHTML = this.t(`Errors: <b>${silent}</b>`, `Ошибок: <b>${silent}</b>`);
