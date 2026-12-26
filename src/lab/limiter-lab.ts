@@ -48,10 +48,10 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     const waited = this.t(`${this.people(run.slow)} waited longer than ${this.wait}`, `${this.people(run.slow)} ${plural(run.slow, 'ждал', 'ждали', 'ждали')} дольше ${this.wait}`);
     if (run.where === 'own') {
       const turned = run.rows.filter(r => r[0] === 'bot' && r[4] === 'full').length;
-      return this.t(`The limit did not stop a single request from the bot. But the server ran out of room: ${turned} of those requests and ${this.people(run.errors)} got an error. ${waited}.`,
+      return this.t(`The limit did not stop a single request from the bot. But the server ran out of room: ${turned} of those requests and ${this.people(run.errors)} got an error. Another ${waited}.`,
         `Лимит не остановил ни одного запроса бота. Но серверу не хватило мест: ошибку получили ${turned} ${plural(turned, 'запрос', 'запроса', 'запросов')} бота и ${this.people(run.errors)}. Ещё ${waited}.`);
     }
-    if (run.how === 'clock') return this.t(`All ${run.bot} got through within ${this.gap}. There are no errors, but ${waited}.`, `Все ${run.bot} прошли за ${this.gap}. Ошибок нет, но ${waited}.`);
+    if (run.how === 'clock') return this.t(`All ${run.bot} got through within ${this.gap}. No person got an error, but ${waited}. The app got only ${run.app} answers out of ${APP}.`, `Все ${run.bot} прошли за ${this.gap}. Люди ошибок не получили, но ${waited}. Приложение получило ${run.app} ответов из ${APP}.`);
     if (run.how === 'last') return this.t(`Nobody waited longer than ${this.wait}. But the app got only ${run.app} answers out of ${APP}.`, `Никто не ждал дольше ${this.wait}. Но приложение получило только ${run.app} ответов из ${APP}.`);
     return this.t(`The app got all ${run.app} answers. The bot got ${run.bot} requests through, and ${waited}.`, `Приложение получило все ${run.app} ответов. От бота прошёл ${run.bot} запрос, и ${waited}.`);
   }
@@ -71,14 +71,14 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
       clock: this.t(`One counter now sees everything the bot sends. But it starts from zero with the new second, so two bursts of ${LIMIT} got through. The app needed ${APP} within one second and got ${LIMIT}.`,
         `Один счётчик видит все запросы бота. Но с новой секундой он начинает с нуля, и прошли две пачки по ${LIMIT}. Приложению нужно было ${APP} за одну секунду, а дали ${LIMIT}.`),
       last: this.t('One counter now sees everything let in over the last second through any gate. The app has its own count, but the same limit.', 'Один счётчик видит всё, что прошло за последнюю секунду через любой вход. У приложения свой счёт, но лимит тот же.'),
-      reserve: prev.how === 'reserve' ? this.t(`The bot now has one reserve of ${RESERVE} for all the gates instead of four, plus ${run.bot - RESERVE} that refilled. The app needs exactly ${APP}.`, `Теперь у бота не четыре запаса, а один на все входы: ${RESERVE} запросов, и ещё ${run.bot - RESERVE} успел накопиться. Приложению нужно как раз ${APP}.`)
-        : this.t(`One counter now covers all the gates and gives each client a reserve of ${RESERVE}. The bot also got ${run.bot - RESERVE} more that had refilled. The app needs exactly ${APP}.`, `Счётчик теперь один на все входы и даёт каждому клиенту запас в ${RESERVE} запросов. У бота ещё ${run.bot - RESERVE} успел накопиться. Приложению нужно как раз ${APP}.`),
+      reserve: prev.how === 'reserve' ? this.t(`The bot now has one reserve of ${RESERVE} for all the gates instead of four, plus ${run.bot - RESERVE} that refilled. The app needs exactly ${APP}.`, `Теперь у бота не четыре запаса, а один на все входы: ${RESERVE} запросов, и ещё ${run.bot - RESERVE} запрос успел накопиться. Приложению нужно как раз ${APP}.`)
+        : this.t(`One counter now covers all the gates and gives each client a reserve of ${RESERVE}. The bot also got ${run.bot - RESERVE} more that had refilled. The app needs exactly ${APP}.`, `Счётчик теперь один на все входы и даёт каждому клиенту запас в ${RESERVE} запросов. У бота ещё ${run.bot - RESERVE} запрос успел накопиться. Приложению нужно как раз ${APP}.`),
     }[run.how];
     if (run.how === 'clock') return prev.how === 'last' ? this.t(`The counter starts from zero at each new second, and the bot gets ${LIMIT} more.`, `С новой секундой счётчик начинает с нуля, и бот получает ещё ${LIMIT}.`)
-      : this.t(`This way of counting has no reserve, just ${LIMIT} in each second on the clock. The bot’s requests fell into two different seconds, the app’s into one.`, `Теперь считаем без запаса: по ${LIMIT} в каждую секунду на часах. Бот попал в две секунды, а приложение в одну.`);
+      : this.t(`This way of counting has no reserve, just ${LIMIT} in each second on the clock. The bot’s requests fell into two different seconds, the app’s into one.`, `Теперь считаем без запаса: по ${LIMIT} в каждую секунду на часах. Запросы бота попали в две разные секунды, а запросы приложения — в одну.`);
     if (run.how === 'last') return prev.how === 'clock' ? this.t('The new second on the clock no longer helps the bot: its first burst is still in the last second.', 'Новая секунда на часах боту больше не помогает: первая пачка всё ещё в последней секунде.')
       : this.t(`This way of counting has no reserve: ${LIMIT} requests in any one second, for the bot and the app alike.`, `Теперь считаем без запаса: за любую секунду проходит не больше ${LIMIT} запросов, и от бота, и от приложения.`);
-    return this.t(`A client that has been quiet may send ${RESERVE} at once. That is what the app needed. The bot used its reserve too and got ${run.bot - RESERVE} more that had refilled. Bigger bursts mean more waiting.`, `Кто молчал, может прислать сразу ${RESERVE}. Приложению этого хватило. Бот тоже потратил запас, и ещё ${run.bot - RESERVE} успел накопиться. Пачки больше, поэтому люди ждут чаще.`);
+    return this.t(`A client that has been quiet may send ${RESERVE} at once. That is what the app needed. The bot used its reserve too and got ${run.bot - RESERVE} more that had refilled. Bigger bursts mean more waiting.`, `Кто молчал, может прислать сразу ${RESERVE}. Приложению этого хватило. Бот тоже потратил запас, и накопился ещё ${run.bot - RESERVE} запрос. Пачки больше, и люди ждут чаще.`);
   }
 
   protected conclusion(run: Run) {

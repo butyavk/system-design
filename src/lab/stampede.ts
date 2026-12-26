@@ -243,7 +243,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     });
     const last = run.jobs.at(-1)![0];
     tick(others, run.people[p][0], run.people[last][0]);
-    step(t('The other servers', 'Остальные серверы'), run.requests <= WORKERS
+    step(t('Every server on its own', 'Каждый сервер сам по себе'), run.requests <= WORKERS
       ? t(`Each server sends its own request, because it knows nothing about the others. That makes ${run.requests}, exactly as many as the database can work on at once.`,
         `Каждый сервер шлёт свой запрос: о других он не знает. Всего ${run.requests}, и база как раз может собирать ${WORKERS} страницы одновременно.`)
       : t(`Each server sends its own request, because it knows nothing about the others. That makes ${run.requests}: the database works on ${WORKERS}, and ${run.requests - WORKERS} wait in the queue.`,

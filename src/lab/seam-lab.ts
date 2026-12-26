@@ -61,7 +61,7 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
     const parts = [];
     if (prev.rule !== run.rule) parts.push(run.rule === 'atomic' ? this.t('Now the database checks and charges in one step, and the second purchase finds too little money.', 'Теперь база проверяет и списывает одним действием, и второй покупке денег уже не хватает.')
       : this.t('Now there is a gap between the check and the charge, and all eight see the same money.', 'Теперь между проверкой и списанием есть пауза, и все восемь видят одни и те же деньги.'));
-    else if (run.rule === 'read') parts.push(this.t('Wherever the code runs, the account and the mistake are the same.', 'Где бы ни работал код, счёт и ошибка те же.'));
+    else if (run.rule === 'read') parts.push(this.t('Wherever the code runs, the account in the database and the mistake are the same.', 'Где бы ни работал код, счёт в базе и ошибка те же.'));
     else parts.push(this.t('The database does the check, so the balance stays right whichever way a purchase comes.', 'Остаток проверяет сама база, поэтому минуса нет, каким бы путём ни пришла покупка.'));
     if (prev.share !== run.share) parts.push(!run.share ? this.t('Nobody pays through the new service, so its freeze hurts nobody.', 'Через новую службу никто не платит, и её зависание никому не мешает.')
       : run.share > prev.share ? prev.share ? run.rule === 'atomic' ? this.t('But more purchases go through the new service, so its freeze hurts more people.', 'Но через новую службу идёт больше покупок, и её зависание задело больше людей.')

@@ -160,11 +160,13 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
       out.push(`<line x1="${left}" y1="${mid(n)}" x2="${x2}" y2="${mid(n)}" stroke="var(--sl-color-gray-${dead ? 5 : 4})" stroke-width="1.5" ${dead ? 'stroke-dasharray="3 6"' : ''}/>`,
         `<rect x="1" y="${y(n) + 1}" width="${left - 1}" height="${boxH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--sl-color-gray-4)"/>`,
         `<rect x="${x2}" y="${y(n) + 1}" width="${right - 1}" height="${boxH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="${tint}" stroke-width="${dead ? 2 : 1}"/>`,
-        label(x2 + pad, y(n) + (wide ? 24 : 18), this.t(`Server ${n}`, `Узел ${n}`), big, undefined, 650));
+        label(x2 + pad, y(n) + (wide ? 24 : 18), (dead && !wide ? '✕ ' : '') + this.t(`Server ${n}`, `Узел ${n}`), big, dead && !wide ? 'var(--bad)' : undefined, 650));
       titles.push(label(pad, y(n) + (wide ? 20 : 15), wide ? this.t(`Players that remember server ${n}: ${counts[n - 1]}`, `Плееры, которые помнят узел ${n}: ${counts[n - 1]}`) : this.t(`Remember server ${n}: ${counts[n - 1]}`, `Помнят узел ${n}: ${counts[n - 1]}`), small, gray));
-      const status = dead ? wide ? this.t('✕ is down', '✕ выключен') : this.t('✕ down', '✕ выключен') : this.t('works', 'работает');
+      // On a phone the time stands in the box of server 1: in the box of the directory it would seem to be about the directory.
+      const past = this.seconds(Math.abs(now - OFF)), status = dead ? wide ? this.t('✕ is down', '✕ выключен') : this.t(`down ${past}`, `выкл. ${past}`) : this.t('works', 'работает');
       if (wide) out.push(label(x2 + pad + (this.ru ? 54 : 68), y(n) + 24, status, small, dead ? 'var(--bad)' : gray, dead ? 650 : 500));
       else out.push(label(x2 + pad, y(n) + 31, status, small, dead ? 'var(--bad)' : gray, dead ? 650 : 500));
+      if (!wide && n === SICK && started && !down) out.push(label(x2 + pad, y(n) + 46, this.t(`${past} more`, `ещё ${past}`), small, gray));
       if (dead) {
         const k = scene.knocks.filter(x => x <= v).length;
         out.push(wide ? label(x2 + pad, y(n) + 53, String(k), 24, 'var(--bad)', 700) + label(x2 + pad + 10 + 14 * String(k).length, y(n) + 52, this.t('unanswered', 'без ответа'), small, gray)
@@ -228,9 +230,7 @@ class ViewersLab extends LabShell<Setup, Run, Scene> {
     }
 
     const rest = now - OFF, time = !started ? '' : rest < 0 ? this.t(`${this.seconds(-rest)} to the shutdown`, `До выключения ${this.seconds(-rest)}`) : this.t(`${this.seconds(rest)} after the shutdown`, `После выключения ${this.seconds(rest)}`);
-    // A phone screen is short, so the time goes into the box of the directory and leaves the space to the legend.
-    const brief = !started ? '' : rest < 0 ? this.t(`shutdown in ${this.seconds(-rest)}`, `осталось ${this.seconds(-rest)}`) : this.t(`down for ${this.seconds(rest)}`, `выключен ${this.seconds(rest)}`);
-    out.push(wide ? label(2, H + 20, time, small, gray) : label(W - pad, 34, brief, small, gray, 500, 'end'));
+    if (wide) out.push(label(2, H + 20, time, small, gray));
     const svg = this.$('scene');
     svg.setAttribute('viewBox', `0 0 ${W} ${H + (wide ? 27 : 4)}`);
     svg.innerHTML = out.join('');

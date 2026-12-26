@@ -192,7 +192,7 @@ export function walk(run: Run, ru: boolean, seen: { start: boolean; leave: boole
   if (run.start === 'now' && run.leave === 'kill') {
     const { scene, count } = cut();
     if (!seen.leave) {
-      step(t('The old copy is switched off', 'Старую копию выключают'), t(`The new copy has started, and that counts as ready. So old copy 1 is switched off right away, together with the ${count} people it was serving.`,
+      step(t('The old copy is switched off', 'Старую копию выключают'), t(`The new copy has started, and that counts as ready. So old copy 1 is switched off right away, and the ${count} people it was serving get an error.`,
         `Новая копия запустилась, и этого хватило, чтобы считать её готовой. Старую копию 1 тут же выключают, и ${those(count)}, которым она отвечала, получают ошибку.`), scene, [0, OLD]);
       step(t('The dispatcher does not know yet', 'Диспетчер ещё не знает'), t(`The news reaches the dispatcher in ${news}. Until then it keeps sending people to a copy that no longer exists.`,
         `Новость доходит до диспетчера за ${news}. Всё это время он шлёт людей к копии, которой уже нет.`), visit(late()), [0]);
@@ -209,7 +209,7 @@ export function walk(run: Run, ru: boolean, seen: { start: boolean; leave: boole
       `Старая копия 1 уходит, но ещё секунду остаётся включённой. Диспетчер по старой памяти шлёт к ней людей ещё ${news}, и все получают ответ.`), visit(late()), [0]);
     step(t('The new copy is not ready', 'Новая копия не готова'), t(`The dispatcher already sends people to the new copy, but it needs ${sec(WARMUP)} to warm up. Until then everyone who comes to it gets an error.`,
       `Диспетчер уже шлёт людей к новой копии, а ей нужно ${sec(WARMUP)}, чтобы прогреться. До тех пор каждый, кто к ней пришёл, получает ошибку.`), visit(first('cold')), [OLD]);
-    step(t('For over a second, nobody took new people', 'Больше секунды новых людей не принимал никто'), t(`The old copies finish what they started, and no new people are sent to them. Everyone else went to the new ones, which needed ${sec(WARMUP)} to warm up. That made ${run.cold} errors.`,
+    step(t('For over a second, no copy could take new people', 'Больше секунды новых людей не принимал никто'), t(`The old copies finish what they started, and no new people are sent to them. Everyone else went to the new ones, which needed ${sec(WARMUP)} to warm up. That made ${run.cold} errors.`,
       `Старые копии доделывают начатое, новых людей к ним уже не шлют. Все пошли к новым, а тем нужно было ${sec(WARMUP)}, чтобы прогреться. Отсюда ${run.cold} ${plural(run.cold, 'ошибка', 'ошибки', 'ошибок')}.`), film(run, 330, 1900, 2.5, 260));
     return steps;
   }
@@ -217,7 +217,7 @@ export function walk(run: Run, ru: boolean, seen: { start: boolean; leave: boole
   if (!seen.start) warming();
   if (run.leave === 'kill') {
     const { scene, count } = cut(true);
-    step(t('The new copy is ready', 'Новая копия готова'), t(`It has warmed up and said so. Old copy 1 is switched off right away, together with the ${count} people it was serving.`,
+    step(t('The new copy is ready', 'Новая копия готова'), t(`It has warmed up and said so. Old copy 1 is switched off right away, and the ${count} people it was serving get an error.`,
       `Она прогрелась и сообщила об этом. Старую копию 1 тут же выключают, и ${those(count)}, которым она отвечала, получают ошибку.`), scene, [0, OLD]);
     step(t('The dispatcher does not know yet', 'Диспетчер ещё не знает'), t(`For another ${news} it keeps sending people to the copy that is off. The same happens to old copies 2 and 3. That makes ${run.errors} errors.`,
       `Ещё ${news} он шлёт людей к выключенной копии. С копиями 2 и 3 выходит то же самое. Итого ${run.errors} ${plural(run.errors, 'ошибка', 'ошибки', 'ошибок')}.`), visit(late()), [0]);

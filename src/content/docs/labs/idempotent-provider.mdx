@@ -25,7 +25,7 @@ Below, the delivery service is also called the provider. In the recordings the s
 
 **“Retry”, “Address only”.** This is the at-least-once approach: a lost request gets through on the second try, but every lost reply turns into a second courier. A pause before the retry reduces the load, but it does not tell the two cases apart. `POST` is not idempotent by itself: two identical requests are two actions.
 
-**“Address and request number”.** This happens when the key is created inside the function that sends the request: the retry calls the function again and gets a new key. The service stores every key, but there is never anything to find.
+**“Address and request number”.** This happens when the key is created inside the function that sends the request: the retry calls the function again and gets a new key. The service stores every key, but no key ever comes twice.
 
 **“Address and order number”.** This is an **idempotency key**. Create it once per operation and send it with every attempt:
 
@@ -47,7 +47,7 @@ The draft standard puts the value in quotes, but many APIs take it without them:
 <details>
 <summary>How to fix it in production</summary>
 
-**At the shop.** Save the key with the order before the first call, so a worker recovering after a crash reads the same key. If an order needs a single courier, the order ID works too. If you really want a second delivery, it is a new operation with its own key. Limit the number of attempts and increase the pause between them with random jitter.
+**At the shop.** Save the key with the order before the first call, so a worker recovering after a crash reads the same key. If an order needs a single courier, the order ID works too. If you really want a second delivery, it is a new operation with its own key. Limit the number of attempts and increase the pause between them and add random jitter.
 
 **At the delivery service.**
 
@@ -112,6 +112,6 @@ The provider is a separate HTTP process. Only the observer reads its ledger; the
 
 - [RFC 9110, section 9.2.2](https://www.rfc-editor.org/rfc/rfc9110.html#section-9.2.2): which HTTP methods are idempotent and when a request can be repeated automatically.
 - [The Idempotency-Key HTTP Header Field](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/): an IETF draft about the header, key expiry and the 409 response. It is not a standard yet.
-- [Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/): how to store the request number with the result and how to respond to a retry.
+- [Making retries safe with idempotent APIs](https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/): how to store the idempotency key with the result and how to respond to a retry.
 
 </details>

@@ -166,7 +166,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   const fly = (s: Scene, from: Place, to: Place, a: number, tone: Tone, label: string, stay = false) =>
     s.messages.push({ from, to, a, b: a + F, end: stay ? never : a + F, tone, label });
   const [star, friend] = run.posted, [first] = mine(run);
-  const stars = t('The celebrity posts', 'Пишет знаменитость'), friends = t('Your friend posts right after', 'Сразу за ней пишет друг'), opens = t('You open your feed', 'Вы открываете ленту');
+  const stars = t('The celebrity publishes a post', 'Пишет знаменитость'), friends = t('Your friend posts right after', 'Сразу за ней пишет друг'), opens = t('You open your feed', 'Вы открываете ленту');
   /** The state before our reader's open, whose answer comes at the end of the step. */
   const before = (o: Run['opens'][number]) => {
     const s = moment(run, o[0]);

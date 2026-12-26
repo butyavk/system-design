@@ -38,7 +38,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
 
   protected outcome(run: Run) {
     const silent = HOMES - run.replies;
-    if (run.none) return this.t(`No courier is going to ${this.homes(run.none)}. The shop has no reply for ${silent} orders and does not know which of them have a courier.`,
+    if (run.none) return this.t(`${this.homes(run.none)} ${run.none === 1 ? 'has' : 'have'} no courier on the way. The shop has no reply for ${silent} orders and does not know which of them have a courier.`,
       `В ${this.homes(run.none)} никто не едет. Ответа нет по ${silent} заказам, и магазин не знает, по каким из них курьер всё-таки выехал.`);
     if (run.two) return this.t(`Two couriers are going to each of ${this.homes(run.two)}. The shop pays for all ${run.couriers} but knows about ${run.replies}.`,
       `В ${this.homes(run.two)} едет по два курьера. Платить магазину за всех ${run.couriers}, а знает он о ${run.replies}.`);

@@ -191,7 +191,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
 
   const R = rival(run, HERO), other = of(run, R)[0], M = R + 1;
   step(t('One order, one queue', 'Один заказ, одна очередь'),
-    t(`The number of order ${N} picks queue ${q(created)}. All three messages about this order go there: “created”, “paid”, “shipped”.`,
+    t(`Order number ${N} points to queue ${q(created)}. All three messages about this order go there: “created”, “paid”, “shipped”.`,
       `Номер заказа ${N} указывает на очередь ${q(created)}. Туда идут все три сообщения об этом заказе: «создан», «оплачен», «отправлен».`) + (extra ? idle : ''),
     piece(run, created[3] - 1, shipped[3], 230, F, labels), [HERO], [created[2]]);
   step(t('One after another', 'Одно за другим'),

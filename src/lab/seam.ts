@@ -279,7 +279,7 @@ export function walk(run: Run, ru: boolean, seen: { rule: boolean; freeze: boole
       'Позже новая служба зависает на 3 с, и платят ещё восемь человек, каждый со своего счёта. Через службу ничего не идёт, поэтому никто ничего не заметил.'), s.done(up + 400));
   } else if (seen.freeze) {
     const v = s.late(s.wake(up + 900) + 350, 190);
-    step(frozen, t(`${who} got no answer in ${PATIENCE} s. After ${FREEZE} s the service came back and took the money from ${run.late === COUNT ? 'all eight' : 'both'} anyway.`,
+    step(frozen, t(`${silent.length === COUNT ? 'None of the eight buyers got an answer' : `${who} got no answer`} within ${PATIENCE} s. After ${FREEZE} s the service came back and took the money from ${run.late === COUNT ? 'all eight' : 'both'} anyway.`,
       `${who} за ${PATIENCE} с не получили ответа. Через ${FREEZE} с служба очнулась и всё равно списала деньги у ${run.late === COUNT ? 'всех восьми' : 'обоих'}.`), s.done(v + 300));
   } else {
     step(frozen, t(`Later eight more people pay, each from their own account, and the new service freezes. The old program waits for ${PATIENCE} s and gives up. ${who} get no answer.`,

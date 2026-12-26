@@ -468,10 +468,15 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   /** The latest run that differs from this setup in one setting only; otherwise simply the latest one. */
   private base(setup: Setup, runs = this.history) { return runs.findLast(r => this.differs(r, setup).length === 1) ?? runs.at(-1)!; }
 
+  /** The run this one is compared with. */
+  protected compared(run: Run): Run | undefined {
+    const earlier = this.history.slice(0, -1).filter(r => !this.same(r, run));
+    return earlier.length ? this.base(run, earlier) : undefined;
+  }
   /** The setting differs from the run this one is compared with, so its steps are shown again, even if they have been read before. */
   protected fromBase(run: Run, name: keyof Setup) {
-    const earlier = this.history.slice(0, -1).filter(r => !this.same(r, run));
-    return earlier.length > 0 && this.base(run, earlier)[name] !== run[name];
+    const prev = this.compared(run);
+    return !!prev && prev[name] !== run[name];
   }
 
   /** What changed since an earlier run: the reason in a sentence or two, then the numbers one by one. */

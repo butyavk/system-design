@@ -221,9 +221,9 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   if (rule === 'window') {
     open(0, reload
       + t(' That is less than 1 s, so the server reads from the main database. The new name is there.', ' Это меньше 1 с, поэтому сервер читает с главной базы. Новое имя там есть.'));
-    open(1, late ? t(`The next reload comes ${age(1)} after the save. The 1 s is over, so the server goes to copy ${copy(1)}. That copy is 3 s behind, so the old name is back.`,
+    open(1, late ? t(`The next reload comes ${age(1)} after the save. One second has passed, so the server goes to copy ${copy(1)}. That copy is 3 s behind, so the old name is back.`,
       `Следующее обновление приходит через ${age(1)} после сохранения. Секунда прошла, и сервер идёт на копию ${copy(1)}. Она отстаёт на 3 с, и вернулось старое имя.`)
-      : t(`The next reload comes ${age(1)} after the save. The 1 s is over, so the server goes to copy ${copy(1)}. The save is already there, so the name is new.`,
+      : t(`The next reload comes ${age(1)} after the save. One second has passed, so the server goes to copy ${copy(1)}. The save is already there, so the name is new.`,
         `Следующее обновление приходит через ${age(1)} после сохранения. Секунда прошла, и сервер идёт на копию ${copy(1)}. Запись туда уже дошла, и имя новое.`));
   }
 

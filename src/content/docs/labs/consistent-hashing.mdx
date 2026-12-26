@@ -34,7 +34,7 @@ We used the same server names as in earlier versions of this lab and did not pic
 
 **The popular page** is a **hot key**. A ring spreads keys, not requests. One key lives on one server, no matter how you split the rest.
 
-**The load in this experiment.** 100 people come every second. With “Different pages”, each of the 100 pages is opened once a second, in random order. With “40 in 100 open the same page”, 40 people open page 1, and the others open the remaining pages evenly. The fifth server joins half a second after the start.
+**The load in this experiment.** 100 people come every second. With “Different pages”, each of the 100 pages is opened once a second, in random order. We count each server’s share of people from the run itself, after the fifth server joins, so it differs slightly from its number of pages: 54 for 55 pages, 22 for 20. With “40 in 100 open the same page”, 40 people open page 1, and the others open the remaining pages evenly. The fifth server joins half a second after the start.
 
 **What we chose.** A server answers one person at a time and spends 28 ms on each, which makes 35 people a second. The database builds 4 pages at once, 133 ms each, which makes 30 a second. A server and the database each have 12 places in the queue and refuse anyone beyond that. A real cache is thousands of times faster. We kept the proportions: a server can take 35% of the total traffic and the database 30%, as in the detailed recording below.
 

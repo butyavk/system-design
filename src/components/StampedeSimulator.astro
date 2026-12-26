@@ -83,7 +83,7 @@ const metadata = { topology, vocab, metrics, runs: runs.map(({id, label, totals,
           ['errors', tr('Other-item errors', 'Ошибки по другим товарам')],
           ['hot_p99', tr('Hot-key p99', 'p99 по ключу')],
           ['stale', tr('Stale responses', 'Старые ответы')],
-          ['reuse', tr('Got it by waiting for the shared load', 'Дождались общей загрузки')],
+          ['reuse', tr('Waited for the new copy in the cache', 'Дождались новой копии в кэше')],
         ].map(([key, label]) => <div><dt>{label}</dt><dd data-stat={key}></dd></div>)}
       </dl>
       <p data-saturation hidden>{tr('Near the database limit, counts are very sensitive: the Docker lab saw up to 1.6× more errors.',

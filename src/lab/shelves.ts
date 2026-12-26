@@ -214,11 +214,11 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   }
   if (how === 'rest' && !brief) {
     const all = run.what === 'all';
-    step(all ? t('The same with the others', 'То же с остальными') : t('The fifth server joins', 'Подключили пятый сервер'), (all ? '' : t('The page number used to be divided by 4, now it is divided by 5. ', 'Номер страницы делили на 4, теперь на 5. ')) + t(`${moved} of ${PAGES} pages changed servers. The copies are still on the old servers, where nobody looks any more, and the new places are empty. The old copies are not drawn after this step.`,
+    step(all ? t('The same with most pages', 'То же у большинства страниц') : t('The fifth server joins', 'Подключили пятый сервер'), (all ? '' : t('The page number used to be divided by 4, now it is divided by 5. ', 'Номер страницы делили на 4, теперь на 5. ')) + t(`${moved} of ${PAGES} pages changed servers. The copies are still on the old servers, where nobody looks any more, and the new places are empty. The old copies are not drawn after this step.`,
       `Сервер сменился у ${moved} страниц из ${PAGES}. Копии остались на старых серверах, где их больше не ищут, а на новых местах пусто. Дальше старые копии не рисуем.`), joining(), 2100);
   }
   if (how === 'rest' && run.what === 'all') {
-    missing(t('The first person', 'Первый человек'), (page, server, wait) => t(`Someone opens page ${page}. Server ${server} does not have it, so it asks the database. The person waits ${wait} s: first in the queue at the server, then for the database, which takes 0.13 s. A copy stays on the server.`,
+    missing(t('The first person to miss a copy', 'Первый, кому не хватило копии'), (page, server, wait) => t(`Someone opens page ${page}. Server ${server} does not have it, so it asks the database. The person waits ${wait} s: first in the queue at the server, then for the database, which takes 0.13 s. A copy stays on the server.`,
       `Кто-то открывает страницу ${page}. Копии на сервере ${server} нет, и сервер идёт в базу. Человек ждёт ${wait} с: сначала своей очереди на сервере, потом ответа базы, ей нужно 0,13 с. Копия остаётся на сервере.`));
     flood();
   }
@@ -249,7 +249,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     if (how === 'one') crowded(t('But the big piece is still there', 'А большой кусок остался'), server => t(`${sum.share} people in 100 go to server ${server}, and it can handle ${SERVER_RATE}. All ${QUEUE} places in its queue are taken, so the next person gets an error.`,
       `К серверу ${server} идут ${sum.share} ${plural(sum.share, 'человек', 'человека', 'человек')} из 100, а успевает он ${SERVER_RATE}. Все ${QUEUE} мест в очереди заняты, и следующий получает ошибку.`));
     if (how === 'many') {
-      missing(t('The first person', 'Первый человек'), (page, server) => t(`Someone opens page ${page}. Now it belongs to server ${server}. That server is new and has no copies yet, so it goes to the database, and the person waits.`,
+      missing(t('The first person to miss a copy', 'Первый, кому не хватило копии'), (page, server) => t(`Someone opens page ${page}. Now it belongs to server ${server}. That server is new and has no copies yet, so it goes to the database, and the person waits.`,
         `Кто-то открывает страницу ${page}. Теперь она у сервера ${server}. Он новый, копий у него ещё нет, поэтому он идёт в базу, а человек ждёт.`));
       const last = run.jobs.at(-1)!, i = index(p => p[1] === last[0] && p[6] === 'base'), s = moment(run, last[3]! - 1), job = s.jobs.at(-1)!;
       job.done = 0;

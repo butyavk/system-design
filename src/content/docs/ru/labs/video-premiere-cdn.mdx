@@ -155,7 +155,7 @@ docker compose up --build --wait
 
 <LabPanelStart port={8197} lang="ru" />
 
-В панели есть все опыты с премьерой, прогревом, битрейтом и TTL. Плееры ведёт сама панель, а узлы, щит, источник и DNS-резолвер — отдельные процессы, они говорят через Unix-сокеты. Серия — восемь сегментов по 2 с в трёх качествах: 125, 350 и 750 кБ. Источник отдаёт четыре файла сразу, каждый со скоростью 1 МБ/с, ещё 40 запросов ждут в очереди, остальные получают ошибку. Шаг модели — 100 мс, 30 секунд модели занимают около 7,5 с.
+В панели есть все опыты с премьерой, прогревом, битрейтом и TTL. Плееры ведёт сама панель, а узлы, щит, источник и DNS-резолвер — отдельные процессы, они общаются через Unix-сокеты. Серия — восемь сегментов по 2 с в трёх качествах: 125, 350 и 750 кБ. Источник отдаёт четыре файла сразу, каждый со скоростью 1 МБ/с, ещё 40 запросов ждут в очереди, остальные получают ошибку. Шаг модели — 100 мс, 30 секунд модели занимают около 7,5 с.
 
 На графиках первый пунктир (4 с) — начало премьеры, второй (9,5 с) — замедление или отказ узла. Запрос, который присоединился к чужой загрузке, считается промахом. Пока панель работает, `python3 check_premiere.py` проверит все сценарии в терминале.
 
@@ -170,7 +170,7 @@ docker compose up --build --wait
 
 - [RFC 2181, раздел 8](https://www.rfc-editor.org/rfc/rfc2181.html#section-8): TTL — это наибольший, а не обязательный срок жизни записи.
 - [RFC 8767](https://www.rfc-editor.org/rfc/rfc8767.html): когда резолвер отдаёт просроченные ответы DNS.
-- [HTTP Live Streaming, вторая редакция](https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis), черновик IETF, раздел 7 о Content Steering. Действующий стандарт — [RFC 8216](https://www.rfc-editor.org/rfc/rfc8216.html).
+- [HTTP Live Streaming, вторая редакция](https://datatracker.ietf.org/doc/html/draft-pantos-hls-rfc8216bis), черновик IETF, раздел 7 о Content Steering. Опубликованная версия — [RFC 8216](https://www.rfc-editor.org/rfc/rfc8216.html).
 - [Настройки загрузки hls.js](https://github.com/video-dev/hls.js/blob/master/docs/API.md): тайм-ауты и повторы.
 - [Amazon Route 53](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/resource-record-sets-values-failover.html): TTL для записей с переключением на резерв.
 - [CloudFront Origin Shield](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/origin-shield.html): общий кэш перед источником.

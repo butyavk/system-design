@@ -47,7 +47,7 @@ export function words(ru: boolean) {
     waits: t('waiting its turn', 'ждёт базу'),
     sold: t('issued a ticket', 'выдал билет'),
     sent: t('sent the command', 'послал команду'),
-    writes: t('writes its number', 'записывает число'),
+    writes: t('writes the number', 'записывает число'),
     refused: t('refused: sold out', 'отказал: мест нет'),
     done: t('finished', 'закончил'),
   };
@@ -293,7 +293,7 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
         say(0, w.knows(b.value!), (2 * n + 2) * F);
       }
     });
-    write(b, t(`It writes 2. There is no mistake, but all 60 people stand in one queue.`,
+    write(b, t(`The server writes 2. There is no mistake, but all 60 people stand in one queue.`,
       `Сервер записывает 2. Ошибки нет, но все 60 человек стоят в одной очереди.`));
     return steps;
   }

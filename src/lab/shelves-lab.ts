@@ -90,7 +90,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
         `Популярная страница ушла с самого большого куска, и ошибок меньше. Но перегружены и сервер ${server} с этой страницей, и база: сервер сменился почти у всех страниц.`)
       : this.t(`Now two things are overloaded: the database, because almost every page changed servers, and server ${server} with the popular page.`, `Теперь перегружены и база, потому что сервер сменился почти у всех страниц, и сервер ${server} с популярной страницей.`);
     if (how === 'one') return what === 'all'
-      ? prev.how === 'rest' ? this.t(`The new server took a piece from one server only, so the database is fine. But server ${server} has more than half of the pages, and now it is the one that cannot keep up.`, `Новый сервер отрезал кусок только у одного, и базе легко. Но у сервера ${server} больше половины страниц, и теперь не справляется он.`)
+      ? prev.how === 'rest' ? this.t(`The new server took a piece from one server only, so the database is fine. But server ${server} has more than half of the pages, and now it is the one that cannot keep up.`, `Новый сервер отрезал кусок только у одного сервера, и базе легко. Но у сервера ${server} больше половины страниц, и теперь не справляется он.`)
         : this.t(`Each server has a single piece, and its size is a matter of chance. Server ${server} got more than half of the pages.`, `Кусок у каждого один, и его размер — дело случая. Серверу ${server} досталось больше половины страниц.`)
       : this.t(`The popular page is on the server with the biggest piece. ${share} people in 100 go there.`, `Популярная страница попала на сервер с самым большим куском. Туда идут ${this.people(share)} из 100.`);
     if (what === 'same' && prev.what === 'all') return prev.how === 'rest'
@@ -105,7 +105,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
 
   protected conclusion(run: Run) {
     const title = run.what === 'same' ? this.t('No way of splitting pages helps here', 'Как ни дели, страница одна')
-      : run.how === 'rest' ? this.t('Why it happened', 'Почему так вышло') : run.how === 'one' ? this.t('Better for the database, not for people', 'Базе легче, а людям нет') : this.t(`${run.moved} of ${PAGES} pages changed servers, and nobody is overloaded`, `Сервер сменился у ${run.moved} страниц из ${PAGES}, и никто не перегружен`);
+      : run.how === 'rest' ? this.t('Why it happened', 'Почему так вышло') : run.how === 'one' ? this.t('Easy on the database, not on people', 'Базе легко, а людям нет') : this.t(`${run.moved} of ${PAGES} pages changed servers, and nobody is overloaded`, `Сервер сменился у ${run.moved} страниц из ${PAGES}, и никто не перегружен`);
     return { title, text: `${this.lesson(run)} ${this.advice(run)}`.trim() };
   }
 
@@ -113,7 +113,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     const { server, share, waited } = totals(run);
     if (run.what === 'same') return this.t(`One page is always on one server, and 40 people in 100 want it. What helps is to keep copies of this page on several servers.${run.how === 'rest' ? ' And dividing by the number of servers overloads the database as well.' : run.how === 'one' ? ` Here server ${server} also has the biggest piece.` : ''}`,
       `Страница целиком лежит на одном сервере, а нужна она 40 людям из 100. Помогут её копии на нескольких серверах.${run.how === 'rest' ? ' А деление на число серверов перегружает ещё и базу.' : run.how === 'one' ? ` А здесь у сервера ${server} ещё и самый большой кусок.` : ''}`);
-    if (run.how === 'rest') return this.t('The rule divides by the number of servers. The number changed, so almost every page changed servers, and the database had to build those pages again almost all at once. After a second and a half, half of the copies are back, the database keeps up again, and the errors stop.',
+    if (run.how === 'rest') return this.t('The rule divides by the number of servers. The number changed, so almost every page changed servers, and the database had to build those pages again almost all at once. After 1.5 s, half of the copies are back, the database keeps up again, and the errors stop.',
       'Правило делит на число серверов. Число изменилось, и сервер сменился почти у всех страниц. Базе пришлось собирать их заново почти разом. Через полторы секунды собрана половина копий, база снова успевает, и ошибки прекращаются.');
     if (run.how === 'one') return this.t(`The size of a piece is a matter of chance. The fifth server took ${this.pages(run.moved)} and did nothing for server ${server}, which gets ${share} people in 100. This will not go away on its own: the errors go on as long as people come.`,
       `Размер куска — дело случая. Пятый сервер забрал ${this.pages(run.moved)} и ничем не помог серверу ${server}, куда идут ${this.people(share)} из 100. Само это не пройдёт: ошибки идут, пока приходят люди.`);
@@ -309,7 +309,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
     svg.innerHTML = out.join('');
 
     const key: [string, string, string, string?][] = [['', 'good', this.t('copy', 'копия'), 'cell'], ['', 'wait', this.t('no copy yet', 'копии ещё нет'), `cell empty ${wide ? '' : 'small'}`],
-      ['?', 'wait', this.t('ask the database', 'запрос в базу')], ['✓', 'good', this.t('page', 'страница')], ['!', 'bad', this.t('refused', 'отказ')]];
+      ['?', 'wait', this.t('request to the database', 'запрос в базу')], ['✓', 'good', this.t('page', 'страница')], ['!', 'bad', this.t('refused', 'отказ')]];
     key.splice(2, 0, ['', 'wait', this.t('being fetched', 'страницу берут из базы'), 'cell asked'], ['', 'good', this.t('being opened', 'страницу открывают'), 'cell lit']);
     if (scene.only !== undefined || stay) key.splice(2, 2, ['', 'none', this.t('old copy', 'старая копия'), scene.only !== undefined ? 'cell old' : 'cell past']);
     else if (scene.join >= 0 && v < scene.length) key.splice(1, 0, ['', 'none', this.t('old copy, nobody looks for it now', 'старая копия, её больше не ищут'), 'cell past']);

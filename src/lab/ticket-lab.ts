@@ -64,8 +64,7 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
   }
 
   protected conclusion(run: Run) {
-    const alone = !this.history.some(r => r.servers === 4 && r !== run);
-    return { title: run.sold === SEATS && run.servers === 1 ? this.t('Why the count is right', 'Почему счёт сошёлся') : !this.solved(run) ? this.t('Why it happened', 'Почему так вышло') : alone ? this.t('Exactly 20 tickets', 'Ровно 20 билетов') : this.t('Exactly 20 tickets, and just as fast', 'Ровно 20 билетов, и так же быстро'),
+    return { title: run.sold === SEATS && run.servers === 1 ? this.t('Why the count is right', 'Почему счёт сошёлся') : !this.solved(run) ? this.t('Why it happened', 'Почему так вышло') : this.compared(run)?.servers !== 4 ? this.t('Exactly 20 tickets', 'Ровно 20 билетов') : this.t('Exactly 20 tickets, and just as fast', 'Ровно 20 билетов, и так же быстро'),
       text: this.lesson(run) + this.advice(run) };
   }
 
@@ -73,7 +72,7 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
     const once = find({ rule: 'read', servers: 4 });
     if (run.servers === 1) {
       const [slow, fast] = [this.seconds(run.ms), this.seconds(find({ rule: run.rule, servers: 4 }).ms)];
-      if (run.rule === 'atomic') return this.t(`With one command the count is right with four servers too. One server only makes the sale longer: ${slow}. Four servers using the same command need ${fast}.`,
+      if (run.rule === 'atomic') return this.t(`One command keeps the count right with four servers too. One server only makes the sale longer: ${slow}. Four servers using the same command need ${fast}.`,
         `С одной командой счёт верен и при четырёх серверах. Один сервер только растягивает продажу: ${slow}. Четырём серверам с той же командой хватает ${fast}.`);
       return this.t(`This server takes buyers strictly one by one, so nobody else changes the number. The cost: ${slow}. Four servers selling the same way need ${fast}. A real server handles many orders at once, and there the mistake is possible.`,
         `Этот сервер берёт покупателей строго по одному, и никто другой число не меняет. Цена: ${slow}. Четырём серверам, которые продают так же, хватает ${fast}. Обычный сервер ведёт много заказов сразу, и там ошибка возможна.`);
@@ -113,7 +112,7 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
     const recheck = find({ rule: 'recheck', servers: 4 }).sold;
     return { right: choice === 'command', html: {
       again: this.t(`<b>Not quite.</b> The gap gets shorter but does not disappear, and sometimes both get booked. With “Ask twice, then write” there are ${recheck} tickets instead of 20.`, `<b>Не совсем.</b> Промежуток станет короче, но не исчезнет, и иногда запишутся оба. В варианте «Спросить дважды, потом записать» выходит ${recheck} билетов вместо 20.`),
-      command: this.t('<b>Yes.</b> The database checks and writes by itself, and the second person is refused. If a booking is a new row, the database must also forbid duplicates.', '<b>Верно.</b> База сама проверит и запишет, а второй получит отказ. Если запись создаётся новой строкой, нужен ещё запрет дублей.'),
+      command: this.t('<b>Yes.</b> The database checks and writes by itself, and the second person is refused. If a booking is a new row, the database must also forbid duplicates.', '<b>Верно.</b> База сама проверит и запишет, а второй получит отказ. Если запись к врачу создаётся новой строкой, нужен ещё запрет дублей.'),
       single: this.t('<b>Not quite.</b> It helps only while the server takes people strictly one by one, and then everybody waits in one queue.', '<b>Не совсем.</b> Поможет, только пока сервер берёт людей строго по одному, а тогда все ждут в одной очереди.'),
     }[choice]! + ' ' + this.t('Such mistakes always look the same: the program reads, thinks, then writes, and someone else gets in between.', 'У таких ошибок один признак: программа прочитала, подумала, записала, а в промежутке успел другой.') };
   }

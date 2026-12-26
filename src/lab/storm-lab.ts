@@ -55,7 +55,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
   protected question() { return this.t('Will the service come back on its own?', 'Оживёт ли сервис сам?'); }
   protected resultTitle(run: Run) {
     return run.back === null ? this.t('The server came back, but the service never did', 'Сервер ожил, а сервис так и не заработал')
-      : this.t(`The server came back, and the service followed ${this.back(run).replace('after ', '')} later`, `Сервер ожил, а сервис заработал ${this.back(run)}`);
+      : this.t(`The server came back, and the service followed ${this.back(run).replace('after ', '')} later`, `Сервер ожил, и сервис заработал ${this.back(run)}`);
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
   protected outcome(run: Run) {
@@ -273,7 +273,8 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     out.push(label(bx, under, this.t(`no longer needed: ${stale}`, `уже никто не ждёт: ${stale}`), small, stale ? 'var(--bad)' : gray, stale ? 620 : 500));
     if (wide) out.push(label(bx, under + next, this.t(`done for nothing: ${wasted}`, `сделано впустую: ${wasted}`), small, wasted ? 'var(--bad)' : gray, wasted ? 620 : 500));
     else out.push(label(sx + sw - pad, under, this.t(`wasted: ${wasted}`, `впустую: ${wasted}`), small, wasted ? 'var(--bad)' : gray, wasted ? 620 : 500, 'end'));
-    if (full || refused) out.push(wide ? label(bx, under + 2 * next, this.t(`refused: ${refused}`, `отказов, мест нет: ${refused}`), small, 'var(--bad)', 620) : label(sx + sw - pad, row - 1, this.t(`refused: ${refused}`, `отказов: ${refused}`), small, 'var(--bad)', 620, 'end'));
+    const many = this.ru ? String(refused).replace(/(\d{2,})(?=\d{3}$)/, '$1\u00a0') : refused.toLocaleString('en-US');
+    if (full || refused) out.push(wide ? label(bx, under + 2 * next, this.t(`refused: ${many}`, `отказов, мест нет: ${many}`), small, 'var(--bad)', 620) : label(sx + sw - pad, row - 1, this.t(`refused: ${many}`, `отказов: ${many}`), small, 'var(--bad)', 620, 'end'));
 
     for (const m of flying) {
       if (v < m.a || v > m.end) continue;

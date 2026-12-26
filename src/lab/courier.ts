@@ -189,7 +189,7 @@ export function walk(run: Run, ru: boolean, w: Words, brief = false): Step[] {
   const already = !brief ? '' : key === 'none' ? t('A courier has left, but the reply is lost. ', 'Курьер уже выехал, но ответ потерялся. ')
     : t(`A courier has left for ${key === 'order' ? 'order' : 'request'} ${n1}, but the reply is lost. `, `По ${key === 'order' ? 'заказу' : 'заявке'} ${n1} курьер уже выехал, но ответ потерялся. `);
   const again = a + 4, answer = again + 1;
-  if (key === 'none') step(A, already + t(`The shop sends the request again. It has only the address, so the service cannot tell it is a retry, and a second courier leaves.`,
+  if (key === 'none') step(A, already + t(`The shop sends the request again. The request has only the address, so the service cannot tell it is a retry, and a second courier leaves.`,
     `Магазин шлёт заявку ещё раз. В ней только адрес, повтор по нему не узнать, и выезжает второй курьер.`), again, end(A));
   else if (key === 'attempt') {
     step(A, already + t(`The shop sends the request again, now with number ${n2}. The service looks at its list: ${n1} is there, ${n2} is not.`,

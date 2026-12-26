@@ -159,7 +159,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
       : this.t('The dispatcher and three servers', 'Диспетчер и три сервера');
   }
   protected cells(r: Run) {
-    return `<td>${this.w.rule[r.rule]}, ${this.t(`server 3 is ${this.state(r.ill)}`, `сервер 3 ${this.state(r.ill)}`)}</td><td class="${lost(r) ? 'bad' : 'good'}">${lost(r)}</td>
+    return `<td>${this.w.rule[r.rule]} · ${this.t(`server 3 is ${this.state(r.ill)}`, `сервер 3 ${this.state(r.ill)}`)}</td><td class="${lost(r) ? 'bad' : 'good'}">${lost(r)}</td>
       <td class="${r.sick > PEOPLE / 3 ? 'bad' : ''}">${r.sick}</td><td class="${r.longest > LONG ? 'slow' : ''}">${this.seconds(r.longest)}</td>`;
   }
 

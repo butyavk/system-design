@@ -137,7 +137,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     const i = pick(x => x.came > 300 && !x.trips[0].done && x.trips.length === 2 && steady(x.trips[0].leave)), x = videos[i].trips[0], few = find({ rule: 'all', workers: PLACES }), end = videos.at(-1)!.came;
     refuse(i, t(`The worker learned that only after ${sec(x.back - x.at)} and brought the video back. By the end of the run there were ${run.busy} such trips for nothing.`,
       `Работник узнал об этом только через ${sec(x.back - x.at)} и вернул видео. К концу показа таких пустых походов набралось ${run.busy}.`),
-      t('The artist draws only three videos at a time. The other workers hear “busy”.', 'Художник рисует только три видео сразу. Остальным работникам он отвечает «занято».'));
+      t('The artist draws only three thumbnails at a time. The other workers hear “busy”.', 'Художник рисует только три обложки сразу. Остальным работникам он отвечает «занято».'));
     step(t('No more thumbnails than with three', 'Обложек не больше, чем с тремя'), t(`In the first 3 seconds the artist drew ${drawn(run, end)} thumbnails. With three workers it is ${drawn(run, end) === drawn(few, end) ? 'exactly the same' : drawn(few, end)}.`,
       `За первые 3 секунды художник нарисовал ${drawn(run, end)} ${plural(drawn(run, end), 'обложку', 'обложки', 'обложек')}. С тремя работниками выходит ${drawn(run, end) === drawn(few, end) ? 'ровно столько же' : drawn(few, end)}.`), undefined, end - 900, end);
     return steps;
