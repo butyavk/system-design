@@ -25,7 +25,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
   protected runName(s: Setup) { return this.t(`the run “${this.w.short(s)}”`, `запуском «${this.w.short(s)}»`); }
   protected heading(s: Setup) { return this.t(`“${this.w.short(s)}”`, `«${this.w.short(s)}»`); }
   /** The two messages that find the friend offline. */
-  private get pair() { return MISSED.map(this.w.quote).join(this.t(' and ', ' и ')); }
+  private get pair() { return MISSED.map(this.w.quote).join(this.t(' or ', ' и ')); }
 
   protected get start() { return this.w.start; }
   protected running(run: Run) {
