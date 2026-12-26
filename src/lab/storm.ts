@@ -77,9 +77,9 @@ export function path({ who, when }: Setup, ru: boolean, before: Setup = { who, w
     const pause = s.when === 'later' ? t(' after 0.1, 0.2 and 0.4 s', ' через 0,1; 0,2 и 0,4 с') : '';
     return [
       s.who === 'both' ? t(`The app waits 1 s and retries up to 3 times${pause}`, `Приложение ждёт 1 с и повторяет до 3 раз${pause}`) : t('The app waits 1 s and does not retry', 'Приложение ждёт 1 с и не повторяет'),
-      s.who === 'budget' ? t(`The site waits 0.5 s and retries up to 3 times${pause} while it has retries saved up`, `Сайт ждёт 0,5 с и повторяет до 3 раз${pause}, пока есть запас`)
+      s.who === 'budget' ? t(`The site waits 0.5 s and retries up to 3 times${pause}, if the shared stock has retries left`, `Сайт ждёт 0,5 с и повторяет до 3 раз${pause}, если в общем запасе остались повторы`)
         : t(`The site waits 0.5 s and retries up to 3 times${pause}`, `Сайт ждёт 0,5 с и повторяет до 3 раз${pause}`),
-      ...s.who === 'budget' ? [t('Every 10 requests add 1 retry, 10 saved at most', 'Каждые 10 запросов дают 1 повтор, в запасе до 10')] : [],
+      ...s.who === 'budget' ? [t('Shared stock: every 10 requests add 1 retry, 10 at most', 'Общий запас: каждые 10 запросов дают 1 повтор, всего до 10')] : [],
     ];
   };
   const known = steps(before);

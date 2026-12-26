@@ -17,9 +17,11 @@ interface Props {
   caption: string;
   /** Table headings after the first one: the text for a phone and the rest of it, or a whole other text for a wide page. */
   columns: { short: string; rest?: string; long?: string }[];
+  /** What the short headings on a phone leave out. */
+  note?: string;
   quiz: { question: string; options: [value: string, label: string][] };
 }
-const { tag: Tag, lang, story, about, settings, path, start, scene, caption, columns, quiz } = Astro.props;
+const { tag: Tag, lang, story, about, settings, path, start, scene, caption, columns, note, quiz } = Astro.props;
 const t = (en: string, ru: string) => lang === 'ru' ? ru : en;
 ---
 <Tag class="settings-lab start not-content" lang={lang}>
@@ -61,6 +63,7 @@ const t = (en: string, ru: string) => lang === 'ru' ? ru : en;
 
   <div class="log" data-log hidden>
     <h2 id="lab-runs" tabindex="-1">{t('Your runs', 'Ваши запуски')}</h2>
+    {note && <p class="less">{glue(note)}</p>}
     <div class="rows"><table aria-labelledby="lab-runs">
       <thead><tr>
         <th>{t('What you ran', 'Что запускали')}</th>
@@ -70,11 +73,14 @@ const t = (en: string, ru: string) => lang === 'ru' ? ru : en;
       </tr></thead>
       <tbody></tbody>
     </table></div>
-    <button type="button" class="back" data-return>{t('Back to settings', 'К настройкам')}</button>
+    <div class="after">
+      <button type="button" class="back" data-return>{t('Back to settings', 'К настройкам')}</button>
+      <button type="button" class="back" data-ask hidden>{t('Check yourself', 'Проверить себя')}</button>
+    </div>
   </div>
 
   <form class="quiz" data-quiz autocomplete="off" hidden>
-    <h2>{t('Where else does this happen?', 'Где ещё так бывает?')}</h2>
+    <h2 tabindex="-1">{t('Where else does this happen?', 'Где ещё так бывает?')}</h2>
     <p id="lab-quiz">{quiz.question}</p>
     <div role="radiogroup" aria-labelledby="lab-quiz">
       {quiz.options.map(([value, label]) => <label><input type="radio" name="quiz" value={value} /><span>{label}</span></label>)}

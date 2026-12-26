@@ -40,7 +40,7 @@ const w = words(ru);
   <div class="people">
     <p data-people>{t(`Saw the old name: 0 of ${PEOPLE}`, `Увидели старое имя: 0 из ${PEOPLE}`)}</p>
     <div class="table" aria-hidden="true">
-      <div class="names"><b><span class="more">{t('Person', 'Человек')}</span><span class="less">{t('Person', 'Чел.')}</span></b>{Array.from({ length: LOADS }, (_, i) => <span><span class="more">{t(`Reload ${i + 1}`, `Обновление ${i + 1}`)}</span><span class="less">{t(`Reload ${i + 1}`, `Обн. ${i + 1}`)}</span></span>)}</div>
+      {['names', 'names again'].map(name => <div class={name}><b><span class="more">{t('Person', 'Человек')}</span><span class="less">{t('Person', 'Чел.')}</span></b>{Array.from({ length: LOADS }, (_, i) => <span><span class="more">{t(`Reload ${i + 1}`, `Обновление ${i + 1}`)}</span><span class="less">{t(`Reload ${i + 1}`, `Обн. ${i + 1}`)}</span></span>)}</div>)}
       <div class="grid" data-grid>{Array.from({ length: PEOPLE }, (_, i) => <div><b>{i + 1}</b>{Array.from({ length: LOADS }, () => <i></i>)}</div>)}</div>
     </div>
   </div>
@@ -69,6 +69,8 @@ const w = words(ru);
   replication-lab .people i.slow { background: none; border-color: var(--wait); color: var(--wait); }
   replication-lab .key i { padding-inline: .2rem; }
   replication-lab .key i.dot { min-width: .55rem; width: .55rem; height: .55rem; padding: 0; }
+  replication-lab .key i.box { border-radius: 4px; }
+  replication-lab .names.again { display: none; }
   replication-lab .key i.bare { background: none; color: var(--sl-color-white); }
   @media (forced-colors: active) {
     replication-lab .people i.old { forced-color-adjust: none; background: CanvasText; color: Canvas; border-color: CanvasText; }
@@ -98,6 +100,11 @@ const w = words(ru);
   @container (max-width: 17rem) {
     replication-lab .names { font-size: .66rem; }
     replication-lab .people i { font-size: .59rem; }
+    /* Twelve times next to each other read as one long number. In the steps only one person matters, and the picture needs the room. */
+    replication-lab:not(.walking) .table { row-gap: .4rem; }
+    replication-lab:not(.walking) .names.again { display: grid; }
+    replication-lab:not(.walking) .grid { grid-row: 1 / 3; grid-column: 2; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .4rem 3px; }
+    replication-lab:not(.walking) .people i { font-size: .75rem; }
   }
   /* No room for a frame around the figures. */
   @container (max-width: 19rem) {

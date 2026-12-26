@@ -51,6 +51,8 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private seenNow = false;
   /** When the main button last changed its meaning by itself. */
   private switched = -Infinity;
+  /** The latest press was not where the one before it was. */
+  private apart = false;
   private moved = -Infinity;
   /** The page stands so that the whole picture is visible, but the top of the panel is not. */
   private raised = false;
@@ -114,13 +116,20 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     this.$('quiz').addEventListener('change', e => this.answer((e.target as HTMLInputElement).value));
     this.$('main').addEventListener('click', () => this.next());
     // The panel may grow under the pointer between the two halves of a double click, and the second one would select a word.
-    this.addEventListener('mousedown', e => { if (e.detail > 1 && this.fresh) e.preventDefault(); });
+    this.addEventListener('mousedown', e => { if (e.detail > 1 && this.recent) e.preventDefault(); });
     this.$('return').addEventListener('click', () => this.toSetup());
+    this.$('ask').addEventListener('click', () => {
+      this.moved = performance.now();
+      this.reveal(this.$('quiz'));
+      this.$('quiz').querySelector('h2')!.focus({ preventScroll: true });
+    });
     // The page moves by itself after some buttons: the second half of a double tap must not hit what has come under the finger.
     this.addEventListener('click', e => {
       // A click on a label brings a second one, on its input, at the same point.
-      if (!e.detail || e.target instanceof HTMLInputElement) return;
-      if (performance.now() - this.moved < 700 && Math.hypot(e.clientX - this.pressed[0], e.clientY - this.pressed[1]) < 24) {
+      if (e.target instanceof HTMLInputElement) return;
+      this.apart = !!e.detail && Math.hypot(e.clientX - this.pressed[0], e.clientY - this.pressed[1]) >= 24;
+      if (!e.detail) return;
+      if (performance.now() - this.moved < 700 && !this.apart) {
         e.preventDefault();
         e.stopPropagation();
       } else this.pressed = [e.clientX, e.clientY];
@@ -205,8 +214,9 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
   private get settled() { return !!this.last && this.same(this.last, this.setup); }
   /** The wide picture; an upright screen has the height for the narrow one with larger letters (lab.css has the same limits). */
   private get roomy() { return this.querySelector('.stage')!.clientWidth > (innerHeight > innerWidth ? 42 : 38) * parseFloat(getComputedStyle(document.documentElement).fontSize); }
-  /** The buttons have just changed their meaning: the second half of a double click must not hit the new one. */
-  private get fresh() { return performance.now() - this.switched < 600; }
+  private get recent() { return performance.now() - this.switched < 600; }
+  /** The buttons have just changed their meaning: the second half of a double click must not hit the new one. A press somewhere else is not a double click. */
+  private get fresh() { return this.recent && !this.apart; }
   /** The right result has been compared with something, so the table and the question below are worth a look. */
   private get finale() { return !!this.last && this.solved(this.last) && this.runs.length > 1; }
 
@@ -251,9 +261,9 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
 
   private toRuns() {
     this.moved = performance.now();
-    // The latest run has to be on the screen even when the table is long.
-    const log = this.$('log'), last = this.querySelector('tbody .last')!;
-    if (last.getBoundingClientRect().bottom - log.getBoundingClientRect().top > innerHeight - 80) this.reveal(last, 'end');
+    // A long table is shown from its end: the latest run and the way to the question are there, and the names of the columns stay in sight.
+    const log = this.$('log'), after = this.$('return').parentElement!;
+    if (after.getBoundingClientRect().bottom - log.getBoundingClientRect().top > innerHeight - 80) this.reveal(after, 'end');
     else this.reveal(log);
     this.$('log').querySelector('h2')!.focus({ preventScroll: true });
   }
@@ -574,7 +584,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
     // New steps are marked against the same run the text compares with.
     this.classList.toggle('walking', walking);
     this.$('path').innerHTML = this.path(setup, run && !settled ? this.base(setup) : run);
-    this.$('quiz').hidden = !complete;
+    this.$('quiz').hidden = this.$('ask').hidden = !complete;
     this.$('scene').setAttribute('aria-label', this.sceneLabel(result ? run : undefined));
     this.$('note').textContent = this.note(settled && !this.playing ? run : undefined);
     this.log();
@@ -615,7 +625,7 @@ export abstract class LabShell<Setup extends object, Run extends Setup, S extend
       const [text, figures] = this.repeat ? [`${this.again()} ${this.outcome(run)}`] : first ? [this.outcome(run)] : this.compare(run);
       this.say({ title: this.resultTitle(run), text }, this.bad(run) ? this.t('Show why', 'Показать почему') : this.t('How it works', 'Как это работает'), figures);
       this.raiseFigures(guide);
-    } else this.say(this.conclusion(run), complete ? this.t('Compare the runs', 'Сравнить запуски') : this.low && !this.choosing ? this.t('Back to settings', 'К настройкам') : '');
+    } else this.say(this.conclusion(run), complete ? this.t('Compare and answer', 'Сравнить и ответить') : this.low && !this.choosing ? this.t('Back to settings', 'К настройкам') : '');
     // Below the settings a long conclusion in large letters may push its own buttons off the screen: then they go above it.
     if (settled && !this.playing && !walking && this.explained) this.classList.toggle('long', guide.getBoundingClientRect().bottom - this.form.getBoundingClientRect().top > this.space);
   }

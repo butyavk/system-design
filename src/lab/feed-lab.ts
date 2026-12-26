@@ -40,7 +40,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
   protected question() { return this.t('When will your friend’s post arrive, and how fast will the feed open?', 'Когда дойдёт пост друга и быстро ли откроется лента?'); }
   protected resultTitle(run: Run) {
     if (run.how === 'copy') return this.t(`Your friend’s post took ${this.w.delay(run.delay)} to arrive`, `Пост друга шёл ${this.w.delay(run.delay)}`);
-    if (run.how === 'open') return this.t(`In all, ${run.failed} of ${ALL} attempts to open a feed failed`, `Всего лента не открылась ${run.failed} ${plural(run.failed, 'раз', 'раза', 'раз')} из ${ALL}`);
+    if (run.how === 'open') return this.t(`Among all readers, ${run.failed} of ${ALL} attempts to open a feed failed`, `У всех читателей лента не открылась ${run.failed} ${plural(run.failed, 'раз', 'раза', 'раз')} из ${ALL}`);
     return this.t(`Your friend’s post arrived in ${this.w.delay(run.delay)}`, `Пост друга дошёл за ${this.w.delay(run.delay)}`);
   }
   protected again() { return this.t('The same recording once more.', 'Та же запись ещё раз.'); }
@@ -248,7 +248,7 @@ class FeedLab extends LabShell<Setup, Run, Scene> {
     const key: [string, string, string, string?][] = [['✓', 'good', this.t(wide ? 'friend’s post is there' : 'has the post', wide ? 'пост друга есть' : 'пост есть')]];
     if (how === 'copy') key.push(['–', 'wait', this.t(wide ? 'no friend’s post' : 'no', wide ? 'поста друга нет' : 'нет'), 'line']);
     if (how === 'open') key.push(['!', 'bad', wide ? this.t('did not open', 'не открылась') : this.t('refused', 'отказ')]);
-    if (how === 'copy') key.push(['', 'ask', this.t(`${PACK} copies`, `${PACK} копий`), 'pack']);
+    if (how === 'copy') key.push(['', 'ask', this.t(`up to ${PACK} copies`, `до ${PACK} копий`), 'pack']);
     if (how !== 'open') key.push(['', 'good', wide ? this.t('copies of the friend’s post', 'копии поста друга') : this.t('friend’s copies', 'копии друга'), 'dot']);
     key.push(['', 'none', wide ? this.t('somebody opens a feed', 'кто-то открывает ленту') : this.t('opens a feed', 'открывают'), 'dot line'], ['', 'none', wide ? this.t('the feed has arrived', 'лента пришла') : this.t('gets it', 'получили'), 'dot']);
     const html = key.map(([sign, colour, name, shape]) => `<span><i class="${shape ?? ''}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');

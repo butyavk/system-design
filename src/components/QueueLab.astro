@@ -15,7 +15,7 @@ const kinds = [
 ];
 ---
 <SettingsLab tag="queue-lab" lang={lang}
-  story={t('People upload a video and are ready to wait one second for its thumbnail. Workers take videos from the queue to the artist, who draws three thumbnails at a time. Videos arrive twice as fast as the artist can draw.',
+  story={t('People wait one second for a video thumbnail. Workers take videos from the queue to an artist who draws three at a time. Videos arrive twice as fast as the artist can draw.',
     'Люди загружают видео и готовы ждать обложку одну секунду. Работники носят видео из очереди художнику. Он рисует по три обложки сразу, но видео приходят вдвое быстрее.')}
   about={t('How the queue works and how many workers there are', 'Как работает очередь и сколько работников')}
   settings={[
@@ -65,6 +65,8 @@ const kinds = [
   queue-lab .counts .zero { color: var(--sl-color-gray-3); }
   queue-lab .key i.dot, queue-lab .key i.ring { min-width: .7rem; width: .7rem; height: .7rem; }
   queue-lab .key i.dash { min-width: 1.1rem; width: 1.1rem; height: .7rem; border-radius: 0; background: none; border-block: 2px dashed var(--c); vertical-align: -.05rem; }
+  queue-lab .key i.turn { background: none; border: 1.4px solid var(--c); }
+  queue-lab .key i.turn svg { width: .8rem; height: .8rem; }
   queue-lab .key i.ring { background: none; border: 2px solid var(--c); }
   @media (forced-colors: active) {
     queue-lab .bar i { forced-color-adjust: none; }

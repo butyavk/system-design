@@ -7,6 +7,9 @@ type Point = [x: number, y: number];
 const TO_WORKER = 15, TO_ARTIST = 25;
 const between = ([x, y]: Point, [a, b]: Point, k: number): Point => { const p = Math.max(0, Math.min(1, k)); return [x + (a - x) * p, y + (b - y) * p]; };
 
+/** An arrow that turns back, on a 16 by 16 grid. */
+const BACK = 'd="M6.4 4.2 3.8 6.8l2.6 2.6M4 6.8h5.4a2.4 2.4 0 0 1 0 4.8H7" fill="none" stroke="var(--wait)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">';
+
 class QueueLab extends LabShell<Setup, Run, Scene> {
   protected readonly settings: ('rule' | 'workers')[] = ['rule', 'workers'];
   protected parse(v: Record<string, string>) { return { rule: v.rule as Rule, workers: Number(v.workers) }; }
@@ -44,7 +47,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
 
   /** What happened in this run, without comparing it with another one. */
   protected outcome(run: Run) {
-    const longest = this.seconds(run.longest), busy = this.t(`Workers came to a busy artist ${run.busy} times.`, `Работники ${run.busy} ${plural(run.busy, 'раз', 'раза', 'раз')} приходили к занятому художнику.`);
+    const longest = this.seconds(run.longest), busy = this.t(`Workers took accepted videos to a busy artist and back ${run.busy} times.`, `Принятые видео работники ${run.busy} ${plural(run.busy, 'раз', 'раза', 'раз')} зря носили к занятому художнику.`);
     if (run.rule === 'all') {
       const all = this.t(`The queue refused nobody, but only ${run.ok} people out of ${PEOPLE} got a thumbnail within a second. The slowest one took ${longest}.`,
         `Очередь никому не отказала, но за секунду обложку ${plural(run.ok, 'получил', 'получили', 'получили')} только ${run.ok} из ${PEOPLE}. Самую долгую сделали через ${longest}.`);
@@ -198,6 +201,9 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     };
     const cross = ([x, y]: Point, r: number, faint = false) => out.push(`<g ${faint ? 'opacity=".45"' : ''}><circle cx="${x}" cy="${y}" r="${r}" fill="var(--wait)"/><path d="M${x - r * .4} ${y - r * .4}l${r * .8} ${r * .8}m0 ${-r * .8}l${-r * .8} ${r * .8}" stroke="var(--sl-color-black)" stroke-width="1.7"/></g>`);
 
+    /** Not a refusal: the video goes back to the queue. */
+    const back = ([x, y]: Point, r: number, faint = false) => out.push(`<g ${faint ? 'opacity=".45"' : ''}><circle cx="${x}" cy="${y}" r="${r}" fill="var(--sl-color-bg)" stroke="var(--wait)" stroke-width="1.4"/><path transform="translate(${x - r} ${y - r}) scale(${r / 8})" ${BACK}</path></g>`);
+
     const line = videos.filter(x => waiting(x, t)), row = wide ? 20 : 26, gap = wide ? 12.2 : 10.4, dx = wide ? 18 : 12, dy = wide ? 84 : 37;
     const inLine = (i: number): Point => [dx + i % row * gap, dy + Math.floor(i / row) * gap];
     const later: [Video, Point][] = [];
@@ -216,7 +222,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
       if (y.leave > t || y.back <= t) continue;
       const age = t - y.leave, goal = y.done ? place(y.place) : stop(y.worker);
       const at = age < TO_WORKER ? between(door, worker(y.worker), age / TO_WORKER) : between(worker(y.worker), goal, (age - TO_WORKER) / TO_ARTIST);
-      if (!y.done && age >= TO_WORKER + TO_ARTIST) cross(wide ? [at[0] + (run.videos[focus!] === x ? 18 : 13), at[1]] : [at[0], at[1] - (run.videos[focus!] === x ? 17 : 13)], wide ? 6.5 : 6, focus !== undefined && run.videos[focus] !== x);
+      if (!y.done && age >= TO_WORKER + TO_ARTIST) back(wide ? [at[0] + (run.videos[focus!] === x ? 18 : 13), at[1]] : [at[0], at[1] - (run.videos[focus!] === x ? 17 : 13)], wide ? 6.5 : 6, focus !== undefined && run.videos[focus] !== x);
       if (run.videos[focus!] === x) later.push([x, at]); else mark(x, at, wide ? 6.5 : 5.6);
     }
     for (const [x, at] of later) mark(x, at, wide ? 6.5 : 5.6);
@@ -244,7 +250,7 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
         refused: [this.t('✕ refused', '✕ отказ'), 'wait', 0], dropped: [this.t('✕ thrown out', '✕ выброшено'), 'bad', 0],
         ok: [this.t(`✓ ready in ${this.seconds(x.end - x.came, 2)}`, `✓ готова через ${this.seconds(x.end - x.came, 2)}`), 'good', 1],
         late: [this.t(`ready in ${this.seconds(x.end - x.came, 2)}, too late`, `через ${this.seconds(x.end - x.came, 2)}, поздно`), 'bad', 1] }[x.kind]
-        : trip ? trip.done ? [this.t('drawing', 'рисует'), gone ? 'bad' : 'ask', 1] : [this.t('✕ busy', '✕ занято'), 'wait', 1]
+        : trip ? trip.done ? [this.t('drawing', 'рисует'), gone ? 'bad' : 'ask', 1] : [this.t('busy, going back', 'занято, несут обратно'), 'wait', 1]
         : [gone ? this.t(`${this.seconds(age)}, the person left`, `${this.seconds(age)}, человек ушёл`) : this.t(`waiting for ${this.seconds(age)}`, `ждёт ${this.seconds(age)}`), gone ? 'bad' : 'ask', 0];
       const size = small, w = String(text).length * size * .57 + 18, [cx, cy] = wide ? where ? [578, 198] : [135, 198] : where ? [160, 203] : [182, 15];
       out.push(`<rect x="${cx - w / 2}" y="${cy - 11}" width="${w}" height="22" rx="11" fill="var(--${colour})"/>`, label(cx, cy + 4.6, String(text), size, 'var(--sl-color-black)', 650, 'middle'));
@@ -256,7 +262,8 @@ class QueueLab extends LabShell<Setup, Run, Scene> {
     svg.innerHTML = out.join('');
 
     const key: [string, string, string, string][] = [['', 'ask', this.t('person is waiting', 'человек ждёт'), 'dot'], ['', 'bad', this.t('person has left', 'ушёл'), 'ring']];
-    if (bounded || !few) key.push(['✕', 'wait', bounded ? few ? this.t('refused', 'отказ') : this.t('refused or “busy”', 'отказ или «занято»') : this.t('“busy”', '«занято»'), '']);
+    if (bounded) key.push(['✕', 'wait', this.t('refused', 'отказ'), '']);
+    if (!few) key.push([`<svg viewBox="0 0 16 16" width="100%" height="100%"><path ${BACK}</path></svg>`, 'wait', this.t('“busy”, back to the queue', '«занято», обратно в очередь'), 'turn']);
     key.push(['', 'ask', this.t('not finished yet', 'ещё в работе'), 'dash']);
     const html = key.map(([sign, colour, name, form]) => `<span><i class="${form}" style="--c:var(--${colour})">${sign}</i>${name}</span>`).join('');
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;

@@ -220,8 +220,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
   if (run.retry === 'same') {
     if (!brief) often();
     const stop = p.stops[0], again = p.asks.find(a => a[0] >= failed.at(-1)![1])!;
-    step(t('Bad timing', 'Не повезло'), t(`The player asked ${sec(OFF - ask[0])} before the shutdown, and the directory still named server 1. Right after that, the server went down and did not answer ${failed.length === 2 ? 'two requests' : `${failed.length} requests`}.`,
-      `Плеер спросил за ${sec(OFF - ask[0])} до выключения, и справочная ещё назвала узел 1. Узел тут же выключился и ${failed.length === 2 ? 'дважды' : `${failed.length} раз`} не ответил.`),
+    step(t('Bad timing', 'Не повезло'), t(`The player asked ${sec(OFF - ask[0])} before the shutdown, and the directory still named server 1. Right after that, the server went down, and this player got no answer to ${failed.length === 2 ? 'two requests' : `${failed.length} requests`}.`,
+      `Плеер спросил за ${sec(OFF - ask[0])} до выключения, и справочная ещё назвала узел 1. Узел тут же выключился, и этот плеер ${failed.length === 2 ? 'дважды' : `${failed.length} раз`} не получил ответа.`),
       [[ask[0], 0], [ask[1], 1.6 * F], [failed[0][1], 3.2 * F], [failed[1][0], 3.4 * F], [failed[1][1], 5 * F]]);
     step(t('A new address', 'Новый адрес'), t(`The address is already too old, so the player asks the directory and hears “server ${again[2]}”. The video froze for just ${sec(run.longest)}, and only for this one viewer out of ${PEOPLE}.`,
       `Адрес уже устарел, поэтому плеер спрашивает справочную и слышит «узел ${again[2]}». Видео стояло всего ${sec(run.longest)}, и только у этого зрителя из ${PEOPLE}.`),

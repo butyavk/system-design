@@ -217,7 +217,7 @@ class BalanceLab extends LabShell<Setup, Run, Scene> {
       }
       const across = wide ? 18 : 14;
       line.forEach((p, i) => out.push(`<circle cx="${lx + i % across * step}" cy="${ly + Math.floor(i / across) * (step + .5)}" r="${r}" fill="${late(p) ? 'var(--wait)' : 'var(--ask)'}"/>`));
-      if (gone) out.push(label(wide ? sx + 2 * cell + 16 : x + pad, wide ? y + 45 : y + boxH - 7, ill === 'fail' ? this.t(`errors: ${gone}`, `ошибок: ${gone}`) : this.t(`timed out: ${gone}`, `не дождались: ${gone}`), small, 'var(--bad)', 650));
+      if (gone) out.push(label(wide ? sx + 2 * cell + 16 : x + pad, wide ? y + 45 : y + boxH - 7, ill === 'fail' ? this.t(`${mine.filter(p => p.back <= v).length - gone} served, ${gone} ${gone === 1 ? 'error' : 'errors'}`, `${mine.filter(p => p.back <= v).length - gone} успели, ошибок: ${gone}`) : this.t(`timed out: ${gone}`, `не дождались: ${gone}`), small, 'var(--bad)', 650));
     }
 
     for (const m of scene.messages) {

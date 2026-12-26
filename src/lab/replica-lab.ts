@@ -204,7 +204,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     for (const m of scene.logs) {
       if (v < m.a || v >= m.b) continue;
       const [x, y] = route(m.copy, (v - m.a) / (m.b - m.a));
-      out.push(m.label ? `<circle cx="${x}" cy="${y}" r="10" fill="var(--wait)"/>${label(x, y + 4.5, m.label, 12.5, 'var(--sl-color-black)', 650, 'middle')}` : `<circle cx="${x}" cy="${y}" r="4" fill="var(--wait)"/>`);
+      out.push(m.label ? `<rect x="${x - 7 - 4 * m.label.length}" y="${y - 9}" width="${14 + 8 * m.label.length}" height="18" rx="4" fill="var(--wait)"/>${label(x, y + 4.5, this.t('#', '№') + m.label, 12.5, 'var(--sl-color-black)', 650, 'middle')}` : `<circle cx="${x}" cy="${y}" r="4" fill="var(--wait)"/>`);
     }
 
     const colour = { save: 'var(--wait)', read: 'var(--ask)', ask: 'var(--ask)', fresh: 'var(--good)', old: 'var(--bad)', none: 'var(--sl-color-gray-3)' };
@@ -243,7 +243,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     if (rule === 'primary' || rule === 'window') key.push(['+N', 'ask', this.t('N more in the queue', 'ещё N в очереди'), 'bare']);
     key.push(['…', 'none', this.t('waiting for the page', 'ждёт страницу'), 'line']);
     const numbered = this.scene.logs.some(m => m.label);
-    key.push(['5', 'wait', this.t('person 5 saves', 'человек 5 сохраняет')], ['5', 'ask', this.t('person 5 reloads', 'человек 5 обновляет'), 'line'], [numbered ? '4' : '', 'wait', this.t('a save goes to a copy', 'запись идёт на копию'), numbered ? undefined : 'dot']);
+    key.push(['5', 'wait', this.t('person 5 saves', 'человек 5 сохраняет')], ['5', 'ask', this.t('person 5 reloads', 'человек 5 обновляет'), 'line'], [numbered ? this.t('#4', '№4') : '', 'wait', numbered ? this.t('save #4 goes to a copy', 'запись №4 идёт на копию') : this.t('a save goes to a copy', 'запись идёт на копию'), numbered ? 'box' : 'dot']);
     if (!wide) key.push([this.t('#4', '№4'), 'none', this.t('last save in a database', 'последняя запись в базе'), 'bare']);
     if (rule === 'caught') key.push(['?', 'ask', this.t('do you have it?', 'запись уже есть?'), 'line']);
     const html = key.map(([sign, c, name, line]) => `<span><i class="${line ?? ''}" style="--c:var(--${c})">${sign}</i>${name}</span>`).join('');
@@ -257,7 +257,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     const seen = scene.marks.filter(m => m.at <= v), old = new Set(seen.filter(m => m.mark === 'old').map(m => m.person)).size, slow = scene.marks.some(m => m.mark === 'slow') && `<span class="number">${seen.filter(m => m.mark === 'slow').length}</span>`;
     this.$('people').innerHTML = scene.person !== undefined ? this.t(`What person ${scene.person + 1} sees`, `Что видит человек ${scene.person + 1}`)
       : `<span class="${old ? 'over' : ''}">${this.t(`Saw the old name: ${old} of ${PEOPLE}`, `Увидели старое имя: ${old} из ${PEOPLE}`)}</span>`
-        + (slow ? `<span class="${seen.some(m => m.mark === 'slow') ? 'slow' : ''}">${wide ? this.t(`Pages that took ${this.seconds(SLOW)} or more: ${slow}`, `Страниц, где ждали ${this.seconds(SLOW)} и дольше: ${slow}`) : this.t(`Slow pages: ${slow}`, `Медленных страниц: ${slow}`)}</span>` : '');
+        + (slow ? `<span class="${seen.some(m => m.mark === 'slow') ? 'slow' : ''}">${wide ? this.t(`Pages that took ${this.seconds(SLOW)} or more: ${slow}`, `Страниц, где ждали ${this.seconds(SLOW)} и дольше: ${slow}`) : this.t(`New name, but slow (seconds): ${slow}`, `Имя новое, но ждали (секунды): ${slow}`)}</span>` : '');
     const cells = this.$('grid').children;
     for (let p = 0; p < PEOPLE; p++) {
       const column = cells[p].children, saved = scene.saved.some(s => s.person === p && s.at <= v);

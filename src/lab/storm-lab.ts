@@ -14,6 +14,8 @@ const passes = (run: Run, column: Count) => {
   return all;
 };
 
+const PATTERN = (id: string) => `<defs><pattern id="${id}" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="var(--bad)"/><rect width="1.4" height="4" fill="var(--sl-color-bg)" opacity=".55"/></pattern></defs>`;
+
 class StormLab extends LabShell<Setup, Run, Scene> {
   protected readonly settings: ('who' | 'when')[] = ['who', 'when'];
   private streams?: { run: Run; dots: Record<'calls' | 'sent' | 'useful' | 'wasted', number[]> };
@@ -160,7 +162,7 @@ class StormLab extends LabShell<Setup, Run, Scene> {
       n[kind]++;
       columns[Math.floor(came / 1000)][kind]++;
     });
-    out.push(`<defs><pattern id="storm-lines" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="var(--bad)"/><rect width="1.4" height="4" fill="var(--sl-color-bg)" opacity=".55"/></pattern></defs>`);
+    out.push(PATTERN('storm-lines'));
     if (t >= run.freeze) out.push(`<rect x="${x(run.freeze)}" y="${top - 2}" width="${x(Math.min(t, run.heal) - run.freeze)}" height="${high + 2}" fill="var(--sl-color-gray-5)" opacity=".75"/>`,
       label(x(run.freeze) - 4, top - 6, wide ? this.t('server froze →', 'сервер завис →') : this.t('froze →', 'завис →'), size, 'var(--bad)', 620, 'end'));
     if (t >= run.heal) out.push(label(x(run.heal) + 1, top - 6, wide ? this.t('server is back', 'сервер ожил') : this.t('is back', 'ожил'), size, 'var(--good)', 620));
@@ -256,6 +258,8 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     amount('app', Count.calls);
     amount('server', Count.sent);
 
+    // Its own pattern: the one of the chart is gone when the chart is hidden on the narrowest phones.
+    out.push(PATTERN('storm-cells'));
     const pad = wide ? 14 : 11, bx = sx + pad, state = frozen ? this.t('✕ frozen', '✕ завис') : this.t('✓ working', '✓ работает');
     out.push(`<rect x="${sx + 1}" y="${sy + 1}" width="${sw - 2}" height="${sh - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--${frozen ? 'bad' : 'sl-color-gray-4'})" stroke-width="${frozen ? 2 : 1}"/>`,
       label(bx, sy + (wide ? 24 : 20), this.t('Server', 'Сервер'), head, undefined, 650),
@@ -264,10 +268,12 @@ class StormLab extends LabShell<Setup, Run, Scene> {
     const row = sy + (wide ? 84 : flat ? 61 : 66), hot = line > 40;
     out.push(label(bx, row, String(line), wide ? 32 : 24, hot ? 'var(--bad)' : undefined, 700),
       label(bx + String(line).length * (wide ? 19 : 14.5) + 8, row - (wide ? 2 : 1), this.t('queued', 'в очереди'), small));
-    const cell = (sw - 2 * pad) / 20, cells = Math.ceil(line / GRAIN), gone = Math.min(cells, Math.round(stale / GRAIN)), cy = row + (wide ? 11 : 8), ch = wide ? 10 : 9;
+    const cell = (sw - 2 * pad) / 20, cy = row + (wide ? 11 : 8), ch = wide ? 10 : 9;
     for (let i = 0; i < PLACES / GRAIN; i++) {
-      const x = bx + i % 20 * cell, y = cy + Math.floor(i / 20) * (ch + 3), on = i < cells, old = i < gone;
-      out.push(`<rect x="${x + .75}" y="${y}" width="${cell - 2.5}" height="${ch}" rx="2" fill="${old ? 'url(#storm-lines)' : on ? 'var(--wait)' : 'none'}" stroke="var(--${old ? 'bad' : on ? 'wait' : 'sl-color-gray-5'})"/>`);
+      const x = bx + i % 20 * cell + .75, y = cy + Math.floor(i / 20) * (ch + 3), part = (n: number) => Math.max(0, Math.min(1, n / GRAIN - i)), old = part(stale), on = part(line), long = cell - 2.5;
+      // A cell is ten requests, so nine of them fill nine tenths of it.
+      out.push(on > old ? `<rect x="${x + long * old}" y="${y}" width="${long * (on - old)}" height="${ch}" rx="${old ? 0 : 2}" fill="var(--wait)"/>` : '', old ? `<rect x="${x}" y="${y}" width="${long * old}" height="${ch}" rx="2" fill="url(#storm-cells)"/>` : '',
+        `<rect x="${x}" y="${y}" width="${long}" height="${ch}" rx="2" fill="none" stroke="var(--${old === 1 ? 'bad' : on ? 'wait' : 'sl-color-gray-5'})"/>`);
     }
     const under = cy + 2 * ch + (wide ? 23 : 19), next = wide ? 19 : 0;
     out.push(label(bx, under, this.t(`no longer needed: ${stale}`, `уже никто не ждёт: ${stale}`), small, stale ? 'var(--bad)' : gray, stale ? 620 : 500));

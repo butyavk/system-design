@@ -16,7 +16,7 @@ const kinds = [
 ];
 ---
 <SettingsLab tag="stampede-lab" lang={lang}
-  story={t('A store keeps a ready copy of a product page in a cache. After 30 seconds the copy expires, and the database builds a new one in 0.9 s. Meanwhile 100 people a second keep coming. We start 0.4 s before it expires.',
+  story={t('A store keeps a product page in a cache. After 30 s the copy expires, and we start 0.4 s before that. The database builds a new one in 0.9 s. Meanwhile 100 people come every second.',
     'Магазин держит в кэше готовую копию страницы товара. Через 30 секунд она устаревает, и база 0,9 с собирает новую. А люди всё идут, по 100 в секунду. Начнём за 0,4 с до срока.')}
   about={t('How the store works', 'Как устроен магазин')}
   settings={[

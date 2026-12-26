@@ -221,9 +221,11 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     const [sx, sy, sw, sh] = boxes.server, inside = scene.asks.filter(a => a.at <= v && !a.refused && a.done > v);
     const working = inside.filter(a => a.start <= v), queue = inside.filter(a => a.start > v).sort((a, b) => a.start - b.start), turned = scene.asks.filter(a => a.refused && a.at <= v).length;
     const crowded = queue.length >= PLACES - 1;
-    frame(boxes.server, turned ? 'var(--bad)' : crowded ? 'var(--wait)' : line, turned || crowded ? 2 : 1);
+    // The frame tells how the server is now, the number how many it has refused in all.
+    const packed = queue.length >= PLACES;
+    frame(boxes.server, packed ? 'var(--bad)' : crowded ? 'var(--wait)' : line, crowded ? 2 : 1);
     text(sx + pad, sy + (wide ? 23 : 18), this.t('Server', 'Сервер'), head, undefined, 650);
-    if (turned) text(sx + sw - pad, sy + (wide ? 23 : 37), this.t(`no room: ${turned}`, wide ? `не хватило мест: ${turned}` : `нет мест: ${turned}`), small, 'var(--bad)', 650, 'end');
+    if (turned) text(sx + sw - pad, sy + (wide ? 23 : 37), this.t(`refused: ${turned}`, `отказов: ${turned}`), small, 'var(--bad)', 650, 'end');
     const cell = wide ? 21 : 18, slot = (x: number, y: number, who?: Who) => out.push(`<rect x="${x}" y="${y}" width="${cell - 3}" height="${cell - 3}" rx="3" fill="none" stroke="${line}"/>${who ? shape(who, x + (cell - 3) / 2, y + (cell - 3) / 2, wide ? 5.5 : 4.8) : ''}`);
     const wy = sy + (wide ? 36 : 5), qy = sy + (wide ? 88 : 44), right = wide ? sx + pad + 92 : sx + sw - 4 - SLOTS * cell;
     text(wide ? sx + pad : right - 5, wy + cell - (wide ? 7 : 5), this.t('in progress', 'в работе'), small, gray, 500, wide ? 'start' : 'end');
@@ -261,8 +263,8 @@ class LimiterLab extends LabShell<Setup, Run, Scene> {
     svg.setAttribute('viewBox', `0 0 ${W} ${H + (wide ? 66 : 52)}`);
     svg.innerHTML = out.join('');
 
-    const full = this.find(setup).rows.some(r => r[4] === 'full'), over = this.find(setup).rows.some(r => r[4] === 'limit');
-    const html = (over ? `<span><i class="cross">✕</i>${this.t('over the limit', 'сверх лимита')}</span>` : '') + (full ? `<span><i class="cross">!</i>${this.t('no room at the server', 'на сервере нет места')}</span>` : '')
+    // Both signs are always there: a legend that depends on the settings would give the result away.
+    const html = `<span><i class="cross">✕</i>${this.t('over the limit', 'сверх лимита')}</span><span><i class="cross">!</i>${this.t('no room at the server', 'на сервере нет места')}</span>`
       + (one && this.step >= 0 ? `<span><i class="ask">5?</i>${this.t('let 5 in?', 'пустить 5?')}</span><span><i class="yes">✓3</i>${this.t('yes, 3 of them', 'можно 3')}</span>` : '')
       + `<span><i class="yet"></i>${this.wide ? this.t('a person still waiting', 'человек ещё ждёт') : this.t('still waiting', 'ещё ждёт')}</span>` + `<span><i class="sent"></i>${this.t('sent', 'прислали')}</span><span><i class="in"></i><i class="in app"></i>${this.t('let in', 'прошло')}</span><span><i class="at"></i>${this.t('now', 'сейчас')}</span>` + (how === 'reserve' ? '' : `<span><i class="seen"></i>${this.t('what the counter remembers', 'что помнит счётчик')}</span>`);
     if (this.$('key').innerHTML !== html) this.$('key').innerHTML = html;

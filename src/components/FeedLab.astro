@@ -28,6 +28,7 @@ const w = words(ru);
     { short: t('Failed', 'Отказы'), long: t('Failed attempts to open a feed', 'Неудачных открытий ленты') },
     { short: t('Copies', 'Копий'), long: t('Copies made', 'Сделано копий') },
   ]}
+  note={t('Friend’s post: how soon it is ready. Opening: your feed. Failed: all readers', 'Пост друга — за сколько готов. Открытие — ваша лента, отказы — у всех читателей')}
   quiz={{
     question: t('A school emails announcements: one to the 25 parents of a class, another to all 3,000 parents. The class email waits until all 3,000 have gone out. What should the school do?',
       'Школа рассылает объявления: одно 25 родителям одного класса, другое всем 3000. Письмо классу ждёт, пока уйдут все 3000. Что сделать?'),
@@ -38,7 +39,7 @@ const w = words(ru);
     ],
   }}>
   <div class="feed">
-    <p>{t('You refresh your feed every half second', 'Вы обновляете ленту каждые полсекунды')}</p>
+    <p>{t(`Your ${CELLS} refreshes, one every half second`, `Ваши ${CELLS} обновлений ленты, раз в полсекунды`)}</p>
     <div class="cells" data-cells aria-hidden="true">{Array.from({ length: CELLS }, () => <i></i>)}</div>
     <div class="figures"><div data-friend><span>{t('Post on its way', 'Пост в пути')}</span><b>—</b></div><div data-opened><span>{t('Feed opened in', 'Лента открылась')}</span><b>—</b></div><div data-made><span>{t('Copies made', 'Сделано копий')}</span><b>0</b></div></div>
   </div>

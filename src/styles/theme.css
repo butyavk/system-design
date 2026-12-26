@@ -474,3 +474,6 @@ footer .sdp-attribution {
 
 /* Safari draws the names of the languages wider and cut “Русский” short. */
 starlight-lang-select select { width: calc(8em + 2 * var(--sl-inline-padding)); }
+
+/* On a small phone with large letters only the first letter of the section fits next to “On this page”. */
+@media (max-width: 16.5em) { mobile-starlight-toc .display-current { display: none; } }

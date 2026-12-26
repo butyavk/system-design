@@ -225,9 +225,8 @@ class SeamLab extends LabShell<Setup, Run, Scene> {
 
     const read = setup.rule === 'read';
     const key: [string, string, string, string?][] = [['', 'wait', this.t('waiting for an answer', 'ждёт ответа'), 'line dash'], ['✓', 'good', this.t('went through', 'прошла')]];
-    if (read) key.push(['!', 'bad', this.t('went over the balance', 'прошла сверх остатка')]);
-    else key.push(['–', 'none', this.t('declined', 'отказ')]);
-    if (setup.share) key.push(['?', 'wait', this.t('error', 'ошибка')]);
+    // Every outcome is always there: a legend that depends on the settings would give the result away.
+    key.push(['!', 'bad', this.t('went over the balance', 'прошла сверх остатка')], ['–', 'none', this.t('declined', 'отказ')], ['?', 'wait', this.t('error', 'ошибка')]);
     if (read) key.push(['3', 'ask', this.t(`purchase saw ${this.money(OPENING)}`, `покупка видела ${this.money(OPENING)}`)], ['$?', 'ask', this.t('balance?', 'остаток?'), 'line'], ['−7', 'wait', this.t('take $7', 'спиши 7 $')]);
     else key.push(['−7', 'wait', this.t('take $7 if it is there', 'спиши 7 $, если они есть')]);
     const html = key.map(([text, colour, name, line]) => `<span><i class="${line ?? ''}" style="--c:var(--${colour})">${text}</i>${name}</span>`).join('');

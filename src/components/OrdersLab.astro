@@ -29,6 +29,7 @@ const late = LATE * TICK / 1000;
     { short: t('Orders overtaken', 'Обогнаны'), long: t('Overtaken by a newer order', 'Обогнанных заказов') },
     { short: t('Almost idle', 'Почти без дела'), long: t('Almost idle workers', 'Работников почти без дела') },
   ]}
+  note={t('Mixed up and overtaken are orders, almost idle are workers', 'Перепутано и обогнано — заказов, почти без дела — работников')}
   quiz={{
     question: t('One support agent answers all the chats of a big customer, and the customer has to wait. How do you speed this up without mixing up the conversations?',
       'В чате поддержки все разговоры одного большого клиента ведёт один оператор, и клиент ждёт. Как разгрузить оператора и не перепутать разговоры?'),
@@ -92,6 +93,8 @@ const late = LATE * TICK / 1000;
   orders-lab .card .past { color: var(--sl-color-gray-3); font-weight: 500; }
   orders-lab .card .right { color: var(--good); }
   orders-lab .card .wrong { color: var(--bad); }
+  /* Before the run the legend would give the result away. It keeps its place, so the picture does not jump. */
+  orders-lab .buyers:not(:has([data-cells] :is(.new, .ok, .mixed, .waits, .late))) .legend { visibility: hidden; }
   orders-lab .legend.calm span:has(.mixed), orders-lab .legend.quick span:has(.waits, .late) { display: none; }
   @media (forced-colors: active) { orders-lab .buyers i { forced-color-adjust: none; } }
   /* Everything that changes here between the result and the steps keeps one height, so the picture stays where it was. */

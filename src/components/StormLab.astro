@@ -30,8 +30,9 @@ const kinds = [
   columns={[
     { short: t('Requests per person', 'Запросов на человека'), long: t('Requests per person', 'Запросов на человека') },
     { short: t('Works again', 'Заработал'), long: t('Service works again', 'Сервис заработал') },
-    { short: t('Answers', 'Ответов'), long: t(`Got an answer, of ${PEOPLE}`, `Получили ответ из ${PEOPLE}`) },
+    { short: t('Answers', 'Дождались'), long: t(`Got an answer, of ${PEOPLE}`, `Получили ответ из ${PEOPLE}`) },
   ]}
+  note={t(`Answers: how many people got one, of ${PEOPLE}`, `Дождались — сколько людей получили ответ, из ${PEOPLE}`)}
   quiz={{
     question: t('A support team was offline for a day. People got no reply and got in touch again: by email, chat and phone. The team is back, but the pile will take several days to clear, and new messages have to wait. What gets things back to normal fastest?',
       'Служба поддержки день не работала. Люди не дождались ответа и обращались снова: по почте, в чате, по телефону. Сотрудники вернулись, но обращений накопилось на несколько дней, и до новых руки не доходят. Что быстрее вернёт всё в норму?'),

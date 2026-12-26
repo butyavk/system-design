@@ -170,7 +170,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     `Занято ${LIMIT - 1} мест из ${LIMIT}: кто-то ждёт, кто-то уже у художника. Это видео занимает последнее.`), taker, a.came - 5, Math.min(a.came + 60, b.came - 4), 1500);
   step(t('No room', 'Мест нет'), brief ? t(`All ${LIMIT} spots are taken, so this video is refused at once. The person does not wait and can try again later.`,
     `Все ${LIMIT} мест заняты, и это видео сразу получает отказ. Человек не ждёт и может попробовать позже.`) : t(`The next one comes ${sec(b.came - a.came)} later and is refused at once. The person does not wait and can try again later.`,
-    `Следующее пришло через ${sec(b.came - a.came)} и сразу получило отказ. Человек не ждёт и может попробовать позже.`), taker + 1, b.came - 5, b.came + 60, 1500);
+    `Следующее пришло через ${sec(b.came - a.came)} и сразу получило отказ. Человек не ждёт и может попробовать позже.`), taker + 1, b.came - 5, Math.min(b.came + 60, videos[taker + 2].came - 1), 1500);
   if (run.rule === 'limit') step(t('The one that got in', 'Видео, которое взяли'), t(`Its thumbnail is ready ${sec(a.end - a.came)} after the upload. The queue is short, so it moves fast.`,
     `Обложка для него готова через ${sec(a.end - a.came)} после загрузки. Очередь короткая и проходит быстро.`), taker, a.trips[0].leave - 60, a.end + 12);
   else {

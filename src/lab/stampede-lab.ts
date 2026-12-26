@@ -217,20 +217,42 @@ class StampedeLab extends LabShell<Setup, Run, Scene> {
     const foot = [turned && this.t(`turned away: ${turned}`, `отказов: ${turned}`), useless && this.t(`useless: ${useless}`, `впустую: ${useless}`)].filter(Boolean) as string[];
     (wide ? [foot.join(', ')] : foot.toReversed()).forEach((s, i) => out.push(label(bx, y + dbH - (wide ? 12 : 9) - i * 17, s, wide ? 13.5 : 12.5, 'var(--bad)', 620)));
 
-    const lanes = scene.messages.length > 12;
+    // Requests and answers keep to two roads, and those that would cover each other go as one sign with a number.
+    const lanes = scene.messages.length > 12, r = wide ? 10 : 8.5, signs: { x: number; y: number; colour: string; sign: string; n: number }[] = [];
     for (const m of scene.messages) {
       if (v < m.a || v > m.end) continue;
       const p = Math.min(1, (v - m.a) / (m.b - m.a)), ease = p < .5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
       const cy = corner(m.server)[1], ty = m.to === 'cache' ? cacheH / 2 : dbY + dbH / 2;
       const colour = `var(--${COLOUR[m.tone]})`, size = wide ? 14 : 12.5, h = wide ? 26 : 22;
       const w = m.label ? Math.max(h, m.label.length * size * .58 + 16) : 0;
-      const from = left + (m.label ? w / 2 + 3 : wide ? 13 : 11), to = x2 - w / 2 - 3, sy = cy + (between ? boxH + gap / 2 : boxH / 2) + (lanes ? m.out ? -7 : 7 : 0);
-      const k = m.out ? ease : 1 - ease, x = from + (to - from) * k, y = sy + (ty + (lanes ? m.out ? -9 : 9 : 0) - sy) * k;
+      const from = left + (m.label ? w / 2 + 3 : wide ? 13 : 11), to = x2 - w / 2 - 3, sy = cy + (between ? boxH + gap / 2 : boxH / 2) + (lanes ? m.out ? -r - 1 : r + 1 : 0);
+      const k = m.out ? ease : 1 - ease, x = from + (to - from) * k, y = sy + (ty + (lanes ? (m.out ? -1 : 1) * (m.to === 'db' ? 2.8 * r : 9) : 0) - sy) * k;
       const quiet = m.tone === 'ask' || m.tone === 'none' || m.tone === 'old';
       if (m.label) out.push(`<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${h / 2}" fill="${quiet ? 'var(--sl-color-black)' : colour}" stroke="${colour}" stroke-width="1.5"/>`,
         label(x, y + size * .35, m.label, size, quiet ? colour : 'var(--sl-color-black)', 620, 'middle'));
       else if (m.to === 'cache' && m.tone !== 'page') out.push(`<circle cx="${x}" cy="${y}" r="${wide ? 5 : 4}" fill="${m.tone === 'fresh' ? colour : 'var(--sl-color-bg)'}" stroke="${colour}" stroke-width="2"/>`);
-      else out.push(`<circle cx="${x}" cy="${y}" r="${wide ? 10 : 8.5}" fill="${colour}"/>`, label(x, y + 4.5, m.tone === 'no' ? '!' : m.tone === 'page' ? '✓' : '?', 13, 'var(--sl-color-black)', 700, 'middle'));
+      else {
+        const sign = m.tone === 'no' ? '!' : m.tone === 'page' ? '✓' : '?';
+        // A phone has no room for two streams at once. The refusals are counted in the cards and in the database, so only the requests fly.
+        if (wide || !lanes || sign !== '!') signs.push({ x, y, colour, sign, n: 1 });
+      }
+    }
+    const width = (n: number) => n > 1 ? 13 + 7.5 * (1.5 + String(n).length) : 2 * r;
+    // A wide sign stays between the cards.
+    const place = ({ x, n }: { x: number; n: number }) => Math.max(left + width(n) / 2 + 1, Math.min(x2 - width(n) / 2 - 1, x));
+    if (lanes) for (let i = 0; i < signs.length; i++) for (let j = 0; j < i; j++) {
+      const a = signs[j], b = signs[i];
+      if (a.sign !== b.sign || Math.abs(a.y - b.y) > 2 * r || Math.abs(place(a) - place(b)) > (width(a.n) + width(b.n)) / 2) continue;
+      signs[j] = { ...a, x: (a.x * a.n + b.x * b.n) / (a.n + b.n), y: (a.y * a.n + b.y * b.n) / (a.n + b.n), n: a.n + b.n };
+      signs.splice(i, 1);
+      // The new sign is wider and may cover one that was clear before.
+      i = -1;
+      break;
+    }
+    for (const { x, y, colour, sign, n } of signs) {
+      const text = n > 1 ? `${sign}\u2009×${n}` : sign, w = width(n);
+      const at = place({ x, n });
+      out.push(`<rect x="${at - w / 2}" y="${y - r}" width="${w}" height="${2 * r}" rx="${r}" fill="${colour}"/>`, label(at, y + 4.5, text, 13, 'var(--sl-color-black)', 700, 'middle'));
     }
 
     const now = scene.clock(v), longest = Math.max(0, ...here.map(p => p.end <= v ? p.took : Math.min(p.took, now - p.came)));

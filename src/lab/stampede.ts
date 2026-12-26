@@ -225,8 +225,8 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
     s.people[who].end = 2 * F;
     tick(s, run.people[who][0], run.people[who][0]);
     step(t(`${sec(fixed(run.people[who][0], 2))} s after expiry`, `Копия устарела ${sec(fixed(run.people[who][0], 2))} с назад`),
-      t(`${n} requests are already in. The database works on ${WORKERS}, and ${QUEUE} wait in the queue. There is no more room, so the next person gets an error right away.`,
-        `Пришло уже ${n} запросов: база выполняет ${WORKERS}, ещё ${QUEUE} ждут в очереди. Мест больше нет, и следующий человек сразу получает ошибку.`), s, [C]);
+      t(`The database has received ${n + 1} requests. It works on ${WORKERS}, and ${QUEUE} wait in the queue. There is no room for number ${n + 1}, so that person gets an error right away.`,
+        `В базу пришло ${n + 1} запросов: ${WORKERS} она выполняет, ещё ${QUEUE} ждут в очереди. Для ${n + 1}-го места нет, и человек сразу получает ошибку.`), s, [C]);
     const end = arrives(), waiting = end.people.filter(x => x.come < 0 && x.end === never).length;
     finish(t(`The first person has the page, and new people get it from the cache. But ${refused(run)} were turned away, and ${waiting} still wait for the database: ${waiting - late(run)} will get the page, ${late(run)} will give up. That makes ${run.errors} errors.`,
       `Первый человек страницу получил, новые берут её из кэша. Но ${refused(run)} уже получили отказ, а ${waiting} ждут базу: ${waiting - late(run)} дождутся, ${late(run)} сдадутся. Итого ${run.errors} ошибок.`), end);
@@ -277,7 +277,7 @@ export function walk(run: Run, ru: boolean, brief = false): Step[] {
       run.people.forEach(([came, , kind], i) => { if (kind === 'now' && came > run.filled && came <= end) { const x = gone + 600 * (came - run.filled) / (end - run.filled); Object.assign(all.people[i], { come: x, end: x }); } });
       all.clock = between([[0, done - 1], [F, run.filled], [2 * F, run.filled], [gone + 600, end], [1e7, end]]);
       step(t('How it ended', 'Чем кончилось'), t(`A server waits for the database for at most ${fixed(PATIENCE, 2)} s. The first ${served.length} pages were ready after 0.9 s. The other ${silent.size} servers ran out of time and never looked in the cache again: ${run.errors} people got an error.`,
-        `Сервер ждёт базу не дольше ${sec(fixed(PATIENCE, 2))} с. Первые ${served.length} страницы были готовы через 0,9 с, а ${silent.size} серверов своих не дождались и в кэш больше не заглянули. ${run.errors} человек увидели ошибку.`), all);
+        `Сервер ждёт базу не дольше ${sec(fixed(PATIENCE, 2))} с (в итогах это 1,3 с). Первые ${served.length} страницы были готовы через 0,9 с, а ${silent.size} серверов своих не дождались и в кэш больше не заглянули. ${run.errors} человек увидели ошибку.`), all);
       all.length = gone + 900;
     } else finish(t(`All ${run.requests} pages are ready, and everyone who waited got one. But the database built the same page ${run.requests} times and could do nothing else meanwhile.`,
       `Все ${run.requests} страницы готовы, люди дождались. Но база ${run.requests} раза собрала одно и то же и всё это время была занята целиком.`), all);

@@ -90,7 +90,7 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
         `Популярная страница ушла с самого большого куска, и ошибок меньше. Но перегружены и сервер ${server} с этой страницей, и база: сервер сменился у большинства страниц.`)
       : this.t(`Now two things are overloaded: the database, because most pages changed servers, and server ${server} with the popular page.`, `Теперь перегружены и база, потому что сервер сменился у большинства страниц, и сервер ${server} с популярной страницей.`);
     if (how === 'one') return what === 'all'
-      ? prev.how === 'rest' ? this.t(`The new server took a piece from one server only, so the database is fine. But server ${server} has more than half of the pages, and now it is the one that cannot keep up.`, `Новый сервер отрезал кусок только у одного сервера, и базе легко. Но у сервера ${server} больше половины страниц, и теперь не справляется он.`)
+      ? prev.how === 'rest' ? this.t(`The new server took a piece from one server only, so hardly any requests go to the database. But server ${server} has more than half of the pages, and now it is the one that cannot keep up.`, `Новый сервер отрезал кусок только у одного, и запросов в базу почти нет. Но у сервера ${server} больше половины страниц, и теперь не справляется он.`)
         : this.t(`Each server has a single piece, and its size is a matter of chance. Server ${server} got more than half of the pages.`, `Кусок у каждого один, и его размер — дело случая. Серверу ${server} досталось больше половины страниц.`)
       : this.t(`The popular page is on the server with the biggest piece. ${share} people in 100 go there.`, `Популярная страница попала на сервер с самым большим куском. Туда идут ${this.people(share)} из 100.`);
     if (what === 'same' && prev.what === 'all') return prev.how === 'rest'
@@ -208,8 +208,8 @@ class ShelvesLab extends LabShell<Setup, Run, Scene> {
       out.push(`<g opacity="${dim(s)}"><rect x="1" y="${y + 1}" width="${left - 2}" height="${boxH - 2}" rx="8" fill="var(--sl-color-gray-7)" stroke="var(--${stroke})" stroke-width="${errors || line > QUEUE / 2 ? 1.75 : 1}" ${on ? '' : 'stroke-dasharray="5 5" opacity=".6"'}/>`);
       if (on) {
         out.push(label(pad, y + (wide ? 18 : 14), name, size, undefined, 650));
-        // The label says what is drawn: while the pages move, or when the step is about one page only, the old split.
-        const own = (joined && scene.only === undefined && (scene.join < 0 || v >= scene.join + 1200) ? run.after : run.before).filter(x => x === s).length;
+        // The label says what is drawn: when the step is about one page only, the old split.
+        const own = (joined && scene.only === undefined ? run.after : run.before).filter(x => x === s).length;
         if (wide) out.push(label(pad + 76, y + 18, this.pages(own), 13.5, gray));
         const refused = errors ? this.t(`refused: ${errors}`, `отказов: ${errors}`) : '', wait = line ? this.t(`queue: ${line}`, `${wide ? 'в очереди' : 'ждут'}: ${line}`) : '';
         const end = left - pad;
