@@ -257,7 +257,7 @@ class ReplicationLab extends LabShell<Setup, Run, Scene> {
     const seen = scene.marks.filter(m => m.at <= v), old = new Set(seen.filter(m => m.mark === 'old').map(m => m.person)).size, slow = scene.marks.some(m => m.mark === 'slow') && `<span class="number">${seen.filter(m => m.mark === 'slow').length}</span>`;
     this.$('people').innerHTML = scene.person !== undefined ? this.t(`What person ${scene.person + 1} sees`, `Что видит человек ${scene.person + 1}`)
       : `<span class="${old ? 'over' : ''}">${this.t(`Saw the old name: ${old} of ${PEOPLE}`, `Увидели старое имя: ${old} из ${PEOPLE}`)}</span>`
-        + (slow ? `<span class="${seen.some(m => m.mark === 'slow') ? 'slow' : ''}">${wide ? this.t(`Pages that took ${this.seconds(SLOW)} or more: ${slow}`, `Страниц, где ждали ${this.seconds(SLOW)} и дольше: ${slow}`) : this.t(`Pages that took ${this.seconds(SLOW)} or more: ${slow}`, `Страниц с ожиданием от ${this.seconds(SLOW)}: ${slow}`)}</span>` : '');
+        + (slow ? `<span class="${seen.some(m => m.mark === 'slow') ? 'slow' : ''}">${wide ? this.t(`Pages that took ${this.seconds(SLOW)} or more: ${slow}`, `Страниц, где ждали ${this.seconds(SLOW)} и дольше: ${slow}`) : this.t(`Pages that took ${this.seconds(SLOW)} or more: ${slow}`, `Страниц за ${this.seconds(SLOW)} и дольше: ${slow}`)}</span>` : '');
     const cells = this.$('grid').children;
     for (let p = 0; p < PEOPLE; p++) {
       const column = cells[p].children, saved = scene.saved.some(s => s.person === p && s.at <= v);
