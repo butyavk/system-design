@@ -4,8 +4,8 @@
 
 A site for system design interviews by [Ivan Rykov](https://www.linkedin.com/in/rykovia/):
 16 interactive labs, a skill map, study plans, calculators and flashcards in English and Russian.
-It grew out of Donne Martin's [The System Design Primer](https://github.com/donnemartin/system-design-primer), rewritten and updated for 2026. Explore
-recorded experiments in the browser or run the labs locally to change settings. The table below shows what changed.
+It grew out of Donne Martin's [The System Design Primer](https://github.com/donnemartin/system-design-primer), rewritten and updated for 2026. In every
+lab you change the settings right in the browser and see what happens and why. The table below shows what changed.
 
 ### [Open the site](https://butyavk.github.io/system-design/) · [Skill map](https://butyavk.github.io/system-design/start/skill-map/) · [Study plan](https://butyavk.github.io/system-design/start/study-plan/) · [What's new](CHANGELOG.md)
 
@@ -28,10 +28,10 @@ recorded experiments in the browser or run the labs locally to change settings. 
 | Diagrams | PNG images | Mermaid diagrams that follow the light/dark theme, stay readable on phones and open full-screen with zoom |
 | Case studies | 8 system design + 6 OOD | Same problems, recomputed estimates, fixed code (Python 3.12), "what's different in 2026" sections |
 | Practice tools | — | 16 building blocks ("if this, draw that", each with a diagram, its price and a sentence to say) and a design sandbox: build a design from blocks, break it with failures, explain it out loud and check yourself. A free coach for Claude built from the same content: plan, quizzes, drills, mock interviews, progress across devices |
-| Labs | — | A lab you run on your own machine: move users and billing out of a monolith with flags and router weights, clean up in order, overspend a balance on purpose, and watch every mistake show up on a counter. Python or Docker, no accounts |
+| Labs | — | [16 labs in the browser](https://butyavk.github.io/system-design/labs/): change a setting, start a run, follow what happens and find out why the numbers changed. Tickets sold twice, a stuck Kafka queue, a cache stampede, a retry storm and more. The numbers come from real recorded runs. No installation or account. Each lab also has code to run on your own machine with Python or Docker |
 | Links | Many dead | External links checked during the rewrite (October 2026); dead ones replaced or removed |
 
-Open **Guided walkthrough** in any local lab panel to run experiments with explanations in English or Russian. Use **Narration** to listen along.
+Running a lab on your own machine? Open **Guided walkthrough** in its panel to run more experiments with explanations in English or Russian. Use **Narration** to listen along.
 
 ## Study with Claude
 

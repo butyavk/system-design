@@ -19,14 +19,14 @@ const TEXT = {
     sub: 'From the basics to the interview',
     facts: '58 topics, 14 solved problems<br>and 16 interactive labs',
     by: 'by Ivan Rykov',
-    legendTop: 1379, // y of the rule above the legend in the README picture, to crop the legend off
+    legendTop: 1624, // y of the rule above the legend in the README picture, to crop the legend off
   },
   ru: {
     title: 'Карта системного дизайна',
     sub: 'От основ до собеседования',
     facts: '58 тем, 14 разобранных задач<br>и 16 интерактивных лаб',
     by: 'Иван Рыков',
-    legendTop: 1443,
+    legendTop: 1382,
   },
 };
 
@@ -39,10 +39,10 @@ const css = `
 * { margin: 0; box-sizing: border-box; }
 html, body { width: 1200px; height: 630px; overflow: hidden; background: #11191d; }
 body { position: relative; font-family: Onest, sans-serif; color: #e6eded; }
-/* The map is the README picture at 0.4666 scale, starting at its second column: the first one would
-   sit under the title. The clip falls in the empty strip between the two columns (x = 283 of 2312). */
+/* The map is the README picture at 0.5133 scale, starting at its second column: the first one would
+   sit under the title. The clip falls in the empty strip between the two columns (x = 265 of 2360). */
 .map { position: absolute; top: -40px; left: 640px; right: 0; overflow: hidden; }
-.map img { position: absolute; left: -132px; width: 1079px; }
+.map img { position: absolute; left: -136px; width: 1211px; }
 .fade { position: absolute; inset: 0;
   background: linear-gradient(90deg, #11191d 0, #11191d 640px, rgb(17 25 29 / 0.5) 641px, rgb(17 25 29 / 0.5) 770px, rgb(17 25 29 / 0.15) 840px, rgb(17 25 29 / 0) 920px),
               linear-gradient(0deg, rgb(17 25 29 / 0.85) 0, rgb(17 25 29 / 0) 80px); }
@@ -56,7 +56,7 @@ html[lang=ru] h1 { font-size: 66px; }
 `;
 
 const page = (lang) => `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><style>${css}</style></head><body>
-<div class="map" style="height: ${Math.round(TEXT[lang].legendTop * 0.4666)}px"><img src="${file(`.github/readme/skill-map-${lang}-dark.png`)}" alt=""></div>
+<div class="map" style="height: ${Math.round(TEXT[lang].legendTop * 0.5133)}px"><img src="${file(`.github/readme/skill-map-${lang}-dark.png`)}" alt=""></div>
 <div class="fade"></div>
 <div class="text">
   <img class="logo" src="${file('src/assets/logo.svg')}" alt="">

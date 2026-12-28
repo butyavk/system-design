@@ -470,6 +470,13 @@
   color: var(--g-gold);
   text-shadow: 0 0 12px rgb(217 181 106 / 0.25);
 }
+.sm[data-skin='grim'] .sm-node__topic {
+  color: inherit;
+}
+.sm[data-skin='grim'] .sm-d__topic {
+  text-align: center;
+  color: var(--g-bone-dim);
+}
 .sm[data-skin='grim'] .sm-d__desc {
   color: var(--g-bone);
 }

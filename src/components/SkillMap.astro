@@ -313,10 +313,14 @@ const plans = timelines.map(({ id, name, duration }) => {
                     .filter((n) => n.tr === tr)
                     .map((n) => (
                       <li>
-                        <a class="sm-node" href={href(n.p)} data-p={n.p} title={n.title !== n.t ? n.title : undefined}>
+                        <a class="sm-node" href={href(n.p)} data-p={n.p} title={n.tr !== 'labs' && n.title !== n.t ? n.title : undefined}>
                           <span class="sm-glyph" aria-hidden="true"></span>
                           <span class="sm-rune" aria-hidden="true"><svg><use href={`#sm-sigil-${n.tr}`} /></svg></span>
-                          <span class="sm-node__t">{n.t}</span>
+                          <span class="sm-node__t">
+                            {n.tr === 'labs' ? n.title : n.t}
+                            {/* A lab's page asks a question; the tree above names its topic. Show both. */}
+                            {n.tr === 'labs' && <span class="sm-node__topic">{n.t}</span>}
+                          </span>
                           <span class="sm-node__here" hidden>{C.here}</span>
                         </a>
                       </li>
@@ -1083,6 +1087,11 @@ const plans = timelines.map(({ id, name, duration }) => {
     min-width: 0;
     overflow-wrap: anywhere;
   }
+  .sm-node__topic {
+    display: block;
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
   .sm-node__here {
     flex: none;
     margin-inline-start: auto;
@@ -1173,6 +1182,12 @@ const plans = timelines.map(({ id, name, duration }) => {
     line-height: 1.2;
     font-weight: 650;
     color: var(--sl-color-white);
+  }
+  .sm-detail .sm-d__topic {
+    margin: 0 0 0.4rem;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    color: var(--sl-color-text-accent);
   }
   .sm-detail .sm-d__desc {
     font-size: var(--sl-text-sm);
@@ -1565,6 +1580,7 @@ const plans = timelines.map(({ id, name, duration }) => {
         <button type="button" class="sm-d__close" data-close aria-label="${esc(t.close)}">×</button>
         <p class="sm-d__crumb">${data.stageOfTrack[n.tr] + 1} · ${esc(data.stages[data.stageOfTrack[n.tr]])} / ${esc(data.tracks[n.tr])}</p>
         <${ht} class="sm-d__title">${esc(n.title)}</${ht}>
+        ${n.tr === 'labs' ? `<p class="sm-d__topic">${esc(n.t)}</p>` : ''}
         <p class="sm-d__desc">${esc(n.d)}</p>
         <p class="sm-d__meta">≈ ${n.min} ${t.min} · ${esc(planText(n))}</p>
         <p class="sm-d__status"><span class="sm-glyph is-${s}" aria-hidden="true"></span><span>${esc(t.st[s])}</span></p>
