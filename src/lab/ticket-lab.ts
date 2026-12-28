@@ -151,7 +151,7 @@ class TicketLab extends LabShell<Setup, Run, Scene> {
       const state = scene.servers.filter(e => e.server === s && e.at <= v).at(-1);
       const faded = scene.dim?.includes(s) || !servers.has(s);
       const pad = wide ? 12 : 8;
-      out.push(`<g opacity="${faded ? .28 : 1}"><line x1="${x1}" x2="${x2}" y1="${mid(s)}" y2="${mid(s)}" stroke="var(--sl-color-gray-5)" stroke-width="2"/>
+      out.push(`<g opacity="${faded ? .55 : 1}"><line x1="${x1}" x2="${x2}" y1="${mid(s)}" y2="${mid(s)}" stroke="var(--sl-color-gray-5)" stroke-width="2"/>
         <rect x="1" y="${top(s) + 1}" width="${boxW}" height="${rowH - 2}" rx="9" fill="var(--sl-color-gray-7)" stroke="var(--sl-color-gray-4)"/>
         ${label(1 + pad, top(s) + (wide ? 22 : 17), this.t(`Server ${s + 1}`, `Сервер ${s + 1}`), wide ? 15 : 13, undefined, 650)}
         ${faded || !state || !state.left && state.text === this.w.done ? '' : wide ? label(boxW - 8, top(s) + 22, this.t(`queue: ${state.left}`, `в очереди: ${state.left}`), 13, 'var(--sl-color-gray-3)', 500, 'end') : label(1 + pad, top(s) + 48, this.t(`queue: ${state.left}`, `в очереди: ${state.left}`), 12.5, 'var(--sl-color-gray-3)')}

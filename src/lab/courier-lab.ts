@@ -139,7 +139,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
     else if (s.unanswered) out.push(lines(sc, wide ? 131 : 133, fit(`no reply:|${s.unanswered} ${s.unanswered === 1 ? 'order' : 'orders'}`, `без ответа:|${plural(s.unanswered, 'заказ', 'заказа', 'заказов')}`), 'var(--bad)', 600));
 
     const wrong = s.missed.length > 0;
-    out.push(`<g opacity="${blind ? .22 : 1}">`, box(dx, deskW, wrong && !blind), label(dc, 23, this.t('Delivery service', 'Служба доставки'), wide ? 15 : 12.5, undefined, 650, 'middle'),
+    out.push(`<g opacity="${blind ? .55 : 1}">`, box(dx, deskW, wrong && !blind), label(dc, 23, this.t('Delivery service', 'Служба доставки'), wide ? 15 : 12.5, undefined, 650, 'middle'),
       label(dc, wide ? 43 : 38, s.desk, wide ? 14 : 12.5, undefined, 500, 'middle'),
       lines(dc, labelY, fit('Couriers|sent', 'Выехало|курьеров')), label(dc, numberY, String(s.couriers), 38, wrong ? 'var(--bad)' : undefined, 700, 'middle'));
     if (wrong) out.push(lines(dc, wide ? 131 : 133, fit(`unknown to|the shop: ${s.missed.length}`, `неизвестно|магазину: ${s.missed.length}`), 'var(--bad)', 600));
@@ -155,7 +155,7 @@ class CourierLab extends LabShell<Setup, Run, Scene> {
     }
     out.push('</g>');
 
-    out.push(`<g opacity="${blind ? .22 : 1}">`);
+    out.push(`<g opacity="${blind ? .55 : 1}">`);
     for (const [y, right] of [[up, true], [down, false]] as const) {
       const [tip, back] = right ? [x2, -7] : [x1, 7];
       out.push(`<path d="M${x1} ${y}H${x2}M${tip + back} ${y - 5}L${tip} ${y}L${tip + back} ${y + 5}" fill="none" stroke="var(--sl-color-gray-4)" stroke-width="1.5"/>`);

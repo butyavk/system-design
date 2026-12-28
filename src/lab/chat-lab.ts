@@ -127,7 +127,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
     const mid = (c: number) => cols[c][0] + cols[c][1] / 2, y = (slot: number) => top + slot * rowH + rowH / 2;
     const gap = (c: number) => (cols[c][0] + cols[c][1] + cols[c + 1][0]) / 2;
     const base = (slot: number) => y(slot) + size * .35;
-    const faded = (slot: number) => scene.focus && !scene.focus.includes(slot) ? .3 : 1;
+    const faded = (slot: number) => scene.focus && !scene.focus.includes(slot) ? .55 : 1;
     const box = (x: number, cy: number, width: number, fill: string, stroke: string, dash = false) =>
       `<rect x="${x}" y="${cy - rowH / 2 + 2}" width="${width}" height="${rowH - 4}" rx="${wide ? 10 : 8}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"${dash ? ' stroke-dasharray="4 3"' : ''}/>`;
     const { pen } = this;
@@ -139,7 +139,7 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
       [this.t(wide ? 'Your friend’s phone' : 'Friend', wide ? 'Телефон друга' : 'Друг'), s.friend, !s.online]];
     heads.forEach(([name, status, bad], c) => {
       const [x, width] = cols[c], off = c === 2 && !s.online;
-      out.push(`<g opacity="${blind && c ? .2 : 1}"><rect x="${x}" y="1" width="${width}" height="${H - 2}" rx="${c === 1 ? 8 : 16}" fill="var(--sl-color-gray-7)" stroke="${off ? 'var(--bad)' : 'var(--sl-color-gray-4)'}"${off ? ' stroke-width="2" stroke-dasharray="6 4"' : ''}/>`,
+      out.push(`<g opacity="${blind && c ? .55 : 1}"><rect x="${x}" y="1" width="${width}" height="${H - 2}" rx="${c === 1 ? 8 : 16}" fill="var(--sl-color-gray-7)" stroke="${off ? 'var(--bad)' : 'var(--sl-color-gray-4)'}"${off ? ' stroke-width="2" stroke-dasharray="6 4"' : ''}/>`,
         label(mid(c), 20, name, wide ? 15 : 13, undefined, 650, 'middle'), label(mid(c), wide ? 38 : 36, status, size, bad ? 'var(--bad)' : grey, bad ? 600 : 500, 'middle'), '</g>');
     });
 
@@ -174,9 +174,9 @@ class ChatLab extends LabShell<Setup, Run, Scene> {
     const cut = (x: number, slot: number, past: boolean) => `<g opacity="${past ? .45 : 1}"><circle cx="${x}" cy="${y(slot)}" r="${wide ? 9 : 8}" fill="var(--sl-color-black)" stroke="var(--bad)" stroke-width="1.5"/>` + label(x, y(slot) + 4.5, '✕', 12.5, 'var(--bad)', 700, 'middle') + '</g>';
     s.lines.forEach((l, i) => {
       const o = faded(i);
-      out.push(`<g opacity="${o}">${mine(l, i)}</g><g opacity="${blind ? .2 : o}">${stored(l, i)}${theirs(l, i)}${l.lost ? cut(gap(0), i, s.lines.some(o => o.message === l.message && o.mine === 'ok')) : ''}${l.friend === 'held' || l.friend === 'missed' || l.friend === 'late' ? cut(gap(1) - (wide || this.setup.number ? 0 : 4), i, l.friend === 'late') : ''}</g>`);
+      out.push(`<g opacity="${o}">${mine(l, i)}</g><g opacity="${blind ? .55 : o}">${stored(l, i)}${theirs(l, i)}${l.lost ? cut(gap(0), i, s.lines.some(o => o.message === l.message && o.mine === 'ok')) : ''}${l.friend === 'held' || l.friend === 'missed' || l.friend === 'late' ? cut(gap(1) - (wide || this.setup.number ? 0 : 4), i, l.friend === 'late') : ''}</g>`);
     });
-    out.push(`<g opacity="${blind ? .2 : 1}">${label(mid(1), H - 11, this.t(`requests: ${s.requests}`, `запросов: ${s.requests}`), size, grey, 500, 'middle')}</g>`);
+    out.push(`<g opacity="${blind ? .55 : 1}">${label(mid(1), H - 11, this.t(`requests: ${s.requests}`, `запросов: ${s.requests}`), size, grey, 500, 'middle')}</g>`);
 
     for (const f of scene.flights) {
       if (v < f.a || v > f.end || v === scene.length) continue;
