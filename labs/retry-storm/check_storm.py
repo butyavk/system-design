@@ -9,6 +9,7 @@ import httpx
 PANEL = "http://127.0.0.1:8190"
 WINDOW = 5
 RECOVERED = 10
+BASELINE_TRIES = 3
 EXPERIMENTS = {
     "naive": ({}, 30),
     "exp": ({"backoff": "exp"}, 30),
@@ -51,7 +52,14 @@ def wait_for_idle(client):
 
 
 def sample(client, label, end, width=WINDOW):
-    state = client.get("/api/state").raise_for_status().json()
+    # A virtual machine can set its clock back while the check sleeps, so wait
+    # until the panel itself has finished the last second of the window.
+    deadline = time.monotonic() + 10
+    while True:
+        state = client.get("/api/state").raise_for_status().json()
+        if state["now"] >= end or time.monotonic() > deadline:
+            break
+        time.sleep(0.2)
     rows = state["seconds"]
     stop = len(rows) - (state["now"] - end)
     if not width <= stop <= len(rows):
@@ -87,18 +95,31 @@ def run(client, name):
     settings, limit = EXPERIMENTS[name]
     trigger = "backend_down" if name == "down" else "backend_stall"
     print(f"=== {name} {settings} trigger={trigger}", flush=True)
-    reset(client)
-    wait_for_idle(client)
-    configure(client, settings)
-    configure(client, {"traffic_on": 1})
-    time.sleep(10)
-    baseline, _ = sample(client, "baseline", math.floor(time.time()), width=8)
-    require(baseline >= RECOVERED, f"machine is too slow: baseline {baseline:.1f} user_ok/s, need ≥ {RECOVERED}")
+    # Without protection a short hiccup of a busy machine, or a chance burst of
+    # requests, can start a storm before the trigger. Then begin again.
+    for attempt in range(BASELINE_TRIES):
+        if attempt:
+            print("the baseline was not healthy, starting again", flush=True)
+        reset(client)
+        wait_for_idle(client)
+        configure(client, settings)
+        configure(client, {"traffic_on": 1})
+        time.sleep(10)
+        baseline, _ = sample(client, "baseline", math.floor(time.time()), width=8)
+        if baseline >= RECOVERED:
+            break
+    require(baseline >= RECOVERED,
+            f"no healthy baseline in {BASELINE_TRIES} tries: {baseline:.1f} user_ok/s, need ≥ {RECOVERED}")
 
+    # Start on a whole second: otherwise up to a second of normal traffic
+    # falls into the trigger window and hides part of the amplification.
+    trigger_start = math.floor(time.time()) + 1
+    while time.time() < trigger_start:
+        time.sleep(0.01)
     configure(client, {trigger: 1})
     time.sleep(WINDOW)
     configure(client, {trigger: 0})
-    trigger_end = math.floor(time.time())
+    trigger_end = trigger_start + WINDOW
     poll_start = time.monotonic()
     _, storm_amp = sample(client, "trigger", trigger_end)
 
